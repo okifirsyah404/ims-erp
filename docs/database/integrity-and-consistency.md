@@ -243,12 +243,15 @@ Several tables have a natural key that is not a code:
 
 | Table | Natural key |
 |---|---|
-| `inventory.stocks` | `(organization_id, warehouse_id, product_id, bin_id)` for scoped rows, `(warehouse_id, product_id, bin_id)` for global rows (`NULLS NOT DISTINCT`) |
+| `inventory.stocks` | `(organization_id, warehouse_id, material_id, bin_id)` for scoped rows, `(warehouse_id, material_id, bin_id)` for global rows (`NULLS NOT DISTINCT`; material-only since ERP-0320) |
+| `product.product_units` / `inventory.component_units` | `serial_number` among live rows, per table (ERP-0315) |
+| `product.installed_components` | `component_unit_id` among rows with `removed_at IS NULL AND deleted_at IS NULL`: a component unit sits in one product unit at a time (DB-9-1) |
+| `inventory.component_categories` / `material_categories` | `name` among live rows (DB-8-3) |
+| `<line>_units` (sale, procurement, inventory; ERP-0316) | `(line id, product_unit_id)` and `(line id, component_unit_id)` among live rows; exactly one unit id per row |
 | `inventory.borrowing_items` | `(borrowing_request_id, item_id)` |
 | `inventory.tool_set_items` | `(tool_set_id, item_id)` |
 | `inventory.warehouse_storages` | `(warehouse_id, code)` |
 | `inventory.warehouse_managers` | `(warehouse_id, user_id)` |
-| `inventory.warehouse_organizations` | `(warehouse_id, organization_id)` |
 | `sale.targets` | `(organization_id, sales_user_id, period_year, period_month)` |
 | `finance.accounting_periods` | `(organization_id, period_year, period_month)` |
 | `finance.journal_lines` | `(journal_entry_id, line_no)` |
@@ -466,6 +469,16 @@ cancelled` for `in` and `submitted | approved | paid | rejected | cancelled`
 for `out`; a `source = 'initial'` row is always `in` and `received`.
 `test/unit/investor-schema.test.ts` asserts that every exported vocabulary
 equals its CHECK.
+
+The unit tables (ERP-0315, ADR-0036) bind the storage warehouse to the
+status: `product.product_units.status` is `in_stock | sold | issued | lost |
+damaged | returned | applied_warranty` and `inventory.component_units` adds
+`installed`. `in_stock` requires `storage_warehouse_id`; `sold`, `issued`,
+`lost`, `returned`, `applied_warranty` (and `installed`) require it empty;
+`damaged` allows both; `bin_id` is empty whenever `storage_warehouse_id` is.
+`product.installed_components.removal_reason` is `replaced | repair |
+damaged | other`. `test/unit/catalog-unit-schema.test.ts` asserts that the
+exported vocabularies equal their CHECKs.
 
 ## 9. Single source of truth
 

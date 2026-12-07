@@ -23,7 +23,6 @@ export class ItemMovementRepository implements IItemMovementRepository {
 			.insert(movements)
 			.values({
 				...data,
-				productId: null,
 				// An item is one physical unit.
 				quantity: '1',
 				status: 'posted',

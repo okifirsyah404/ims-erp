@@ -8,6 +8,7 @@ import {
 	type PurchaseReturnStatus,
 	type TPurchaseReturnItemSelect,
 	type TPurchaseReturnSelect,
+	purchaseReturnItemUnits,
 } from '@drizzle/schemas/procurement.schema';
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -31,6 +32,12 @@ import type {
 @injectable()
 export class PurchaseReturnRepository implements IPurchaseReturnRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
+
+	async recordUnits(lineId: string, units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>, tx: TTx): Promise<void> {
+		if (units.length === 0) return;
+		const now = new Date();
+		await tx.insert(purchaseReturnItemUnits).values(units.map((unit) => ({ purchaseReturnItemId: lineId, productUnitId: unit.productUnitId, componentUnitId: unit.componentUnitId, createdAt: now, updatedAt: now })));
+	}
 
 	private live(id: string) {
 		return and(eq(purchaseReturns.id, id), isNull(purchaseReturns.deletedAt));

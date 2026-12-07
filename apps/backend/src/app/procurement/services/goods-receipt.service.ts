@@ -1,9 +1,9 @@
 import type { PurchaseOrderStatus } from '@drizzle/schemas/procurement.schema';
 import { STOCK_SERVICE_TOKEN } from '@app/inventory/constants/di';
-import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import { WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
 import type { WarehouseService } from '@app/warehouse/services/warehouse.service';
-import type { ProductService } from '@app/product/services/product.service';
+import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import { SERIAL_UNIT_SERVICE_TOKEN } from '@app/inventory/constants/di';
 import type { SerialUnitService } from '@app/inventory/services/serial-unit.service';
 import type { StockService } from '@app/inventory/services/stock.service';
@@ -63,7 +63,7 @@ export type TReceivingWarehouse = {
 /** A PO the warehouse can receive against, with what is still open per line. */
 export type TReceivableOrder = Pick<TPurchaseOrderSelect, 'id' | 'code' | 'subject' | 'status' | 'orderDate'> & {
 	supplierName: string;
-	items: (Pick<TPurchaseOrderItemSelect, 'id' | 'productId' | 'sku' | 'name' | 'unit' | 'quantity' | 'quantityReceived'> & {
+	items: (Pick<TPurchaseOrderItemSelect, 'id' | 'itemId' | 'sku' | 'name' | 'unit' | 'quantity' | 'quantityReceived'> & {
 		openQuantity: string;
 		isSerialized: boolean;
 	})[];
@@ -91,11 +91,11 @@ export class GoodsReceiptService {
 		private readonly orders: Pick<IPurchaseOrderRepository, 'findById' | 'findItems' | 'paginate' | 'receive'>,
 		@inject(STOCK_SERVICE_TOKEN)
 		private readonly stock: Pick<StockService, 'postMovement' | 'resolveScope'>,
-		@inject(PRODUCT_SERVICE_TOKEN)
-		private readonly items: Pick<ProductService, 'getProduct'>,
-		/** Unit registration stayed in inventory when the product master moved (ADR-0026). */
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly items: Pick<ExportedProductService, 'getProduct'>,
+		/** ERP-0320: the receipt creates one unit per serial on the item's unit table, through inventory. */
 		@inject(SERIAL_UNIT_SERVICE_TOKEN)
-		private readonly units: Pick<SerialUnitService, 'registerUnit'>,
+		private readonly units: Pick<SerialUnitService, 'receiveUnits'>,
 		@inject(PROCUREMENT_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<ProcurementNumberingService, 'next'>,
 		@inject(TRANSACTION_RUNNER_TOKEN)
@@ -167,15 +167,15 @@ export class GoodsReceiptService {
 				const withKind = await Promise.all(
 					lines.map(async (line) => ({
 						id: line.id,
-						productId: line.productId,
+						itemId: line.itemId,
 						sku: line.sku,
 						name: line.name,
 						unit: line.unit,
 						quantity: line.quantity,
 						quantityReceived: line.quantityReceived,
 						openQuantity: open(line),
-						isSerialized: line.productId
-							? ((await this.items.getProduct(line.productId).catch(() => null))?.isSerialized ?? false)
+						isSerialized: line.itemId
+							? ((await this.items.getProduct(line.itemId).catch(() => null))?.isSerialized ?? false)
 							: false,
 					})),
 				);
@@ -219,7 +219,7 @@ export class GoodsReceiptService {
 				if (!poItem) throw new GoodsReceiptLineError('unknown', index + 1);
 				if (quantityToMilli(line.quantity) > quantityToMilli(open(poItem))) throw new GoodsReceiptLineError('over', index + 1);
 				// ADR-0014: a PO line is not guaranteed to carry its product; no product, no stock.
-				const productId = poItem.productId;
+				const productId = poItem.itemId;
 				if (!productId) throw new PurchaseOrderItemUnavailableError(index + 1);
 				const item = await this.items.getProduct(productId);
 				const serials = line.serialNumbers ?? [];
@@ -261,7 +261,8 @@ export class GoodsReceiptService {
 				},
 				lines.map(({ line, poItem, productId, serials }) => ({
 					purchaseOrderItemId: poItem.id,
-					productId,
+					itemType: poItem.itemType,
+					itemId: poItem.itemId,
 					sku: poItem.sku,
 					name: poItem.name,
 					unit: poItem.unit,
@@ -282,7 +283,8 @@ export class GoodsReceiptService {
 						actorOrganizationId: actor.organizationId,
 						warehouseId: body.warehouseId,
 						binId: body.binId ?? null,
-						productId,
+						itemId: productId,
+						itemType: item.productKind as 'product' | 'component' | 'material',
 						movementType: 'receipt',
 						quantity: row.quantity,
 						unitCost: row.unitCost,
@@ -295,21 +297,22 @@ export class GoodsReceiptService {
 					tx,
 				);
 				await this.receipts.setMovement(row.id, posted.movement.id, tx);
-				for (const serialNumber of serials) {
-					await this.units.registerUnit(
+				if (serials.length > 0) {
+					const units = await this.units.receiveUnits(
 						productId,
-						{
+						serials.map((serialNumber) => ({
 							serialNumber,
-							organizationId: item.organizationId,
-							status: 'in_stock',
-							warehouseId: body.warehouseId,
+							storageWarehouseId: body.warehouseId,
 							binId: body.binId ?? null,
 							acquiredOn: receiptDate,
+							supplierWarrantyExpiresOn: lines[index]!.line.supplierWarrantyExpiresOn ?? null,
+							unitCost: row.unitCost,
 							purchaseOrderLineId: poItem.id,
 							movementId: posted.movement.id,
-						},
+						})),
 						tx,
 					);
+					await this.receipts.recordUnits(row.id, units, tx);
 				}
 			}
 			// ERP-0136 (ADR-0030, grill Q24): stock lines are valued at the ex-VAT
@@ -317,7 +320,7 @@ export class GoodsReceiptService {
 			const stockLines = items
 				.map((row, index) => ({ row, item: lines[index]!.item }))
 				.filter(({ item }) => item.isStockTracked)
-				.map(({ row }) => ({ productId: row.productId, value: inventoryValue(row.quantity, row.unitCost) }))
+				.map(({ row }) => ({ itemType: row.itemType, itemId: row.itemId, value: inventoryValue(row.quantity, row.unitCost) }))
 				.filter((line) => line.value > 0);
 			const total = stockLines.reduce((sum, line) => sum + line.value, 0);
 			if (this.posting && total > 0) {
@@ -331,7 +334,7 @@ export class GoodsReceiptService {
 					eventType: 'procurement.goods_received',
 					description: `Goods receipt ${code}`,
 					lines: [
-						...stockLines.map((line) => ({ role: 'inventory', debit: line.value, credit: 0, productId: line.productId })),
+						...stockLines.map((line) => ({ role: 'inventory', debit: line.value, credit: 0, itemType: line.itemType, itemId: line.itemId })),
 						{
 							role: 'grir_clearing',
 							debit: 0,

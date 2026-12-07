@@ -1,46 +1,49 @@
-import type { ProductKind } from '@drizzle/schemas/product.schema';
+import type { TProductComponentSelect } from '@drizzle/schemas/product.schema';
+import type { TCompositionItemType } from './product.contract';
 
-/** One line of a product's composition, joined with the component it points at. */
+/** One line of a product's composition, decorated with its catalog item (BE-9-1). */
 export type TProductComponentRow = {
 	id: string;
-	componentId: string;
-	/** Code of the component (`CMP-…` / `MAT-…`). */
+	itemType: TCompositionItemType;
+	itemId: string;
+	/** Code of the item (`CMP-…` / `MAT-…`). */
 	code: string;
+	sku: string;
 	name: string;
-	productKind: ProductKind;
+	categoryId: string | null;
+	categoryName: string | null;
+	brand: string | null;
 	unitLabel: string;
 	/** `numeric(18,3)` as a decimal string. */
 	quantity: string;
+	/** Component: units in stock; material: quantity on hand (decimal string). */
+	onHand: string;
 	sortOrder: number;
-	/** The component was archived after it was listed. */
+	/** The item was archived after it was listed. */
 	isArchived: boolean;
 };
 
 /** A line the client sends; the position in the list is the sort order. */
-export type TProductComponentLine = { componentId: string; quantity: number };
-
-/** The few columns of a candidate component the service validates. */
-export type TComponentCandidate = {
-	id: string;
-	organizationId: string | null;
-	productKind: ProductKind;
-};
+export type TProductComponentLine = { itemType: TCompositionItemType; itemId: string; quantity: number };
 
 /**
  * Persistence contract of `product.product_components`.
  *
  * @remarks
- * Own-module queries only: both sides of the link live in the `product`
- * schema. Rows are soft-deleted; the live set of a product is replaced as a
- * whole inside one transaction.
+ * Own-module table; the item is a logical reference into the inventory
+ * catalogs, checked by the service through the inventory port.
  */
 export interface IProductComponentRepository {
-	/** Live lines of a product, in list order (archived components included). */
-	list(productId: string): Promise<TProductComponentRow[]>;
-
-	/** Live (not archived) products among `ids`, for kind and tenant checks. */
-	findLiveByIds(ids: string[]): Promise<TComponentCandidate[]>;
-
+	/** Live lines of a model, in list order. */
+	list(productModelId: string): Promise<TProductComponentSelect[]>;
+	/** One live line of the model. */
+	findRow(productModelId: string, rowId: string): Promise<TProductComponentSelect | null>;
+	/** Appends one line after the last. */
+	add(productModelId: string, line: TProductComponentLine): Promise<TProductComponentSelect>;
+	/** Changes the quantity of a live line. */
+	updateQuantity(rowId: string, quantity: number): Promise<void>;
+	/** Soft-deletes a live line. */
+	remove(rowId: string): Promise<void>;
 	/** Soft-deletes the live lines and inserts `lines` in one transaction. */
-	replace(productId: string, lines: TProductComponentLine[]): Promise<void>;
+	replace(productModelId: string, lines: TProductComponentLine[]): Promise<void>;
 }

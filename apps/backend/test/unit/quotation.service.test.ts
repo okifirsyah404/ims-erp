@@ -167,7 +167,7 @@ function body(overrides: Record<string, unknown> = {}) {
 		title: 'Penawaran swing gate',
 		// FU3: required; far enough ahead to never expire in a test.
 		validUntil: '2099-12-31',
-		lines: [{ productId: ITEM, quantity: 2 }],
+		lines: [{ itemType: 'product', itemId: ITEM, quantity: 2 }],
 		...overrides,
 	});
 }
@@ -196,11 +196,14 @@ beforeEach(() => {
 			},
 		},
 		{
-			getActiveProducts: async (ids: string[]) =>
-				ids.includes(ITEM)
+			productsById: async (ids: string[]) =>
+				new Map(
+					(ids.includes(ITEM)
 					? ([
 							{
 								id: ITEM,
+								productKind: 'product',
+								isActive: true,
 								sku: 'SG-01',
 								name: 'Swing gate',
 								specification: 'Stainless 304',
@@ -208,8 +211,10 @@ beforeEach(() => {
 								sellingPrice: 1_500_000_000,
 								imageObjectKey: 'inventory/items/sg/photo.png',
 							},
-						] as never)
-					: [],
+						] as never[])
+					: []
+					).map((item: { id: string }) => [item.id, item] as const),
+				) as never,
 		},
 		{ next: async () => '1376/QT/IMS/XI/26' },
 		{ getUser: async (id: string) => ({ id, name: `User ${id}` }) as never },
@@ -260,8 +265,8 @@ describe('money rules', () => {
 	});
 
 	test('quantity with more than three decimals or zero is a 400 at the contract', () => {
-		expect(() => body({ lines: [{ productId: ITEM, quantity: '1.2345' }] })).toThrow();
-		expect(() => body({ lines: [{ productId: ITEM, quantity: 0 }] })).toThrow();
+		expect(() => body({ lines: [{ itemType: 'product', itemId: ITEM, quantity: '1.2345' }] })).toThrow();
+		expect(() => body({ lines: [{ itemType: 'product', itemId: ITEM, quantity: 0 }] })).toThrow();
 		expect(() => body({ lines: [] })).toThrow();
 		expect(() => body({ lines: [{ name: 'Jasa', quantity: 1 }] })).toThrow(); // custom line needs unit + price
 	});
@@ -324,10 +329,15 @@ describe('create', () => {
 			QuotationCustomerUnavailableError,
 		);
 		await expect(
-			service.create(sales, body({ lines: [{ productId: INACTIVE, quantity: 1 }] })),
+			service.create(sales, body({ lines: [{ itemType: 'product', itemId: INACTIVE, quantity: 1 }] })),
 		).rejects.toBeInstanceOf(QuotationItemUnavailableError);
+		// BE-9-1: the id must be an item of the catalog named by itemType.
 		await expect(
-			service.create(sales, body({ lines: [{ productId: ITEM, quantity: 1, discountAmount: 2_000_000_000 }] })),
+			service.create(sales, body({ lines: [{ itemType: 'component', itemId: ITEM, quantity: 1 }] })),
+		).rejects.toBeInstanceOf(QuotationItemUnavailableError);
+		expect(() => body({ lines: [{ itemId: ITEM, quantity: 1 }] })).toThrow();
+		await expect(
+			service.create(sales, body({ lines: [{ itemType: 'product', itemId: ITEM, quantity: 1, discountAmount: 2_000_000_000 }] })),
 		).rejects.toBeInstanceOf(QuotationDiscountTooLargeError);
 		expect(repo.rows).toHaveLength(0);
 	});
@@ -554,7 +564,7 @@ describe('PH-SPH: valid until and the master VAT rate (FU3, OC4)', () => {
 		Object.assign(service, { taxes: { taxInForce: async () => (rate === null ? null : { id: 'ppn', code: 'PPN', taxType: 'vat', rate }) } });
 
 	test('valid until is required and cannot be before the quotation date', () => {
-		expect(() => quotationBodySchema.parse({ customerId: CUSTOMER, title: 'X', lines: [{ productId: ITEM, quantity: 1 }] })).toThrow();
+		expect(() => quotationBodySchema.parse({ customerId: CUSTOMER, title: 'X', lines: [{ itemType: 'product', itemId: ITEM, quantity: 1 }] })).toThrow();
 		expect(() => body({ quotationDate: '2026-11-29', validUntil: '2026-11-28' })).toThrow();
 		expect(body({ quotationDate: '2026-11-29', validUntil: '2026-12-13' }).validUntil).toBe('2026-12-13');
 	});

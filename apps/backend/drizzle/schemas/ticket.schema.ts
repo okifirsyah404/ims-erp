@@ -119,8 +119,10 @@ export const tickets = ticketSchema.table(
 		projectId: uuid('project_id'),
 		/** Logical reference to project.warranties.id — cross-module FK omitted. */
 		warrantyId: uuid('warranty_id'),
-		/** Logical reference to inventory.item_serials.id — FK omitted. */
-		itemSerialId: uuid('item_serial_id'),
+		/** DB-10-1 (ERP-0316): logical reference to product.product_units.id — cross-module FK omitted. */
+		productUnitId: uuid('product_unit_id'),
+		/** DB-10-1 (ERP-0316): logical reference to inventory.component_units.id — cross-module FK omitted. */
+		componentUnitId: uuid('component_unit_id'),
 		serialNumber: varchar('serial_number', { length: 100 }),
 		deviceDescription: varchar('device_description', { length: 300 }),
 		channel: text('channel').$type<TicketChannel>().notNull().default('phone'),
@@ -153,6 +155,9 @@ export const tickets = ticketSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('tickets_product_unit_id_idx').on(table.productUnitId),
+		index('tickets_component_unit_id_idx').on(table.componentUnitId),
+		check('tickets_one_unit_check', sql`product_unit_id IS NULL OR component_unit_id IS NULL`),
 		uniqueIndex('tickets_code_uq')
 			.on(table.code)
 			.where(sql`deleted_at IS NULL`),

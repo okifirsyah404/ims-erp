@@ -47,7 +47,8 @@ export const stockAdjustmentLineSchema = z
 		id: docId('Line id'),
 		organizationId: z.string().nullable(),
 		stockAdjustmentId: docId('Owning adjustment'),
-		productId: docId('Product counted').nullable(),
+		itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036); null for a line without a catalog item'),
+		itemId: z.string().nullable().describe('Catalog item id of `itemType`; null for a line without a catalog item'),
 		binId: docId('Storage inside the warehouse').nullable(),
 		quantityBefore: stockQuantity('On-hand quantity the system had when the line was written'),
 		quantityAfter: stockQuantity('Counted total the stock becomes; not a delta'),
@@ -76,6 +77,20 @@ export const stockAdjustmentDetailSchema = z
 			.record(z.string(), docMoney().nullable())
 			.optional()
 			.describe('Moving-average cost of each line\'s balance by line id (null = none yet); only the single-document read fills it, and only for callers with `product:read_cost`'),
+		units: z
+			.record(
+				z.string(),
+				z.array(
+					z.object({
+						serialNumber: z.string().describe('Serial of the unit'),
+						outcome: z.enum(['lost', 'damaged']).nullable().describe('What a removed unit becomes when the adjustment posts; null for an added serial'),
+						productUnitId: docId('The product unit (removed: set at draft; added: set when posted)').nullable(),
+						componentUnitId: docId('The component unit (removed: set at draft; added: set when posted)').nullable(),
+					}),
+				),
+			)
+			.optional()
+			.describe('ERP-0320: units of each product or component line by line id (removed units and added serials); filled by every document route that returns lines except posting an already-posted document'),
 	})
 	.describe('An adjustment with its lines');
 

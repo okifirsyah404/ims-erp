@@ -1,0 +1,79 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c6260b36-e6f4-418d-826b-38d1f0d4025f",
+  "prevIds": [
+    "21d852e6-7d5a-43ef-a292-ddfe43de0598"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "warehouse",
+        "warehouse_organizations"
+      ],
+      "writes": [
+        "s|tbl|warehouse.warehouse_organizations",
+        "n|tbl|warehouse.warehouse_organizations",
+        "e|tbl|warehouse.warehouse_organizations",
+        "n|rel|warehouse.warehouse_organizations",
+        "n|type|warehouse.warehouse_organizations"
+      ],
+      "reads": [
+        "n|sch|warehouse"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"warehouse\",\"warehouse_organizations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_organizations\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_organizations\",\"warehouse_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_organizations\",\"organization_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_organizations\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_organizations\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"warehouse\",\"warehouse_organizations\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"warehouse\",\"warehouse_organizations_warehouse_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"warehouse\",\"warehouse_organizations_organization_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"warehouse\",\"warehouse_organizations_uq\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"warehouse\",\"warehouse_organizations\",\"warehouse_organizations_warehouse_id_warehouses_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"warehouse\",\"warehouse_organizations\",\"warehouse_organizations_pkey\"]"
+    }
+  ]
+}

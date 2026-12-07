@@ -1,7 +1,5 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
-import { pointSql } from '@drizzle/datatypes/geo';
 import {
-	addresses,
 	type MealZone,
 	projectSettings,
 	projects,
@@ -9,7 +7,7 @@ import {
 	type TSiteAttendanceSelect,
 } from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
@@ -18,7 +16,6 @@ import type { TSiteAttendanceAdminListQuery, TSiteAttendanceListQuery } from '..
 import type {
 	ISiteAttendanceRepository,
 	TSiteAttendanceData,
-	TSitePoint,
 } from '../contracts/site-attendance.repository.interface';
 
 /** Default radius when the setting is absent (grill decision: 100 m). */
@@ -93,34 +90,6 @@ export class SiteAttendanceRepository implements ISiteAttendanceRepository {
 		return row ?? null;
 	}
 
-	async findSitePoint(projectId: string): Promise<TSitePoint | null> {
-		const [row] = await this.database
-			.select({
-				latitude: addresses.latitude,
-				longitude: addresses.longitude,
-				label: addresses.label,
-				sitePoint: addresses.sitePoint,
-			})
-			.from(addresses)
-			.where(
-				and(
-					eq(addresses.projectId, projectId),
-					eq(addresses.isPrimary, true),
-					isNull(addresses.deletedAt),
-					isNotNull(addresses.sitePoint),
-				),
-			)
-			.limit(1);
-		if (!row) return null;
-		// The geometry column is the spatial source; the numeric mirror is what
-		// the UI shows, so fall back to the point when a row predates it.
-		const point = row.sitePoint;
-		const latitude = row.latitude !== null ? Number(row.latitude) : (point?.y ?? null);
-		const longitude = row.longitude !== null ? Number(row.longitude) : (point?.x ?? null);
-		if (latitude === null || longitude === null) return null;
-		return { latitude, longitude, label: row.label };
-	}
-
 	async radiusMeters(): Promise<number> {
 		const [row] = await this.database
 			.select({ value: projectSettings.settingValue })
@@ -135,38 +104,6 @@ export class SiteAttendanceRepository implements ISiteAttendanceRepository {
 			.limit(1);
 		const parsed = Number(row?.value);
 		return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_SITE_RADIUS_METERS;
-	}
-
-	async measure(
-		projectId: string,
-		point: { latitude: number; longitude: number },
-		meters: number,
-	): Promise<{ distanceMeters: number; within: boolean } | null> {
-		// The Drizzle PostGIS guide's shape: a `sql` point expression, then
-		// ST_Distance / ST_DWithin over the indexed geometry column. Casting to
-		// `geography` is what makes the answer metres instead of degrees.
-		const sqlPoint = pointSql(point);
-		const [row] = await this.database
-			.select({
-				distance: sql<number>`ST_Distance(${addresses.sitePoint}::geography, (${sqlPoint})::geography)`.mapWith(
-					Number,
-				),
-				within: sql<boolean>`ST_DWithin(${addresses.sitePoint}::geography, (${sqlPoint})::geography, ${meters})`.mapWith(
-					Boolean,
-				),
-			})
-			.from(addresses)
-			.where(
-				and(
-					eq(addresses.projectId, projectId),
-					eq(addresses.isPrimary, true),
-					isNull(addresses.deletedAt),
-					isNotNull(addresses.sitePoint),
-				),
-			)
-			.limit(1);
-		if (!row) return null;
-		return { distanceMeters: Number(row.distance), within: Boolean(row.within) };
 	}
 
 	async findById(id: string): Promise<TSiteAttendanceSelect | null> {

@@ -3,9 +3,7 @@ import { InjectionToken } from 'tsyringe';
 import type { IPortalMailer } from '../contracts/portal-account.contract';
 import type { IPortalSessionGateway } from '../contracts/portal.contract';
 import type {
-	ICompanyAddressRepository,
 	ICompanyRepository,
-	ICustomerAddressRepository,
 	ICustomerPersonRepository,
 } from '../contracts/customer.repository.interface';
 import type { CustomerService } from '../services/customer.service';
@@ -24,14 +22,6 @@ export const COMPANY_REPOSITORY_TOKEN: InjectionToken<ICompanyRepository> =
 /** Token resolving to the {@link ICustomerPersonRepository} implementation. */
 export const CUSTOMER_PERSON_REPOSITORY_TOKEN: InjectionToken<ICustomerPersonRepository> =
 	Symbol('CUSTOMER_PERSON_REPOSITORY');
-
-/** Token resolving to the {@link ICompanyAddressRepository} implementation. */
-export const COMPANY_ADDRESS_REPOSITORY_TOKEN: InjectionToken<ICompanyAddressRepository> =
-	Symbol('CUSTOMER_COMPANY_ADDRESS_REPOSITORY');
-
-/** Token resolving to the {@link ICustomerAddressRepository} implementation. */
-export const CUSTOMER_ADDRESS_REPOSITORY_TOKEN: InjectionToken<ICustomerAddressRepository> =
-	Symbol('CUSTOMER_ADDRESS_REPOSITORY');
 
 /** Token resolving to the {@link CustomerAccountService} (Better Auth account of a person, ERP-0114). */
 export const CUSTOMER_ACCOUNT_SERVICE_TOKEN: InjectionToken<CustomerAccountService> = Symbol(

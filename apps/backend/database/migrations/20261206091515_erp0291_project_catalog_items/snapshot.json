@@ -1,0 +1,191 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "792aac86-de97-4393-9866-6a8eaa99bed8",
+  "prevIds": [
+    "cedbd5d3-52d3-49ad-9901-da105ada4e08"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "lead_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|project.lead_items.item_type",
+        "n|col|project.lead_items.item_type",
+        "e|col|project.lead_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|project.lead_items",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "lead_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|project.lead_items.item_id",
+        "n|col|project.lead_items.item_id",
+        "e|col|project.lead_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|project.lead_items",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "project",
+        "lead_items",
+        "lead_items_item_idx"
+      ],
+      "writes": [
+        "s|idx|project.lead_items_item_idx",
+        "n|idx|project.lead_items_item_idx",
+        "e|idx|project.lead_items_item_idx",
+        "n|rel|project.lead_items_item_idx"
+      ],
+      "reads": [
+        "n|tbl|project.lead_items",
+        "n|sch|project",
+        "n|col|project.lead_items.item_type",
+        "n|col|project.lead_items.item_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "lead_items"
+      ],
+      "writes": [
+        "s|ck|project.lead_items.lead_items_item_type_check",
+        "n|ck|project.lead_items.lead_items_item_type_check",
+        "e|ck|project.lead_items.lead_items_item_type_check",
+        "n|con|project.lead_items.lead_items_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|project.lead_items",
+        "n|sch|project",
+        "n|col|project.lead_items.item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "lead_items"
+      ],
+      "writes": [
+        "s|ck|project.lead_items.lead_items_item_pair_check",
+        "n|ck|project.lead_items.lead_items_item_pair_check",
+        "e|ck|project.lead_items.lead_items_item_pair_check",
+        "n|con|project.lead_items.lead_items_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|project.lead_items",
+        "n|sch|project",
+        "n|col|project.lead_items.item_type",
+        "n|col|project.lead_items.item_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "lead_items_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "lead_items_item_type_check",
+        "value": "item_type IS NULL OR item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "lead_items",
+        "name": "lead_items_item_pair_check",
+        "value": "(item_type IS NULL) = (item_id IS NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

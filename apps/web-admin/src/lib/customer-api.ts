@@ -79,15 +79,35 @@ export type TCustomer = {
 /** Returned once by a create: shown to staff, also emailed to the customer. */
 export type TCustomerCredentials = { username: string; password: string };
 
+/** Village → province path the backend resolves for a shared address. */
+export type TAddressVillagePath = {
+	villageId: string;
+	villageName: string;
+	districtId: string | null;
+	districtName: string | null;
+	regencyId: string | null;
+	regencyName: string | null;
+	provinceId: string | null;
+	provinceName: string | null;
+};
+
 export type TCustomerAddress = {
 	id: string;
-	customerId: string;
-	kind: TCustomerAddressKind;
+	ownerType: string;
+	ownerId: string;
+	tags: string[];
+	isDefault: boolean;
 	label: string | null;
 	addressLine: string;
 	villageId: string | null;
 	postalCode: string | null;
-	isPrimary: boolean;
+	contactName: string | null;
+	contactPhone: string | null;
+	rt: string | null;
+	rw: string | null;
+	latitude: string | null;
+	longitude: string | null;
+	villagePath: TAddressVillagePath | null;
 };
 
 export type TCustomerDetail = TCustomer & { addresses: TCustomerAddress[] };
@@ -113,18 +133,7 @@ export type TCompany = {
 	createdAt: string;
 };
 
-export type TCompanyAddress = {
-	id: string;
-	companyId: string;
-	kind: TCompanyAddressKind;
-	label: string | null;
-	contactName: string | null;
-	contactPhone: string | null;
-	addressLine: string;
-	villageId: string | null;
-	postalCode: string | null;
-	isPrimary: boolean;
-};
+export type TCompanyAddress = TCustomerAddress;
 
 export type TCompanyDetail = TCompany & { addresses: TCompanyAddress[] };
 
@@ -166,8 +175,20 @@ export type TCompanyInput = {
 	ownerCustomerId?: string | null;
 };
 
-export type TCompanyAddressInput = Omit<TCompanyAddress, 'id' | 'companyId'>;
-export type TCustomerAddressInput = Omit<TCustomerAddress, 'id' | 'customerId'>;
+export type TCompanyAddressInput = {
+	tags?: string[];
+	label?: string | null;
+	addressLine: string;
+	villageId?: string | null;
+	postalCode?: string | null;
+	contactName?: string | null;
+	contactPhone?: string | null;
+	rt?: string | null;
+	rw?: string | null;
+	latitude?: number | null;
+	longitude?: number | null;
+};
+export type TCustomerAddressInput = TCompanyAddressInput;
 
 export type TCustomerListParams = {
 	page?: number;

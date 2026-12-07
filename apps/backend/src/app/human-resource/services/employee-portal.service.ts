@@ -13,13 +13,14 @@ import type {
 import { EMPLOYEE_PORTAL_RESOLVER_TOKEN } from '@authorization/employee-portal-resolver';
 import {
 	ATTENDANCE_REPOSITORY_TOKEN,
-	EMPLOYEE_ADDRESS_REPOSITORY_TOKEN,
 	EMPLOYEE_REPOSITORY_TOKEN,
 	LEAVE_REPOSITORY_TOKEN,
 	LEAVE_SERVICE_TOKEN,
 	SCHEDULE_REPOSITORY_TOKEN,
 	TASK_REPOSITORY_TOKEN,
 } from '../constants/di';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
 import type { THrScope } from '../contracts/hr-records.contract';
 import type {
 	TMyLeaveBody,
@@ -32,7 +33,6 @@ import type {
 import type { IAttendanceRepository, ILeaveRepository, ITaskRepository } from '../contracts/hr-records.repository.interface';
 import type { IEmployeeRepository } from '../contracts/employee.repository.interface';
 import type { IScheduleRepository } from '../contracts/schedule.repository.interface';
-import type { IEmployeeAddressRepository } from '../contracts/employee-document.contract';
 import {
 	AttendanceStateError,
 	HrNotFoundError,
@@ -115,7 +115,7 @@ export class EmployeePortalService {
 		@inject(LEAVE_SERVICE_TOKEN) private readonly leaveService: LeaveService,
 		@inject(TASK_REPOSITORY_TOKEN) private readonly tasks: ITaskRepository,
 		@inject(SCHEDULE_REPOSITORY_TOKEN) private readonly schedules: IScheduleRepository,
-		@inject(EMPLOYEE_ADDRESS_REPOSITORY_TOKEN) private readonly addresses: IEmployeeAddressRepository,
+		@inject(ADDRESS_SERVICE_TOKEN) private readonly addresses: Pick<AddressService, 'listByOwner' | 'upsertDefault'>,
 		@inject(EMPLOYEE_PORTAL_RESOLVER_TOKEN) private readonly portal: IEmployeePortalResolver,
 		/** PK-10: open project tasks, through the project module's lookup. */
 		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
@@ -150,7 +150,7 @@ export class EmployeePortalService {
 
 	async profile(employeeId: string): Promise<TMyProfile> {
 		const employee = await this.employee(employeeId);
-		const address = await this.addresses.findPrimary(employeeId);
+		const address = (await this.addresses.listByOwner('employee', employeeId))[0] ?? null;
 		return {
 			id: employee.id,
 			employeeCode: employee.employeeCode,
@@ -176,7 +176,13 @@ export class EmployeePortalService {
 	async updateProfile(employeeId: string, body: TMyProfileUpdate): Promise<TMyProfile> {
 		await this.employee(employeeId);
 		await this.employees.update(employeeId, { nickname: body.nickname, phone: body.phone });
-		if (body.address) await this.addresses.savePrimaryResidence(employeeId, body.address);
+		if (body.address)
+			await this.addresses.upsertDefault('employee', employeeId, {
+				addressLine: body.address.addressLine,
+				villageId: body.address.villageId,
+				postalCode: body.address.postalCode,
+				tags: ['home'],
+			});
 		return this.profile(employeeId);
 	}
 

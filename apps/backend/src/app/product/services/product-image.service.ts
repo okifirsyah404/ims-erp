@@ -1,4 +1,4 @@
-import type { TProductSelect } from '@drizzle/schemas/product.schema';
+import type { TProductModelSelect as TProductSelect } from '@drizzle/schemas/product.schema';
 import { documentImageUrl } from '@providers/s3/document-image';
 import { type IObjectStorage, OBJECT_STORAGE_TOKEN } from '@providers/s3/object-storage';
 import { type IGalleryImageRepository, ImageGallery, type TGalleryImage } from '@shared/media';
@@ -37,7 +37,7 @@ export class ProductImageService {
 		});
 	}
 
-	withImageUrl(item: TProductSelect): TProductWithImage {
+	withImageUrl<T extends TProductSelect>(item: T): T & { imageUrl: string | null } {
 		return { ...item, imageUrl: this.urlFor(item.imageObjectKey) };
 	}
 

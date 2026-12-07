@@ -17,7 +17,7 @@ import { docId, docTimestamp, docUserId } from '@http/openapi-fields';
 /** Columns of `warehouse.warehouses`, with `imageUrl` already replaced by the signed cover URL. */
 const warehouseShape = {
 	id: docId('Warehouse id'),
-	organizationId: z.string().nullable().describe('Always null: every warehouse is global; organization access comes from the organization links'),
+	organizationId: z.string().nullable().describe('Always null: every warehouse is global and available to the single organization (ADR-0031)'),
 	code: z.string().describe('Warehouse code (`WH-0001` when allocated by the numbering authority); immutable'),
 	name: z.string(),
 	responsibleEmployeeId: docId('Display-only person in charge (an employee); grants no access').nullable(),
@@ -32,10 +32,10 @@ const warehouseShape = {
 
 /** The quantity counts a warehouse list row and a detail carry. */
 const warehouseCountsShape = {
-	productsCount: z.number().int().describe('Live serialized product units in the warehouse'),
-	componentsCount: z.number().int().describe('Live serialized component units in the warehouse'),
+	productsCount: z.number().int().describe('Product units with status `in_stock` stored in the warehouse'),
+	componentsCount: z.number().int().describe('Component units with status `in_stock` stored in the warehouse'),
 	materialsCount: z.number().int().describe('Distinct materials with a positive on-hand quantity'),
-	equipmentsCount: z.number().int().describe('Equipment assets currently located in the warehouse'),
+	equipmentsCount: z.number().int().describe('Assets and equipment of any kind (live `inventory.items`) currently located in the warehouse'),
 	storagesCount: z.number().int().describe('Live storages (bins) of the warehouse'),
 };
 
@@ -59,19 +59,41 @@ export const warehouseStorageSchema = z
 	.describe('A storage (bin) of a warehouse')
 	.meta({ id: 'WarehouseStorage' });
 
-/** The 1:1 address of a warehouse. */
+/** The address of a warehouse (shared `location.addresses` row). */
 export const warehouseAddressDataSchema = z
 	.object({
 		id: docId('Address id'),
-		warehouseId: docId('Owning warehouse'),
+		ownerType: z.string().describe('Polymorphic owner kind (`warehouse`)'),
+		ownerId: docId('Owning warehouse'),
+		tags: z.array(z.string()).describe('Canonical tags; `default` marks the main address'),
+		isDefault: z.boolean().describe('Derived from the `default` tag'),
 		label: z.string().nullable(),
 		addressLine: z.string(),
+		villageId: docId('Village of the location master').nullable(),
+		postalCode: z.string().nullable(),
+		contactName: z.string().nullable(),
+		contactPhone: z.string().nullable(),
 		rt: z.string().nullable(),
 		rw: z.string().nullable(),
-		postalCode: z.string().nullable(),
-		villageId: docId('Village of the location master').nullable(),
 		latitude: z.string().nullable().describe('Decimal string with seven decimals'),
 		longitude: z.string().nullable().describe('Decimal string with seven decimals'),
+		point: z
+			.object({ x: z.number(), y: z.number() })
+			.nullable()
+			.describe('PostGIS point (x = longitude, y = latitude)'),
+		villagePath: z
+			.object({
+				villageId: docId('Village id'),
+				villageName: z.string(),
+				districtId: docId('District id').nullable(),
+				districtName: z.string().nullable(),
+				regencyId: docId('Regency id').nullable(),
+				regencyName: z.string().nullable(),
+				provinceId: docId('Province id').nullable(),
+				provinceName: z.string().nullable(),
+			})
+			.nullable()
+			.describe('Resolved village → province path, or null without a village'),
 		createdAt: docTimestamp(),
 		updatedAt: docTimestamp().nullable(),
 		deletedAt: docTimestamp().nullable(),
@@ -179,16 +201,3 @@ export const warehouseManagerCandidateSchema = z
 	.describe('An account that may be assigned as a person in charge')
 	.meta({ id: 'WarehouseManagerCandidate' });
 
-/** One organization linked to a warehouse. */
-export const warehouseOrganizationLinkSchema = z
-	.object({
-		organizationId: z.string().describe('Id of the linked organization'),
-		createdAt: docTimestamp('When the link was created'),
-	})
-	.describe('An organization linked to a warehouse')
-	.meta({ id: 'WarehouseOrganizationLink' });
-
-/** `data` of linking an organization. */
-export const warehouseLinkResultSchema = z.object({
-	created: z.boolean().describe('True when the link was created now; false when it already existed (idempotent retry)'),
-});

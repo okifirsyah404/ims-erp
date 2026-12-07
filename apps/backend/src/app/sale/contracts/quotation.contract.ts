@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { quantityToMilli } from '@utils/money.util';
+import { catalogItemTypeSchema } from '@shared/catalog/catalog-item';
 import { ITEM_UNITS } from '@drizzle/schemas/product.schema';
 import { QUOTATION_LOST_REASONS, QUOTATION_STATUSES } from '@drizzle/schemas/sale.schema';
 
@@ -38,12 +39,13 @@ const quantity = z
 	}, 'Quantity must be above 0 with at most three decimals');
 
 /**
- * One line: an inventory item (`productId`; name, unit and price default to the
+ * One line: a catalog item (`itemType` + `itemId`; name, unit and price default to the
  * item's) or a custom line (name, unit and unitPrice required).
  */
 export const quotationLineSchema = z
 	.object({
-		productId: z.uuid().nullish().describe('Inventory item; name, unit and price default to the item’s. Omit for a custom line'),
+		itemType: catalogItemTypeSchema.nullish(),
+		itemId: z.uuid().nullish().describe('Catalog item of `itemType`; name, unit and price default to the item’s. Omit both for a custom line'),
 		name: optionalText(300).describe('Line name; required for a custom line'),
 		specification: optionalText(4000).describe('Free-text specification printed under the name'),
 		unit: z.enum(ITEM_UNITS).nullish().describe('Unit of measure; required for a custom line'),
@@ -51,7 +53,8 @@ export const quotationLineSchema = z
 		unitPrice: money.nullish().describe('Price per unit in IDR minor units; required for a custom line, defaults to the item’s selling price'),
 		discountAmount: money.default(0).describe('Discount on the whole line, in IDR minor units; cannot exceed the line amount'),
 	})
-	.refine((line) => !!line.productId || (!!line.name && !!line.unit && line.unitPrice != null), {
+	.refine((line) => !line.itemType === !line.itemId, { message: 'itemType and itemId go together', path: ['itemId'] })
+	.refine((line) => !!line.itemId || (!!line.name && !!line.unit && line.unitPrice != null), {
 		message: 'A custom line needs a name, a unit and a unit price',
 	});
 

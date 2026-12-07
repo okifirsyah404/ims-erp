@@ -1,6 +1,6 @@
 import { exVatUnitCost } from '@app/inventory/utils/moving-average';
-import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
-import type { ProductService } from '@app/product/services/product.service';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import type { PoVatMode, PurchaseOrderStatus } from '@drizzle/schemas/procurement.schema';
 import { inject, injectable } from 'tsyringe';
 import { PURCHASE_ORDER_REPOSITORY_TOKEN } from '../constants/di';
@@ -22,7 +22,9 @@ export type TBillableOrder = {
 	vatRateBps: number;
 	lines: {
 		id: string;
-		productId: string | null;
+		/** ADR-0036: catalog of `itemId` (`product | component | material`). */
+		itemType: string | null;
+		itemId: string | null;
 		sku: string;
 		name: string;
 		unit: string;
@@ -57,8 +59,8 @@ export class PurchaseBillingService {
 	constructor(
 		@inject(PURCHASE_ORDER_REPOSITORY_TOKEN)
 		private readonly orders: Pick<IPurchaseOrderRepository, 'findById' | 'findItems' | 'paginate'>,
-		@inject(PRODUCT_SERVICE_TOKEN)
-		private readonly items: Pick<ProductService, 'getProduct'>,
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly items: Pick<ExportedProductService, 'getProduct'>,
 	) {}
 
 	private async toBillable(order: Awaited<ReturnType<IPurchaseOrderRepository['findById']>>): Promise<TBillableOrder | null> {
@@ -79,15 +81,16 @@ export class PurchaseBillingService {
 			lines: await Promise.all(
 				lines.map(async (line) => ({
 					id: line.id,
-					productId: line.productId,
+					itemType: line.itemType,
+					itemId: line.itemId,
 					sku: line.sku,
 					name: line.name,
 					unit: line.unit,
 					unitPrice: line.unitPrice,
 					quantityReceived: line.quantityReceived,
 					receivedUnitCost: exVatUnitCost(line.unitPrice, order.vatMode === 'included', order.vatRateBps),
-					isStock: line.productId
-						? ((await this.items.getProduct(line.productId).catch(() => null))?.isStockTracked ?? false)
+					isStock: line.itemId
+						? ((await this.items.getProduct(line.itemId).catch(() => null))?.isStockTracked ?? false)
 						: false,
 				})),
 			),

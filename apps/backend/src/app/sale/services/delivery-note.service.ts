@@ -1,9 +1,9 @@
 import { STOCK_SERVICE_TOKEN } from '@app/inventory/constants/di';
-import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import { WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
-import type { ProductService } from '@app/product/services/product.service';
+import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import { SERIAL_UNIT_SERVICE_TOKEN } from '@app/inventory/constants/di';
-import type { SerialUnitService } from '@app/inventory/services/serial-unit.service';
+import { SerialUnitService } from '@app/inventory/services/serial-unit.service';
 import type { StockService } from '@app/inventory/services/stock.service';
 import type { WarehouseService } from '@app/warehouse/services/warehouse.service';
 import { SALE_NUMBERING_SERVICE_TOKEN } from '../constants/di';
@@ -62,7 +62,7 @@ export type TDeliverableOrder = Pick<TOrderSelect, 'id' | 'code' | 'title' | 'st
 	customerName: string;
 	customerAddress: string | null;
 	customerContact: string | null;
-	items: (Pick<TOrderItemSelect, 'id' | 'productId' | 'sku' | 'name' | 'unit' | 'quantity' | 'quantityDelivered' | 'unitPrice'> & {
+	items: (Pick<TOrderItemSelect, 'id' | 'itemType' | 'itemId' | 'sku' | 'name' | 'unit' | 'quantity' | 'quantityDelivered' | 'unitPrice'> & {
 		openQuantity: string;
 		isSerialized: boolean;
 		isStockTracked: boolean;
@@ -98,11 +98,11 @@ export class DeliveryNoteService {
 		>,
 		@inject(STOCK_SERVICE_TOKEN)
 		private readonly stock: Pick<StockService, 'postMovement' | 'resolveScope'>,
-		@inject(PRODUCT_SERVICE_TOKEN)
-		private readonly items: Pick<ProductService, 'getProduct'>,
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly items: Pick<ExportedProductService, 'getProduct'>,
 		/** Unit custody stayed in inventory when the product master moved (ADR-0026). */
 		@inject(SERIAL_UNIT_SERVICE_TOKEN)
-		private readonly units: Pick<SerialUnitService, 'inStockSerials' | 'sellUnits'>,
+		private readonly units: Pick<SerialUnitService, 'inStockSerials' | 'sellUnits' | 'averageCostOf'>,
 		@inject(SALE_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<SaleNumberingService, 'next'>,
 		@inject(TRANSACTION_RUNNER_TOKEN)
@@ -158,9 +158,9 @@ export class DeliveryNoteService {
 		);
 	}
 
-	/** Serials of an item that are in stock in a warehouse (to pick from). */
-	inStockSerials(productId: string, warehouseId: string): Promise<string[]> {
-		return this.units.inStockSerials(productId, warehouseId);
+	/** Serials of the in-stock units of a catalog item in a warehouse (to pick from). */
+	inStockSerials(itemType: 'product' | 'component', itemId: string, warehouseId: string): Promise<string[]> {
+		return this.units.inStockSerials(itemId, warehouseId, itemType);
 	}
 
 	/** Confirmed and in-progress orders with something left to deliver. */
@@ -177,10 +177,11 @@ export class DeliveryNoteService {
 					const lines = await this.orders.findItems(order.id);
 					const items = await Promise.all(
 						lines.map(async (line) => {
-							const item = line.productId ? await this.items.getProduct(line.productId).catch(() => null) : null;
+							const item = line.itemId ? await this.items.getProduct(line.itemId).catch(() => null) : null;
 							return {
 								id: line.id,
-								productId: line.productId,
+								itemType: line.itemType,
+								itemId: line.itemId,
 								sku: line.sku,
 								name: line.name,
 								unit: line.unit,
@@ -240,7 +241,7 @@ export class DeliveryNoteService {
 				if (quantityToMilli(line.quantity) > quantityToMilli(open(orderItem))) {
 					throw new DeliveryNoteLineError('over', index + 1);
 				}
-				const item = orderItem.productId ? await this.items.getProduct(orderItem.productId).catch(() => null) : null;
+				const item = orderItem.itemId ? await this.items.getProduct(orderItem.itemId).catch(() => null) : null;
 				const serials = line.serialNumbers ?? [];
 				if (item?.isSerialized) {
 					const units = Number(line.quantity);
@@ -290,7 +291,8 @@ export class DeliveryNoteService {
 				},
 				lines.map(({ line, orderItem, serials }, index) => ({
 					orderItemId: orderItem.id,
-					productId: orderItem.productId,
+					itemType: orderItem.itemType,
+					itemId: orderItem.itemId,
 					sku: orderItem.sku,
 					name: orderItem.name,
 					unit: orderItem.unit,
@@ -324,13 +326,13 @@ export class DeliveryNoteService {
 		if (!warehouseId) throw new DeliveryNoteWarehouseRequiredError();
 		const lines = await this.notes.findItems(id);
 		const kinds = await Promise.all(
-			lines.map(async (line) => (line.productId ? await this.items.getProduct(line.productId).catch(() => null) : null)),
+			lines.map(async (line) => (line.itemId ? await this.items.getProduct(line.itemId).catch(() => null) : null)),
 		);
 		const occurredAt = noon(note.deliveryDate);
 		const project = this.projects ? await this.projects.liveProjectOfOrder(note.orderId) : null;
 
 		await this.transactions.run(async (tx) => {
-			const cogs: Array<{ productId: string; value: number }> = [];
+			const cogs: Array<{ itemType: string; itemId: string; value: number }> = [];
 			const shipped = await this.notes.markShipped(id, actor.userId, tx);
 			if (!shipped) throw new DeliveryNoteStateError('ship');
 			for (const [index, line] of lines.entries()) {
@@ -345,9 +347,12 @@ export class DeliveryNoteService {
 							actorOrganizationId: actor.organizationId,
 							warehouseId,
 							binId: note.binId,
-							productId: item.id,
+							itemId: item.id,
+							itemType: item.productKind as 'product' | 'component' | 'material',
 							movementType: 'issue',
 							quantity: line.quantity,
+							// Specific identification: a unit issue is valued at the units it takes.
+							unitCost: item.isSerialized ? await this.units.averageCostOf(item.id, line.serialNumbers ?? []) : undefined,
 							occurredAt,
 							referenceType: 'delivery_note',
 							referenceId: note.id,
@@ -357,8 +362,10 @@ export class DeliveryNoteService {
 						tx,
 					);
 					movementId = posted.movement.id;
-					await this.notes.setLineIssue(line.id, { movementId, unitCost: posted.movement.unitCost ?? 0 }, tx);
-					cogs.push({ productId: item.id, value: inventoryValue(line.quantity, posted.movement.unitCost) });
+					if (!item.isSerialized) {
+						await this.notes.setLineIssue(line.id, { movementId, unitCost: posted.movement.unitCost ?? 0 }, tx);
+						cogs.push({ itemType: item.productKind, itemId: item.id, value: inventoryValue(line.quantity, posted.movement.unitCost) });
+					}
 				}
 				if (item.isSerialized && line.serialNumbers?.length) {
 					// B-30 (KF-P2): without a live project the product's standard
@@ -366,13 +373,20 @@ export class DeliveryNoteService {
 					// covers project sales instead).
 					const warrantyExpiresOn =
 						!project && item.warrantyMonths ? warrantyEndDate(note.deliveryDate, item.warrantyMonths) : null;
-					const missing = await this.units.sellUnits(
+					const { missing, units } = await this.units.sellUnits(
 						item.id,
 						line.serialNumbers,
 						{ warehouseId, customerId: note.customerId, movementId, warrantyExpiresOn },
 						tx,
 					);
 					if (missing.length > 0) throw new DeliveryNoteLineError('notInStock', index + 1);
+					await this.notes.recordUnits(line.id, units, tx);
+					// Specific identification (owner decision 2026-12-07): COGS is the
+					// cost of the units that left.
+					if (movementId) {
+						await this.notes.setLineIssue(line.id, { movementId, unitCost: SerialUnitService.averageCost(units) }, tx);
+						cogs.push({ itemType: item.productKind, itemId: item.id, value: SerialUnitService.totalCost(units) });
+					}
 				}
 			}
 			// ERP-0137 (grill Q26): Dr COGS (project COGS for a project order) /
@@ -396,7 +410,8 @@ export class DeliveryNoteService {
 								role,
 								debit: line.value,
 								credit: 0,
-								productId: line.productId,
+								itemType: line.itemType,
+								itemId: line.itemId,
 								projectId: project?.id ?? null,
 								// ERP-0150: the customer dimension for profitability.
 								partyType: 'customer',
@@ -404,7 +419,7 @@ export class DeliveryNoteService {
 							})),
 						...cogs
 							.filter((line) => line.value > 0)
-							.map((line) => ({ role: 'inventory', debit: 0, credit: line.value, productId: line.productId })),
+							.map((line) => ({ role: 'inventory', debit: 0, credit: line.value, itemType: line.itemType, itemId: line.itemId })),
 					],
 				});
 			}

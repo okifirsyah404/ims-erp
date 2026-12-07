@@ -136,13 +136,13 @@ class FakeOrders implements IPurchaseOrderRepository {
 		return this.received.has(id);
 	}
 	/** Mirrors the repository: newest approved-or-later order per item. */
-	async lastUnitPrices(productIds: readonly string[]) {
+	async lastUnitPrices(itemIds: readonly string[]) {
 		const confirmed = new Set<PurchaseOrderStatus>(['approved', 'sent', 'partially_received', 'received', 'closed']);
 		const newestFirst = [...this.rows].filter((row) => confirmed.has(row.status)).sort((a, b) => (a.orderDate < b.orderDate ? 1 : -1));
-		return productIds.flatMap((productId) => {
+		return itemIds.flatMap((itemId) => {
 			for (const order of newestFirst) {
-				const item = (this.items.get(order.id) ?? []).find((line) => line.productId === productId);
-				if (item) return [{ productId, unitPrice: item.unitPrice, purchaseOrderId: order.id, purchaseOrderCode: order.code, orderDate: order.orderDate }];
+				const item = (this.items.get(order.id) ?? []).find((line) => line.itemId === itemId);
+				if (item) return [{ itemId, unitPrice: item.unitPrice, purchaseOrderId: order.id, purchaseOrderCode: order.code, orderDate: order.orderDate }];
 			}
 			return [];
 		});
@@ -167,10 +167,12 @@ beforeEach(() => {
 		orderRepo,
 		suppliers,
 		{
-			getActiveProducts: async (ids: string[]) =>
-				ids.includes(ITEM)
-					? ([{ id: ITEM, sku: 'QR50', name: 'QR50 Mifare', specification: 'Color: Black', unitLabel: 'pcs', purchasePrice: 190_000_000 }] as never)
-					: [],
+			productsById: async (ids: string[]) =>
+				new Map(
+					ids.includes(ITEM)
+						? [[ITEM, { id: ITEM, productKind: 'product', isActive: true, sku: 'QR50', name: 'QR50 Mifare', specification: 'Color: Black', unitLabel: 'pcs', purchasePrice: 190_000_000 }]]
+						: [],
+				) as never,
 		},
 		{
 			next: async (_type: string, options?: unknown) => {
@@ -208,7 +210,7 @@ describe('purchase orders', () => {
 			subject: 'Pembelian Hardware',
 			orderDate: '2026-10-28',
 			vatMode: 'included',
-			lines: [{ productId: ITEM, quantity: 33 }],
+			lines: [{ itemType: 'product', itemId: ITEM, quantity: 33 }],
 			...extra,
 		});
 
@@ -231,7 +233,11 @@ describe('purchase orders', () => {
 
 	test('an inactive supplier or an unknown item is refused', async () => {
 		const supplier = suppliers.addCompany();
-		await expect(orders.create('purchasing', body(supplier.id, { lines: [{ productId: crypto.randomUUID(), quantity: 1 }] }))).rejects.toBeInstanceOf(
+		await expect(orders.create('purchasing', body(supplier.id, { lines: [{ itemType: 'product', itemId: crypto.randomUUID(), quantity: 1 }] }))).rejects.toBeInstanceOf(
+			PurchaseOrderItemUnavailableError,
+		);
+		// BE-9-1: an item of another catalog than itemType is unavailable.
+		await expect(orders.create('purchasing', body(supplier.id, { lines: [{ itemType: 'material', itemId: ITEM, quantity: 1 }] }))).rejects.toBeInstanceOf(
 			PurchaseOrderItemUnavailableError,
 		);
 		supplier.status = 'inactive';
@@ -244,7 +250,7 @@ describe('purchase orders', () => {
 		const budgeted = new PurchaseOrderService(
 			orderRepo,
 			suppliers,
-			{ getActiveProducts: async (ids: string[]) => (ids.includes(ITEM) ? ([{ id: ITEM, sku: 'QR50', name: 'QR50 Mifare', specification: null, unitLabel: 'pcs', purchasePrice: 190_000_000 }] as never) : []) },
+			{ productsById: async (ids: string[]) => (ids.includes(ITEM) ? new Map([[ITEM, { id: ITEM, productKind: 'product', isActive: true, sku: 'QR50', name: 'QR50 Mifare', specification: null, unitLabel: 'pcs', purchasePrice: 190_000_000 }]]) as never : (new Map() as never)) },
 			{ next: async () => 'PO/IMS-HIT/HW/1026/009' },
 			{ register: async () => ({}) as never, voidBySource: async () => 0 },
 			{ getProject: async (id: string) => (id === '01930000-0000-7000-8000-0000000000f1' ? ({ id } as never) : null) },
@@ -286,7 +292,7 @@ describe('purchase orders', () => {
 		const withCompany = new PurchaseOrderService(
 			orderRepo,
 			suppliers,
-			{ getActiveProducts: async () => [{ id: ITEM, sku: 'QR50', name: 'QR50 Mifare', specification: null, unitLabel: 'pcs', purchasePrice: 190_000_000 }] as never },
+			{ productsById: async () => new Map([[ITEM, { id: ITEM, productKind: 'product', isActive: true, sku: 'QR50', name: 'QR50 Mifare', specification: null, unitLabel: 'pcs', purchasePrice: 190_000_000 }]]) as never },
 			{ next: async () => 'PO/IMS-HIT/HW/1026/010' },
 			{ register: async () => ({}) as never, voidBySource: async () => 0 },
 			undefined,
@@ -354,7 +360,7 @@ describe('purchase orders', () => {
 		const gapless = new PurchaseOrderService(
 			orderRepo,
 			suppliers,
-			{ getActiveProducts: async (ids: string[]) => (ids.includes(ITEM) ? ([{ id: ITEM, sku: 'QR50', name: 'QR50 Mifare', specification: null, unitLabel: 'pcs', purchasePrice: 190_000_000 }] as never) : []) },
+			{ productsById: async (ids: string[]) => (ids.includes(ITEM) ? new Map([[ITEM, { id: ITEM, productKind: 'product', isActive: true, sku: 'QR50', name: 'QR50 Mifare', specification: null, unitLabel: 'pcs', purchasePrice: 190_000_000 }]]) as never : (new Map() as never)) },
 			{
 				next: async (_type: string, options?: { tx?: unknown }) => {
 					seenTx.push(options?.tx);
@@ -426,10 +432,10 @@ describe('purchase orders', () => {
 	test('a line may order a purchase request line; a refused claim names the PO line', async () => {
 		const supplier = suppliers.addCompany();
 		const requestLine = crypto.randomUUID();
-		const order = await orders.create('purchasing', body(supplier.id, { lines: [{ productId: ITEM, quantity: 2, purchaseRequestItemId: requestLine }] }));
+		const order = await orders.create('purchasing', body(supplier.id, { lines: [{ itemType: 'product', itemId: ITEM, quantity: 2, purchaseRequestItemId: requestLine }] }));
 		expect((await orderRepo.findItems(order.id))[0]).toMatchObject({ purchaseRequestItemId: requestLine });
 		orderRepo.create = async () => ({ ok: false as const, reason: 'requestLine' as const, line: 1 });
-		const refused = orders.create('purchasing', body(supplier.id, { lines: [{ productId: ITEM, quantity: 2, purchaseRequestItemId: requestLine }] }));
+		const refused = orders.create('purchasing', body(supplier.id, { lines: [{ itemType: 'product', itemId: ITEM, quantity: 2, purchaseRequestItemId: requestLine }] }));
 		await expect(refused).rejects.toBeInstanceOf(PurchaseRequestLineUnavailableError);
 		await expect(refused).rejects.toMatchObject({ params: { line: 1 } });
 	});
@@ -446,7 +452,7 @@ describe('K1 maker-checker on purchase orders (P7-3)', () => {
 	test('the owner approves their own PO, audited as self-approved; a non-owner is refused', async () => {
 		const audit = arm(orders, true);
 		const supplier = suppliers.addCompany();
-		const order = await orders.create('purchasing', purchaseOrderBodySchema.parse({ supplierCompanyId: supplier.id, category: 'hardware', subject: 'Pembelian Hardware', orderDate: '2026-10-28', vatMode: 'included', lines: [{ productId: ITEM, quantity: 33 }] }));
+		const order = await orders.create('purchasing', purchaseOrderBodySchema.parse({ supplierCompanyId: supplier.id, category: 'hardware', subject: 'Pembelian Hardware', orderDate: '2026-10-28', vatMode: 'included', lines: [{ itemType: 'product', itemId: ITEM, quantity: 33 }] }));
 		await orders.submit('purchasing', order.id);
 		await expect(orders.decide('purchasing', order.id, { decision: 'approve' }, ['purchasing'])).rejects.toBeInstanceOf(PurchaseOrderSelfApprovalError);
 		const approved = await orders.decide('purchasing', order.id, { decision: 'approve' }, ['owner']);
@@ -458,7 +464,7 @@ describe('K1 maker-checker on purchase orders (P7-3)', () => {
 describe('PH-PO: last purchase price per item (FU6)', () => {
 	const order = (id: string, status: PurchaseOrderStatus, orderDate: string, unitPrice: number, productId = ITEM) => {
 		orderRepo.rows.push({ id, code: `PO-${id}`, status, orderDate } as TPurchaseOrderSelect);
-		orderRepo.items.set(id, [{ productId, unitPrice } as TPurchaseOrderItemSelect]);
+		orderRepo.items.set(id, [{ itemId: productId, unitPrice } as TPurchaseOrderItemSelect]);
 	};
 
 	test('the newest approved-or-later order wins; drafts and cancelled orders do not count', async () => {
@@ -467,7 +473,7 @@ describe('PH-PO: last purchase price per item (FU6)', () => {
 		order('c', 'draft', '2026-11-20', 9_999_999_00);
 		order('d', 'cancelled', '2026-11-25', 1_00);
 		expect(await orders.lastPurchasePrices([ITEM])).toEqual([
-			{ productId: ITEM, unitPrice: 1_200_000_00, purchaseOrderId: 'b', purchaseOrderCode: 'PO-b', orderDate: '2026-11-01' },
+			{ itemId: ITEM, unitPrice: 1_200_000_00, purchaseOrderId: 'b', purchaseOrderCode: 'PO-b', orderDate: '2026-11-01' },
 		]);
 	});
 
@@ -477,7 +483,7 @@ describe('PH-PO: last purchase price per item (FU6)', () => {
 	});
 
 	test('the query takes a comma list of item ids', () => {
-		expect(lastPurchasePricesQuerySchema.parse({ productIds: `${ITEM}, ${ITEM}` }).productIds).toEqual([ITEM]);
-		expect(() => lastPurchasePricesQuerySchema.parse({ productIds: 'not-an-id' })).toThrow();
+		expect(lastPurchasePricesQuerySchema.parse({ itemIds: `${ITEM}, ${ITEM}` }).itemIds).toEqual([ITEM]);
+		expect(() => lastPurchasePricesQuerySchema.parse({ itemIds: 'not-an-id' })).toThrow();
 	});
 });

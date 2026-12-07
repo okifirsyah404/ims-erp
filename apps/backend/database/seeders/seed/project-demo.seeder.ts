@@ -4,11 +4,11 @@ import { drizzleDB } from '../../../drizzle/db';
 import { organizations } from '../../../drizzle/schemas/auth.schema';
 import { employees } from '../../../drizzle/schemas/human-resource.schema';
 import {
-	addresses,
 	projectSettings,
 	projects,
 	tasks,
 } from '../../../drizzle/schemas/project.schema';
+import { address } from '../../../drizzle/schemas/location.schema';
 import { SEED_ORGANIZATION_SLUG } from './organization.seeder';
 import { isProductionEnv } from '../../../config/providers/env';
 
@@ -129,19 +129,19 @@ export async function seedDemoProject(): Promise<void> {
 		})
 		.returning({ id: projects.id });
 
-	await drizzleDB.insert(addresses).values({
-		projectId: project!.id,
-		kind: 'site',
+	await drizzleDB.insert(address).values({
+		ownerType: 'project',
+		ownerId: project!.id,
+		tags: ['default', 'site'],
 		label: 'Kantor Demo',
 		addressLine: 'Jl. Medan Merdeka Barat No. 1, Jakarta Pusat',
 		latitude: SITE_POINT.latitude,
 		longitude: SITE_POINT.longitude,
 		// The indexed spatial source; `latitude`/`longitude` are the display mirror.
-		sitePoint: {
+		point: {
 			x: Number(SITE_POINT.longitude),
 			y: Number(SITE_POINT.latitude),
 		},
-		isPrimary: true,
 		createdAt: now,
 		updatedAt: now,
 	});

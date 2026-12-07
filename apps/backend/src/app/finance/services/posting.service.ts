@@ -59,9 +59,19 @@ export type TPostingLine = {
 	projectId?: string | null;
 	partyType?: string | null;
 	partyId?: string | null;
-	/** Logical reference to product.products.id, validated by the caller. */
-	productId?: string | null;
+	/** ADR-0036 (ERP-0321): catalog of `itemId` (`product | component | material`), set together with it. */
+	itemType?: string | null;
+	/** Catalog item the line relates to (product dimension), validated by the caller. */
+	itemId?: string | null;
 };
+
+/**
+ * The item columns of a journal line: both set or both null, matching the
+ * `(item_type IS NULL) = (item_id IS NULL)` check (ADR-0036, ERP-0321).
+ */
+export function journalItem(line: Pick<TPostingLine, 'itemType' | 'itemId'>): { itemType: string | null; itemId: string | null } {
+	return line.itemType && line.itemId ? { itemType: line.itemType, itemId: line.itemId } : { itemType: null, itemId: null };
+}
 
 export type TPostingInput = {
 	organizationId: string;
@@ -271,7 +281,7 @@ export class PostingService {
 				projectId: line.projectId ?? null,
 				partyType: line.partyType ?? null,
 				partyId: line.partyId ?? null,
-				productId: line.productId ?? null,
+				...journalItem(line),
 			})),
 			tx,
 		);
@@ -404,7 +414,8 @@ export class PostingService {
 				projectId: line.projectId,
 				partyType: line.partyType,
 				partyId: line.partyId,
-				productId: line.productId,
+				itemType: line.itemType,
+				itemId: line.itemId,
 			})),
 		});
 

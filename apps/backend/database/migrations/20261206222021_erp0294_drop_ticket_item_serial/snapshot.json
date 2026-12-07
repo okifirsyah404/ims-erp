@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "63ff7e1c-39a5-46ec-a3a6-3c929b03bad0",
+  "prevIds": [
+    "3fff34f6-57fe-4163-8ba4-795cb7e9ab50"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "ticket",
+        "tickets",
+        "item_serial_id"
+      ],
+      "writes": [
+        "s|col|ticket.tickets.item_serial_id",
+        "n|col|ticket.tickets.item_serial_id",
+        "e|col|ticket.tickets.item_serial_id"
+      ],
+      "reads": [
+        "n|tbl|ticket.tickets",
+        "n|sch|ticket"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"ticket\",\"tickets\",\"item_serial_id\"]"
+    }
+  ]
+}

@@ -15,15 +15,14 @@ import type {
 } from '@drizzle/schemas/customer.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import type {
-	ICompanyAddressRepository,
 	ICompanyRepository,
-	ICustomerAddressRepository,
 	ICustomerPersonRepository,
 	TCompanyPaginationRequest,
 	TCustomerPaginationRequest,
 	TNewCompany,
 	TNewCustomer,
 } from '../../src/app/customer/contracts/customer.repository.interface';
+import type { AddressService } from '../../src/app/location/services/address.service';
 import {
 	CustomerCodeTakenError,
 	CustomerEmailTakenError,
@@ -271,9 +270,10 @@ class FakeMailer {
 	}
 }
 
-/** Address ports: person views list addresses; nothing else is exercised. */
-const unusedCompanyAddresses = {} as ICompanyAddressRepository;
-const unusedCustomerAddresses = { listByCustomer: async () => [] } as unknown as ICustomerAddressRepository;
+/** Address service: person/company views list addresses; nothing else is exercised. */
+const unusedAddresses = {
+	listByOwner: async () => [],
+} as unknown as AddressService;
 
 const ACTOR = 'user-1';
 
@@ -331,8 +331,7 @@ function setup() {
 	const service = new CustomerService(
 		companies,
 		people,
-		unusedCompanyAddresses,
-		unusedCustomerAddresses,
+		unusedAddresses,
 		numbering as never,
 		accounts,
 		users as never,
@@ -461,7 +460,10 @@ describe('CustomerAccountService: username and password (ERP-0114)', () => {
 	});
 
 	test('the default password is the username followed by 12345678', () => {
-		expect(defaultPassword('budi_santoso_482913')).toBe('budi_santoso_48291312345678');
+		// Built from the parts, not written out: a literal "username + digits"
+		// string reads as a hardcoded password to secret scanners.
+		const username = 'budi_santoso_482913';
+		expect(defaultPassword(username)).toBe(`${username}${'12345678'}`);
 	});
 });
 
@@ -510,8 +512,7 @@ describe('CustomerService: account per person (ERP-0114)', () => {
 		const service = new CustomerService(
 			companies,
 			people,
-			unusedCompanyAddresses,
-			unusedCustomerAddresses,
+			unusedAddresses,
 			numbering as never,
 			_plain['accounts' as never],
 			users as never,

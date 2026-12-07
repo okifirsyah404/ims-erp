@@ -9,7 +9,7 @@ import { fetchOrNetworkError } from '@/lib/network-error';
  * API client for the warehouse endpoints (`/warehouses`).
  *
  * @remarks
- * The list, create, organization-link and manager-assignment calls are
+ * The list, create and manager-assignment calls are
  * **application-admin-only** (`requireGlobalAdmin`); no organization role holds
  * any `warehouse:*` permission (ADR-0008), and a non-admin gets 403 on reads
  * too, not an empty list. Per-warehouse read/update/archive/storage calls are
@@ -38,10 +38,13 @@ export type TWarehouse = {
 	deletedAt: string | null;
 };
 
-/** The warehouse's 1:1 address. Only `villageId` links to location data. */
+/** The warehouse's shared address row. Only `villageId` links to location data. */
 export type TWarehouseAddress = {
 	id: string;
-	warehouseId: string;
+	ownerType: string;
+	ownerId: string;
+	tags: string[];
+	isDefault: boolean;
 	label: string | null;
 	/** Street line (`address_line` column; the key is `addressLine`). */
 	addressLine: string;
@@ -51,6 +54,13 @@ export type TWarehouseAddress = {
 	villageId: string | null;
 	latitude: string | null;
 	longitude: string | null;
+	villagePath?: {
+		villageId: string;
+		villageName: string;
+		districtName: string | null;
+		regencyName: string | null;
+		provinceName: string | null;
+	} | null;
 };
 
 /** One storage (bin) inside a warehouse. No zone level. */
@@ -103,76 +113,23 @@ export type TWarehouseCreateInput = {
 	name: string;
 	responsibleEmployeeId?: string | null;
 	isDefault: boolean;
-	isActive: boolean;
+	/** Omitted on create: a new warehouse is always active (backend default). */
+	isActive?: boolean;
 	address?: TWarehouseAddressInput;
 };
 
-/** Fields the edit form submits. `code` and `organizationId` are immutable. */
+/** Fields the edit form submits (BE-8-1: data and address in one `PUT`). */
 export type TWarehouseUpdateInput = {
-	name?: string;
+	name: string;
+	isDefault: boolean;
+	isActive: boolean;
+	/** Omitted keeps the current person in charge. */
 	responsibleEmployeeId?: string | null;
-	isDefault?: boolean;
-	isActive?: boolean;
+	/** `null` removes the 1:1 address. */
+	address: TWarehouseAddressInput | null;
 };
 
-/**
- * One warehouse↔organization link, as returned by the admin endpoints
- * (ERP-0031).
- */
-export type TWarehouseOrganizationLink = {
-	organizationId: string | null;
-	createdAt: string;
-};
-
-/**
- * Lists the organizations linked to a warehouse.
- *
- * Application-admin-only (`requireGlobalAdmin`), like every other warehouse
- * write/read in this module.
- */
-export async function listWarehouseOrganizations(warehouseId: string) {
-	const envelope = await request<TWarehouseOrganizationLink[]>(
-		`/warehouses/${warehouseId}/organizations`,
-	);
-	return envelope.data ?? [];
-}
-
-/**
- * Grants an organization access to a warehouse (idempotent).
- *
- * @returns `created: true` when a new link was made, `false` on a retry.
- */
-export async function linkWarehouseOrganization(
-	warehouseId: string,
-	organizationId: string,
-) {
-	const envelope = await request<{ created: boolean }>(
-		`/warehouses/${warehouseId}/organizations`,
-		{ method: 'POST', body: JSON.stringify({ organizationId }) },
-	);
-	if (!envelope.data) throw new Error('Empty response');
-	return envelope.data;
-}
-
-/**
- * Revokes an organization's access to a warehouse.
- *
- * @throws Error carrying the backend message — a 409 (open borrowings) is
- *   surfaced to the caller so the UI can show the conflict.
- */
-export async function unlinkWarehouseOrganization(
-	warehouseId: string,
-	organizationId: string,
-) {
-	const envelope = await request<{ removed: boolean }>(
-		`/warehouses/${warehouseId}/organizations/${organizationId}`,
-		{ method: 'DELETE' },
-	);
-	if (!envelope.data) throw new Error('Empty response');
-	return envelope.data;
-}
-
-/** A warehouse linked to the caller's organization, with its bins (ERP-0031). */
+/** A live warehouse with its bins, for member-facing pickers (BE-8-3). */
 export type TWarehouseLinked = TWarehouse & {
 	storages: TWarehouseStorage[];
 };
@@ -276,10 +233,11 @@ export async function unassignWarehouseManager(
 }
 
 /**
- * Lists warehouses linked to the caller's active organization.
+ * Lists every live warehouse with its bins (BE-8-3).
  *
- * Organization-scoped (not admin-only): mounted on the `erp` guard and
- * returns only the caller's own links. This is the picker source for
+ * Not admin-only: mounted on the `erp` guard. With one organization
+ * (ADR-0031) every live warehouse is available to it; the path keeps its
+ * historical `/linked` name. This is the picker source for
  * member-facing flows (asset place/transfer, stock operations) — the admin
  * warehouse list is not readable by organization roles.
  */
@@ -363,16 +321,50 @@ export async function createWarehouse(input: TWarehouseCreateInput) {
 	return envelope.data;
 }
 
-/** Updates a warehouse's mutable fields. */
+/**
+ * Updates a warehouse: its fields and its 1:1 address in one request.
+ *
+ * @returns The full warehouse detail (same shape as `GET /warehouses/:id`).
+ */
 export async function updateWarehouse(
 	warehouseId: string,
 	input: TWarehouseUpdateInput,
 ) {
 	const envelope = await request<TWarehouseDetail>(`/warehouses/${warehouseId}`, {
-		method: 'PATCH',
+		method: 'PUT',
 		body: JSON.stringify(input),
 	});
 	return envelope.data;
+}
+
+/**
+ * Builds a full update body from a loaded detail, so a one-field change
+ * (e.g. the list's active toggle) does not drop the address.
+ */
+export function warehouseUpdateBody(
+	detail: TWarehouseDetail,
+	overrides: Partial<Omit<TWarehouseUpdateInput, 'address'>> = {},
+): TWarehouseUpdateInput {
+	const address = detail.address;
+	return {
+		name: detail.name,
+		isDefault: detail.isDefault,
+		isActive: detail.isActive,
+		responsibleEmployeeId: detail.responsibleEmployeeId,
+		address: address
+			? {
+					label: address.label,
+					addressLine: address.addressLine,
+					rt: address.rt,
+					rw: address.rw,
+					postalCode: address.postalCode,
+					villageId: address.villageId,
+					latitude: address.latitude === null ? null : Number(address.latitude),
+					longitude: address.longitude === null ? null : Number(address.longitude),
+				}
+			: null,
+		...overrides,
+	};
 }
 
 /**
@@ -384,18 +376,6 @@ export async function archiveWarehouse(warehouseId: string) {
 	const envelope = await request<TWarehouse>(`/warehouses/${warehouseId}`, {
 		method: 'DELETE',
 	});
-	return envelope.data;
-}
-
-/** Creates or replaces the warehouse's address (strict 1:1, so `PUT`). */
-export async function upsertWarehouseAddress(
-	warehouseId: string,
-	input: TWarehouseAddressInput,
-) {
-	const envelope = await request<TWarehouseAddress>(
-		`/warehouses/${warehouseId}/address`,
-		{ method: 'PUT', body: JSON.stringify(input) },
-	);
 	return envelope.data;
 }
 
@@ -472,14 +452,7 @@ export const warehouseQueryOptions = (warehouseId: string) =>
 		queryFn: () => getWarehouse(warehouseId),
 	});
 
-/** Query options for a warehouse's organization links (admin). */
-export const warehouseOrganizationsQueryOptions = (warehouseId: string) =>
-	queryOptions({
-		queryKey: ['warehouses', warehouseId, 'organizations'],
-		queryFn: () => listWarehouseOrganizations(warehouseId),
-	});
-
-/** Query options for the caller's linked warehouses (org-scoped). */
+/** Query options for every live warehouse with its bins (picker read, BE-8-3). */
 export const linkedWarehousesQueryOptions = () =>
 	queryOptions({
 		queryKey: ['warehouses', 'linked'],

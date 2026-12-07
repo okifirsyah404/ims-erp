@@ -1,8 +1,6 @@
 import type { TTx } from '@drizzle/types';
 import type {
 	PortalRole,
-	TCustomerAddressSelect,
-	TCustomerCompanyAddressSelect,
 	TCustomerCompanyInsert,
 	TCustomerCompanySelect,
 	TCustomerInsert,
@@ -10,12 +8,8 @@ import type {
 } from '@drizzle/schemas/customer.schema';
 import type { TPaginationRequest, TPaginationResult } from '@ims-erp/common';
 import type {
-	TCompanyAddressInput,
 	TCompanyListQuery,
-	TCustomerAddressInput,
 	TCustomerListQuery,
-	TUpdateCompanyAddressInput,
-	TUpdateCustomerAddressInput,
 } from './customer.contract';
 
 /** Insert payload; the repository stamps createdAt/updatedAt itself. */
@@ -129,38 +123,4 @@ export interface ICustomerPersonRepository {
 		from: 'active' | 'inactive',
 		to: 'active' | 'inactive',
 	): Promise<TCustomerSelect | null>;
-}
-
-/** Persistence port for `customer.company_addresses`. */
-export interface ICompanyAddressRepository {
-	listByCompany(companyId: string): Promise<TCustomerCompanyAddressSelect[]>;
-
-	findById(companyId: string, addressId: string): Promise<TCustomerCompanyAddressSelect | null>;
-
-	create(companyId: string, data: TCompanyAddressInput): Promise<TCustomerCompanyAddressSelect>;
-
-	update(
-		companyId: string,
-		addressId: string,
-		patch: TUpdateCompanyAddressInput,
-	): Promise<TCustomerCompanyAddressSelect | null>;
-
-	softDelete(companyId: string, addressId: string): Promise<boolean>;
-}
-
-/** Persistence port for `customer.addresses`. */
-export interface ICustomerAddressRepository {
-	listByCustomer(customerId: string): Promise<TCustomerAddressSelect[]>;
-
-	findById(customerId: string, addressId: string): Promise<TCustomerAddressSelect | null>;
-
-	create(customerId: string, data: TCustomerAddressInput): Promise<TCustomerAddressSelect>;
-
-	update(
-		customerId: string,
-		addressId: string,
-		patch: TUpdateCustomerAddressInput,
-	): Promise<TCustomerAddressSelect | null>;
-
-	softDelete(customerId: string, addressId: string): Promise<boolean>;
 }

@@ -62,7 +62,7 @@ export class ItemCustodyService {
 		@inject(EXPORTED_WAREHOUSE_SERVICE_TOKEN)
 		private readonly warehouses: Pick<
 			ExportedWarehouseService,
-			'isLinked' | 'storageInWarehouse'
+			'warehouseExists' | 'storageInWarehouse'
 		>,
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions: ITransactionRunner,
@@ -202,7 +202,7 @@ export class ItemCustodyService {
 	): Promise<TItemMovementSelect> {
 		const item = await this.requireItemInScope(itemId, organizationId);
 		this.assertReady(item, 'place');
-		await this.assertLocation(data.warehouseId, data.storageId ?? null, organizationId);
+		await this.assertLocation(data.warehouseId, data.storageId ?? null);
 
 		const movement = await this.transactions.run(async (tx) => {
 			const created = await this.record(
@@ -248,7 +248,7 @@ export class ItemCustodyService {
 	): Promise<TItemMovementSelect> {
 		const item = await this.requireItemInScope(itemId, organizationId);
 		this.assertReady(item, 'transfer');
-		await this.assertLocation(data.toWarehouseId, data.toStorageId ?? null, organizationId);
+		await this.assertLocation(data.toWarehouseId, data.toStorageId ?? null);
 
 		const movement = await this.transactions.run(async (tx) => {
 			const created = await this.record(
@@ -380,15 +380,19 @@ export class ItemCustodyService {
 		}
 	}
 
-	/** The warehouse exists, is linked to the organization, and the storage belongs to it. */
+	/**
+	 * The warehouse is live and the storage belongs to it.
+	 *
+	 * @remarks
+	 * BE-8-3: with one organization (ADR-0031) every live warehouse is
+	 * reachable, so the former organization-link check is gone; an absent or
+	 * soft-deleted warehouse is still `warehouse.notFound`.
+	 */
 	private async assertLocation(
 		warehouseId: string,
 		storageId: string | null,
-		organizationId: string,
 	): Promise<void> {
-		const reachable = await this.warehouses.isLinked(warehouseId, organizationId);
-		// Unlinked is reported as not-found, so a tenant cannot probe which
-		// warehouse ids exist (ERP-0031 acceptance).
+		const reachable = await this.warehouses.warehouseExists(warehouseId);
 		if (!reachable) throw new InventoryReferenceError('warehouse', 'warehouse.notFound');
 		if (storageId) {
 			const inWarehouse = await this.warehouses.storageInWarehouse(storageId, warehouseId);

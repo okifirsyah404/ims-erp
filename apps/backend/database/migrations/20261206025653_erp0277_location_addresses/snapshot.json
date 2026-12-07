@@ -1,0 +1,623 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "742858e2-113d-4c32-9f26-9711583bd552",
+  "prevIds": [
+    "393f80f7-6075-456b-94f4-73d64486aee2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "location",
+        "addresses"
+      ],
+      "writes": [
+        "s|tbl|location.addresses",
+        "n|tbl|location.addresses",
+        "e|tbl|location.addresses",
+        "n|rel|location.addresses",
+        "n|type|location.addresses",
+        "n|rel|location.addresses_pkey"
+      ],
+      "reads": [
+        "n|sch|location"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "location",
+        "addresses",
+        "address_owner_idx"
+      ],
+      "writes": [
+        "s|idx|location.address_owner_idx",
+        "n|idx|location.address_owner_idx",
+        "e|idx|location.address_owner_idx",
+        "n|rel|location.address_owner_idx"
+      ],
+      "reads": [
+        "n|tbl|location.addresses",
+        "n|sch|location",
+        "n|col|location.addresses.owner_type",
+        "n|col|location.addresses.owner_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "location",
+        "addresses",
+        "address_village_id_idx"
+      ],
+      "writes": [
+        "s|idx|location.address_village_id_idx",
+        "n|idx|location.address_village_id_idx",
+        "e|idx|location.address_village_id_idx",
+        "n|rel|location.address_village_id_idx"
+      ],
+      "reads": [
+        "n|tbl|location.addresses",
+        "n|sch|location",
+        "n|col|location.addresses.village_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "location",
+        "addresses",
+        "address_tags_idx"
+      ],
+      "writes": [
+        "s|idx|location.address_tags_idx",
+        "n|idx|location.address_tags_idx",
+        "e|idx|location.address_tags_idx",
+        "n|rel|location.address_tags_idx"
+      ],
+      "reads": [
+        "n|tbl|location.addresses",
+        "n|sch|location",
+        "n|col|location.addresses.tags"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "location",
+        "addresses",
+        "address_point_idx"
+      ],
+      "writes": [
+        "s|idx|location.address_point_idx",
+        "n|idx|location.address_point_idx",
+        "e|idx|location.address_point_idx",
+        "n|rel|location.address_point_idx"
+      ],
+      "reads": [
+        "n|tbl|location.addresses",
+        "n|sch|location",
+        "n|col|location.addresses.point"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "location",
+        "addresses",
+        "address_default_uidx"
+      ],
+      "writes": [
+        "s|idx|location.address_default_uidx",
+        "n|idx|location.address_default_uidx",
+        "e|idx|location.address_default_uidx",
+        "n|rel|location.address_default_uidx"
+      ],
+      "reads": [
+        "n|tbl|location.addresses",
+        "n|sch|location",
+        "n|col|location.addresses.owner_type",
+        "n|col|location.addresses.owner_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "name": "addresses",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "owner_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "owner_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "tags",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "label",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "address_line",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "village_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "postal_code",
+        "type": "varchar(10)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "contact_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "contact_phone",
+        "type": "varchar(30)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "rt",
+        "type": "varchar(8)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "rw",
+        "type": "varchar(8)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "latitude",
+        "type": "numeric(10,7)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "longitude",
+        "type": "numeric(10,7)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "point",
+        "type": "geometry(point,4326)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "address_owner_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "owner_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "owner_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "address_village_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "village_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "address_tags_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tags",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "address_point_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "point",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gist",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "address_default_uidx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "owner_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "owner_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "'default' = ANY(\"tags\") AND \"deleted_at\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "addresses_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "address_owner_type_check",
+        "value": "\"owner_type\" IN ('company', 'customer_person', 'customer_company', 'supplier_person', 'supplier_company', 'warehouse', 'project', 'employee')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "address_latitude_check",
+        "value": "\"latitude\" IS NULL OR \"latitude\" BETWEEN -90 AND 90",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "address_longitude_check",
+        "value": "\"longitude\" IS NULL OR \"longitude\" BETWEEN -180 AND 180",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "address_coordinates_pair_check",
+        "value": "(\"latitude\" IS NULL) = (\"longitude\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "location",
+        "table": "addresses",
+        "name": "address_point_srid_check",
+        "value": "\"point\" IS NULL OR ST_SRID(\"point\") = 4326",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import type { CatalogItemType } from '@shared/catalog/catalog-item';
 import { type AuditWriter, type TAuditActor } from '@shared/audit';
 import { collectPages } from '@shared/export/list-export';
 import { recordExport } from '@shared/export/record-export';
@@ -355,7 +356,7 @@ export class InvoiceService {
 			// ERP-0135: business facts by role; finance's posting rules pick the
 			// accounts (DP -> customer advances, revenue per product category,
 			// service-period lines -> deferred revenue).
-			const productIds = [...new Set(items.map((item) => item.productId).filter((id): id is string => !!id))];
+			const productIds = [...new Set(items.map((item) => item.itemId).filter((id): id is string => !!id))];
 			const products = productIds.length ? await this.products.productsById(productIds) : new Map();
 			const productCategoryById = new Map<string, string | null>(
 				[...products.values()].map((product) => [product.id, product.productCategoryId]),
@@ -371,7 +372,8 @@ export class InvoiceService {
 				invoice,
 				items: items.map((item) => ({
 					id: item.id,
-					productId: item.productId,
+					itemType: item.itemType,
+					itemId: item.itemId,
 					lineTotal: item.lineTotal,
 					taxAmount: item.taxAmount,
 					servicePeriodStart: item.servicePeriodStart,
@@ -492,7 +494,8 @@ export class InvoiceService {
 
 	private itemsToInput(items: TInvoiceItemSelect[]): TInvoiceItemInput[] {
 		return items.map((i) => ({
-			productId: i.productId,
+			itemType: (i.itemType as CatalogItemType | null) ?? null,
+			itemId: i.itemId ?? null,
 			description: i.description,
 			quantity: Number(i.quantity),
 			unitPrice: i.unitPrice,
@@ -515,7 +518,8 @@ export class InvoiceService {
 			items.map((item) => ({
 				organizationId: ctx.organizationId,
 				invoiceId,
-				productId: item.productId,
+				itemType: item.itemType,
+				itemId: item.itemId,
 				description: item.description,
 				quantity: item.quantity,
 				unitPrice: item.unitPrice,

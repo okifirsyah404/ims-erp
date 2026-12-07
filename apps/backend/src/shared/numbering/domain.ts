@@ -31,10 +31,13 @@ export type ResetPolicy = (typeof RESET_POLICIES)[number];
 export const CODE_TYPES_BY_SCHEMA = {
 	customer: ['customer', 'customer_company'],
 	supplier: ['supplier_company'],
-	// Split out of inventory by ADR-0026.
-	product: ['item_product', 'item_material', 'item_component'],
+	// Split out of inventory by ADR-0026; ADR-0036 moved the component and
+	// material series to the inventory catalogs.
+	product: ['item_product'],
 	warehouse: ['warehouse'],
 	inventory: [
+		'item_component',
+		'item_material',
 		'asset',
 		'stock_movement',
 		'stock_adjustment',

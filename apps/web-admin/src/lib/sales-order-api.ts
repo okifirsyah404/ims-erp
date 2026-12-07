@@ -1,6 +1,7 @@
 import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import type { TProductKind } from './inventory-api';
 import type { TPerson } from './lead-api';
 import type { TPaymentScheduleItem, TQuotationCustomerSnapshot } from './quotation-api';
 import { fetchOrNetworkError } from '@/lib/network-error';
@@ -58,7 +59,8 @@ export type TSalesOrder = {
 
 export type TSalesOrderItem = {
 	id: string;
-	productId: string | null;
+	itemType: TProductKind | null;
+	itemId: string | null;
 	sku: string | null;
 	name: string;
 	specification: string | null;

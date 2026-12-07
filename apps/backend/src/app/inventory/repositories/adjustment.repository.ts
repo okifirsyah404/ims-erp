@@ -1,21 +1,24 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
 import {
+	stockAdjustmentItemUnits,
 	stockAdjustmentItems,
 	stockAdjustments,
 } from '@drizzle/schemas/inventory.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
-import { and, asc, count, desc, eq, ilike, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import type {
 	IAdjustmentRepository,
 	TAdjustmentLineData,
+	TAdjustmentLineUnitData,
 	TAdjustmentPaginationRequest,
 } from '../contracts/adjustment.repository.interface';
 import type {
 	TStockAdjustmentInsert,
 	TStockAdjustmentItemSelect,
+	TStockAdjustmentItemUnitSelect,
 	TStockAdjustmentSelect,
 } from '@drizzle/schemas/inventory.schema';
 import type { TTx } from '@drizzle/types';
@@ -208,6 +211,41 @@ export class AdjustmentRepository implements IAdjustmentRepository {
 			.insert(stockAdjustmentItems)
 			.values(lines.map((line) => ({ createdAt: now, ...line })))
 			.returning();
+	}
+
+	async createLineUnits(rows: readonly (TAdjustmentLineUnitData & { stockAdjustmentItemId: string })[], tx?: TTx): Promise<void> {
+		if (rows.length === 0) return;
+		const now = new Date();
+		await (tx ?? this.database).insert(stockAdjustmentItemUnits).values(rows.map((row) => ({ ...row, createdAt: now })));
+	}
+
+	async listLineUnits(lineIds: readonly string[]): Promise<TStockAdjustmentItemUnitSelect[]> {
+		if (lineIds.length === 0) return [];
+		return this.database
+			.select()
+			.from(stockAdjustmentItemUnits)
+			.where(and(inArray(stockAdjustmentItemUnits.stockAdjustmentItemId, [...lineIds]), isNull(stockAdjustmentItemUnits.deletedAt)))
+			.orderBy(asc(stockAdjustmentItemUnits.serialNumber));
+	}
+
+	async setLineUnitIds(
+		lineId: string,
+		units: readonly { serialNumber: string; productUnitId: string | null; componentUnitId: string | null }[],
+		tx: TTx,
+	): Promise<void> {
+		const now = new Date();
+		for (const unit of units) {
+			await tx
+				.update(stockAdjustmentItemUnits)
+				.set({ productUnitId: unit.productUnitId, componentUnitId: unit.componentUnitId, updatedAt: now })
+				.where(
+					and(
+						eq(stockAdjustmentItemUnits.stockAdjustmentItemId, lineId),
+						eq(stockAdjustmentItemUnits.serialNumber, unit.serialNumber),
+						isNull(stockAdjustmentItemUnits.deletedAt),
+					),
+				);
+		}
 	}
 
 	/**

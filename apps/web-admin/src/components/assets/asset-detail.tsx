@@ -229,7 +229,7 @@ function LocationCard({
 }) {
 	const { t } = useTranslation(['assets', 'common']);
 	const [mode, setMode] = useState<'place' | 'transfer' | null>(null);
-	// ERP-0031: linked warehouses are the member-facing source — the admin
+	// BE-8-3: `/warehouses/linked` (every live warehouse) is the member-facing source — the admin
 	// warehouse list is application-admin-only.
 	const warehouses = useQuery({
 		...linkedWarehousesQueryOptions(),

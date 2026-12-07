@@ -107,8 +107,6 @@ const nav = {
 
 	'item.warehouses': 'Warehouses',
 	'item.stock': 'Stock',
-	'item.stockReceive': 'Receive Stock',
-	'item.stockIssue': 'Issue Stock',
 	'item.inventoryValue': 'Inventory Value',
 	'breadcrumb.warranty': 'Warranty certificate',
 	'item.borrowings': 'Borrowings',
@@ -151,6 +149,7 @@ const nav = {
 	'breadcrumb.print': 'Print',
 	'breadcrumb.leadDetail': 'Detail',
 	'breadcrumb.customerDetail': 'Detail',
+	'breadcrumb.warehouseDetail': 'Detail',
 	'item.postingRules': 'Posting Rules',
 	'item.costCenters': 'Cost Centres',
 	'item.taxPph21': 'PPh 21 tables',

@@ -38,7 +38,7 @@ export class InventoryDocumentRepository implements IInventoryDocumentRepository
 		return this.database
 			.select()
 			.from(inventoryDocuments)
-			.where(and(eq(inventoryDocuments.productId, productId), isNull(inventoryDocuments.deletedAt)))
+			.where(and(eq(inventoryDocuments.catalogItemId, productId), isNull(inventoryDocuments.deletedAt)))
 			.orderBy(desc(inventoryDocuments.createdAt));
 	}
 }

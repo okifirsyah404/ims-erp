@@ -40,7 +40,8 @@ export const goodsReceiptItemSchema = z
 		id: docId('Line id'),
 		goodsReceiptId: docId('Owning goods receipt'),
 		purchaseOrderItemId: docId('Purchase order line it receives'),
-		productId: docId('Item of the product master').nullable(),
+		itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036); null for a line without a catalog item'),
+		itemId: z.string().nullable().describe('Catalog item id of `itemType`; null for a line without a catalog item'),
 		sku: z.string(),
 		name: z.string(),
 		unit: z.string(),
@@ -93,7 +94,7 @@ export const receivableOrderSchema = z
 		items: z.array(
 			z.object({
 				id: docId('Purchase order line id (what a receipt line refers to)'),
-				productId: docId('Item id').nullable(),
+				itemId: docId('Item id').nullable(),
 				sku: z.string(),
 				name: z.string(),
 				unit: z.string(),

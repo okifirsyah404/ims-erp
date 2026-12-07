@@ -212,10 +212,14 @@ export type TCustomerListQuery = z.output<typeof customerListQuerySchema>;
  * Addresses
  * ------------------------------------------------------------------------ */
 
-/** Q10 address shape: only `village_id` is stored. */
+/** Shared address shape: canonical tags, optional point, only `village_id` is stored. */
 export const companyAddressSchema = z
 	.object({
-		kind: z.enum(['billing', 'shipping', 'service', 'site', 'other']).default('billing').describe('What the address is for'),
+		tags: z
+			.array(z.string().trim().min(1).max(32))
+			.max(8)
+			.default(['billing'])
+			.describe('Canonical tags: default, home, office, billing, shipping, service, site, warehouse, company'),
 		label: optionalText(100).describe('Short label, e.g. "Head office"'),
 		contactName: optionalText(200).describe('Contact at this address'),
 		contactPhone: phoneSchema.describe('Phone of that contact, normalised to E.164'),
@@ -228,7 +232,10 @@ export const companyAddressSchema = z
 			.nullish()
 			.transform((value) => (value ? value : null))
 			.describe('Postal code, digits only'),
-		isPrimary: z.boolean().default(false).describe('Marks the primary address'),
+		rt: optionalText(8).describe('RT'),
+		rw: optionalText(8).describe('RW'),
+		latitude: z.coerce.number().min(-90).max(90).nullish().transform((value) => value ?? null).describe('Latitude of the address point'),
+		longitude: z.coerce.number().min(-180).max(180).nullish().transform((value) => value ?? null).describe('Longitude of the address point'),
 	})
 	.strict();
 
@@ -243,10 +250,14 @@ export type TUpdateCompanyAddressInput = z.output<
 	typeof updateCompanyAddressSchema
 >;
 
-/** Address of a person. */
+/** Address of a person (shared shape). */
 export const customerAddressSchema = z
 	.object({
-		kind: z.enum(['residence', 'office', 'billing', 'other']).default('residence').describe('What the address is for'),
+		tags: z
+			.array(z.string().trim().min(1).max(32))
+			.max(8)
+			.default(['home'])
+			.describe('Canonical tags: default, home, office, billing, shipping, service, site, warehouse, company'),
 		label: optionalText(100).describe('Short label, e.g. "Home"'),
 		addressLine: z.string().trim().min(1).max(500).describe('Street address'),
 		villageId: z.uuid().nullish().transform((value) => value ?? null).describe('Village (`location.villages`); the district, city and province follow from it'),
@@ -257,7 +268,10 @@ export const customerAddressSchema = z
 			.nullish()
 			.transform((value) => (value ? value : null))
 			.describe('Postal code, digits only'),
-		isPrimary: z.boolean().default(false).describe('Marks the primary address'),
+		rt: optionalText(8).describe('RT'),
+		rw: optionalText(8).describe('RW'),
+		latitude: z.coerce.number().min(-90).max(90).nullish().transform((value) => value ?? null).describe('Latitude of the address point'),
+		longitude: z.coerce.number().min(-180).max(180).nullish().transform((value) => value ?? null).describe('Longitude of the address point'),
 	})
 	.strict();
 

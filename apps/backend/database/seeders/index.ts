@@ -8,9 +8,9 @@ import { village } from '../../drizzle/schemas/location.schema';
 import { isProductionEnv } from '../../config/providers/env';
 import { seedLocations } from './seed/location.seeder';
 import { seedAuth } from './seed/auth.seeder';
-import { seedProduct } from './seed/product.seeder';
+import { seedProduct, seedProductUnits } from './seed/product.seeder';
 import { seedWarehouse } from './seed/warehouse.seeder';
-import { seedInventory } from './seed/inventory.seeder';
+import { seedInventory, seedUnitOpenings } from './seed/inventory.seeder';
 import { seedWarehouseManagers } from './seed/warehouse-managers.seeder';
 import { seedBorrowingDemo } from './seed/borrowing-demo.seeder';
 import { seedFinance } from './seed/finance.seeder';
@@ -100,6 +100,11 @@ export async function runSeeders(): Promise<void> {
 		isProduction: isProductionEnv(),
 	});
 	if (estate) await seedInventory(estate);
+	// ERP-0315: product units and installs need the warehouse and the component
+	// units that `seedInventory` created.
+	if (estate) await seedProductUnits(estate.globalWarehouse);
+	// ERP-0320: every seeded unit on hand gets its opening receipt in the ledger.
+	if (estate) await seedUnitOpenings();
 	// Needs the live warehouse rows above and the seeded `warehouse` role
 	// account from `seedOrganizationMembers` (ADR-0017).
 	await seedWarehouseManagers();

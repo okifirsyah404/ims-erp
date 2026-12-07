@@ -32,7 +32,6 @@ import { PayrollStatutoryService } from './services/payroll-statutory.service';
 import { PayrollDeductionService } from './services/payroll-deduction.service';
 import { PayrollCalculationService } from './services/payroll-calculation.service';
 import { ExportedPayrollService } from './services/exported-payroll.service';
-import { EmployeeAddressRepository } from './repositories/employee-address.repository';
 import { AgreementPdfQueue } from './queues/agreement-pdf.queue';
 import { EmployeeDocumentService } from './services/employee-document.service';
 import { AgreementPdfService } from './services/agreement-pdf.service';
@@ -72,7 +71,6 @@ import {
 	PAYROLL_DEDUCTION_SERVICE_TOKEN,
 	PAYROLL_CALCULATION_SERVICE_TOKEN,
 	EXPORTED_PAYROLL_SERVICE_TOKEN,
-	EMPLOYEE_ADDRESS_REPOSITORY_TOKEN,
 	AGREEMENT_PDF_QUEUE_TOKEN,
 	EMPLOYEE_DOCUMENT_SERVICE_TOKEN,
 	AGREEMENT_PDF_SERVICE_TOKEN,
@@ -164,7 +162,6 @@ export function registerHumanResource(container: DependencyContainer): void {
 	container.register(EXPORTED_PAYROLL_SERVICE_TOKEN, { useClass: ExportedPayrollService });
 
 	// Employee documents, the claim's personal data and the agreement PDF (ERP-0121).
-	container.register(EMPLOYEE_ADDRESS_REPOSITORY_TOKEN, { useClass: EmployeeAddressRepository });
 	container.register(AGREEMENT_PDF_QUEUE_TOKEN, { useClass: AgreementPdfQueue });
 	container.register(EMPLOYEE_DOCUMENT_SERVICE_TOKEN, { useClass: EmployeeDocumentService });
 	container.register(AGREEMENT_PDF_SERVICE_TOKEN, { useClass: AgreementPdfService });

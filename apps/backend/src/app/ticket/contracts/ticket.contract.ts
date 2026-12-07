@@ -62,6 +62,9 @@ export const ticketListQuerySchema = z.object({
 	status: z.enum(TICKET_STATUSES).optional().describe('Only tickets in this state'),
 	/** B-40: one customer's tickets (the customer page history). */
 	customerId: z.uuid().optional().describe("Only this customer's tickets (the customer page history)"),
+	/** BE-11-1: the service history of one unit (unit detail pages). */
+	productUnitId: z.uuid().optional().describe('Only tickets about this product unit; not together with `componentUnitId` (422)'),
+	componentUnitId: z.uuid().optional().describe('Only tickets about this component unit; not together with `productUnitId` (422)'),
 	sort: ticketSortSchema.describe('Sort column'),
 	order: ticketOrderSchema.describe('Sort direction'),
 });

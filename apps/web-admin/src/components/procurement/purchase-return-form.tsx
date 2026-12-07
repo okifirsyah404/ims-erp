@@ -60,7 +60,7 @@ function withOwnLines(receipts: TReturnableReceipt[], initial?: TPurchaseReturnD
 		} else {
 			merged.items.push({
 				id: line.goodsReceiptItemId,
-				productId: line.productId,
+				itemId: line.itemId,
 				sku: line.sku,
 				name: line.name,
 				unit: line.unit,

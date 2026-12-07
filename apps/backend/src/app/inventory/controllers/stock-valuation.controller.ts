@@ -27,7 +27,7 @@ export class StockValuationController {
 				detail: routeDoc({
 					summary: 'Get the inventory value',
 					description:
-						'What the stock is worth at its moving-average cost: a page of non-zero balances (by warehouse, then SKU) with the value per warehouse and the grand total. Read-only; no journal is posted. Cost is restricted, so the caller needs both permissions. `data` holds the page itself (`data.data`, `data.meta`) next to the totals; the response has no top-level `pagination`.',
+						'What the stock is worth: a page of non-zero material balances at moving-average cost (by warehouse, then material), and per warehouse the materials plus the `in_stock` product and component units at their own cost, split by catalog, with the same split summed over every warehouse and the grand total. Read-only; no journal is posted. Cost is restricted, so the caller needs both permissions. `data` holds the page itself (`data.data`, `data.meta`) next to the totals; the response has no top-level `pagination`.',
 					permission: ['stock:read', 'product:read_cost'],
 					query: stockValuationQuerySchema,
 					response: stockValuationSchema,

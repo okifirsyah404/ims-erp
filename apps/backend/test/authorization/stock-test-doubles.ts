@@ -46,13 +46,13 @@ import {
 	EXPORTED_PRODUCT_SERVICE_TOKEN,
 } from '../../src/app/product/constants/di';
 import {
-	WAREHOUSE_ADDRESS_REPOSITORY_TOKEN,
 	WAREHOUSE_REPOSITORY_TOKEN,
 	WAREHOUSE_STORAGE_REPOSITORY_TOKEN,
 	EXPORTED_WAREHOUSE_SERVICE_TOKEN,
 } from '../../src/app/warehouse/constants/di';
 import type { TProductSnapshot } from '../../src/app/product/services/exported-product.service';
 import type { TWarehouseSelect } from '@drizzle/schemas/warehouse.schema';
+import { WAREHOUSE_PIC_RESOLVER_TOKEN } from '../../src/authorization/warehouse-pic-resolver';
 import type { IProductRepository } from '../../src/app/product/contracts/product.repository.interface';
 import type { IWarehouseRepository } from '../../src/app/warehouse/contracts/warehouse.repository.interface';
 import { StockService } from '../../src/app/inventory/services/stock.service';
@@ -128,6 +128,7 @@ const emptyPage = (page: number, limit: number) => ({
 function productSnapshot(productId: string): TProductSnapshot {
 	return {
 		id: productId,
+		organizationId: null,
 		code: 'PRD-00001',
 		sku: 'CTRL-01',
 		name: 'Door controller',
@@ -147,6 +148,7 @@ function productSnapshot(productId: string): TProductSnapshot {
 /** Registers every stock/adjustment repository and service double. */
 export function installStockDoubles(): void {
 	const movements: IMovementRepository = {
+		async recordUnits() {},
 		async paginate(request: TMovementPaginationRequest) {
 			capture.movementScope = request.scopeOrganizationId;
 			return emptyPage(request.page, request.limit);
@@ -200,7 +202,7 @@ export function installStockDoubles(): void {
 			return {
 				id: 'balance-1',
 				organizationId: key.scopeOrganizationId,
-				productId: key.productId,
+				materialId: key.productId,
 				warehouseId: key.warehouseId,
 				binId: key.binId,
 				quantityOnHand: '0.000',
@@ -220,15 +222,17 @@ export function installStockDoubles(): void {
 		async availableByProducts() {
 			return [];
 		},
-		async productIdsInWarehouse() {
-			return [];
-		},
 		async countMaterialStocks() {
 			return [];
 		},
 	};
 
 	const adjustments: IAdjustmentRepository = {
+		async createLineUnits() {},
+		async listLineUnits() {
+			return [];
+		},
+		async setLineUnitIds() {},
 		async paginate(request: TAdjustmentPaginationRequest) {
 			return emptyPage(request.page, request.limit);
 		},
@@ -271,9 +275,6 @@ export function installStockDoubles(): void {
 		},
 	};
 
-	/** Simulates the single alive link row of the fake (ERP-0031). */
-	let linkRow = true;
-
 	const warehouses: IWarehouseRepository = {
 		async paginate() {
 			return emptyPage(1, 20);
@@ -284,30 +285,6 @@ export function installStockDoubles(): void {
 		async findAlive(ids) {
 			if (ids && !ids.includes(WAREHOUSE.id)) return [];
 			return [WAREHOUSE];
-		},
-		// ERP-0031: the test warehouse is linked to ORG_A (the fixture's member
-		// org), so actor-driven stock writes pass the controller link gate.
-		async isLinked(warehouseId, organizationId) {
-			return warehouseId === WAREHOUSE.id && organizationId === ORG_A;
-		},
-		async listLinked(organizationId) {
-			return organizationId === ORG_A ? [WAREHOUSE] : [];
-		},
-		async listOrganizations(warehouseId) {
-			return warehouseId === WAREHOUSE.id && linkRow
-				? [{ organizationId: ORG_A, createdAt: new Date(0) }]
-				: [];
-		},
-		async linkOrganization(warehouseId, organizationId) {
-			if (warehouseId === WAREHOUSE.id && organizationId === ORG_A && linkRow)
-				return { created: false };
-			linkRow = true;
-			return { created: true };
-		},
-		async unlinkOrganization(warehouseId, organizationId) {
-			const matched = warehouseId === WAREHOUSE.id && organizationId === ORG_A && linkRow;
-			linkRow = false;
-			return matched;
 		},
 		async findByCode() {
 			return null;
@@ -358,13 +335,7 @@ export function installStockDoubles(): void {
 		async archive() {
 			return null;
 		},
-		async findNamesByIds() {
-			return [];
-		},
 		async findByIds() {
-			return [];
-		},
-		async productKinds() {
 			return [];
 		},
 		async searchByNameOrSku() {
@@ -381,9 +352,6 @@ export function installStockDoubles(): void {
 		},
 		async findPublishedBySlug() {
 			return null;
-		},
-		async countUnits() {
-			return 0;
 		},
 	};
 
@@ -411,18 +379,6 @@ export function installStockDoubles(): void {
 		},
 	};
 
-	const addresses = {
-		async findByWarehouseId() {
-			return null;
-		},
-		async upsert() {
-			throw new Error('not used in this suite');
-		},
-		async remove() {
-			return false;
-		},
-	};
-
 	// The services open `database.transaction` for their multi-statement writes;
 	// the double runs the callback directly because the repositories are stubs.
 	const database = {
@@ -441,7 +397,7 @@ export function installStockDoubles(): void {
 		// post plain quantities, so the stock path sees a non-serialized product;
 		// the unit routes keep the serialized snapshot through assertProduct.
 		async productsById(ids: string[]) {
-			return new Map(ids.map((id) => [id, { ...productSnapshot(id), isSerialized: false }]));
+			return new Map(ids.map((id) => [id, { ...productSnapshot(id), isSerialized: false, productKind: 'material' }]));
 		},
 		async getNameMap(ids: string[]) {
 			return new Map(ids.map((id) => [id, productSnapshot(id).name]));
@@ -513,7 +469,6 @@ export function installStockDoubles(): void {
 	// export facade below (ADR-0026).
 	container.register(WAREHOUSE_REPOSITORY_TOKEN, { useValue: warehouses });
 	container.register(WAREHOUSE_STORAGE_REPOSITORY_TOKEN, { useValue: storages });
-	container.register(WAREHOUSE_ADDRESS_REPOSITORY_TOKEN, { useValue: addresses });
 	// Export facades are registered by instance: their tokens are typed against
 	// the concrete service class, and a structural literal is not assignable to
 	// a constructor type (`InjectionToken<T>` = `constructor<T> | string |
@@ -525,6 +480,9 @@ export function installStockDoubles(): void {
 		findById: async () => null,
 	} as never);
 	container.registerInstance(EXPORTED_PRODUCT_SERVICE_TOKEN, exportedProducts as never);
+	// BE-8-2: the balance list narrows to the caller's warehouses; these users
+	// are in charge of none, so they keep the role-wide view.
+	container.registerInstance(WAREHOUSE_PIC_RESOLVER_TOKEN, { listWarehouseIdsForUser: async () => [] });
 	container.register(STOCK_SERVICE_TOKEN, {
 		useValue: new StockService(
 			movements,

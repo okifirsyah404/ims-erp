@@ -31,7 +31,7 @@ import { Search } from 'lucide-react';
 import { EmptyState } from '@/components/empty-state';
 import { customerQueryOptions } from '@/lib/customer-api';
 import { formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
-import { ITEM_UNIT_LABELS, listProducts, type TItemUnitLabel, type TProduct } from '@/lib/inventory-api';
+import { ITEM_UNIT_LABELS, listProducts, type TItemUnitLabel, type TProduct, type TProductKind } from '@/lib/inventory-api';
 import {
 	createQuotation,
 	percentDiscount,
@@ -59,7 +59,8 @@ const DEFAULT_VALIDITY_DAYS = 14;
 /** A line while it is being edited: money as typed rupiah strings. */
 type TLineDraft = {
 	key: string;
-	productId: string | null;
+	itemType: TProductKind | null;
+	itemId: string | null;
 	sku: string | null;
 	name: string;
 	specification: string;
@@ -141,7 +142,8 @@ export function QuotationForm({
 			? [
 					{
 						key: newKey(),
-						productId: null,
+						itemType: null,
+						itemId: null,
 						sku: null,
 						name: initialTicket.lineName,
 						specification: '',
@@ -155,7 +157,8 @@ export function QuotationForm({
 				]
 			: (quotation?.items ?? []).map((item) => ({
 			key: newKey(),
-			productId: item.productId,
+			itemType: item.itemType,
+			itemId: item.itemId,
 			sku: item.sku,
 			name: item.name,
 			specification: item.specification ?? '',
@@ -189,7 +192,8 @@ export function QuotationForm({
 	const discountOf = (line: TLineDraft) =>
 		line.discountMode === 'percent' ? percentDiscount(grossOf(line), line.discountPercent) : rupiahToMinor(line.discount);
 	const inputLines = lines.map((line) => ({
-		productId: line.productId,
+		itemType: line.itemType,
+		itemId: line.itemId,
 		name: line.name.trim() || null,
 		specification: line.specification.trim() || null,
 		unit: line.unit,
@@ -209,7 +213,8 @@ export function QuotationForm({
 			...current,
 			{
 				key: newKey(),
-				productId: item.id,
+				itemType: item.productKind,
+				itemId: item.id,
 				sku: item.sku,
 				name: item.name,
 				specification: item.specification ?? '',
@@ -262,7 +267,7 @@ export function QuotationForm({
 	function addCustomLine() {
 		setLines((current) => [
 			...current,
-			{ key: newKey(), productId: null, sku: null, name: '', specification: '', unit: 'paket', quantity: '1', unitPrice: '', discount: '', discountMode: 'amount', discountPercent: '' },
+			{ key: newKey(), itemType: null, itemId: null, sku: null, name: '', specification: '', unit: 'paket', quantity: '1', unitPrice: '', discount: '', discountMode: 'amount', discountPercent: '' },
 		]);
 	}
 

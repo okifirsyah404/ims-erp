@@ -1,0 +1,3319 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "31dcd0a3-f9e8-4ff9-ac6f-1aedb31a9187",
+  "prevIds": [
+    "434e7ff8-8521-4200-a4e9-002662f1103d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "component_categories"
+      ],
+      "writes": [
+        "s|tbl|inventory.component_categories",
+        "n|tbl|inventory.component_categories",
+        "e|tbl|inventory.component_categories",
+        "n|rel|inventory.component_categories",
+        "n|type|inventory.component_categories",
+        "n|rel|inventory.component_categories_pkey"
+      ],
+      "reads": [
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "component_model_images"
+      ],
+      "writes": [
+        "s|tbl|inventory.component_model_images",
+        "n|tbl|inventory.component_model_images",
+        "e|tbl|inventory.component_model_images",
+        "n|rel|inventory.component_model_images",
+        "n|type|inventory.component_model_images",
+        "n|rel|inventory.component_model_images_pkey"
+      ],
+      "reads": [
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "component_models"
+      ],
+      "writes": [
+        "s|tbl|inventory.component_models",
+        "n|tbl|inventory.component_models",
+        "e|tbl|inventory.component_models",
+        "n|rel|inventory.component_models",
+        "n|type|inventory.component_models",
+        "n|rel|inventory.component_models_pkey"
+      ],
+      "reads": [
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "component_units"
+      ],
+      "writes": [
+        "s|tbl|inventory.component_units",
+        "n|tbl|inventory.component_units",
+        "e|tbl|inventory.component_units",
+        "n|rel|inventory.component_units",
+        "n|type|inventory.component_units",
+        "n|rel|inventory.component_units_pkey"
+      ],
+      "reads": [
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "material_categories"
+      ],
+      "writes": [
+        "s|tbl|inventory.material_categories",
+        "n|tbl|inventory.material_categories",
+        "e|tbl|inventory.material_categories",
+        "n|rel|inventory.material_categories",
+        "n|type|inventory.material_categories",
+        "n|rel|inventory.material_categories_pkey"
+      ],
+      "reads": [
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "materials"
+      ],
+      "writes": [
+        "s|tbl|inventory.materials",
+        "n|tbl|inventory.materials",
+        "e|tbl|inventory.materials",
+        "n|rel|inventory.materials",
+        "n|type|inventory.materials",
+        "n|rel|inventory.materials_pkey"
+      ],
+      "reads": [
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "stocks",
+        "material_id"
+      ],
+      "writes": [
+        "s|col|inventory.stocks.material_id",
+        "n|col|inventory.stocks.material_id",
+        "e|col|inventory.stocks.material_id"
+      ],
+      "reads": [
+        "n|tbl|inventory.stocks",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_categories",
+        "component_categories_name_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.component_categories_name_uq",
+        "n|idx|inventory.component_categories_name_uq",
+        "e|idx|inventory.component_categories_name_uq",
+        "n|rel|inventory.component_categories_name_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_categories",
+        "n|sch|inventory",
+        "n|col|inventory.component_categories.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_model_images",
+        "component_model_images_model_id_sort_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.component_model_images_model_id_sort_idx",
+        "n|idx|inventory.component_model_images_model_id_sort_idx",
+        "e|idx|inventory.component_model_images_model_id_sort_idx",
+        "n|rel|inventory.component_model_images_model_id_sort_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_model_images",
+        "n|sch|inventory",
+        "n|col|inventory.component_model_images.component_model_id",
+        "n|col|inventory.component_model_images.sort_order"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_models",
+        "component_models_org_code_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.component_models_org_code_uq",
+        "n|idx|inventory.component_models_org_code_uq",
+        "e|idx|inventory.component_models_org_code_uq",
+        "n|rel|inventory.component_models_org_code_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_models",
+        "n|sch|inventory",
+        "n|col|inventory.component_models.organization_id",
+        "n|col|inventory.component_models.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_models",
+        "component_models_global_code_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.component_models_global_code_uq",
+        "n|idx|inventory.component_models_global_code_uq",
+        "e|idx|inventory.component_models_global_code_uq",
+        "n|rel|inventory.component_models_global_code_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_models",
+        "n|sch|inventory",
+        "n|col|inventory.component_models.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_models",
+        "component_models_org_sku_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.component_models_org_sku_uq",
+        "n|idx|inventory.component_models_org_sku_uq",
+        "e|idx|inventory.component_models_org_sku_uq",
+        "n|rel|inventory.component_models_org_sku_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_models",
+        "n|sch|inventory",
+        "n|col|inventory.component_models.organization_id",
+        "n|col|inventory.component_models.sku"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_models",
+        "component_models_global_sku_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.component_models_global_sku_uq",
+        "n|idx|inventory.component_models_global_sku_uq",
+        "e|idx|inventory.component_models_global_sku_uq",
+        "n|rel|inventory.component_models_global_sku_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_models",
+        "n|sch|inventory",
+        "n|col|inventory.component_models.sku"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_models",
+        "component_models_slug_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.component_models_slug_uq",
+        "n|idx|inventory.component_models_slug_uq",
+        "e|idx|inventory.component_models_slug_uq",
+        "n|rel|inventory.component_models_slug_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_models",
+        "n|sch|inventory",
+        "n|col|inventory.component_models.slug"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_models",
+        "component_models_org_name_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.component_models_org_name_idx",
+        "n|idx|inventory.component_models_org_name_idx",
+        "e|idx|inventory.component_models_org_name_idx",
+        "n|rel|inventory.component_models_org_name_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_models",
+        "n|sch|inventory",
+        "n|col|inventory.component_models.organization_id",
+        "n|col|inventory.component_models.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_models",
+        "component_models_barcode_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.component_models_barcode_idx",
+        "n|idx|inventory.component_models_barcode_idx",
+        "e|idx|inventory.component_models_barcode_idx",
+        "n|rel|inventory.component_models_barcode_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_models",
+        "n|sch|inventory",
+        "n|col|inventory.component_models.barcode"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_models",
+        "component_models_category_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.component_models_category_id_idx",
+        "n|idx|inventory.component_models_category_id_idx",
+        "e|idx|inventory.component_models_category_id_idx",
+        "n|rel|inventory.component_models_category_id_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_models",
+        "n|sch|inventory",
+        "n|col|inventory.component_models.category_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_units",
+        "component_units_serial_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.component_units_serial_uq",
+        "n|idx|inventory.component_units_serial_uq",
+        "e|idx|inventory.component_units_serial_uq",
+        "n|rel|inventory.component_units_serial_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_units",
+        "n|sch|inventory",
+        "n|col|inventory.component_units.serial_number"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_units",
+        "component_units_component_model_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.component_units_component_model_id_idx",
+        "n|idx|inventory.component_units_component_model_id_idx",
+        "e|idx|inventory.component_units_component_model_id_idx",
+        "n|rel|inventory.component_units_component_model_id_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_units",
+        "n|sch|inventory",
+        "n|col|inventory.component_units.component_model_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_units",
+        "component_units_status_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.component_units_status_idx",
+        "n|idx|inventory.component_units_status_idx",
+        "e|idx|inventory.component_units_status_idx",
+        "n|rel|inventory.component_units_status_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_units",
+        "n|sch|inventory",
+        "n|col|inventory.component_units.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_units",
+        "component_units_storage_warehouse_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.component_units_storage_warehouse_id_idx",
+        "n|idx|inventory.component_units_storage_warehouse_id_idx",
+        "e|idx|inventory.component_units_storage_warehouse_id_idx",
+        "n|rel|inventory.component_units_storage_warehouse_id_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_units",
+        "n|sch|inventory",
+        "n|col|inventory.component_units.storage_warehouse_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "component_units",
+        "component_units_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.component_units_created_at_idx",
+        "n|idx|inventory.component_units_created_at_idx",
+        "e|idx|inventory.component_units_created_at_idx",
+        "n|rel|inventory.component_units_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_units",
+        "n|sch|inventory",
+        "n|col|inventory.component_units.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "material_categories",
+        "material_categories_name_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.material_categories_name_uq",
+        "n|idx|inventory.material_categories_name_uq",
+        "e|idx|inventory.material_categories_name_uq",
+        "n|rel|inventory.material_categories_name_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.material_categories",
+        "n|sch|inventory",
+        "n|col|inventory.material_categories.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "materials",
+        "materials_org_code_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.materials_org_code_uq",
+        "n|idx|inventory.materials_org_code_uq",
+        "e|idx|inventory.materials_org_code_uq",
+        "n|rel|inventory.materials_org_code_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.materials",
+        "n|sch|inventory",
+        "n|col|inventory.materials.organization_id",
+        "n|col|inventory.materials.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "materials",
+        "materials_global_code_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.materials_global_code_uq",
+        "n|idx|inventory.materials_global_code_uq",
+        "e|idx|inventory.materials_global_code_uq",
+        "n|rel|inventory.materials_global_code_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.materials",
+        "n|sch|inventory",
+        "n|col|inventory.materials.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "materials",
+        "materials_org_sku_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.materials_org_sku_uq",
+        "n|idx|inventory.materials_org_sku_uq",
+        "e|idx|inventory.materials_org_sku_uq",
+        "n|rel|inventory.materials_org_sku_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.materials",
+        "n|sch|inventory",
+        "n|col|inventory.materials.organization_id",
+        "n|col|inventory.materials.sku"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "materials",
+        "materials_global_sku_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.materials_global_sku_uq",
+        "n|idx|inventory.materials_global_sku_uq",
+        "e|idx|inventory.materials_global_sku_uq",
+        "n|rel|inventory.materials_global_sku_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.materials",
+        "n|sch|inventory",
+        "n|col|inventory.materials.sku"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "materials",
+        "materials_org_name_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.materials_org_name_idx",
+        "n|idx|inventory.materials_org_name_idx",
+        "e|idx|inventory.materials_org_name_idx",
+        "n|rel|inventory.materials_org_name_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.materials",
+        "n|sch|inventory",
+        "n|col|inventory.materials.organization_id",
+        "n|col|inventory.materials.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "materials",
+        "materials_barcode_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.materials_barcode_idx",
+        "n|idx|inventory.materials_barcode_idx",
+        "e|idx|inventory.materials_barcode_idx",
+        "n|rel|inventory.materials_barcode_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.materials",
+        "n|sch|inventory",
+        "n|col|inventory.materials.barcode"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "materials",
+        "materials_category_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.materials_category_id_idx",
+        "n|idx|inventory.materials_category_id_idx",
+        "e|idx|inventory.materials_category_id_idx",
+        "n|rel|inventory.materials_category_id_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.materials",
+        "n|sch|inventory",
+        "n|col|inventory.materials.category_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "materials",
+        "materials_storage_warehouse_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.materials_storage_warehouse_id_idx",
+        "n|idx|inventory.materials_storage_warehouse_id_idx",
+        "e|idx|inventory.materials_storage_warehouse_id_idx",
+        "n|rel|inventory.materials_storage_warehouse_id_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.materials",
+        "n|sch|inventory",
+        "n|col|inventory.materials.storage_warehouse_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "stocks",
+        "stocks_material_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.stocks_material_id_idx",
+        "n|idx|inventory.stocks_material_id_idx",
+        "e|idx|inventory.stocks_material_id_idx",
+        "n|rel|inventory.stocks_material_id_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.stocks",
+        "n|sch|inventory",
+        "n|col|inventory.stocks.material_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "component_model_images"
+      ],
+      "writes": [
+        "s|fk|inventory.component_model_images.component_model_images_0y2ROaGudZNb_fkey",
+        "n|fk|inventory.component_model_images.component_model_images_0y2ROaGudZNb_fkey",
+        "e|fk|inventory.component_model_images.component_model_images_0y2ROaGudZNb_fkey",
+        "n|con|inventory.component_model_images.component_model_images_0y2ROaGudZNb_fkey"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_model_images",
+        "n|sch|inventory",
+        "n|tbl|inventory.component_models",
+        "n|sch|inventory",
+        "n|col|inventory.component_model_images.component_model_id",
+        "n|col|inventory.component_models.id",
+        "e|uniqueness|inventory.component_models.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "component_models"
+      ],
+      "writes": [
+        "s|fk|inventory.component_models.component_models_category_id_component_categories_id_fkey",
+        "n|fk|inventory.component_models.component_models_category_id_component_categories_id_fkey",
+        "e|fk|inventory.component_models.component_models_category_id_component_categories_id_fkey",
+        "n|con|inventory.component_models.component_models_category_id_component_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_models",
+        "n|sch|inventory",
+        "n|tbl|inventory.component_categories",
+        "n|sch|inventory",
+        "n|col|inventory.component_models.category_id",
+        "n|col|inventory.component_categories.id",
+        "e|uniqueness|inventory.component_categories.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "component_units"
+      ],
+      "writes": [
+        "s|fk|inventory.component_units.component_units_component_model_id_component_models_id_fkey",
+        "n|fk|inventory.component_units.component_units_component_model_id_component_models_id_fkey",
+        "e|fk|inventory.component_units.component_units_component_model_id_component_models_id_fkey",
+        "n|con|inventory.component_units.component_units_component_model_id_component_models_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|inventory.component_units",
+        "n|sch|inventory",
+        "n|tbl|inventory.component_models",
+        "n|sch|inventory",
+        "n|col|inventory.component_units.component_model_id",
+        "n|col|inventory.component_models.id",
+        "e|uniqueness|inventory.component_models.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "materials"
+      ],
+      "writes": [
+        "s|fk|inventory.materials.materials_category_id_material_categories_id_fkey",
+        "n|fk|inventory.materials.materials_category_id_material_categories_id_fkey",
+        "e|fk|inventory.materials.materials_category_id_material_categories_id_fkey",
+        "n|con|inventory.materials.materials_category_id_material_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|inventory.materials",
+        "n|sch|inventory",
+        "n|tbl|inventory.material_categories",
+        "n|sch|inventory",
+        "n|col|inventory.materials.category_id",
+        "n|col|inventory.material_categories.id",
+        "e|uniqueness|inventory.material_categories.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "stocks"
+      ],
+      "writes": [
+        "s|fk|inventory.stocks.stocks_material_id_materials_id_fkey",
+        "n|fk|inventory.stocks.stocks_material_id_materials_id_fkey",
+        "e|fk|inventory.stocks.stocks_material_id_materials_id_fkey",
+        "n|con|inventory.stocks.stocks_material_id_materials_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|inventory.stocks",
+        "n|sch|inventory",
+        "n|tbl|inventory.materials",
+        "n|sch|inventory",
+        "n|col|inventory.stocks.material_id",
+        "n|col|inventory.materials.id",
+        "e|uniqueness|inventory.materials.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "name": "component_categories",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "name": "component_model_images",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "name": "component_models",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "name": "component_units",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "name": "material_categories",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "name": "materials",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_categories",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_categories",
+        "name": "name",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_categories",
+        "name": "short_name",
+        "type": "varchar(60)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_categories",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_categories",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_categories",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_categories",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_categories",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_categories",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_model_images",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_model_images",
+        "name": "component_model_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_model_images",
+        "name": "object_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_model_images",
+        "name": "caption",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_model_images",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_model_images",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_model_images",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_model_images",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "organization_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "code",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "sku",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "category_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "brand",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "specification",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "image_object_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "unit_label",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pcs'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "warranty_months",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "barcode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "selling_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "purchase_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "currency_code",
+        "type": "varchar(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'IDR'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "slug",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "is_published",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "published_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "listing_specs",
+        "type": "varchar(400)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "price_mode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'list'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "price_caption",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "out_of_stock_mode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'request'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "lead_time_label",
+        "type": "varchar(60)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "applications",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "popularity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_model_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "serial_number",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'in_stock'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "storage_warehouse_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "bin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "acquired_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "warranty_expires_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "supplier_warranty_expires_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "purchase_order_line_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "company_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "movement_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "unit_cost",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "material_categories",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "material_categories",
+        "name": "name",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "material_categories",
+        "name": "short_name",
+        "type": "varchar(60)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "material_categories",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "material_categories",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "material_categories",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "material_categories",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "material_categories",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "material_categories",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "organization_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "code",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "sku",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "category_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "brand",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "unit_label",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pcs'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "min_stock_qty",
+        "type": "numeric(18,3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'0'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "barcode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "selling_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "purchase_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "currency_code",
+        "type": "varchar(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'IDR'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "storage_warehouse_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stocks",
+        "name": "material_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_categories",
+        "name": "component_categories_name_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_model_images",
+        "name": "component_model_images_model_id_sort_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "component_model_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sort_order",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_org_code_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "organization_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_global_code_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "organization_id IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_org_sku_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sku",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "organization_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_global_sku_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sku",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "organization_id IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_slug_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "slug",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND slug IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_org_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_barcode_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "barcode",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_category_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "category_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_serial_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "serial_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_component_model_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "component_model_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_status_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_storage_warehouse_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "storage_warehouse_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_created_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "material_categories",
+        "name": "material_categories_name_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_org_code_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "organization_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_global_code_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "organization_id IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_org_sku_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sku",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "organization_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_global_sku_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sku",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "organization_id IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_org_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_barcode_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "barcode",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_category_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "category_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_storage_warehouse_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "storage_warehouse_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stocks",
+        "name": "stocks_material_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "material_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_model_images",
+        "name": "component_model_images_0y2ROaGudZNb_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "component_model_id"
+        ],
+        "schemaTo": "inventory",
+        "tableTo": "component_models",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_category_id_component_categories_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "category_id"
+        ],
+        "schemaTo": "inventory",
+        "tableTo": "component_categories",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_component_model_id_component_models_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "component_model_id"
+        ],
+        "schemaTo": "inventory",
+        "tableTo": "component_models",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_category_id_material_categories_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "category_id"
+        ],
+        "schemaTo": "inventory",
+        "tableTo": "material_categories",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stocks",
+        "name": "stocks_material_id_materials_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "material_id"
+        ],
+        "schemaTo": "inventory",
+        "tableTo": "materials",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_categories",
+        "name": "component_categories_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_model_images",
+        "name": "component_model_images_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "material_categories",
+        "name": "material_categories_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_prices_check",
+        "value": "selling_price >= 0 AND purchase_price >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_warranty_months_check",
+        "value": "warranty_months IS NULL OR (warranty_months >= 0 AND warranty_months <= 120)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_unit_label_check",
+        "value": "unit_label IN ('pcs', 'unit', 'set', 'paket', 'titik', 'm', 'roll', 'kg', 'jam', 'bulan', 'tahun', 'lic', 'lot', 'pulau')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_price_mode_check",
+        "value": "price_mode IN ('list', 'rfq')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_out_of_stock_mode_check",
+        "value": "out_of_stock_mode IN ('out', 'preorder', 'request')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_models",
+        "name": "component_models_popularity_check",
+        "value": "popularity >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_status_check",
+        "value": "status IN ('in_stock', 'sold', 'issued', 'lost', 'damaged', 'returned', 'applied_warranty', 'installed')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_in_stock_warehouse_check",
+        "value": "status <> 'in_stock' OR storage_warehouse_id IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_out_of_warehouse_check",
+        "value": "status NOT IN ('sold', 'issued', 'lost', 'returned', 'applied_warranty', 'installed') OR storage_warehouse_id IS NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_bin_check",
+        "value": "storage_warehouse_id IS NOT NULL OR bin_id IS NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_warranty_check",
+        "value": "warranty_expires_on IS NULL OR acquired_on IS NULL OR warranty_expires_on >= acquired_on",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_supplier_warranty_check",
+        "value": "supplier_warranty_expires_on IS NULL OR acquired_on IS NULL OR supplier_warranty_expires_on >= acquired_on",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "component_units",
+        "name": "component_units_unit_cost_check",
+        "value": "unit_cost IS NULL OR unit_cost >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_prices_check",
+        "value": "selling_price >= 0 AND purchase_price >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_min_stock_check",
+        "value": "min_stock_qty >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "materials",
+        "name": "materials_unit_label_check",
+        "value": "unit_label IN ('pcs', 'unit', 'set', 'paket', 'titik', 'm', 'roll', 'kg', 'jam', 'bulan', 'tahun', 'lic', 'lot', 'pulau')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

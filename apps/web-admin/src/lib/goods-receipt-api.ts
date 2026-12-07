@@ -59,7 +59,7 @@ export type TReceivableOrder = {
 	supplierName: string;
 	items: {
 		id: string;
-		productId: string | null;
+		itemId: string | null;
 		sku: string;
 		name: string;
 		unit: string;
@@ -77,7 +77,13 @@ export type TGoodsReceiptInput = {
 	receiptDate: string;
 	supplierDeliveryRef: string | null;
 	notes: string | null;
-	lines: { purchaseOrderItemId: string; quantity: string; serialNumbers: string[] | null }[];
+	lines: {
+		purchaseOrderItemId: string;
+		quantity: string;
+		serialNumbers: string[] | null;
+		/** ERP-0320: supplier warranty end (`YYYY-MM-DD`) stored on every unit the line creates. */
+		supplierWarrantyExpiresOn?: string | null;
+	}[];
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {

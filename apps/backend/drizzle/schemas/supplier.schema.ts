@@ -146,63 +146,7 @@ export const suppliers = supplierSchema.table(
  * supplier.addresses / supplier.company_addresses
  * ------------------------------------------------------------------------ */
 
-/** Address of a supplier person. Only `village_id` is stored. */
-export const supplierAddresses = supplierSchema.table(
-	'addresses',
-	{
-		id: uuid('id')
-			.primaryKey()
-			.default(sql`uuidv7()`),
-		supplierId: uuid('supplier_id')
-			.notNull()
-			.references(() => suppliers.id, { onDelete: 'cascade' }),
-		kind: text('kind').notNull().default('office'),
-		label: text('label'),
-		addressLine: text('address_line').notNull(),
-		/** Logical reference to location.villages.id — cross-module FK omitted. */
-		villageId: uuid('village_id'),
-		postalCode: varchar('postal_code', { length: 10 }),
-		isPrimary: boolean('is_primary').notNull().default(false),
-		...timestamps,
-	},
-	(table) => [
-		index('supplier_addresses_supplier_id_idx').on(table.supplierId),
-		check(
-			'supplier_addresses_kind_check',
-			sql`${table.kind} IN ('office', 'other')`,
-		),
-	],
-);
 
-/** Structured address of a supplier company. */
-export const supplierCompanyAddresses = supplierSchema.table(
-	'company_addresses',
-	{
-		id: uuid('id')
-			.primaryKey()
-			.default(sql`uuidv7()`),
-		companyId: uuid('company_id')
-			.notNull()
-			.references(() => supplierCompanies.id, { onDelete: 'cascade' }),
-		kind: text('kind').notNull().default('office'),
-		label: text('label'),
-		contactName: text('contact_name'),
-		contactPhone: text('contact_phone'),
-		addressLine: text('address_line').notNull(),
-		/** Logical reference to location.villages.id — cross-module FK omitted. */
-		villageId: uuid('village_id'),
-		postalCode: varchar('postal_code', { length: 10 }),
-		isPrimary: boolean('is_primary').notNull().default(false),
-		...timestamps,
-	},
-	(table) => [
-		index('supplier_company_addresses_company_id_idx').on(table.companyId),
-		check(
-			'supplier_company_addresses_kind_check',
-			sql`${table.kind} IN ('office', 'factory', 'warehouse', 'billing', 'other')`,
-		),
-	],
-);
 
 /* ------------------------------------------------------------------------ *
  * supplier.settings / supplier.code_numberings
@@ -241,12 +185,6 @@ export type TSupplierCompanySelect = typeof supplierCompanies.$inferSelect;
 export type TSupplierCompanyInsert = typeof supplierCompanies.$inferInsert;
 export type TSupplierSelect = typeof suppliers.$inferSelect;
 export type TSupplierInsert = typeof suppliers.$inferInsert;
-export type TSupplierAddressSelect = typeof supplierAddresses.$inferSelect;
-export type TSupplierAddressInsert = typeof supplierAddresses.$inferInsert;
-export type TSupplierCompanyAddressSelect =
-	typeof supplierCompanyAddresses.$inferSelect;
-export type TSupplierCompanyAddressInsert =
-	typeof supplierCompanyAddresses.$inferInsert;
 export type TSupplierSettingSelect = typeof supplierSettings.$inferSelect;
 export type TSupplierSettingInsert = typeof supplierSettings.$inferInsert;
 export type TSupplierCodeNumberingSelect =

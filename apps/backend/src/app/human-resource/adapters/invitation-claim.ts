@@ -5,8 +5,9 @@ import type { IInvitationClaimPort, TClaimPersonalData } from '@app/user/contrac
 import type { IUserPersonalFieldsPort } from '@app/user/contracts/user-personal-fields.port';
 import { pinoLogger } from '@providers/logger/logger';
 import { inject, injectable } from 'tsyringe';
-import { EMPLOYEE_ADDRESS_REPOSITORY_TOKEN, EMPLOYEE_DOCUMENT_SERVICE_TOKEN, EMPLOYEE_REPOSITORY_TOKEN } from '../constants/di';
-import type { IEmployeeAddressRepository } from '../contracts/employee-document.contract';
+import { EMPLOYEE_DOCUMENT_SERVICE_TOKEN, EMPLOYEE_REPOSITORY_TOKEN } from '../constants/di';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
 import type { IEmployeeRepository } from '../contracts/employee.repository.interface';
 import type { EmployeeDocumentService } from '../services/employee-document.service';
 import { jakartaDate } from '../services/employee.mappers';
@@ -26,7 +27,7 @@ import { jakartaDate } from '../services/employee.mappers';
 export class InvitationClaimAdapter implements IInvitationClaimPort {
 	constructor(
 		@inject(EMPLOYEE_REPOSITORY_TOKEN) private readonly employees: Pick<IEmployeeRepository, 'findByUserId' | 'update'>,
-		@inject(EMPLOYEE_ADDRESS_REPOSITORY_TOKEN) private readonly addresses: Pick<IEmployeeAddressRepository, 'savePrimaryResidence'>,
+		@inject(ADDRESS_SERVICE_TOKEN) private readonly addresses: Pick<AddressService, 'upsertDefault'>,
 		@inject(USER_PERSONAL_FIELDS_PORT_TOKEN) private readonly personal: IUserPersonalFieldsPort,
 		@inject(EXPORTED_LOCATION_SERVICE_TOKEN) private readonly locations: Pick<ExportedLocationService, 'assertVillage'>,
 		@inject(EMPLOYEE_DOCUMENT_SERVICE_TOKEN) private readonly documents: Pick<EmployeeDocumentService, 'queueAgreementPdf'>,
@@ -45,7 +46,12 @@ export class InvitationClaimAdapter implements IInvitationClaimPort {
 		// An invite made before ERP-0034 has no employee: the user fields are all there is.
 		if (!employee) return;
 		await this.employees.update(employee.id, { nationalId: data.nationalId });
-		await this.addresses.savePrimaryResidence(employee.id, data.address);
+		await this.addresses.upsertDefault('employee', employee.id, {
+			addressLine: data.address.addressLine,
+			villageId: data.address.villageId,
+			postalCode: data.address.postalCode,
+			tags: ['home'],
+		});
 	}
 
 	async afterClaim(userId: string): Promise<void> {

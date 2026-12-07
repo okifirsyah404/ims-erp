@@ -25,42 +25,43 @@ import {
 import { focusControl } from '@/lib/form-validation';
 
 export type TAddressFormValues = {
-	kind: string;
+	tags: string[];
 	label: string | null;
 	addressLine: string;
 	villageId: string | null;
 	postalCode: string | null;
-	isPrimary: boolean;
+	isDefault: boolean;
 };
 
 type TAddressErrors = Partial<Record<'address-line' | 'address-postal', string>>;
 
 /**
- * Add-address dialog shared by companies (billing / shipping / .) and
- * people (residence / office / .). Only the village is stored, the server
- * derives the rest of the location chain.
+ * Add-address dialog shared by companies and people. Writes the shared
+ * `location.addresses` shape: canonical tags plus a `default` tag instead of
+ * a legacy kind/primary pair. Only the village is stored; the server derives
+ * the rest of the location chain.
  *
  * @remarks
  * P7-6 form pattern (U-7a, F5): the street address comes before the region
  * and is required; an empty save shows the message under the field.
  */
 export function AddressFormDialog({
-	kinds,
+	tags: tagChoices,
 	submitting,
 	onClose,
 	onSave,
 }: {
-	kinds: readonly string[];
+	tags: readonly string[];
 	submitting: boolean;
 	onClose: () => void;
 	onSave: (values: TAddressFormValues) => void;
 }) {
 	const { t } = useTranslation(['crm', 'common']);
-	const [kind, setKind] = useState(kinds[0] ?? 'other');
+	const [kind, setKind] = useState(tagChoices[0] ?? 'other');
 	const [label, setLabel] = useState('');
 	const [addressLine, setAddressLine] = useState('');
 	const [postalCode, setPostalCode] = useState('');
-	const [isPrimary, setIsPrimary] = useState(false);
+	const [isDefault, setIsDefault] = useState(false);
 	const [location, setLocation] = useState<TLocationSelection>(EMPTY_LOCATION_SELECTION);
 	const [errors, setErrors] = useState<TAddressErrors>({});
 
@@ -86,12 +87,12 @@ export function AddressFormDialog({
 					const first = Object.keys(found)[0];
 					if (first) return focusControl(first);
 					onSave({
-						kind,
+						tags: isDefault ? [...new Set([kind, 'default'])] : [kind],
 						label: label.trim() || null,
 						addressLine: addressLine.trim(),
 						villageId: location.villageId,
 						postalCode: postalCode.trim() || null,
-						isPrimary,
+						isDefault,
 					});
 				}}
 			>
@@ -103,12 +104,12 @@ export function AddressFormDialog({
 							<FieldLabel htmlFor='address-kind' required>
 								{t('crm:address.kindLabel')}
 							</FieldLabel>
-							<Select value={kind} onValueChange={(value: string | null) => setKind(value ?? kinds[0] ?? 'other')}>
+							<Select value={kind} onValueChange={(value: string | null) => setKind(value ?? tagChoices[0] ?? 'other')}>
 								<SelectTrigger id='address-kind' className='w-full'>
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
-									{kinds.map((value) => (
+									{tagChoices.map((value) => (
 										<SelectItem key={value} value={value}>
 											{t(`crm:address.kind.${value}` as 'address.kind.other')}
 										</SelectItem>
@@ -153,7 +154,7 @@ export function AddressFormDialog({
 						{errors['address-postal'] && <FieldError>{errors['address-postal']}</FieldError>}
 					</Field>
 					<Field orientation='horizontal'>
-						<Checkbox id='address-primary' checked={isPrimary} onCheckedChange={(checked) => setIsPrimary(checked === true)} />
+						<Checkbox id='address-primary' checked={isDefault} onCheckedChange={(checked) => setIsDefault(checked === true)} />
 						<FieldLabel htmlFor='address-primary'>{t('crm:address.primary')}</FieldLabel>
 					</Field>
 				</FieldGroup>

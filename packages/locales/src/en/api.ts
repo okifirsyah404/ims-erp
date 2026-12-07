@@ -47,6 +47,11 @@ const api = {
 	'location.regencyNotFound': 'Regency not found',
 	'location.districtNotFound': 'District not found',
 	'location.villageNotFound': 'Village not found',
+	'location.addressNotFound': 'Address not found',
+	'location.addressInvalid': 'The address is invalid.',
+	'location.addressTagInvalid': 'One of the address tags is not recognised.',
+	'location.addressCoordinatesInvalid': 'Latitude and longitude must be set together and be in range.',
+	'location.addressOwnerInvalid': 'The address owner type is not recognised.',
 
 	'sales.quotationNotFound': 'Quotation not found',
 	'sales.quotationVatReason': 'The VAT rate in the tax master is {{percent}}%. Give a reason for using a different rate.',
@@ -180,6 +185,7 @@ const api = {
 	'aftersales.ticketState.close': 'Only a resolved ticket can be closed',
 	'aftersales.ticketForbidden': 'Only the assignee or a ticket manager can work this ticket',
 	'aftersales.ticketAssignee': 'Tickets can only go to members who can work on tickets',
+	'aftersales.ticketUnitFilter': 'Filter by a product unit or a component unit, not both',
 	'aftersales.ticketNotBillable.notDone': 'Only a resolved or closed ticket can be billed.',
 	'aftersales.ticketNotBillable.inWarranty': 'A ticket under warranty is not billed.',
 	'aftersales.ticketNotBillable.noCost': 'The ticket has no service cost to bill.',
@@ -278,21 +284,35 @@ const api = {
 	'product.ruleViolation': 'This product rule does not allow it: {{rule}}',
 	'product.compositionParentKind': 'Only a product can have components and materials',
 	'product.componentNotUsable': 'Every line must be a live component or material visible to the organization of this product',
+	'product.compositionDuplicate': 'The composition already lists this item',
+	'product.compositionLineNotFound': 'Composition line not found',
+	'product.componentUnitUnavailable': 'The component unit is {{status}}, not in stock',
+	'product.componentAlreadyInstalled': 'Component unit {{serialNumber}} is already installed in a product unit',
+	'product.componentNotInComposition': 'This component is not in the product composition; confirm to install it anyway',
+	'product.installNotFound': 'Installed component not found',
+	'product.installAlreadyRemoved': 'This component has already been removed',
+	'inventory.componentNotFound': 'Component not found',
+	'inventory.materialNotFound': 'Material not found',
+	'inventory.storageWarehouseMismatch': 'This material can only be stocked in warehouse {{warehouse}}.',
+	'inventory.materialStockElsewhere': 'Warehouse {{warehouse}} still holds stock of this material. Move or use that stock before changing the storage warehouse.',
+	'inventory.categoryNotFound': 'Category not found or archived',
+	'inventory.categoryNameTaken': 'A category with this name already exists',
+	'inventory.categoryInUse': 'This category is still used by {{count}} item(s). Deactivate it instead.',
 
 	'warehouse.notFound': 'Warehouse not found',
 	'warehouse.codeTaken':
 		'A warehouse with this code already exists in this scope',
 	'warehouse.hasUnits':
 		'Cannot archive a warehouse that still holds {{count}} live unit(s)',
-	'warehouse.linkConflict':
-		'Cannot unlink while the organization holds {{count}} open borrowing(s) originating in this warehouse',
+	'warehouse.hasMaterials':
+		'Cannot archive a warehouse that is the storage warehouse of materials {{materials}}',
 	'warehouse.storageNotFound': 'Storage not found',
 	'warehouse.storageCodeTaken':
 		'A storage with this code already exists in this warehouse',
 	'warehouse.inactive':
 		'Warehouse "{{warehouseCode}}" is inactive; its storages cannot be changed',
 	'warehouse.picInvalid':
-		'The responsible employee is unknown, inactive, or not from a linked organization',
+		'The responsible employee is unknown or no longer employed',
 	'warehouse.managerExists':
 		'This user is already a person in charge of the warehouse',
 	'warehouse.managerUserNotFound': 'User not found',

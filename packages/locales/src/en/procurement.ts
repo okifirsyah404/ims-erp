@@ -247,6 +247,8 @@ const procurement = {
 	'receipt.unitCost': 'Unit cost (ex-VAT)',
 	'receipt.serialNumbers': 'Serial numbers',
 	'receipt.serialHint': 'Required: exactly one serial number per unit received, separated by commas or new lines.',
+	'receipt.supplierWarranty': 'Supplier warranty until',
+	'receipt.supplierWarrantyHint': 'Stored on every unit of this line. Leave empty when the supplier gives no warranty.',
 	'receipt.notes': 'Notes',
 
 	// Purchase returns (ERP-0068): goods go back to the supplier for replacement.

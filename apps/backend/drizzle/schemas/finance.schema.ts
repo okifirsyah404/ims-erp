@@ -421,11 +421,16 @@ export const journalLines = financeSchema.table(
 		projectId: uuid('project_id'),
 		partyType: text('party_type'),
 		partyId: text('party_id'),
-		/** Logical reference to product.products.id — validated by the source module. */
-		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		...timestamps,
 	},
 	(table) => [
+		index('journal_lines_item_idx').on(table.itemType, table.itemId),
+		check('journal_lines_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('journal_lines_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		idrCheck('journal_lines'),
 		index('journal_lines_entry_id_idx').on(table.journalEntryId),
 		index('journal_lines_account_id_idx').on(table.accountId),
@@ -1013,8 +1018,10 @@ export const supplierBillItems = financeSchema.table(
 			.references(() => supplierBills.id, { onDelete: 'cascade' }),
 		/** Logical reference to procurement.purchase_order_items.id — FK omitted. */
 		purchaseOrderItemId: uuid('purchase_order_item_id'),
-		/** Logical reference to inventory.products.id — cross-module FK omitted. */
-		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		name: text('name').notNull(),
 		unit: varchar('unit', { length: 32 }).notNull(),
 		quantity: numeric('quantity', { precision: 18, scale: 3 }).notNull(),
@@ -1028,6 +1035,9 @@ export const supplierBillItems = financeSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('supplier_bill_items_item_idx').on(table.itemType, table.itemId),
+		check('supplier_bill_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('supplier_bill_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('supplier_bill_items_supplier_bill_id_idx').on(table.supplierBillId),
 		index('supplier_bill_items_purchase_order_item_id_idx').on(
 			table.purchaseOrderItemId,

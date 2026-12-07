@@ -1,13 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import {
-	createFileRoute,
-	Link,
-	Outlet,
-	useMatches,
-	useParams,
-} from '@tanstack/react-router';
+import { createFileRoute, useParams } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -23,41 +17,42 @@ import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ims-erp/ui/components/tabs';
 import { Skeleton } from '@ims-erp/ui/components/skeleton';
-import { Archive, MapPin, PackageOpen, Pencil, SearchX } from 'lucide-react';
+import { Archive, Cpu, Layers, Package, PackageOpen, Pencil, Plus, SearchX } from 'lucide-react';
 import { RowActions } from '@/components/data-table/row-actions';
+import { MaterialBalanceTable } from '@/components/inventory/material-balance-table';
+import { UnitStockTable } from '@/components/inventory/unit-stock-table';
 import { WarehouseAccessGate } from '@/components/inventory/warehouse-access-gate';
+import { WarehouseEditDialog } from '@/components/inventory/warehouse-edit-dialog';
 import { StorageDialog, useArchiveStorage } from '@/components/inventory/storage-dialog';
-import { WarehouseItemTable } from '@/components/inventory/warehouse-item-table';
-import { WarehouseOrganizationsTab } from '@/components/inventory/warehouse-organizations-tab';
-import { WarehouseManagersTab } from '@/components/inventory/warehouse-managers-tab';
+import { WarehouseAddressCard } from '@/components/inventory/warehouse-address-card';
+import { WarehouseManagersSection } from '@/components/inventory/warehouse-managers-section';
+import { PageSection } from '@/components/page-section';
 import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
+import { formatIdr } from '@/lib/format';
+import { stockValuationQueryOptions } from '@/lib/stock-valuation-api';
+import { usePermission } from '@/lib/use-permission';
 import { useWarehouseAccess } from '@/lib/use-warehouse-access';
 import { type TWarehouseStorage, warehouseQueryOptions } from '@/lib/warehouse-api';
 
 /**
- * `/warehouses/$warehouseId` — one warehouse, read-only item tabs
- * plus the storage, organization, and person-in-charge tabs.
+ * `/warehouses/$warehouseId` (WA-7-2) — one warehouse in four sections:
+ * goods counts and goods value, the address card, the goods and storage tabs
+ * (units, material balances, bins) and the persons in charge.
  */
 export const Route = createFileRoute('/_authed/warehouses/$warehouseId')({
-	component: WarehouseDetailPage,
+	component: WarehouseDetail,
 });
-
-function WarehouseDetailPage() {
-	// Child route (edit) renders instead of the detail page; compare the last
-	// match's routeId — `useChildMatches` also counts this route's own match.
-	const matches = useMatches();
-	const isChildActive = matches.at(-1)?.routeId !== Route.id;
-	if (isChildActive) {
-		return <Outlet />;
-	}
-	return <WarehouseDetail />;
-}
 
 function WarehouseDetail() {
 	const { t } = useTranslation(['inventory', 'common', 'warehouse', 'product']);
 	const { warehouseId } = useParams({ from: Route.id });
 	const { isAppAdmin } = useWarehouseAccess();
+	const [editOpen, setEditOpen] = useState(false);
+	// The goods value needs both grants (BE-8-2); without them no card at all.
+	const canReadStock = usePermission('stock.read');
+	const canSeeCost = usePermission('product.read_cost');
+	const showGoodsValue = canReadStock && canSeeCost;
 	const { data: warehouse, isPending, isError, error } = useQuery(
 		warehouseQueryOptions(warehouseId),
 	);
@@ -65,53 +60,7 @@ function WarehouseDetail() {
 	if (isPending) {
 		return (
 			<WarehouseAccessGate>
-				<div className='flex flex-col gap-6' aria-busy='true'>
-					{/* Header */}
-					<div className='flex flex-wrap items-start justify-between gap-4'>
-						<div className='flex flex-col gap-2'>
-							<Skeleton className='h-8 w-64' />
-							<Skeleton className='h-4 w-24' />
-						</div>
-						<Skeleton className='h-9 w-20' />
-					</div>
-					{/* Stats */}
-					<div className='grid grid-cols-2 gap-4 sm:grid-cols-5'>
-						{Array.from({ length: 5 }, (_, index) => (
-							<Card key={index}>
-								<CardHeader>
-									<Skeleton className='h-3 w-16' />
-								</CardHeader>
-								<CardContent>
-									<Skeleton className='h-7 w-10' />
-								</CardContent>
-							</Card>
-						))}
-					</div>
-					{/* Address card */}
-					<Card>
-						<CardHeader>
-							<Skeleton className='h-5 w-32' />
-						</CardHeader>
-						<CardContent>
-							<Skeleton className='h-4 w-full max-w-md' />
-						</CardContent>
-					</Card>
-					{/* Tabs */}
-					<div className='flex flex-col gap-4'>
-						<div className='flex gap-2'>
-							{Array.from({ length: 5 }, (_, index) => (
-								<Skeleton key={index} className='h-8 w-24' />
-							))}
-						</div>
-						<Card>
-							<CardContent className='flex flex-col gap-3 py-6'>
-								{Array.from({ length: 4 }, (_, index) => (
-									<Skeleton key={index} className='h-4 w-full' />
-								))}
-							</CardContent>
-						</Card>
-					</div>
-				</div>
+				<WarehouseDetailSkeleton showAdminParts={isAppAdmin} showGoodsValue={showGoodsValue} />
 			</WarehouseAccessGate>
 		);
 	}
@@ -127,8 +76,8 @@ function WarehouseDetail() {
 	}
 
 	const stats: Array<[string, number]> = [
-		[t('warehouse:warehouses.products'), warehouse.productsCount],
-		[t('warehouse:warehouses.components'), warehouse.componentsCount],
+		[t('warehouse:warehouses.productUnits'), warehouse.productsCount],
+		[t('warehouse:warehouses.componentUnits'), warehouse.componentsCount],
 		[t('warehouse:warehouses.materials'), warehouse.materialsCount],
 		[t('warehouse:warehouses.equipments'), warehouse.equipmentsCount],
 		[t('warehouse:warehouses.storages'), warehouse.storagesCount],
@@ -162,133 +111,163 @@ function WarehouseDetail() {
 								{t('warehouse:warehouses.inactive')}
 							</Badge>
 						) : null}
-						<Button
-							variant='outline'
-							render={
-								<Link
-									to='/warehouses/$warehouseId/edit'
-									params={{ warehouseId }}
-								/>
-							}
-						>
+						<Button variant='outline' onClick={() => setEditOpen(true)}>
+							<Pencil data-icon='inline-start' />
 							{t('common:action.edit')}
 						</Button>
 					</div>
 				</div>
 
-				{/* Stats ------------------------------------------------------ */}
-				<div className='grid grid-cols-2 gap-4 sm:grid-cols-5'>
-					{stats.map(([label, value]) => (
-						<Card key={label}>
-							<CardHeader>
-								<CardTitle className='text-sm font-medium text-muted-foreground'>
-									{label}
-								</CardTitle>
-							</CardHeader>
-							<CardContent>
+				{/* Section 1: goods counts, then goods value (no section title) -- */}
+				<div className='flex flex-col gap-4'>
+					<div className={STAT_GRID}>
+						{stats.map(([label, value]) => (
+							<StatCard key={label} label={label}>
 								<p className='text-2xl font-bold tabular-nums'>{value}</p>
-							</CardContent>
-						</Card>
-					))}
+							</StatCard>
+						))}
+					</div>
+					{showGoodsValue ? <GoodsValueCards warehouseId={warehouseId} /> : null}
 				</div>
 
-				{/* Meta ------------------------------------------------------- */}
-				<Card>
-					<CardHeader>
-						<CardTitle>{t('warehouse:warehouseForm.address')}</CardTitle>
-					</CardHeader>
-					<CardContent className='text-sm'>
-						{warehouse.address ? (
-							<p className='text-muted-foreground'>
-								{[
-									warehouse.address.addressLine,
-									warehouse.address.rt && `RT ${warehouse.address.rt}`,
-									warehouse.address.rw && `RW ${warehouse.address.rw}`,
-									warehouse.address.postalCode,
-								]
-									.filter(Boolean)
-									.join(' ')}
-							</p>
-						) : (
-							<EmptyState
-								icon={MapPin}
-								title={t('warehouse:warehouses.noAddressTitle')}
-								description={t('warehouse:warehouses.noAddress')}
-								className='py-4'
-							/>
-						)}
-					</CardContent>
-				</Card>
+				{/* Section 2: address (title inside the card) ---------------- */}
+				<WarehouseAddressCard
+					address={warehouse.address}
+					onEdit={() => setEditOpen(true)}
+				/>
 
-				{/* Tabs ------------------------------------------------------- */}
-				{/* Product tabs read `/products`, which is organization
-				    permission-gated; a PIC grant confers no stock reads, so they
-				    are hidden for anyone but an app admin. */}
-				<Tabs defaultValue={isAppAdmin ? 'products' : 'storage'}>
-					<TabsList>
+				{/* Section 3: goods and storage --------------------------------- */}
+				{/* The unit and balance tabs stay app-admin only, as before: a PIC
+				    grant confers no stock reads. A warehouse holds units, not
+				    catalog items (owner, 2026-12-05). */}
+				<PageSection
+					title={t('warehouse:warehouses.goodsTitle')}
+					description={t('warehouse:warehouses.goodsDescription')}
+				>
+					<Tabs defaultValue={isAppAdmin ? 'productUnits' : 'storage'}>
+						<TabsList className='w-full'>
+							{isAppAdmin ? (
+								<>
+									<TabsTrigger value='productUnits' className='flex-1'>
+										<Package />
+										{t('warehouse:warehouses.productUnits')}
+									</TabsTrigger>
+									<TabsTrigger value='componentUnits' className='flex-1'>
+										<Cpu />
+										{t('warehouse:warehouses.componentUnits')}
+									</TabsTrigger>
+									<TabsTrigger value='materials' className='flex-1'>
+										<Layers />
+										{t('warehouse:warehouses.materials')}
+									</TabsTrigger>
+								</>
+							) : null}
+							<TabsTrigger value='storage' className='flex-1'>
+								<Archive />
+								{t('warehouse:warehouses.storageTab')}
+							</TabsTrigger>
+						</TabsList>
 						{isAppAdmin ? (
 							<>
-								<TabsTrigger value='products'>
-									{t('warehouse:warehouses.products')}
-								</TabsTrigger>
-								<TabsTrigger value='components'>
-									{t('warehouse:warehouses.components')}
-								</TabsTrigger>
-								<TabsTrigger value='materials'>
-									{t('warehouse:warehouses.materials')}
-								</TabsTrigger>
+								<TabsContent value='productUnits'>
+									<UnitStockTable
+										kind='product'
+										warehouseId={warehouseId}
+										listKey='warehouse.productUnits'
+									/>
+								</TabsContent>
+								<TabsContent value='componentUnits'>
+									<UnitStockTable
+										kind='component'
+										warehouseId={warehouseId}
+										listKey='warehouse.componentUnits'
+									/>
+								</TabsContent>
+								<TabsContent value='materials'>
+									<MaterialBalanceTable
+										warehouseId={warehouseId}
+										listKey='warehouse.materials'
+									/>
+								</TabsContent>
 							</>
 						) : null}
-						<TabsTrigger value='storage'>
-							{t('warehouse:warehouses.storageTab')}
-						</TabsTrigger>
-						{/* Organization links and person-in-charge assignment are
-						    application-admin facts; a PIC has no business here. */}
-						{isAppAdmin ? (
-							<TabsTrigger value='organizations'>
-								{t('warehouse:warehouses.organizationsTab')}
-							</TabsTrigger>
-						) : null}
-						{isAppAdmin ? (
-							<TabsTrigger value='managers'>
-								{t('warehouse:warehouses.managersTab')}
-							</TabsTrigger>
-						) : null}
-					</TabsList>
-					<TabsContent value='products'>
-						{isAppAdmin ? (
-							<WarehouseItemTable warehouseId={warehouseId} itemKind='product' />
-						) : null}
-					</TabsContent>
-					<TabsContent value='components'>
-						{isAppAdmin ? (
-							<WarehouseItemTable warehouseId={warehouseId} itemKind='component' />
-						) : null}
-					</TabsContent>
-					<TabsContent value='materials'>
-						{isAppAdmin ? (
-							<WarehouseItemTable warehouseId={warehouseId} itemKind='material' />
-						) : null}
-					</TabsContent>
-					<TabsContent value='storage'>
-						<StorageTab
-							warehouseId={warehouseId}
-							warehouseIsActive={warehouse.isActive}
-						/>
-					</TabsContent>
-					<TabsContent value='organizations'>
-						{isAppAdmin ? (
-							<WarehouseOrganizationsTab warehouseId={warehouseId} />
-						) : null}
-					</TabsContent>
-					<TabsContent value='managers'>
-						{isAppAdmin ? (
-							<WarehouseManagersTab warehouseId={warehouseId} />
-						) : null}
-					</TabsContent>
-				</Tabs>
+						<TabsContent value='storage'>
+							<StorageTab
+								warehouseId={warehouseId}
+								warehouseIsActive={warehouse.isActive}
+							/>
+						</TabsContent>
+					</Tabs>
+				</PageSection>
+
+				{/* Section 4: persons in charge, an application-admin fact ----- */}
+				{isAppAdmin ? <WarehouseManagersSection warehouseId={warehouseId} /> : null}
 			</div>
+			<WarehouseEditDialog
+				warehouseId={editOpen ? warehouseId : null}
+				onOpenChange={setEditOpen}
+			/>
 		</WarehouseAccessGate>
+	);
+}
+
+/** The five-track grid of the section 1 stat cards. */
+const STAT_GRID = 'grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5';
+
+/** One section 1 stat card: a muted title over its value. */
+function StatCard({ label, children }: { label: string; children: ReactNode }) {
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle className='text-sm font-medium text-muted-foreground'>{label}</CardTitle>
+			</CardHeader>
+			<CardContent>{children}</CardContent>
+		</Card>
+	);
+}
+
+/**
+ * The goods value cards (BE-8-2): total, products, components, materials and
+ * assets & equipment, one card each.
+ *
+ * @remarks
+ * Reads `warehouses[0]` of `GET /stock/valuation?warehouseId=`. The caller
+ * renders them only with `stock.read` and `product.read_cost`. Units are at
+ * their own cost, materials at moving-average cost, assets and equipment at
+ * book value; the total adds the assets to the inventory `totalValue`. A
+ * warehouse holding nothing has no valuation row and shows zeros.
+ */
+function GoodsValueCards({ warehouseId }: { warehouseId: string }) {
+	const { t } = useTranslation(['warehouse']);
+	const { data, isPending } = useQuery(
+		stockValuationQueryOptions({ warehouseId, page: 1, limit: 1 }),
+	);
+	const row = data?.warehouses[0];
+	const assetsValue = row?.assetsValue ?? 0;
+	const cards: Array<[string, number]> = [
+		[t('warehouse:warehouses.totalValue'), (row?.totalValue ?? 0) + assetsValue],
+		[t('warehouse:warehouses.productsValue'), row?.productUnitsValue ?? 0],
+		[t('warehouse:warehouses.componentsValue'), row?.componentUnitsValue ?? 0],
+		[t('warehouse:warehouses.materialsValue'), row?.materialsValue ?? 0],
+		[t('warehouse:warehouses.assetsValue'), assetsValue],
+	];
+	return (
+		<div className={STAT_GRID}>
+			{cards.map(([label, value], index) => (
+				<StatCard key={label} label={label}>
+					{isPending ? (
+						<Skeleton className='h-7 w-28' />
+					) : (
+						// Whole rupiah without ",00"; long totals wrap instead of being cut.
+						<p
+							className={`text-lg font-bold tabular-nums break-words xl:text-xl ${index === 0 ? 'text-primary' : ''}`}
+						>
+							{formatIdr(value, { fraction: 'auto' })}
+						</p>
+					)}
+				</StatCard>
+			))}
+		</div>
 	);
 }
 
@@ -411,6 +390,7 @@ function StorageTab({
 							setDialogOpen(true);
 						}}
 					>
+						<Plus data-icon='inline-start' />
 						{t('warehouse:warehouses.addStorage')}
 					</Button>
 				</CardAction>
@@ -442,6 +422,88 @@ function StorageTab({
 				open={dialogOpen}
 				onOpenChange={setDialogOpen}
 			/>
+		</Card>
+	);
+}
+
+/**
+ * Loading state shaped like the page: header, count cards (and value cards
+ * with the cost grants), the address card
+ * with its map block, the tab bar with table rows and, for an application
+ * admin, the persons-in-charge table.
+ */
+function WarehouseDetailSkeleton({
+	showAdminParts,
+	showGoodsValue,
+}: {
+	showAdminParts: boolean;
+	showGoodsValue: boolean;
+}) {
+	return (
+		<div className='flex flex-col gap-6' aria-busy='true'>
+			<div className='flex flex-wrap items-start justify-between gap-4'>
+				<div className='flex flex-col gap-2'>
+					<Skeleton className='h-8 w-64' />
+					<Skeleton className='h-4 w-24' />
+				</div>
+				<Skeleton className='h-9 w-20' />
+			</div>
+			<div className={STAT_GRID}>
+				{Array.from({ length: showGoodsValue ? 10 : 5 }, (_, index) => (
+					<Card key={index}>
+						<CardHeader>
+							<Skeleton className='h-3 w-16' />
+						</CardHeader>
+						<CardContent>
+							<Skeleton className='h-7 w-10' />
+						</CardContent>
+					</Card>
+				))}
+			</div>
+			<Card>
+				<CardHeader>
+					<Skeleton className='h-5 w-32' />
+				</CardHeader>
+				<CardContent className='flex flex-col gap-6'>
+					<div className='flex flex-col gap-2'>
+						{Array.from({ length: 8 }, (_, index) => (
+							<Skeleton key={index} className='h-4 w-full max-w-sm' />
+						))}
+					</div>
+					<Skeleton className='h-88 w-full rounded-lg' />
+				</CardContent>
+			</Card>
+			<div className='flex flex-col gap-4'>
+				<div className='flex flex-col gap-2'>
+					<Skeleton className='h-6 w-56' />
+					<Skeleton className='h-4 w-80' />
+				</div>
+				<div className='flex gap-2'>
+					{Array.from({ length: 4 }, (_, index) => (
+						<Skeleton key={index} className='h-8 flex-1' />
+					))}
+				</div>
+				<SkeletonRows />
+			</div>
+			{showAdminParts ? (
+				<div className='flex flex-col gap-3'>
+					<Skeleton className='h-6 w-48' />
+					<Skeleton className='h-4 w-72' />
+					<SkeletonRows />
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+function SkeletonRows() {
+	return (
+		<Card>
+			<CardContent className='flex flex-col gap-3 py-6'>
+				{Array.from({ length: 4 }, (_, index) => (
+					<Skeleton key={index} className='h-4 w-full' />
+				))}
+			</CardContent>
 		</Card>
 	);
 }

@@ -1,0 +1,79 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7d7f997a-e9e5-4bc0-9af6-c45398adcbae",
+  "prevIds": [
+    "8071eca6-86f9-45e2-8cc6-65a7aecd05d9"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "supplier_bill_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|finance.supplier_bill_items.product_id",
+        "n|col|finance.supplier_bill_items.product_id",
+        "e|col|finance.supplier_bill_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|finance.supplier_bill_items",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "finance",
+        "journal_lines",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|finance.journal_lines.product_id",
+        "n|col|finance.journal_lines.product_id",
+        "e|col|finance.journal_lines.product_id"
+      ],
+      "reads": [
+        "n|tbl|finance.journal_lines",
+        "n|sch|finance"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "lead_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|project.lead_items.product_id",
+        "n|col|project.lead_items.product_id",
+        "e|col|project.lead_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|project.lead_items",
+        "n|sch|project"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"finance\",\"supplier_bill_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"finance\",\"journal_lines\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"lead_items\",\"product_id\"]"
+    }
+  ]
+}

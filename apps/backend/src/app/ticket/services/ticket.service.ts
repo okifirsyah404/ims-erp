@@ -1,6 +1,10 @@
 import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
 import type { EventService } from '@app/automation/services/event.service';
 import { CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
+import { EXPORTED_INVENTORY_SERVICE_TOKEN } from '@app/inventory/constants/di';
+import type { ExportedInventoryService } from '@app/inventory/services/exported-inventory.service';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import type { CustomerService } from '@app/customer/services/customer.service';
 import { TICKET_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import { ORGANIZATION_SERVICE_TOKEN } from '@app/organization/constants/di';
@@ -39,6 +43,7 @@ import {
 	TicketNotFoundError,
 	TicketReferenceError,
 	TicketStateError,
+	TicketUnitFilterError,
 } from '../errors/ticket.errors';
 import { type TicketChange, ticketUpdatedEvent } from '../utils/ticket-event';
 import type { TWarrantyCheck, WarrantyService } from '@app/project/services/warranty.service';
@@ -86,7 +91,26 @@ export class TicketService {
 		/** P7-5: document number + write in one transaction; optional for unit tests built by hand. */
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
+		/** BE-11-1: a typed serial resolves to a product unit first; optional for unit tests built by hand. */
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly productUnits?: Pick<ExportedProductService, 'resolveProductUnitBySerial'>,
+		/** BE-11-1: ... else to a component unit. */
+		@inject(EXPORTED_INVENTORY_SERVICE_TOKEN)
+		private readonly componentUnits?: Pick<ExportedInventoryService, 'resolveComponentUnitBySerial'>,
 	) {}
+
+	/**
+	 * The unit a typed serial names (BE-11-1): the product unit wins when both
+	 * unit tables carry the serial; no match keeps only the typed serial.
+	 */
+	private async unitOfSerial(serialNumber: string | null | undefined): Promise<{ productUnitId: string | null; componentUnitId: string | null }> {
+		const serial = serialNumber?.trim();
+		if (!serial) return { productUnitId: null, componentUnitId: null };
+		const productUnit = await this.productUnits?.resolveProductUnitBySerial(serial);
+		if (productUnit) return { productUnitId: productUnit.id, componentUnitId: null };
+		const componentUnit = await this.componentUnits?.resolveComponentUnitBySerial(serial);
+		return { productUnitId: null, componentUnitId: componentUnit?.id ?? null };
+	}
 
 	private async view(ticket: TTicketSelect): Promise<TTicketView> {
 		const user = ticket.assigneeUserId ? await this.users.getUser(ticket.assigneeUserId) : null;
@@ -121,7 +145,9 @@ export class TicketService {
 		return this.permissions.hasPermission(organizationId, role.split(',').map((name) => name.trim()), { service_ticket: ['update'] });
 	}
 
+	/** @throws {TicketUnitFilterError} When both unit filters are given (BE-11-1) */
 	async list(ctx: TTicketContext, query: TTicketListQuery): Promise<TPaginationResult<TTicketView>> {
+		if (query.productUnitId && query.componentUnitId) throw new TicketUnitFilterError();
 		const result = await this.tickets.paginate({ ...query, assigneeUserId: ctx.canManage ? undefined : ctx.actorUserId });
 		return { meta: result.meta, data: await Promise.all(result.data.map((ticket) => this.view(ticket))) };
 	}
@@ -163,6 +189,7 @@ export class TicketService {
 		const reportedAt = body.reportedAt ?? new Date();
 		const check = await this.warranty.check({ serialNumber: body.serialNumber, projectId: body.projectId }, businessDateOf(reportedAt));
 		if (check.customerId && check.customerId !== customer.id) throw new TicketReferenceError('serial');
+		const unit = await this.unitOfSerial(body.serialNumber);
 		// P7-5 (T-1): the number is taken in the insert's transaction (no gap).
 		const ticket = await inTransaction(this.transactions, async (tx) =>
 			this.tickets.create({
@@ -171,6 +198,8 @@ export class TicketService {
 				customerName: customer.name,
 				projectId: body.projectId ?? check.projectId,
 				serialNumber: body.serialNumber,
+				productUnitId: unit.productUnitId,
+				componentUnitId: unit.componentUnitId,
 				deviceDescription: body.deviceDescription ?? check.deviceDescription,
 				channel: body.channel,
 				reporterName: body.reporterName,

@@ -10,7 +10,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type {
 	TProductCategorySelect,
-	TProductSelect,
+	TProductModelSelect as TProductSelect,
 } from '@drizzle/schemas/product.schema';
 import {
 	listingBodySchema,
@@ -69,7 +69,6 @@ const product = (
 		specification: `${name} spec`,
 		unitLabel: 'unit',
 		sellingPrice: price,
-		isStockTracked: true,
 		isActive: true,
 		imageObjectKey: null,
 		productCategoryId: 'cat-sec',
@@ -94,7 +93,7 @@ beforeEach(() => {
 		product(CAM, 'Kamera CCTV', 1_500_000_00),
 		product(GATE, 'Swing Gate', 12_000_000_00, { productCategoryId: 'cat-gate' }),
 		product(CABLE, 'Kabel UTP', 4_500_050),
-		product(INSTALL, 'Jasa Instalasi', 0, { isStockTracked: false }),
+		product(INSTALL, 'Jasa Instalasi', 0),
 	];
 	stock = new Map([
 		[CAM, 5],
@@ -131,8 +130,7 @@ beforeEach(() => {
 		},
 		{ list: async () => CATEGORIES },
 		{
-			availableByProducts: async (ids: string[]) =>
-				ids.map((id) => ({ productId: id, available: stock.get(id) ?? 0 })),
+			countInStock: async (ids: string[]) => new Map(ids.map((id) => [id, stock.get(id) ?? 0])),
 		},
 		{ urlFor: (key: string | null) => (key ? `https://storage.local/${key}` : null) },
 		{

@@ -53,8 +53,10 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import {
 	archiveWarehouse,
+	getWarehouse,
 	myWarehousesQueryOptions,
 	updateWarehouse,
+	warehouseUpdateBody,
 	warehousesQueryOptions,
 	type TWarehouseManaged,
 	type TWarehouseWithCounts,
@@ -62,6 +64,7 @@ import {
 import { usePermission } from '@/lib/use-permission';
 import { useWarehouseAccess } from '@/lib/use-warehouse-access';
 import { CreateWarehouseDialog } from './create-warehouse-dialog';
+import { WarehouseEditDialog } from './warehouse-edit-dialog';
 
 /** The route API for `/warehouses` (validated search params). */
 const routeApi = getRouteApi('/_authed/warehouses/');
@@ -112,8 +115,16 @@ function useWarehouseLifecycle() {
 	});
 
 	const toggleActive = useMutation({
-		mutationFn: (input: { warehouseId: string; isActive: boolean }) =>
-			updateWarehouse(input.warehouseId, { isActive: input.isActive }),
+		mutationFn: async (input: { warehouseId: string; isActive: boolean }) => {
+			// BE-8-1: the update is a full body, so load the detail first to
+			// keep the name, default flag and address intact.
+			const detail = await getWarehouse(input.warehouseId);
+			if (!detail) throw new Error('Warehouse not found');
+			return updateWarehouse(
+				input.warehouseId,
+				warehouseUpdateBody(detail, { isActive: input.isActive }),
+			);
+		},
 		onSuccess: async (_data, variables) => {
 			toast.success(
 				variables.isActive
@@ -152,6 +163,7 @@ function AdminWarehouseList() {
 	const { archive, toggleActive } = useWarehouseLifecycle();
 
 	const [createOpen, setCreateOpen] = useState(false);
+	const [editingId, setEditingId] = useState<string | null>(null);
 	const rows = data?.data ?? [];
 	const pagination = data?.meta;
 
@@ -253,6 +265,7 @@ function AdminWarehouseList() {
 										})
 									}
 									onDelete={() => archive.mutateAsync(warehouse.id)}
+									onEdit={() => setEditingId(warehouse.id)}
 								/>
 							))}
 				</div>
@@ -268,6 +281,10 @@ function AdminWarehouseList() {
 			)}
 
 			<CreateWarehouseDialog open={createOpen} onOpenChange={setCreateOpen} />
+			<WarehouseEditDialog
+				warehouseId={editingId}
+				onOpenChange={(open) => !open && setEditingId(null)}
+			/>
 		</div>
 	);
 }
@@ -287,6 +304,7 @@ function PicWarehouseList() {
 	const [term, setTerm] = useState('');
 	const { data, isPending, isError, error } = useQuery(myWarehousesQueryOptions());
 	const { archive, toggleActive } = useWarehouseLifecycle();
+	const [editingId, setEditingId] = useState<string | null>(null);
 
 	const needle = term.trim().toLowerCase();
 	const rows = (data ?? []).filter(
@@ -344,10 +362,15 @@ function PicWarehouseList() {
 										})
 									}
 									onDelete={() => archive.mutateAsync(warehouse.id)}
+									onEdit={() => setEditingId(warehouse.id)}
 								/>
 							))}
 				</div>
 			)}
+			<WarehouseEditDialog
+				warehouseId={editingId}
+				onOpenChange={(open) => !open && setEditingId(null)}
+			/>
 		</div>
 	);
 }
@@ -525,12 +548,15 @@ function WarehouseCard({
 	warehouse,
 	onToggleActive,
 	onDelete,
+	onEdit,
 }: {
 	warehouse?: TWarehouseWithCounts | TWarehouseManaged;
 	/** Archive (deactivate) or activate, depending on the current state. */
 	onToggleActive?: () => unknown;
 	/** The existing soft delete; the backend refuses while live units remain. */
 	onDelete?: () => unknown;
+	/** Opens the edit dialog. */
+	onEdit?: () => unknown;
 }) {
 	const { t } = useTranslation(['inventory', 'common', 'warehouse', 'product']);
 	const navigate = useNavigate();
@@ -545,11 +571,11 @@ function WarehouseCard({
 					<Skeleton className='h-4 w-1/3' />
 				</CardHeader>
 				<CardContent>
-					<div className='grid grid-cols-5 gap-2'>
+					<div className='flex flex-col gap-1.5'>
 						{Array.from({ length: 5 }, (_, index) => (
-							<div key={index} className='flex flex-col gap-1'>
-								<Skeleton className='mx-auto h-4 w-6' />
-								<Skeleton className='mx-auto h-3 w-12' />
+							<div key={index} className='flex justify-between gap-2'>
+								<Skeleton className='h-4 w-24' />
+								<Skeleton className='h-4 w-6' />
 							</div>
 						))}
 					</div>
@@ -563,8 +589,8 @@ function WarehouseCard({
 	const stats: Array<[string, number]> =
 		'productsCount' in warehouse
 			? [
-					[t('warehouse:warehouses.products'), warehouse.productsCount],
-					[t('warehouse:warehouses.components'), warehouse.componentsCount],
+					[t('warehouse:warehouses.productUnits'), warehouse.productsCount],
+					[t('warehouse:warehouses.componentUnits'), warehouse.componentsCount],
 					[t('warehouse:warehouses.materials'), warehouse.materialsCount],
 					[t('warehouse:warehouses.equipments'), warehouse.equipmentsCount],
 					[t('warehouse:warehouses.storages'), warehouse.storagesCount],
@@ -590,7 +616,7 @@ function WarehouseCard({
 		key: 'edit',
 		label: t('common:action.edit'),
 		icon: Pencil,
-		onSelect: () => navigate({ to: '/warehouses/$warehouseId/edit', params: { warehouseId: warehouse.id } }),
+		onSelect: () => onEdit?.(),
 	});
 	actions.push(
 		warehouse.isActive
@@ -667,19 +693,15 @@ function WarehouseCard({
 					</CardAction>
 				</CardHeader>
 				<CardContent>
-					<div
-						className='grid gap-2 text-center text-sm'
-						style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}
-					>
+					{/* One label/value row per count: five columns do not fit a card. */}
+					<dl className='flex flex-col gap-1 text-sm'>
 						{stats.map(([label, value]) => (
-							<div key={label} className='flex flex-col'>
-								<span className='font-semibold text-foreground tabular-nums'>
-									{value}
-								</span>
-								<span className='text-xs text-muted-foreground'>{label}</span>
+							<div key={label} className='flex items-baseline justify-between gap-2'>
+								<dt className='truncate text-muted-foreground'>{label}</dt>
+								<dd className='font-semibold text-foreground tabular-nums'>{value}</dd>
 							</div>
 						))}
-					</div>
+					</dl>
 				</CardContent>
 			</Card>
 		</Link>

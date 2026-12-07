@@ -12,8 +12,15 @@ import { rupiah } from '@ims-erp/common/money';
 import pino from 'pino';
 import { isProductionEnv } from '../../../config/providers/env';
 import { drizzleDB } from '../../../drizzle/db';
-import { itemSerials } from '../../../drizzle/schemas/inventory.schema';
-import { productCategories, productComponents, products } from '../../../drizzle/schemas/product.schema';
+import { componentModels, componentUnits, materials } from '../../../drizzle/schemas/inventory.schema';
+import {
+	type InstallRemovalReason,
+	installedComponents,
+	productCategories,
+	productComponents,
+	productModels,
+	productUnits,
+} from '../../../drizzle/schemas/product.schema';
 
 const logger = pino({
 	timestamp: false,
@@ -41,16 +48,13 @@ export const DEV_INTERNAL_CATEGORIES = [
 	{ slug: 'cabling', name: 'Kabel dan bahan', shortName: 'Kabel' },
 ] as const;
 
-/** One seeded product plus, for serialized ones, the units to register. */
+/** One seeded product model plus the units to register (ADR-0036: products are always units). */
 type TSeedProduct = {
+	code: string;
 	sku: string;
 	name: string;
-	productKind: 'product' | 'component' | 'material';
 	categorySlug: string | null;
 	unitLabel: string;
-	isSerialized: boolean;
-	isStockTracked: boolean;
-	minStockQty: string;
 	sellingPrice: number;
 	purchasePrice: number;
 	/** B-30: standard customer warranty in months (sale without a project). */
@@ -59,67 +63,38 @@ type TSeedProduct = {
 };
 
 /**
- * The seeded catalogue.
+ * The seeded product catalogue.
  *
  * @remarks
  * Fixed values, not faker: the seeder is the fixture every other seed and the
- * demo screens read, so it must be the same on every machine. One row per
- * product kind, plus a serialized product to exercise the unit status matrix.
+ * demo screens read, so it must be the same on every machine. The component
+ * and material of the composition are seeded by `seedInventory` (ERP-0317).
  */
 const SEED_PRODUCTS: readonly TSeedProduct[] = [
 	{
+		code: 'PRD-00001',
 		sku: 'CTRL-DOOR-01',
 		name: 'Kontroler akses pintu',
-		productKind: 'product',
 		categorySlug: 'access-controllers',
 		unitLabel: 'pcs',
-		isSerialized: true,
-		isStockTracked: true,
-		minStockQty: '2.000',
 		sellingPrice: rupiah(2_500_000),
 		purchasePrice: rupiah(1_800_000),
 		warrantyMonths: 12,
 		serials: ['DC-2026-0001', 'DC-2026-0002'],
 	},
-	{
-		sku: 'CMP-PSU-12V',
-		name: 'Modul catu daya 12V',
-		productKind: 'component',
-		categorySlug: 'accessories',
-		unitLabel: 'pcs',
-		isSerialized: false,
-		isStockTracked: true,
-		minStockQty: '10.000',
-		sellingPrice: rupiah(250_000),
-		purchasePrice: rupiah(150_000),
-	},
-	{
-		sku: 'MAT-CABLE-CAT6',
-		name: 'Kabel CAT6',
-		productKind: 'material',
-		categorySlug: 'cabling',
-		unitLabel: 'm',
-		isSerialized: false,
-		isStockTracked: true,
-		minStockQty: '100.000',
-		sellingPrice: rupiah(12_000),
-		purchasePrice: rupiah(7_500),
-	},
 ] as const;
 
 /**
  * Seeds the product master: the website categories and (dev only) the
- * catalogue with its serialized units.
- *
- * @param warehouseId - Warehouse the seeded units are placed in, if any
+ * catalogue (its units come from {@link seedProductUnits}).
  */
-export async function seedProduct(warehouseId: string | null = null): Promise<void> {
+export async function seedProduct(): Promise<void> {
 	await seedProductCategories();
 	if (isProductionEnv()) {
 		logger.info('Production environment; skipping product sample data');
 		return;
 	}
-	await ensureProducts(null, warehouseId);
+	await ensureProducts(null);
 	logger.info({ products: SEED_PRODUCTS.length }, 'Product seeding complete');
 }
 
@@ -153,29 +128,16 @@ async function seedProductCategories(): Promise<void> {
 	logger.info({ inserted: missing.length }, 'Product categories seeded');
 }
 
-/** Ensures the product master and, for the serialized ones, the seeded units. */
-async function ensureProducts(
-	organizationId: string | null,
-	warehouseId: string | null,
-): Promise<void> {
+/** Ensures the product master; the seeded units are written by {@link seedProductUnits}. */
+async function ensureProducts(organizationId: string | null): Promise<void> {
 	const categoryRows = await drizzleDB
 		.select({ id: productCategories.id, slug: productCategories.slug })
 		.from(productCategories)
 		.where(isNull(productCategories.deletedAt));
 	const categoryIds = new Map(categoryRows.map((row) => [row.slug, row.id]));
 
-	let index = 0;
-	const idsBySku = new Map<string, string>();
 	for (const seed of SEED_PRODUCTS) {
-		index += 1;
-		const productId = await ensureProduct(seed, organizationId, categoryIds, index);
-		idsBySku.set(seed.sku, productId);
-		for (const serialNumber of seed.serials ?? []) {
-			await ensureUnit({ organizationId, productId, serialNumber, warehouseId });
-		}
-	}
-	for (const composition of SEED_COMPOSITIONS) {
-		await ensureComposition(composition, idsBySku);
+		await ensureProduct(seed, organizationId, categoryIds);
 	}
 }
 
@@ -193,24 +155,43 @@ const SEED_COMPOSITIONS = [
 	},
 ] as const;
 
-/** Writes a composition once; a product that already has live lines is left alone. */
-async function ensureComposition(
-	composition: (typeof SEED_COMPOSITIONS)[number],
-	idsBySku: ReadonlyMap<string, string>,
-): Promise<void> {
-	const productId = idsBySku.get(composition.parentSku);
-	if (!productId) return;
+/**
+ * Writes a composition once; a product that already has live lines is left
+ * alone. The lines name component models and materials by SKU (ERP-0317).
+ */
+async function ensureComposition(composition: (typeof SEED_COMPOSITIONS)[number]): Promise<void> {
+	const [model] = await drizzleDB
+		.select({ id: productModels.id })
+		.from(productModels)
+		.where(and(eq(productModels.sku, composition.parentSku), isNull(productModels.deletedAt)))
+		.limit(1);
+	if (!model) return;
 	const [existing] = await drizzleDB
 		.select({ id: productComponents.id })
 		.from(productComponents)
-		.where(and(eq(productComponents.productId, productId), isNull(productComponents.deletedAt)))
+		.where(and(eq(productComponents.productModelId, model.id), isNull(productComponents.deletedAt)))
 		.limit(1);
 	if (existing) return;
 
+	const skus = composition.lines.map((line) => line.sku);
+	const [components, mats] = await Promise.all([
+		drizzleDB
+			.select({ id: componentModels.id, sku: componentModels.sku })
+			.from(componentModels)
+			.where(and(inArray(componentModels.sku, skus), isNull(componentModels.deletedAt))),
+		drizzleDB
+			.select({ id: materials.id, sku: materials.sku })
+			.from(materials)
+			.where(and(inArray(materials.sku, skus), isNull(materials.deletedAt))),
+	]);
+	const items = new Map<string, { itemType: 'component' | 'material'; itemId: string }>([
+		...components.map((row) => [row.sku, { itemType: 'component' as const, itemId: row.id }] as const),
+		...mats.map((row) => [row.sku, { itemType: 'material' as const, itemId: row.id }] as const),
+	]);
 	const now = new Date();
 	const rows = composition.lines.flatMap((line, sortOrder) => {
-		const componentId = idsBySku.get(line.sku);
-		return componentId ? [{ productId, componentId, quantity: line.quantity, sortOrder, createdAt: now }] : [];
+		const item = items.get(line.sku);
+		return item ? [{ productModelId: model.id, ...item, quantity: line.quantity, sortOrder, createdAt: now }] : [];
 	});
 	if (rows.length) await drizzleDB.insert(productComponents).values(rows);
 }
@@ -220,21 +201,20 @@ async function ensureProduct(
 	seed: TSeedProduct,
 	organizationId: string | null,
 	categoryIds: ReadonlyMap<string, string>,
-	index: number,
 ): Promise<string> {
 	const [existing] = await drizzleDB
 		.select({
-			id: products.id,
-			warrantyMonths: products.warrantyMonths,
-			sellingPrice: products.sellingPrice,
-			purchasePrice: products.purchasePrice,
+			id: productModels.id,
+			warrantyMonths: productModels.warrantyMonths,
+			sellingPrice: productModels.sellingPrice,
+			purchasePrice: productModels.purchasePrice,
 		})
-		.from(products)
+		.from(productModels)
 		.where(
 			and(
-				organizationId === null ? isNull(products.organizationId) : eq(products.organizationId, organizationId),
-				eq(products.sku, seed.sku),
-				isNull(products.deletedAt),
+				organizationId === null ? isNull(productModels.organizationId) : eq(productModels.organizationId, organizationId),
+				eq(productModels.sku, seed.sku),
+				isNull(productModels.deletedAt),
 			),
 		)
 		.limit(1);
@@ -242,35 +222,30 @@ async function ensureProduct(
 		// B-30: a row seeded before the column existed gets its warranty once;
 		// a value already set (also by a user) is left alone.
 		if (seed.warrantyMonths != null && existing.warrantyMonths === null) {
-			await drizzleDB.update(products).set({ warrantyMonths: seed.warrantyMonths }).where(eq(products.id, existing.id));
+			await drizzleDB.update(productModels).set({ warrantyMonths: seed.warrantyMonths }).where(eq(productModels.id, existing.id));
 		}
 		// M06-3: rows seeded before the fix hold the rupiah figure as sen (a
 		// Rp 2.500.000 controller priced Rp 25.000). The seed price always wins
 		// on these dev rows; once correct, nothing is written.
 		if (existing.sellingPrice !== seed.sellingPrice || existing.purchasePrice !== seed.purchasePrice) {
 			await drizzleDB
-				.update(products)
+				.update(productModels)
 				.set({ sellingPrice: seed.sellingPrice, purchasePrice: seed.purchasePrice, updatedAt: new Date() })
-				.where(eq(products.id, existing.id));
+				.where(eq(productModels.id, existing.id));
 			logger.info({ sku: seed.sku }, 'Product seed price corrected');
 		}
 		return existing.id;
 	}
 
-	const prefix = seed.productKind === 'product' ? 'PRD' : seed.productKind === 'component' ? 'CMP' : 'MAT';
 	const [created] = await drizzleDB
-		.insert(products)
+		.insert(productModels)
 		.values({
 			organizationId,
-			code: `${prefix}-${String(index).padStart(5, '0')}`,
+			code: seed.code,
 			sku: seed.sku,
 			name: seed.name,
-			productKind: seed.productKind,
 			productCategoryId: seed.categorySlug ? (categoryIds.get(seed.categorySlug) ?? null) : null,
 			unitLabel: seed.unitLabel,
-			isSerialized: seed.isSerialized,
-			isStockTracked: seed.isStockTracked,
-			minStockQty: seed.minStockQty,
 			sellingPrice: seed.sellingPrice,
 			purchasePrice: seed.purchasePrice,
 			warrantyMonths: seed.warrantyMonths ?? null,
@@ -278,43 +253,134 @@ async function ensureProduct(
 			createdAt: new Date(),
 			updatedAt: new Date(),
 		})
-		.returning({ id: products.id });
+		.returning({ id: productModels.id });
 	return created!.id;
 }
 
-/** Registers one serialized unit in stock when absent. */
+/* ------------------------------------------------------------------------ *
+ * ERP-0315 (ADR-0036, DB-8-1, DB-9-1): product models, units and installs
+ * ------------------------------------------------------------------------ */
 
-async function ensureUnit(input: {
-	organizationId: string | null;
-	productId: string;
-	serialNumber: string;
-	warehouseId: string | null;
-}): Promise<void> {
-	const { organizationId, productId, serialNumber, warehouseId } = input;
-	const [existing] = await drizzleDB
-		.select({ id: itemSerials.id })
-		.from(itemSerials)
-		.where(
-			and(
-				organizationId === null
-					? isNull(itemSerials.organizationId)
-					: eq(itemSerials.organizationId, organizationId),
-				eq(itemSerials.serialNumber, serialNumber),
-			),
-		)
-		.limit(1);
-	if (existing) return;
+/**
+ * Installs of the seeded component units in the first seeded product unit
+ * (DB-9-1): `PSU12-2026-0002` was installed and then replaced by
+ * `PSU12-2026-0001`, which is still in place.
+ */
+const SEED_INSTALLS = [
+	{
+		productSerial: 'DC-2026-0001',
+		componentSerial: 'PSU12-2026-0002',
+		installedAt: '2026-02-01T09:00:00+07:00',
+		removedAt: '2026-05-04T14:00:00+07:00',
+		removalReason: 'replaced',
+	},
+	{
+		productSerial: 'DC-2026-0001',
+		componentSerial: 'PSU12-2026-0001',
+		installedAt: '2026-05-04T14:30:00+07:00',
+		removedAt: null,
+		removalReason: null,
+	},
+] as const satisfies readonly {
+	productSerial: string;
+	componentSerial: string;
+	installedAt: string;
+	removedAt: string | null;
+	removalReason: InstallRemovalReason | null;
+}[];
+
+/**
+ * Seeds the product units and the installed component history (dev only).
+ *
+ * @remarks
+ * Each seed serial becomes a `product.product_units` row of its model, in
+ * stock in the given warehouse (ERP-0320: no `inventory.item_serials` copy
+ * any more); then {@link SEED_INSTALLS} are written. Runs after
+ * `seedInventory`, which creates the component units. Idempotent on the serial
+ * number and on `(product unit, component unit, installed_at)`.
+ *
+ * @param warehouseId - Storage warehouse of the units in stock
+ */
+export async function seedProductUnits(warehouseId: string): Promise<void> {
+	if (isProductionEnv()) return;
+	// ERP-0317: the composition names component models and materials, seeded by `seedInventory`.
+	for (const composition of SEED_COMPOSITIONS) await ensureComposition(composition);
+	const serials = SEED_PRODUCTS.flatMap((row) => row.serials ?? []);
+	if (serials.length === 0) return;
+
+	const existing = await drizzleDB
+		.select({ id: productUnits.id, serialNumber: productUnits.serialNumber })
+		.from(productUnits)
+		.where(and(inArray(productUnits.serialNumber, serials), isNull(productUnits.deletedAt)));
+	const have = new Set(existing.map((row) => row.serialNumber));
+	const modelRows = await drizzleDB
+		.select({ id: productModels.id, sku: productModels.sku, purchasePrice: productModels.purchasePrice })
+		.from(productModels)
+		.where(isNull(productModels.deletedAt));
+	const modelBySku = new Map(modelRows.map((row) => [row.sku, row]));
 
 	const now = new Date();
-	await drizzleDB.insert(itemSerials).values({
-		organizationId,
-		productId,
-		serialNumber,
-		isProvisionalSerial: false,
-		status: 'in_stock',
-		warehouseId,
-		acquiredOn: '2026-01-15',
-		createdAt: now,
-		updatedAt: now,
+	const missing = SEED_PRODUCTS.flatMap((seed) => {
+		const model = modelBySku.get(seed.sku);
+		return model ? (seed.serials ?? []).filter((serial) => !have.has(serial)).map((serialNumber) => ({ model, serialNumber })) : [];
 	});
+	if (missing.length > 0) {
+		await drizzleDB.insert(productUnits).values(
+			missing.map(({ model, serialNumber }) => ({
+				productModelId: model.id,
+				serialNumber,
+				status: 'in_stock',
+				storageWarehouseId: warehouseId,
+				acquiredOn: '2026-01-15',
+				supplierWarrantyExpiresOn: '2027-01-15',
+				unitCost: model.purchasePrice,
+				createdAt: now,
+				updatedAt: now,
+			})),
+		);
+	}
+
+	const unitRows = await drizzleDB
+		.select({ id: productUnits.id, serialNumber: productUnits.serialNumber })
+		.from(productUnits)
+		.where(isNull(productUnits.deletedAt));
+	const productUnitIds = new Map(unitRows.map((row) => [row.serialNumber, row.id]));
+	const componentRows = await drizzleDB
+		.select({ id: componentUnits.id, serialNumber: componentUnits.serialNumber })
+		.from(componentUnits)
+		.where(isNull(componentUnits.deletedAt));
+	const componentUnitIds = new Map(componentRows.map((row) => [row.serialNumber, row.id]));
+
+	let installs = 0;
+	for (const install of SEED_INSTALLS) {
+		const productUnitId = productUnitIds.get(install.productSerial);
+		const componentUnitId = componentUnitIds.get(install.componentSerial);
+		if (!productUnitId || !componentUnitId) continue;
+		const installedAt = new Date(install.installedAt);
+		const [found] = await drizzleDB
+			.select({ id: installedComponents.id })
+			.from(installedComponents)
+			.where(
+				and(
+					eq(installedComponents.productUnitId, productUnitId),
+					eq(installedComponents.componentUnitId, componentUnitId),
+					eq(installedComponents.installedAt, installedAt),
+				),
+			)
+			.limit(1);
+		if (found) continue;
+		await drizzleDB.insert(installedComponents).values({
+			productUnitId,
+			componentUnitId,
+			installedAt,
+			removedAt: install.removedAt ? new Date(install.removedAt) : null,
+			removalReason: install.removalReason,
+			outOfComposition: false,
+			notes: 'Seeded by database/seeders (ERP-0315)',
+			createdAt: now,
+			updatedAt: now,
+		});
+		installs += 1;
+	}
+	logger.info({ productUnits: missing.length, installs }, 'Product units seeded (ERP-0315)');
 }

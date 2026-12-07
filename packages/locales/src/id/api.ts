@@ -41,6 +41,11 @@ const api: Record<keyof typeof en, string> = {
 	'location.regencyNotFound': 'Kabupaten/kota tidak ditemukan',
 	'location.districtNotFound': 'Kecamatan tidak ditemukan',
 	'location.villageNotFound': 'Kelurahan/desa tidak ditemukan',
+	'location.addressNotFound': 'Alamat tidak ditemukan',
+	'location.addressInvalid': 'Alamat tidak valid.',
+	'location.addressTagInvalid': 'Salah satu tag alamat tidak dikenal.',
+	'location.addressCoordinatesInvalid': 'Latitude dan longitude harus diisi bersamaan dan dalam rentang yang benar.',
+	'location.addressOwnerInvalid': 'Jenis pemilik alamat tidak dikenal.',
 
 	'sales.quotationVatReason': 'Tarif PPN di master pajak {{percent}}%. Isi alasan bila memakai tarif lain.',
 	'sales.quotationNotFound': 'Penawaran tidak ditemukan',
@@ -173,6 +178,7 @@ const api: Record<keyof typeof en, string> = {
 	'aftersales.ticketState.close': 'Hanya tiket yang sudah selesai yang bisa ditutup',
 	'aftersales.ticketForbidden': 'Hanya teknisi yang ditugaskan atau pengelola tiket yang bisa mengerjakan tiket ini',
 	'aftersales.ticketAssignee': 'Tiket hanya bisa ditugaskan ke anggota yang berhak mengerjakan tiket',
+	'aftersales.ticketUnitFilter': 'Filter berdasarkan unit produk atau unit komponen, tidak keduanya',
 	'aftersales.ticketNotBillable.notDone': 'Hanya tiket yang sudah selesai yang bisa ditagih.',
 	'aftersales.ticketNotBillable.inWarranty': 'Tiket dalam garansi tidak ditagih.',
 	'aftersales.ticketNotBillable.noCost': 'Tiket tidak punya biaya servis untuk ditagih.',
@@ -271,21 +277,35 @@ const api: Record<keyof typeof en, string> = {
 	'product.ruleViolation': 'Aturan produk tidak mengizinkan: {{rule}}',
 	'product.compositionParentKind': 'Hanya produk yang dapat memiliki komponen dan material',
 	'product.componentNotUsable': 'Setiap baris harus komponen atau material yang aktif dan terlihat oleh organisasi produk ini',
+	'product.compositionDuplicate': 'Komposisi sudah memuat item ini',
+	'product.compositionLineNotFound': 'Baris komposisi tidak ditemukan',
+	'product.componentUnitUnavailable': 'Unit komponen berstatus {{status}}, bukan tersedia di gudang',
+	'product.componentAlreadyInstalled': 'Unit komponen {{serialNumber}} sudah terpasang di unit produk',
+	'product.componentNotInComposition': 'Komponen ini tidak ada di komposisi produk; konfirmasi untuk tetap memasangnya',
+	'product.installNotFound': 'Komponen terpasang tidak ditemukan',
+	'product.installAlreadyRemoved': 'Komponen ini sudah dilepas',
+	'inventory.componentNotFound': 'Komponen tidak ditemukan',
+	'inventory.materialNotFound': 'Material tidak ditemukan',
+	'inventory.storageWarehouseMismatch': 'Material ini hanya boleh disimpan di gudang {{warehouse}}.',
+	'inventory.materialStockElsewhere': 'Gudang {{warehouse}} masih menyimpan stok material ini. Pindahkan atau pakai stok itu sebelum mengganti gudang penyimpanan.',
+	'inventory.categoryNotFound': 'Kategori tidak ditemukan atau sudah diarsipkan',
+	'inventory.categoryNameTaken': 'Kategori dengan nama ini sudah ada',
+	'inventory.categoryInUse': 'Kategori ini masih dipakai oleh {{count}} item. Nonaktifkan saja.',
 
 	'warehouse.notFound': 'Gudang tidak ditemukan',
 	'warehouse.codeTaken':
 		'Gudang dengan kode ini sudah ada pada cakupan ini',
 	'warehouse.hasUnits':
 		'Gudang tidak dapat diarsipkan karena masih menyimpan {{count}} unit aktif',
-	'warehouse.linkConflict':
-		'Tautan tidak dapat diputus selama organisasi masih memiliki {{count}} peminjaman aktif yang berasal dari gudang ini',
+	'warehouse.hasMaterials':
+		'Gudang tidak dapat diarsipkan karena menjadi gudang penyimpanan material {{materials}}',
 	'warehouse.storageNotFound': 'Penyimpanan tidak ditemukan',
 	'warehouse.storageCodeTaken':
 		'Penyimpanan dengan kode ini sudah ada di gudang ini',
 	'warehouse.inactive':
 		'Gudang "{{warehouseCode}}" tidak aktif; penyimpanannya tidak dapat diubah',
 	'warehouse.picInvalid':
-		'Karyawan penanggung jawab tidak dikenal, tidak aktif, atau bukan dari organisasi yang terhubung',
+		'Karyawan penanggung jawab tidak dikenal atau sudah tidak bekerja',
 	'warehouse.managerExists':
 		'Pengguna ini sudah menjadi penanggung jawab gudang',
 	'warehouse.managerUserNotFound': 'Pengguna tidak ditemukan',

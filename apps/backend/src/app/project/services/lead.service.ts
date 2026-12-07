@@ -22,6 +22,7 @@ import type { DocumentService } from '@app/document/services/document.service';
 import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import { inject, injectable } from 'tsyringe';
+import type { CatalogItemType } from '@shared/catalog/catalog-item';
 import {
 	LEAD_ACTIVITY_REPOSITORY_TOKEN,
 	LEAD_ATTACHMENT_REPOSITORY_TOKEN,
@@ -233,12 +234,12 @@ export class LeadService {
 			this.people(rows.map((row) => row.ownerUserId)),
 		]);
 		const products = await this.products.productsById(
-			itemRows.map((item) => item.productId).filter((id): id is string => !!id),
+			itemRows.map((item) => item.itemId).filter((id): id is string => !!id),
 		);
 		const itemsByLead = new Map<string, TLeadItemView[]>();
 		for (const item of itemRows) {
 			const list = itemsByLead.get(item.leadId) ?? [];
-			const product = item.productId ? products.get(item.productId) : undefined;
+			const product = item.itemId ? products.get(item.itemId) : undefined;
 			list.push({
 				...item,
 				product: product
@@ -278,7 +279,8 @@ export class LeadService {
 			const product = products.get(item.productId);
 			if (!product) throw new LeadItemInvalidError(index, 'product');
 			return {
-				productId: product.id,
+				itemType: product.productKind as CatalogItemType,
+				itemId: product.id,
 				productKind: product.productKind,
 				quantity: String(item.quantity),
 				unitPrice: item.unitPrice ?? null,
@@ -542,7 +544,8 @@ export class LeadService {
 				.map((row, index) => {
 					const product = products.get(row.productCode.toLowerCase())!;
 					return {
-						productId: product.id,
+						itemType: product.productKind as CatalogItemType,
+						itemId: product.id,
 						productKind: product.productKind,
 						quantity: String(row.quantity),
 						unitPrice: row.unitPrice,

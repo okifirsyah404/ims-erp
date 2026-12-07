@@ -36,7 +36,6 @@ import {
 	resetFixture,
 } from './test-app';
 import type { IWarehouseRepository } from '../../src/app/warehouse/contracts/warehouse.repository.interface';
-import type { IWarehouseAddressRepository } from '../../src/app/warehouse/contracts/warehouse-address.repository.interface';
 import type { IWarehouseStorageRepository } from '../../src/app/warehouse/contracts/warehouse-storage.repository.interface';
 
 let app: Elysia<any, any, any, any, any, any>;
@@ -113,18 +112,11 @@ const ROUTES: ReadonlyArray<{
 		body: { code: 'NEW', name: 'New warehouse' },
 	},
 	{
-		method: 'PATCH',
+		method: 'PUT',
 		path: `/warehouses/${WAREHOUSE_ID}`,
-		body: { name: 'Renamed' },
+		body: { name: 'Renamed', isDefault: true, isActive: true, address: null },
 	},
 	{ method: 'DELETE', path: `/warehouses/${WAREHOUSE_ID}` },
-	{ method: 'GET', path: `/warehouses/${WAREHOUSE_ID}/address` },
-	{
-		method: 'PUT',
-		path: `/warehouses/${WAREHOUSE_ID}/address`,
-		body: { addressLine: 'Jl. Sudirman 1' },
-	},
-	{ method: 'DELETE', path: `/warehouses/${WAREHOUSE_ID}/address` },
 	{ method: 'GET', path: `/warehouses/${WAREHOUSE_ID}/storages` },
 	{
 		method: 'POST',
@@ -212,24 +204,6 @@ beforeAll(async () => {
 			if (ids && !ids.includes(seed.id)) return [];
 			return [seed];
 		},
-		// ERP-0031: linked only to the fixture's member org.
-		async isLinked(warehouseId, organizationId) {
-			return warehouseId === seed.id && organizationId === fixture.orgA;
-		},
-		async listLinked(organizationId) {
-			return organizationId === fixture.orgA ? [seed] : [];
-		},
-		async listOrganizations(warehouseId) {
-			return warehouseId === seed.id
-				? [{ organizationId: fixture.orgA, createdAt: new Date(0) }]
-				: [];
-		},
-		async linkOrganization(warehouseId, organizationId) {
-			return { created: warehouseId !== seed.id || organizationId !== fixture.orgA };
-		},
-		async unlinkOrganization(warehouseId, organizationId) {
-			return warehouseId === seed.id && organizationId === fixture.orgA;
-		},
 		async findByCode() {
 			return null;
 		},
@@ -253,32 +227,6 @@ beforeAll(async () => {
 		async clearDefaultExcept() {},
 		async countStorages(warehouseIds) {
 			return new Map(warehouseIds.map((warehouseId) => [warehouseId, 0]));
-		},
-	};
-
-	const addressRepository: IWarehouseAddressRepository = {
-		async findByWarehouseId() {
-			return null;
-		},
-		async upsert(_warehouseId, data) {
-			return {
-				id: '01920000-0000-7000-8000-0000000000cc',
-				warehouseId: WAREHOUSE_ID,
-				label: null,
-				rt: null,
-				rw: null,
-				postalCode: null,
-				villageId: null,
-				latitude: null,
-				longitude: null,
-				createdAt: new Date(0),
-				updatedAt: null,
-				deletedAt: null,
-				...data,
-			} as never;
-		},
-		async remove() {
-			return true;
 		},
 	};
 
@@ -321,7 +269,6 @@ beforeAll(async () => {
 	// Import after mocks are installed (bun mock.module is hoist-sensitive).
 	const {
 		WAREHOUSE_REPOSITORY_TOKEN,
-		WAREHOUSE_ADDRESS_REPOSITORY_TOKEN,
 		WAREHOUSE_STORAGE_REPOSITORY_TOKEN,
 		WAREHOUSE_SERVICE_TOKEN,
 		WAREHOUSE_IMAGE_SERVICE_TOKEN,
@@ -359,8 +306,28 @@ beforeAll(async () => {
 	container.register(WAREHOUSE_REPOSITORY_TOKEN, {
 		useValue: warehouseRepository,
 	});
-	container.register(WAREHOUSE_ADDRESS_REPOSITORY_TOKEN, {
-		useValue: addressRepository,
+	const { ADDRESS_SERVICE_TOKEN } = await import(
+		'../../src/app/location/constants/di'
+	);
+	container.register(ADDRESS_SERVICE_TOKEN, {
+		useFactory: () =>
+			({
+				async listByOwner() {
+					return [];
+				},
+				async create() {
+					return {};
+				},
+				async update() {
+					return {};
+				},
+				async softDelete() {
+					return true;
+				},
+				async upsertDefault() {
+					return {};
+				},
+			}) as never,
 	});
 	container.register(WAREHOUSE_STORAGE_REPOSITORY_TOKEN, {
 		useValue: storageRepository,
@@ -381,8 +348,9 @@ beforeAll(async () => {
 		async countLiveUnits() {
 			return 0;
 		},
-		async countOpenBorrowingsByOriginWarehouse() {
-			return 0;
+		// BE-9-2: no material is limited to a warehouse here.
+		async materialsLimitedTo() {
+			return [];
 		},
 		async countSerials() {
 			return 0;
@@ -480,7 +448,11 @@ beforeAll(async () => {
 		} as never,
 	});
 
-	app = new Elysia().use(sessionGuard()).use(WarehouseController.plugin());
+	// The picker read mounts before the admin CRUD, as in `warehouseModule()`.
+	app = new Elysia()
+		.use(sessionGuard())
+		.use(WarehouseController.linkedPlugin())
+		.use(WarehouseController.plugin());
 });
 
 beforeEach(() => {
@@ -594,8 +566,11 @@ describe('warehouse routes — person in charge (ADR-0017)', () => {
 	test('a PIC of this warehouse can update it', async () => {
 		picGrants.set(fixture.users[PIC].id, [WAREHOUSE_ID]);
 		const response = await app.handle(
-			jsonRequest('PATCH', `/warehouses/${WAREHOUSE_ID}`, PIC, {
+			jsonRequest('PUT', `/warehouses/${WAREHOUSE_ID}`, PIC, {
 				name: 'Renamed by PIC',
+				isDefault: false,
+				isActive: true,
+				address: null,
 			}),
 		);
 		expect(response.status).toBe(200);
@@ -797,5 +772,33 @@ describe('GET /warehouses/mine (ADR-0017)', () => {
 		expect(response.status).toBe(200);
 		const body = (await response.json()) as { data: Array<{ id: string }> };
 		expect(body.data.map((row) => row.id)).toEqual([WAREHOUSE_ID]);
+	});
+});
+
+describe('BE-8-3: warehouse organization links are gone', () => {
+	test('GET /warehouses/linked without a session returns 401', async () => {
+		const response = await app.handle(jsonRequest('GET', '/warehouses/linked'));
+		expect(response.status).toBe(401);
+	});
+
+	test('any organization member gets every live warehouse, with storages', async () => {
+		// No link row decides any more: with one organization (ADR-0031) every
+		// live warehouse is available to it, and no permission is required.
+		const response = await app.handle(jsonRequest('GET', '/warehouses/linked', 'member'));
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as {
+			data: Array<{ id: string; storages: unknown[] }>;
+		};
+		expect(body.data.map((row) => row.id)).toEqual([WAREHOUSE_ID]);
+		expect(body.data[0]).toHaveProperty('storages');
+	});
+
+	test.each([
+		{ method: 'GET', path: `/warehouses/${WAREHOUSE_ID}/organizations` },
+		{ method: 'POST', path: `/warehouses/${WAREHOUSE_ID}/organizations`, body: { organizationId: 'org-a' } },
+		{ method: 'DELETE', path: `/warehouses/${WAREHOUSE_ID}/organizations/org-a` },
+	])('globalAdmin: removed route $method $path answers 404', async ({ method, path, body }) => {
+		const response = await app.handle(jsonRequest(method, path, 'globalAdmin', body));
+		expect(response.status).toBe(404);
 	});
 });

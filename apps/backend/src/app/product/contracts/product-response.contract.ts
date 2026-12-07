@@ -1,6 +1,8 @@
 import { z } from 'zod';
-import { OUT_OF_STOCK_MODES, PRICE_MODES, PRODUCT_KINDS } from '@drizzle/schemas/product.schema';
+import { OUT_OF_STOCK_MODES, PRICE_MODES, PRODUCT_UNIT_STATUSES } from '@drizzle/schemas/product.schema';
 import { docEnum, docId, docMoney, docTimestamp } from '@http/openapi-fields';
+import { unitBaseShape, unitModelSchema } from '@shared/units/unit.contract';
+import { COMPOSITION_ITEM_TYPES } from './product.contract';
 
 /**
  * Response bodies of the product module as `/docs` publishes them.
@@ -23,26 +25,21 @@ export const productImageSchema = z
 	.meta({ id: 'ProductImage' })
 	.describe('One gallery image');
 
-/** A product, component or material: one row of `product.products`, listing columns included. */
+/** A product model: one row of `product.product_models`, listing columns included (ADR-0036). */
 export const productRecordSchema = z
 	.object({
 		id: docId('Product id'),
 		organizationId: z.string().nullable().describe('Owning organization; `null` = a global item visible to every organization'),
-		code: z.string().describe('Document number from the numbering series of the kind (`PRD-`/`CMP-`/`MAT-`…); immutable'),
+		code: z.string().describe('Code from the `PRD-` series; immutable'),
 		sku: z.string().describe('Manufacturer/business SKU, unique per organization; immutable'),
-		serialNumber: z.string().nullable().describe('Serial number typed by the user'),
 		name: z.string(),
 		description: z.string().nullable(),
-		productKind: docEnum(PRODUCT_KINDS, '`product` is sold; `component` and `material` go into the composition of a product'),
 		productCategoryId: z.string().nullable().describe('Category (`ProductCategory`)'),
 		brand: z.string().nullable(),
 		specification: z.string().nullable(),
 		imageObjectKey: z.string().nullable().describe('Storage key of the cover photo (internal); use `imageUrl` of the detail'),
 		unitLabel: z.string().describe('Unit of measure: pcs, unit, set, paket, titik, m, roll, kg, jam, bulan, tahun, lic, lot or pulau'),
 		isActive: z.boolean().describe('Offered for new documents'),
-		isSerialized: z.boolean().describe('Tracked per serial unit'),
-		isStockTracked: z.boolean().describe('Stock balances are kept'),
-		minStockQty: z.string().describe('Low-stock threshold as a decimal string (`numeric(18,3)`)'),
 		warrantyMonths: z.number().nullable().describe('Standard customer warranty in months; `null` = none'),
 		barcode: z.string().nullable(),
 		sellingPrice: docMoney('Selling price in minor units'),
@@ -64,14 +61,61 @@ export const productRecordSchema = z
 		deletedAt: docTimestamp('Set when the product is archived').nullable(),
 	})
 	.meta({ id: 'ProductRecord' })
-	.describe('A product, component or material of the item master');
+	.describe('A product model of the catalog');
 
-/** A row of the paginated list: the record, its cover URL, and the warehouse quantity when filtered by warehouse. */
+/** A row of the paginated list: the record, its cover URL and its units in stock. */
 export const productListRowSchema = z.intersection(
 	productRecordSchema,
 	z.object({
 		imageUrl: z.string().nullable().describe('Short-lived URL of the cover photo; `null` = none'),
-		quantityOnHand: z.string().nullable().optional().describe('With `warehouseId`: quantity in that warehouse, summed over its bins, as a decimal string'),
+		unitsInStock: z.number().describe('Units `in_stock` over every warehouse'),
+	}),
+);
+
+/** A product unit (`product.product_units`) as the unit list returns it (BE-9-1). */
+export const productUnitSchema = z
+	.object({
+		...unitBaseShape,
+		productModelId: docId('Product model id'),
+		status: docEnum(PRODUCT_UNIT_STATUSES, 'Product unit status'),
+		installationStartedAt: docTimestamp('Start of the installation at the customer').nullable(),
+		installationFinishedAt: docTimestamp('End of the installation').nullable(),
+	})
+	.meta({ id: 'ProductUnit' })
+	.describe('One real product (one serial number)');
+
+/** A product unit with its model (unit detail). */
+export const productUnitDetailSchema = z.intersection(productUnitSchema, z.object({ model: unitModelSchema }));
+
+/** `POST /products` answer: the model and the first unit when one was sent. */
+export const productCreatedSchema = z.intersection(
+	productRecordSchema,
+	z.object({
+		firstUnit: z
+			.object({
+				id: docId('Unit id'),
+				productModelId: docId(),
+				serialNumber: z.string(),
+				status: z.string(),
+				storageWarehouseId: z.string().nullable(),
+				binId: z.string().nullable(),
+				acquiredOn: z.string().nullable(),
+				warrantyExpiresOn: z.string().nullable(),
+				supplierWarrantyExpiresOn: z.string().nullable(),
+				installationStartedAt: docTimestamp().nullable(),
+				installationFinishedAt: docTimestamp().nullable(),
+				purchaseOrderLineId: z.string().nullable(),
+				customerId: z.string().nullable(),
+				companyId: z.string().nullable(),
+				movementId: z.string().nullable(),
+				unitCost: docMoney().nullable(),
+				notes: z.string().nullable(),
+				createdAt: docTimestamp(),
+				updatedAt: docTimestamp().nullable(),
+				deletedAt: docTimestamp().nullable(),
+			})
+			.nullable()
+			.describe('The first unit created with the model; `null` without `serialNumber`'),
 	}),
 );
 
@@ -79,12 +123,17 @@ export const productListRowSchema = z.intersection(
 export const productComponentRowSchema = z
 	.object({
 		id: docId('Composition line id'),
-		componentId: docId('The component or material (a product id)'),
-		code: z.string().describe('Code of the component (`CMP-…` / `MAT-…`)'),
+		itemType: z.enum(COMPOSITION_ITEM_TYPES).describe('`component` or `material`'),
+		itemId: docId('The component model or material'),
+		code: z.string().describe('Code of the item (`CMP-…` / `MAT-…`)'),
+		sku: z.string(),
 		name: z.string(),
-		productKind: z.enum(PRODUCT_KINDS).describe('`component` or `material`'),
+		categoryId: z.string().nullable().describe('Component or material category'),
+		categoryName: z.string().nullable(),
+		brand: z.string().nullable(),
 		unitLabel: z.string(),
 		quantity: z.string().describe('Needed per one unit of the product, as a decimal string (`numeric(18,3)`)'),
+		onHand: z.string().describe('Component: units in stock; material: quantity on hand over every warehouse'),
 		sortOrder: z.number(),
 		isArchived: z.boolean().describe('The component was archived after it was added'),
 	})
@@ -109,7 +158,7 @@ export const productDetailSchema = z.intersection(
 /** Slider bounds of the list filters. */
 export const productRangesSchema = z.object({
 	maxSellingPrice: docMoney('Highest selling price among the live products, minor units'),
-	maxStock: z.number().describe('Highest available quantity summed over every bin among the live products'),
+	maxStock: z.number().describe('Highest number of units in stock of one live product'),
 });
 
 /** Outcome of an all-or-nothing import. */

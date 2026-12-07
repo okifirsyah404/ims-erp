@@ -142,6 +142,9 @@ const DYNAMIC_PREFIXES = [
 	'inventory:movements.status.',
 	'inventory:adjustments.type.',
 	'inventory:adjustments.status.',
+	// WA-8-7: the Stock page tabs and the stock value split by catalog.
+	'inventory:stock.tab.',
+	'inventory:value.',
 	// Numbering pattern problems: the backend error composes
 	// `numbering.pattern.${code}` from the validator's problem code.
 	'numbering.pattern.',

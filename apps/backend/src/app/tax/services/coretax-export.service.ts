@@ -48,7 +48,7 @@ export class CoretaxExportService {
 	async fakturXml(organizationId: string, year: number, month: number): Promise<{ xml: string; count: number }> {
 		const { start, end } = monthRange(year, month);
 		const rows = await this.invoices.listTaxInvoices(organizationId, start, end);
-		const productIds = [...new Set(rows.flatMap((row) => row.items.map((item) => item.productId)).filter((id): id is string => !!id))];
+		const productIds = [...new Set(rows.flatMap((row) => row.items.map((item) => item.itemId)).filter((id): id is string => !!id))];
 		const products = productIds.length ? await this.products.productsById(productIds) : new Map();
 		const invoices: TCoretaxInvoice[] = rows.map(({ invoice, items }) => ({
 			date: invoice.issueDate ?? start,
@@ -60,9 +60,9 @@ export class CoretaxExportService {
 			lines: items.map((item) => {
 				const quantity = Number(item.quantity);
 				return {
-					name: item.description ?? products.get(item.productId ?? '')?.name ?? '-',
+					name: item.description ?? products.get(item.itemId ?? '')?.name ?? '-',
 					// A line without a stock product is a service (instalasi, maintenance, termin).
-					isService: !item.productId || !products.get(item.productId)?.isStockTracked,
+					isService: !item.itemId || !products.get(item.itemId)?.isStockTracked,
 					quantity,
 					unitPrice: item.unitPrice,
 					discount: item.discountAmount,

@@ -21,13 +21,15 @@ import {
 	type TPurchaseRequestInput,
 	type TRequestableItem,
 } from '@/lib/procurement-api';
+import type { TProductKind } from '@/lib/inventory-api';
 import { FormDialog } from '@/components/form/form-dialog';
 import { toast } from '@/components/toast';
 
 type TLineDraft = {
 	key: string;
 	/** Empty for a free-text line. */
-	productId: string;
+	itemType: TProductKind | null;
+	itemId: string;
 	sku: string;
 	name: string;
 	unit: string;
@@ -39,7 +41,8 @@ type TLineDraft = {
 
 const blankText = (): TLineDraft => ({
 	key: crypto.randomUUID(),
-	productId: '',
+	itemType: null,
+	itemId: '',
 	sku: '',
 	name: '',
 	unit: '',
@@ -81,7 +84,8 @@ export function PurchaseRequestForm({
 	const [lines, setLines] = useState<TLineDraft[]>(
 		(request?.lines ?? []).map((line) => ({
 			key: crypto.randomUUID(),
-			productId: line.productId ?? '',
+			itemType: line.itemType,
+			itemId: line.itemId ?? '',
 			sku: line.sku ?? '',
 			name: line.name,
 			unit: line.unit,
@@ -108,7 +112,8 @@ export function PurchaseRequestForm({
 			...current,
 			{
 				key: crypto.randomUUID(),
-				productId: item.id,
+				itemType: item.itemType,
+				itemId: item.id,
 				sku: item.sku,
 				name: item.name,
 				unit: item.unitLabel,
@@ -133,8 +138,8 @@ export function PurchaseRequestForm({
 		if (lines.length === 0) next['pr-item-search'] = t('common:formError.emptyTable', { label: t('procurement:pr.itemLabel') });
 		lines.forEach((line, index) => {
 			const row = (label: string) => `${index + 1}. ${label}`;
-			if (!line.productId && !line.name.trim()) next[`pr-name-${line.key}`] = required(row(t('procurement:pr.itemName')));
-			if (!line.productId && !line.unit.trim()) next[`pr-unit-${line.key}`] = required(row(t('procurement:pr.unit')));
+			if (!line.itemId && !line.name.trim()) next[`pr-name-${line.key}`] = required(row(t('procurement:pr.itemName')));
+			if (!line.itemId && !line.unit.trim()) next[`pr-unit-${line.key}`] = required(row(t('procurement:pr.unit')));
 			if (!(Number(line.quantity) > 0))
 				next[`pr-qty-${line.key}`] = t('procurement:form.quantityPositive', { label: row(t('procurement:po.quantity')) });
 		});
@@ -159,9 +164,10 @@ export function PurchaseRequestForm({
 					requestDate,
 					neededBy: neededBy || null,
 					lines: lines.map((line) => ({
-						productId: line.productId || null,
-						name: line.productId ? null : text(line.name),
-						unit: line.productId ? null : text(line.unit),
+						itemType: line.itemId ? line.itemType : null,
+						itemId: line.itemId || null,
+						name: line.itemId ? null : text(line.name),
+						unit: line.itemId ? null : text(line.unit),
 						quantity: line.quantity,
 						estimatedUnitPrice: line.price.trim() === '' ? null : rupiahToMinor(line.price),
 						specification: text(line.specification),
@@ -230,7 +236,7 @@ export function PurchaseRequestForm({
 						<div key={line.key} className='grid gap-3 rounded-md border p-3 sm:grid-cols-6'>
 							<div className='flex items-center justify-between sm:col-span-6'>
 								<span className='text-sm font-medium'>
-									{index + 1}. {line.productId ? `${line.name} · ${line.sku}` : t('procurement:pr.freeText')}
+									{index + 1}. {line.itemId ? `${line.name} · ${line.sku}` : t('procurement:pr.freeText')}
 								</span>
 								<Button
 									type='button'
@@ -241,7 +247,7 @@ export function PurchaseRequestForm({
 									{t('procurement:po.removeLine')}
 								</Button>
 							</div>
-							{!line.productId && (
+							{!line.itemId && (
 								<>
 									<Field className='sm:col-span-4' data-invalid={invalid(`pr-name-${line.key}`)}>
 										<FieldLabel htmlFor={`pr-name-${line.key}`} required>

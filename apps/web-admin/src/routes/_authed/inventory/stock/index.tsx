@@ -2,38 +2,17 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { StockList } from '@/components/inventory/stock-list';
 
-/** Search params for the balance list (URL-backed pagination). */
-type TStockSearch = {
-	page?: number;
-};
-
 /**
- * `/inventory/stock` — on-hand balances per warehouse.
+ * `/inventory/stock` — the Stock page (WA-8-7): product units, component units
+ * and material balances, with the receive and issue dialogs.
  *
  * @remarks
- * Not wrapped in `AdminOnly`: unlike the warehouse master, stock reads ride
- * `erpGuard` on `stock:read`, so an ordinary organization member with a stock
- * grant must be able to see them. Gating the page on the platform-admin role
- * would hide the screen from the people who use it.
- *
- * Only `page` lives in the URL; the page size is a frontend constant.
+ * Not wrapped in `AdminOnly`: stock reads ride `erpGuard` on `stock:read`, so
+ * an ordinary member with a stock grant (or a person in charge of a
+ * warehouse) must be able to see them; the server narrows the rows to the
+ * warehouses they may see. Pagination, filters and the active tab live in the
+ * list-state store, not the URL.
  */
 export const Route = createFileRoute('/_authed/inventory/stock/')({
-	validateSearch: (search: Record<string, unknown>): TStockSearch => ({
-		page: search.page ? Number(search.page) || 1 : undefined,
-	}),
-	component: StockPage,
+	component: StockList,
 });
-
-function StockPage() {
-	const { page } = Route.useSearch();
-	const navigate = Route.useNavigate();
-	return (
-		<StockList
-			page={page ?? 1}
-			onPageChange={(next) =>
-				void navigate({ search: (prev) => ({ ...prev, page: next }) })
-			}
-		/>
-	);
-}

@@ -57,7 +57,7 @@ export class PurchaseOrderController {
 			})
 			.get(
 				'/last-prices',
-				async ({ query }) => ok(await service.lastPurchasePrices(lastPurchasePricesQuerySchema.parse(query).productIds)),
+				async ({ query }) => ok(await service.lastPurchasePrices(lastPurchasePricesQuerySchema.parse(query).itemIds)),
 				{
 					// The creator already sees purchase prices on every PO; no extra cost permission.
 					erp: { permission: ['purchase_order:create'] },

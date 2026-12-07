@@ -103,8 +103,6 @@ const nav_: Record<keyof typeof nav, string> = {
 
 	'item.warehouses': 'Gudang',
 	'item.stock': 'Stok',
-	'item.stockReceive': 'Terima Stok',
-	'item.stockIssue': 'Keluarkan Stok',
 	'item.inventoryValue': 'Nilai Persediaan',
 	'breadcrumb.warranty': 'Surat garansi',
 	'item.borrowings': 'Peminjaman',
@@ -147,6 +145,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'breadcrumb.print': 'Cetak',
 	'breadcrumb.leadDetail': 'Rincian',
 	'breadcrumb.customerDetail': 'Rincian',
+	'breadcrumb.warehouseDetail': 'Rincian',
 	'item.postingRules': 'Aturan Posting',
 	'item.costCenters': 'Pusat Biaya',
 	'item.taxPph21': 'Tabel PPh 21',

@@ -2,9 +2,9 @@ import { decideMakerChecker } from '@shared/approval/maker-checker';
 import { AuditWriter } from '@shared/audit';
 import { SALES_AUDIT_WRITER_TOKEN } from '../constants/di';
 import { STOCK_SERVICE_TOKEN } from '@app/inventory/constants/di';
-import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import { WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
-import type { ProductService } from '@app/product/services/product.service';
+import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import { SERIAL_UNIT_SERVICE_TOKEN } from '@app/inventory/constants/di';
 import type { SerialUnitService } from '@app/inventory/services/serial-unit.service';
 import type { StockService } from '@app/inventory/services/stock.service';
@@ -74,7 +74,7 @@ export type TSalesReturnDetail = TSalesReturnRow & {
 
 /** A shipped delivery note goods can come back from, with what is left per line. */
 export type TReturnableDelivery = Pick<TDeliveryNoteRow, 'id' | 'code' | 'deliveryDate' | 'orderId' | 'orderCode' | 'customerName' | 'warehouseId'> & {
-	items: (Pick<TDeliveryNoteItemSelect, 'id' | 'productId' | 'sku' | 'name' | 'unit' | 'quantity'> & {
+	items: (Pick<TDeliveryNoteItemSelect, 'id' | 'itemId' | 'sku' | 'name' | 'unit' | 'quantity'> & {
 		returnableQuantity: string;
 		/** Serials of this line that are still with the customer and not on another return. */
 		serialNumbers: string[];
@@ -114,8 +114,8 @@ export class SalesReturnService {
 		private readonly orders: Pick<ISalesOrderRepository, 'allocateDelivery' | 'reopenForReplacement' | 'findById'>,
 		@inject(STOCK_SERVICE_TOKEN)
 		private readonly stock: Pick<StockService, 'postMovement' | 'resolveScope'>,
-		@inject(PRODUCT_SERVICE_TOKEN)
-		private readonly items: Pick<ProductService, 'getProduct'>,
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly items: Pick<ExportedProductService, 'getProduct'>,
 		/** Unit custody stayed in inventory when the product master moved (ADR-0026). */
 		@inject(SERIAL_UNIT_SERVICE_TOKEN)
 		private readonly units: Pick<SerialUnitService, 'receiveCustomerUnits'>,
@@ -198,7 +198,7 @@ export class SalesReturnService {
 		);
 		const result = await Promise.all(
 			lines.map(async (line) => {
-				const item = line.productId ? await this.items.getProduct(line.productId).catch(() => null) : null;
+				const item = line.itemId ? await this.items.getProduct(line.itemId).catch(() => null) : null;
 				const used: TReturnedOnDeliveryLine = taken.get(line.id) ?? { quantityMilli: 0n, serialNumbers: [] };
 				const onReturns = new Set(used.serialNumbers);
 				const leftMilli = quantityToMilli(line.quantity) - used.quantityMilli;
@@ -234,7 +234,7 @@ export class SalesReturnService {
 				.filter(({ stockTracked, returnableMilli }) => stockTracked && returnableMilli > 0n)
 				.map(({ line, isSerialized, serialNumbers, returnableMilli }) => ({
 					id: line.id,
-					productId: line.productId,
+					itemId: line.itemId,
 					sku: line.sku,
 					name: line.name,
 					unit: line.unit,
@@ -278,7 +278,7 @@ export class SalesReturnService {
 		const items: TSalesReturnItemData[] = body.lines.map((line, index) => {
 			const entry = returnable.get(line.deliveryNoteItemId);
 			if (!entry) throw new SalesReturnLineError('unknown', index + 1);
-			if (!entry.stockTracked || !entry.line.productId) throw new SalesReturnLineError('notStock', index + 1);
+			if (!entry.stockTracked || !entry.line.itemId) throw new SalesReturnLineError('notStock', index + 1);
 			if (seen.has(line.deliveryNoteItemId)) throw new SalesReturnLineError('duplicate', index + 1);
 			seen.add(line.deliveryNoteItemId);
 			if (quantityToMilli(line.quantity) > entry.returnableMilli) throw new SalesReturnLineError('over', index + 1);
@@ -299,7 +299,8 @@ export class SalesReturnService {
 			return {
 				deliveryNoteItemId: noteLine.id,
 				orderItemId: noteLine.orderItemId,
-				productId: noteLine.productId!,
+				itemType: noteLine.itemType,
+				itemId: noteLine.itemId,
 				sku: noteLine.sku,
 				name: noteLine.name,
 				unit: noteLine.unit,
@@ -484,14 +485,15 @@ export class SalesReturnService {
 				const binId = choice.binId ?? null;
 				// ADR-0014: the product link is nullable; a line without a product
 				// is not a stock item and cannot be put back into stock.
-				const productId = line.productId;
+				const productId = line.itemId;
 				if (!productId) throw new SalesReturnLineError('notStock', index + 1);
 				const posted = await this.stock.postMovement(
 					{
 						actorOrganizationId: actor.organizationId,
 						warehouseId,
 						binId,
-						productId,
+						itemId: productId,
+						itemType: (line.itemType ?? undefined) as 'product' | 'component' | 'material' | undefined,
 						movementType: 'return_in',
 						quantity: line.quantity,
 						unitCost: line.unitCost,
@@ -507,7 +509,7 @@ export class SalesReturnService {
 				);
 				const serials = line.serialNumbers ?? [];
 				if (serials.length) {
-					const missing = await this.units.receiveCustomerUnits(
+					const { missing, units } = await this.units.receiveCustomerUnits(
 						productId,
 						serials,
 						{
@@ -515,10 +517,13 @@ export class SalesReturnService {
 							binId,
 							status: choice.condition === 'good' ? 'in_stock' : 'damaged',
 							movementId: posted.movement.id,
+							// ERP-0320: the unit must have been sold to this return's customer.
+							customerId: row.customerId,
 						},
 						tx,
 					);
 					if (missing.length) throw new SalesReturnLineError('notSold', index + 1);
+					await this.returns.recordUnits(line.id, units, tx);
 				}
 				await this.returns.setReceived(line.id, { condition: choice.condition, binId, movementId: posted.movement.id }, tx);
 			}
@@ -526,8 +531,8 @@ export class SalesReturnService {
 			// credited (project COGS for a project order). Replacements ship on
 			// a new delivery note, which books COGS again.
 			const back = lines
-				.filter((line) => line.productId)
-				.map((line) => ({ productId: line.productId as string, value: inventoryValue(line.quantity, line.unitCost) }))
+				.filter((line) => line.itemId)
+				.map((line) => ({ itemType: line.itemType, itemId: line.itemId as string, value: inventoryValue(line.quantity, line.unitCost) }))
 				.filter((line) => line.value > 0);
 			const backTotal = back.reduce((sum, line) => sum + line.value, 0);
 			if (this.posting && backTotal > 0) {
@@ -542,8 +547,8 @@ export class SalesReturnService {
 					eventType: 'sale.return_received',
 					description: `Sales return ${row.code ?? ''}`.trim(),
 					lines: [
-						...back.map((line) => ({ role: 'inventory', debit: line.value, credit: 0, productId: line.productId })),
-						...back.map((line) => ({ role, debit: 0, credit: line.value, productId: line.productId, projectId: project?.id ?? null })),
+						...back.map((line) => ({ role: 'inventory', debit: line.value, credit: 0, itemType: line.itemType, itemId: line.itemId })),
+						...back.map((line) => ({ role, debit: 0, credit: line.value, itemType: line.itemType, itemId: line.itemId, projectId: project?.id ?? null })),
 					],
 				});
 			}

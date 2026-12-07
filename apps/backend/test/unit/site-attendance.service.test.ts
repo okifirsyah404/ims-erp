@@ -78,14 +78,14 @@ function service(options: {
 	involved?: boolean;
 	picUserId?: string | null;
 	openRow?: TRow | null;
+	/** `null` = the project has no site address at all. */
+	sitePoint?: null;
 } = {}) {
 	let created: Record<string, unknown> | null = null;
 	let notified: unknown[] = [];
 	const instance = new SiteAttendanceService(
 		{
-			findSitePoint: async () => ({ latitude: -6.2, longitude: 106.8, label: 'Site' }),
 			radiusMeters: async () => 100,
-			measure: async () => (options.measured === undefined ? { distanceMeters: 12, within: true } : options.measured),
 			findDay: async () => options.existing ?? null,
 			findById: async () => options.openRow ?? null,
 			create: async (data: Record<string, unknown>) => {
@@ -104,6 +104,48 @@ function service(options: {
 		{
 			notify: async (input: unknown) => {
 				notified = [...notified, input];
+			},
+		} as never,
+		undefined,
+		{
+			listByOwner: async () =>
+				options.sitePoint === null
+					? []
+					: [
+							{
+								id: 'site-1',
+								ownerType: 'project',
+								ownerId: 'proj-1',
+								tags: ['default'],
+								isDefault: true,
+								label: 'Site',
+								addressLine: 'Jl. Site',
+								villageId: null,
+								postalCode: null,
+								contactName: null,
+								contactPhone: null,
+								rt: null,
+								rw: null,
+								latitude: '-6.2',
+								longitude: '106.8',
+								point: { x: 106.8, y: -6.2 },
+								villagePath: null,
+								createdAt: new Date(),
+								updatedAt: new Date(),
+								deletedAt: null,
+							},
+						],
+			measureDistances: async () => {
+				const measured =
+					options.measured === undefined
+						? { distanceMeters: 12, within: true }
+						: options.measured;
+				return [
+					{
+						addressId: 'site-1',
+						distanceMeters: measured === null ? null : measured.distanceMeters,
+					},
+				];
 			},
 		} as never,
 	);

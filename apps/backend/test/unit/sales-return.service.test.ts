@@ -42,7 +42,7 @@ const noteLine = (id: string, productId: string, quantity: string, unitPrice: nu
 		id,
 		deliveryNoteId: NOTE,
 		orderItemId: `${id}-so`,
-		productId,
+		itemId: productId,
 		sku: 'SKU',
 		name: productId,
 		unit: 'pcs',
@@ -105,6 +105,7 @@ class FakeReturns implements ISalesReturnRepository {
 		const row = this.rows.find((r) => r.id === id);
 		return row && row.status === 'approved' ? row : null;
 	}
+	async recordUnits() {}
 	async setReceived(productId: string, data: object) {
 		for (const row of this.rows) for (const item of row.items) if (item.id === productId) Object.assign(item, data);
 	}
@@ -180,7 +181,8 @@ beforeEach(() => {
 			async receiveCustomerUnits(_itemId: string, serials: readonly string[], data: { status: string }) {
 				const ok = serials.filter((serial) => sold.includes(serial));
 				units.push(...ok.map((serial) => ({ serial, status: data.status })));
-				return serials.filter((serial) => !ok.includes(serial));
+				const moved = ok.map((serialNumber) => ({ productUnitId: `pu-${serialNumber}`, componentUnitId: null, serialNumber, unitCost: 1_000 }));
+				return { missing: serials.filter((serial) => !ok.includes(serial)), units: moved };
 			},
 		},
 		{

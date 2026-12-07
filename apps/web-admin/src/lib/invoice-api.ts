@@ -1,3 +1,4 @@
+import type { TProductKind } from './inventory-api';
 import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
@@ -92,7 +93,8 @@ export type TScheduleRow = {
 export type TInvoiceDetail = TInvoice & {
 	items: {
 		id: string;
-		productId: string | null;
+		itemType: TProductKind | null;
+		itemId: string | null;
 		description: string | null;
 		quantity: string;
 		unitPrice: number;
@@ -253,7 +255,7 @@ export function invoiceCustomerOptionsQueryOptions(search: string) {
 export const STANDARD_VAT_RATE_BPS = 1100;
 
 /** One line of an invoice without a sales order; `unitPrice` in IDR minor units. */
-export type TStandaloneInvoiceLine = { productId: string | null; description: string; quantity: number; unitPrice: number };
+export type TStandaloneInvoiceLine = { itemType: TProductKind | null; itemId: string | null; description: string; quantity: number; unitPrice: number };
 
 /** Body of an invoice without a sales order (B-42): the server computes VAT and totals. */
 export type TStandaloneInvoiceInput = {

@@ -95,7 +95,9 @@ describe('B-51 menu clean-up', () => {
 		// Integrations for every staff member (WA-4-1): +1 for every role. Webhooks
 		// need integration:manage (WA-4-4): marketing -1. API Docs is open to every
 		// staff member (WA-4-2): +1 for every role; MCP is integration:manage only.
-		expect(menuOf(['warehouse'], { isPic: true }).keys).toHaveLength(20);
+		// WA-8-8 / WA-8-9 (ERP-0322): receive and issue left the menu for dialogs
+		// on the Stock page (-2 for the warehouse role).
+		expect(menuOf(['warehouse'], { isPic: true }).keys).toHaveLength(18);
 		expect(menuOf(['operations_manager']).keys).toHaveLength(25);
 		expect(menuOf(['sales']).keys).toHaveLength(19);
 		expect(menuOf(['purchasing']).keys).toHaveLength(20);

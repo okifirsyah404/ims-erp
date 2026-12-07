@@ -2,7 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
 import { customers } from '../../../drizzle/schemas/customer.schema';
-import { products } from '../../../drizzle/schemas/product.schema';
+import { productModels } from '../../../drizzle/schemas/product.schema';
 import { leadItems, leads } from '../../../drizzle/schemas/project.schema';
 import { isProductionEnv } from '../../../config/providers/env';
 
@@ -100,11 +100,13 @@ export async function seedDemoLeads(now: number = Date.now()): Promise<number> {
 		},
 	] as const;
 
-	const [product] = await drizzleDB
-		.select({ id: products.id, kind: products.productKind })
-		.from(products)
-		.where(isNull(products.deletedAt))
-		.limit(1);
+	// ERP-0317: the first live product model (ADR-0036 catalog of kind product).
+	const product = await drizzleDB
+		.select({ id: productModels.id })
+		.from(productModels)
+		.where(isNull(productModels.deletedAt))
+		.limit(1)
+		.then(([row]) => (row ? { ...row, kind: 'product' as const } : undefined));
 
 	let inserted = 0;
 	for (const row of rows) {
@@ -130,8 +132,10 @@ export async function seedDemoLeads(now: number = Date.now()): Promise<number> {
 		if (product && row.marker === rows[1].marker) {
 			await drizzleDB.insert(leadItems).values({
 				leadId: lead.id,
-				productId: product.id,
 				productKind: product.kind,
+				// ERP-0316: the catalog item pair names the same id (ADR-0036).
+				itemType: product.kind,
+				itemId: product.id,
 				quantity: '2',
 				sortOrder: 0,
 				createdAt: new Date(now),

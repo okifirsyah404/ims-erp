@@ -21,7 +21,7 @@ export const stockQuantity = (description?: string) =>
 const stockBalanceShape = {
 	id: docId('Balance id'),
 	organizationId: z.string().nullable().describe('Organization the balance belongs to; null for a shared (global warehouse) balance'),
-	productId: docId('Product the stock is of').nullable(),
+	materialId: docId('Material the balance counts (ERP-0320: `stocks` holds materials only)'),
 	warehouseId: docId('Warehouse holding the stock').nullable(),
 	binId: docId('Storage inside the warehouse; null when the stock is not assigned to one').nullable(),
 	quantityOnHand: stockQuantity('Physical quantity on hand, damaged units included'),
@@ -42,11 +42,13 @@ export const stockBalanceRecordSchema = z.object(stockBalanceShape).describe('St
 export const stockBalanceRowSchema = z
 	.object({
 		...stockBalanceShape,
-		itemName: z.string().nullable().describe('Product name; null when the product is archived or unknown'),
+		averageCost: docMoney('Moving-average unit cost in IDR minor units; null unless the caller holds `product:read_cost`').nullable(),
+		totalValue: docMoney('Value of the on-hand quantity at cost, in IDR minor units; null unless the caller holds `product:read_cost`').nullable(),
+		itemName: z.string().nullable().describe('Material name; null when the material is archived or unknown'),
 		warehouseName: z.string().nullable().describe('Warehouse name; null when the warehouse is archived or unknown'),
-		imageUrl: z.string().nullable().describe('Product photo URL; null when the product has none'),
+		imageUrl: z.string().nullable().describe('Material photo URL; null when the material has none'),
 	})
-	.describe('Stock balance with the product and warehouse names')
+	.describe('Material balance (BE-8-2: `stocks` holds materials only) with the material and warehouse names')
 	.meta({ id: 'StockBalanceRow' });
 
 /** Fields of one ledger movement (`inventory.movements`, product side). */
@@ -56,6 +58,8 @@ const stockMovementShape = {
 	code: z.string().describe('Movement number, allocated when it is posted'),
 	movementType: docEnum(MOVEMENT_TYPES, 'What the movement is; the type decides whether stock goes in or out'),
 	productId: docId('Product moved'),
+	catalogItemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036); null for an asset (item) row'),
+	catalogItemId: z.string().nullable().describe('Catalog item id of `catalogItemType`; null for an asset (item) row'),
 	itemId: docId('Always null for a stock ledger movement (item movements never reach the ledger)').nullable(),
 	warehouseId: docId('Warehouse the stock moved in or out of'),
 	binId: docId('Storage inside the warehouse').nullable(),
@@ -93,7 +97,7 @@ export const stockMovementRowSchema = z
 export const postedMovementSchema = z
 	.object({
 		movement: stockMovementRecordSchema,
-		balance: stockBalanceRecordSchema,
+		balance: stockBalanceRecordSchema.nullable().describe('Balance after the movement; null for a product or component, whose stock is the count of in-stock units (ERP-0320)'),
 		scopeOrganizationId: z.string().nullable().describe('Scope of the balance: the warehouse\'s organization, or null for a shared global warehouse'),
 	})
 	.describe('A posted movement and the balance after it');

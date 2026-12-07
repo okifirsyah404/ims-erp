@@ -1,8 +1,8 @@
 import type { TTx } from '@drizzle/types';
 import { DRIZZLE_TOKEN } from '@di/provider';
-import { type ProductKind, type TProductSelect, products } from '@drizzle/schemas/product.schema';
-import { EXPORTED_INVENTORY_SERVICE_TOKEN } from '@app/inventory/constants/di';
-import type { ExportedInventoryService } from '@app/inventory/services/exported-inventory.service';
+import { productModels as products, type TProductModelSelect as TProductSelect } from '@drizzle/schemas/product.schema';
+import { PRODUCT_UNIT_REPOSITORY_TOKEN } from '../constants/di';
+import type { IProductUnitRepository } from '../contracts/product-unit.repository.interface';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
@@ -33,7 +33,6 @@ import type {
 	TProductUpdateData,
 } from '../contracts/product.repository.interface';
 import { stockRangePredicate } from '../utils/stock-range';
-import { withWarehouseQuantity } from '../utils/warehouse-quantity';
 
 /**
  * Drizzle implementation of {@link IProductRepository}.
@@ -50,15 +49,11 @@ import { withWarehouseQuantity } from '../utils/warehouse-quantity';
 export class ProductRepository implements IProductRepository {
 	constructor(
 		@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase,
-		/**
-		 * Stock facts the product list needs (ADR-0026): which products have a
-		 * physical presence in a warehouse, how much is on hand there, and how
-		 * many live units a product still has. All three live in `inventory`.
-		 */
-		@inject(EXPORTED_INVENTORY_SERVICE_TOKEN)
-		private readonly inventory: Pick<
-			ExportedInventoryService,
-			'productIdsInWarehouse' | 'availableByProducts' | 'availableTotals' | 'countSerials'
+		/** ADR-0036: stock of a product is the count of its units `in_stock` (own table). */
+		@inject(PRODUCT_UNIT_REPOSITORY_TOKEN)
+		private readonly units: Pick<
+			IProductUnitRepository,
+			'countInStock' | 'inStockTotals'
 		>,
 	) {}
 
@@ -74,10 +69,8 @@ export class ProductRepository implements IProductRepository {
 			page,
 			limit,
 			search,
-			productKind,
 			productCategoryId,
 			activeOnly,
-			warehouseId,
 			includeArchived,
 			status,
 			minPrice,
@@ -90,7 +83,9 @@ export class ProductRepository implements IProductRepository {
 
 		// Stock range: the totals are an `inventory` fact (ADR-0026), applied as an id set.
 		const stockPredicate = stockRangePredicate(
-			minStock === undefined && maxStock === undefined ? [] : await this.inventory.availableTotals(),
+			minStock === undefined && maxStock === undefined
+				? []
+				: (await this.units.inStockTotals()).map((row) => ({ productId: row.productModelId, available: row.count })),
 			minStock,
 			maxStock,
 		);
@@ -107,19 +102,8 @@ export class ProductRepository implements IProductRepository {
 			sortBy === 'code' ? products.code : sortBy === 'price' ? products.sellingPrice : products.name;
 		const direction = sortDir === 'desc' ? desc : asc;
 
-		// "Has a physical presence in this warehouse": either a live serialized
-		// unit or a stock balance. The units and balances live in `inventory`,
-		// so the id set comes from its facade (ADR-0026) instead of an EXISTS
-		// over another module's tables. `inArray` keeps the row multiplicity of
-		// the outer query intact.
-		const warehouseProductIds =
-			warehouseId === undefined
-				? undefined
-				: await this.inventory.productIdsInWarehouse(warehouseId);
-
 		const filters = [
 			includeArchived ? undefined : isNull(products.deletedAt),
-			productKind ? eq(products.productKind, productKind) : undefined,
 			productCategoryId ? eq(products.productCategoryId, productCategoryId) : undefined,
 			// `status` wins over the older `activeOnly` shorthand.
 			status === 'inactive'
@@ -130,7 +114,6 @@ export class ProductRepository implements IProductRepository {
 			minPrice === undefined ? undefined : gte(products.sellingPrice, minPrice),
 			maxPrice === undefined ? undefined : lte(products.sellingPrice, maxPrice),
 			stockFilter,
-			warehouseProductIds ? inArray(products.id, warehouseProductIds) : undefined,
 			search
 				? or(
 						ilike(products.sku, `%${search}%`),
@@ -155,42 +138,30 @@ export class ProductRepository implements IProductRepository {
 			.limit(limit)
 			.offset((page - 1) * limit);
 
-		// The warehouse-scoped quantity is aggregated by the owning module (one
-		// grouped query for the page), never by joining another module's table
-		// here. Without a warehouse filter the column is NULL.
-		const available =
-			warehouseId === undefined
-				? undefined
-				: await this.inventory.availableByProducts(rows.map((row) => row.id));
-
-		const data = withWarehouseQuantity(
-			rows,
-			available === undefined
-				? undefined
-				: new Map(available.map((row) => [row.productId, row.available])),
-		);
+		// Units in stock over every warehouse, one grouped query for the page. A
+		// catalog item has no warehouse; the units of a warehouse are listed by
+		// `GET /products/units` (BE-8-2).
+		const inStock = await this.units.countInStock(rows.map((row) => row.id));
+		const data = rows.map((row) => ({ ...row, unitsInStock: inStock.get(row.id) ?? 0 }));
 
 		return paginationResult({ page, limit }, total, data);
 	}
 
-	/** Slider bounds for the list filters: highest price and highest summed stock of a kind. */
-	async ranges(productKind?: ProductKind): Promise<TProductRanges> {
-		const where = and(isNull(products.deletedAt), productKind ? eq(products.productKind, productKind) : undefined);
+	/** Slider bounds for the list filters: highest price and highest unit count. */
+	async ranges(): Promise<TProductRanges> {
 		const [{ maxPrice }] = await this.database
 			.select({ maxPrice: max(products.sellingPrice) })
 			.from(products)
-			.where(where);
-
-		const totals = await this.inventory.availableTotals();
+			.where(isNull(products.deletedAt));
+		const totals = await this.units.inStockTotals();
 		let maxStock = 0;
 		if (totals.length > 0) {
-			// Only products of this kind count toward the stock slider.
 			const live = await this.database
 				.select({ id: products.id })
 				.from(products)
-				.where(and(where, inArray(products.id, totals.map((row) => row.productId))));
+				.where(and(isNull(products.deletedAt), inArray(products.id, totals.map((row) => row.productModelId))));
 			const liveIds = new Set(live.map((row) => row.id));
-			maxStock = Math.max(0, ...totals.filter((row) => liveIds.has(row.productId)).map((row) => row.available));
+			maxStock = Math.max(0, ...totals.filter((row) => liveIds.has(row.productModelId)).map((row) => row.count));
 		}
 		return { maxSellingPrice: Number(maxPrice ?? 0), maxStock };
 	}
@@ -284,37 +255,9 @@ export class ProductRepository implements IProductRepository {
 	}
 
 	/** @inheritdoc */
-	async findNamesByIds(
-		ids: string[],
-	): Promise<
-		Array<{ id: string; name: string; sku: string; unitLabel: string; imageObjectKey: string | null }>
-	> {
-		if (ids.length === 0) return [];
-		return this.database
-			.select({
-				id: products.id,
-				name: products.name,
-				sku: products.sku,
-				unitLabel: products.unitLabel,
-				imageObjectKey: products.imageObjectKey,
-			})
-			.from(products)
-			.where(and(inArray(products.id, ids), isNull(products.deletedAt)));
-	}
-
-	/** @inheritdoc */
 	async findByIds(ids: string[]): Promise<TProductSelect[]> {
 		if (ids.length === 0) return [];
 		return this.database.select().from(products).where(inArray(products.id, ids));
-	}
-
-	/** @inheritdoc */
-	async productKinds(ids: string[]): Promise<Array<{ id: string; productKind: string }>> {
-		if (ids.length === 0) return [];
-		return this.database
-			.select({ id: products.id, productKind: products.productKind })
-			.from(products)
-			.where(inArray(products.id, ids));
 	}
 
 	/** @inheritdoc */
@@ -379,15 +322,5 @@ export class ProductRepository implements IProductRepository {
 			)
 			.limit(1);
 		return row ?? null;
-	}
-	/**
-	 * Counts alive units of a product, used before archive.
-	 *
-	 * @remarks
-	 * The unit rows stayed in `inventory` (ADR-0026), so the count is read
-	 * through its facade rather than from this module's database.
-	 */
-	async countUnits(productId: string): Promise<number> {
-		return this.inventory.countSerials(productId);
 	}
 }

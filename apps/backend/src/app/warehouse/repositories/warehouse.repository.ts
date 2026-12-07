@@ -1,8 +1,6 @@
 import type { TTx } from '@drizzle/types';
 import { DRIZZLE_TOKEN } from '@di/provider';
 import {
-	warehouseAddresses,
-	warehouseOrganizations,
 	warehouseStorages,
 	warehouses,
 } from '@drizzle/schemas/warehouse.schema';
@@ -15,7 +13,6 @@ import {
 	count,
 	desc,
 	eq,
-	getTableColumns,
 	ilike,
 	inArray,
 	isNotNull,
@@ -153,140 +150,6 @@ export class WarehouseRepository implements IWarehouseRepository {
 	}
 
 	/**
-	 * Whether an alive link row exists between the warehouse and the org
-	 * (ERP-0031). Soft-deleted links do not count — unlinking must cut access
-	 * immediately.
-	 */
-	async isLinked(
-		warehouseId: string,
-		organizationId: string,
-	): Promise<boolean> {
-		const [row] = await this.database
-			.select({ id: warehouseOrganizations.id })
-			.from(warehouseOrganizations)
-			.where(
-				and(
-					eq(warehouseOrganizations.warehouseId, warehouseId),
-					eq(warehouseOrganizations.organizationId, organizationId),
-					isNull(warehouseOrganizations.deletedAt),
-				),
-			)
-			.limit(1);
-		return row !== undefined;
-	}
-
-	/** Alive warehouses linked to one organization, newest link first. */
-	async listLinked(
-		organizationId: string,
-	): Promise<TWarehouseSelect[]> {
-		return this.database
-			.select({ ...getTableColumns(warehouses) })
-			.from(warehouseOrganizations)
-			.innerJoin(
-				warehouses,
-				eq(warehouses.id, warehouseOrganizations.warehouseId),
-			)
-			.where(
-				and(
-					eq(warehouseOrganizations.organizationId, organizationId),
-					isNull(warehouseOrganizations.deletedAt),
-					isNull(warehouses.deletedAt),
-				),
-			)
-			.orderBy(asc(warehouses.name));
-	}
-
-	/** Alive organizations linked to one warehouse, ordered by link age. */
-	async listOrganizations(
-		warehouseId: string,
-	): Promise<Array<{ organizationId: string; createdAt: Date }>> {
-		const rows = await this.database
-			.select({
-				organizationId: warehouseOrganizations.organizationId,
-				createdAt: warehouseOrganizations.createdAt,
-			})
-			.from(warehouseOrganizations)
-			.where(
-				and(
-					eq(warehouseOrganizations.warehouseId, warehouseId),
-					isNull(warehouseOrganizations.deletedAt),
-				),
-			)
-			.orderBy(asc(warehouseOrganizations.createdAt));
-		// ADR-0014: the column is nullable; a link without an organization
-		// carries no tenant and is not a usable link, so it is skipped.
-		const links: Array<{ organizationId: string; createdAt: Date }> = [];
-		for (const row of rows) {
-			if (row.organizationId !== null) {
-				links.push({ organizationId: row.organizationId, createdAt: row.createdAt });
-			}
-		}
-		return links;
-	}
-
-	/**
-	 * Creates an alive link, reviving a soft-deleted one for the same pair.
-	 *
-	 * @remarks
-	 * Idempotent: an already-alive link returns `{ created: false }` without a
-	 * write. The revival mirrors the seeder's `ensureWarehouseOrganizationLink`.
-	 */
-	async linkOrganization(
-		warehouseId: string,
-		organizationId: string,
-	): Promise<{ created: boolean }> {
-		const [existing] = await this.database
-			.select({
-				id: warehouseOrganizations.id,
-				deletedAt: warehouseOrganizations.deletedAt,
-			})
-			.from(warehouseOrganizations)
-			.where(
-				and(
-					eq(warehouseOrganizations.warehouseId, warehouseId),
-					eq(warehouseOrganizations.organizationId, organizationId),
-				),
-			)
-			.limit(1);
-
-		if (existing && existing.deletedAt === null) return { created: false };
-
-		if (existing) {
-			await this.database
-				.update(warehouseOrganizations)
-				.set({ deletedAt: null, updatedAt: new Date() })
-				.where(eq(warehouseOrganizations.id, existing.id));
-			return { created: true };
-		}
-
-		await this.database.insert(warehouseOrganizations).values({
-			warehouseId,
-			organizationId,
-			createdAt: new Date(),
-		});
-		return { created: true };
-	}
-
-	/** Soft-deletes the alive link for the pair, if any. */
-	async unlinkOrganization(
-		warehouseId: string,
-		organizationId: string,
-	): Promise<boolean> {
-		const deleted = await this.database
-			.update(warehouseOrganizations)
-			.set({ deletedAt: new Date(), updatedAt: new Date() })
-			.where(
-				and(
-					eq(warehouseOrganizations.warehouseId, warehouseId),
-					eq(warehouseOrganizations.organizationId, organizationId),
-					isNull(warehouseOrganizations.deletedAt),
-				),
-			)
-			.returning({ id: warehouseOrganizations.id });
-		return deleted.length > 0;
-	}
-
-	/**
 	 * Counts items by kind and storages for a set of warehouses.
 	 *
 	 * @remarks
@@ -355,7 +218,7 @@ export class WarehouseRepository implements IWarehouseRepository {
 	 * @param data - Warehouse columns plus an optional nested `address`
 	 */
 	async create(data: TWarehouseCreateData, outer?: TTx): Promise<TWarehouseSelect> {
-		const { address, createdAt, ...warehouseColumns } = data;
+		const { createdAt, ...warehouseColumns } = data;
 		const createdAtValue = createdAt ?? new Date();
 
 		return (outer ?? this.database).transaction(async (tx) => {
@@ -363,15 +226,6 @@ export class WarehouseRepository implements IWarehouseRepository {
 				.insert(warehouses)
 				.values({ ...warehouseColumns, createdAt: createdAtValue })
 				.returning();
-
-			if (address) {
-				await tx.insert(warehouseAddresses).values({
-					...address,
-					warehouseId: row.id,
-					createdAt: createdAtValue,
-				});
-			}
-
 			return row;
 		});
 	}
@@ -380,8 +234,9 @@ export class WarehouseRepository implements IWarehouseRepository {
 	async update(
 		id: string,
 		data: TWarehouseUpdateData,
+		outer?: TTx,
 	): Promise<TWarehouseSelect | null> {
-		const [row] = await this.database
+		const [row] = await (outer ?? this.database)
 			.update(warehouses)
 			.set({ ...data, updatedAt: new Date() })
 			.where(and(eq(warehouses.id, id), isNull(warehouses.deletedAt)))
@@ -436,8 +291,9 @@ export class WarehouseRepository implements IWarehouseRepository {
 	async clearDefaultExcept(
 		organizationId: string | null,
 		exceptId: string,
+		outer?: TTx,
 	): Promise<void> {
-		await this.database
+		await (outer ?? this.database)
 			.update(warehouses)
 			.set({ isDefault: false, updatedAt: new Date() })
 			.where(

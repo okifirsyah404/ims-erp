@@ -78,7 +78,9 @@ export type TStockAdjustmentItem = {
 	id: string;
 	organizationId: string | null;
 	stockAdjustmentId: string;
-	productId: string | null;
+	/** ADR-0036: the catalog of `itemId` (product, component, material). */
+	itemType: TAdjustmentItemType | null;
+	itemId: string | null;
 	binId: string | null;
 	quantityBefore: string;
 	quantityAfter: string;
@@ -104,14 +106,39 @@ export type TStockAdjustmentDetail = {
 	 * none yet. Only for `product:read_cost` holders (PH-ADJ).
 	 */
 	averageCosts?: Record<string, number | null>;
+	/** ERP-0320: units of each product or component line, by line id. */
+	units?: Record<string, TAdjustmentLineUnit[]>;
 };
 
-/** One line as the form submits it. */
+/** The catalog of an adjusted item. */
+export type TAdjustmentItemType = 'product' | 'component' | 'material';
+
+/** What a removed unit becomes when the adjustment posts (owner decision 2026-12-07). */
+export type TAdjustmentUnitOutcome = 'lost' | 'damaged';
+
+/** A unit a line removes (`outcome` set) or adds (`outcome` null). */
+export type TAdjustmentLineUnit = {
+	serialNumber: string;
+	outcome: TAdjustmentUnitOutcome | null;
+	productUnitId: string | null;
+	componentUnitId: string | null;
+};
+
+/**
+ * One line as the form submits it.
+ *
+ * @remarks
+ * A material sends `quantityAfter`; a product or component names units
+ * instead (`removedUnits`, `addedSerialNumbers` at `unitCost`).
+ */
 export type TAdjustmentLineInput = {
-	productId: string;
+	itemType: TAdjustmentItemType;
+	itemId: string;
 	binId?: string | null;
-	/** The counted total. */
-	quantityAfter: number;
+	/** The counted total (material only). */
+	quantityAfter?: number;
+	removedUnits?: { serialNumber: string; outcome: TAdjustmentUnitOutcome }[];
+	addedSerialNumbers?: string[];
 	/**
 	 * Cost of an increase, IDR minor units (opening stock, ADR-0011 §6);
 	 * null = the moving average. Only `product:read_cost` holders send it.

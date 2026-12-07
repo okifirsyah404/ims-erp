@@ -439,7 +439,8 @@ function makeHarness() {
 
 const ITEMS = [
 	{
-		productId: null,
+		itemType: null,
+		itemId: null,
 		description: 'Consulting',
 		quantity: 10,
 		unitPrice: 100_000,
@@ -517,7 +518,8 @@ describe('InvoiceService (F4)', () => {
 			notes: null,
 			items: [
 				{
-					productId: null,
+					itemType: null,
+					itemId: null,
 					description: 'Goods',
 					quantity: 1,
 					unitPrice: 1_000_000,

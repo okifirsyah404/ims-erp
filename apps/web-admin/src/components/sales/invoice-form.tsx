@@ -21,7 +21,7 @@ import { MoneyInput } from '@/components/money-input';
 import { ApiError } from '@/lib/api-error';
 import { focusControl, serverIssues, type TFieldIssue, type TFieldIssues } from '@/lib/form-validation';
 import { formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
-import { productsQueryOptions } from '@/lib/inventory-api';
+import { productsQueryOptions, type TProductKind } from '@/lib/inventory-api';
 import { ticketQueryOptions } from '@/lib/service-ticket-api';
 import { FormDialog } from '@/components/form/form-dialog';
 import { toast } from '@/components/toast';
@@ -34,7 +34,7 @@ import {
 } from '@/lib/invoice-api';
 
 /** One editable line: a catalogue product (optional) or a free description. */
-type TLine = { key: string; productId: string | null; description: string; quantity: string; unitPrice: string };
+type TLine = { key: string; itemType: TProductKind | null; itemId: string | null; description: string; quantity: string; unitPrice: string };
 
 /** Values another screen may hand over (a paid ticket, B-31; a license renewal). */
 export type TInvoiceFormInitial = {
@@ -58,7 +58,8 @@ const DUE_DAYS_DEFAULT = 30;
 
 const newLine = (seed: Partial<TLine> = {}): TLine => ({
 	key: crypto.randomUUID(),
-	productId: null,
+	itemType: null,
+	itemId: null,
 	description: '',
 	quantity: '1',
 	unitPrice: '',
@@ -165,7 +166,8 @@ export function InvoiceForm({
 				vatEnabled,
 				notes: notes.trim() || null,
 				items: lines.map((line) => ({
-					productId: line.productId,
+					itemType: line.itemType,
+					itemId: line.itemId,
 					description: line.description.trim(),
 					quantity: Number(line.quantity),
 					unitPrice: rupiahToMinor(line.unitPrice),
@@ -339,10 +341,10 @@ export function InvoiceForm({
 										>
 											<SearchableSelect
 												id={`inv-line-${index}-product`}
-												value={line.productId}
+												value={line.itemId}
 												options={
-													line.productId && !productRows.some((row) => row.id === line.productId)
-														? [{ value: line.productId, label: line.description }, ...productOptions]
+													line.itemId && !productRows.some((row) => row.id === line.itemId)
+														? [{ value: line.itemId, label: line.description }, ...productOptions]
 														: productOptions
 												}
 												loading={products.isFetching}
@@ -352,8 +354,8 @@ export function InvoiceForm({
 												onChange={(next) => {
 													const product = productRows.find((row) => row.id === next);
 													setLine(line.key, product
-														? { productId: product.id, description: product.name, unitPrice: minorToRupiah(product.sellingPrice) }
-														: { productId: null });
+														? { itemType: product.productKind, itemId: product.id, description: product.name, unitPrice: minorToRupiah(product.sellingPrice) }
+														: { itemType: null, itemId: null });
 												}}
 											/>
 										</FormField>

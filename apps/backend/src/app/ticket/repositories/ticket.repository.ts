@@ -16,11 +16,13 @@ export class TicketRepository implements ITicketRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
 
 	async paginate(query: TTicketListQuery & { assigneeUserId?: string }): Promise<TPaginationResult<TTicketSelect>> {
-		const { page, limit, search, status, assigneeUserId, customerId, sort, order } = query;
+		const { page, limit, search, status, assigneeUserId, customerId, productUnitId, componentUnitId, sort, order } = query;
 		const where = and(
 			isNull(tickets.deletedAt),
 			status ? eq(tickets.status, status) : undefined,
 			customerId ? eq(tickets.customerId, customerId) : undefined,
+			productUnitId ? eq(tickets.productUnitId, productUnitId) : undefined,
+			componentUnitId ? eq(tickets.componentUnitId, componentUnitId) : undefined,
 			assigneeUserId ? eq(tickets.assigneeUserId, assigneeUserId) : undefined,
 			search
 				? or(

@@ -1,6 +1,7 @@
 import { inject, injectable } from 'tsyringe';
-import { WAREHOUSE_ADDRESS_REPOSITORY_TOKEN, WAREHOUSE_REPOSITORY_TOKEN, WAREHOUSE_STORAGE_REPOSITORY_TOKEN } from '../constants/di';
-import type { IWarehouseAddressRepository } from '../contracts/warehouse-address.repository.interface';
+import { WAREHOUSE_REPOSITORY_TOKEN, WAREHOUSE_STORAGE_REPOSITORY_TOKEN } from '../constants/di';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
 import type { IWarehouseRepository } from '../contracts/warehouse.repository.interface';
 import type { IWarehouseStorageRepository } from '../contracts/warehouse-storage.repository.interface';
 
@@ -21,17 +22,22 @@ export class ExportedWarehouseService {
 		@inject(WAREHOUSE_REPOSITORY_TOKEN)
 		private readonly warehouses: Pick<
 			IWarehouseRepository,
-			'findById' | 'findNamesByIds' | 'isLinked' | 'findByIds' | 'findAlive'
+			'findById' | 'findNamesByIds' | 'findByIds' | 'findAlive'
 		>,
 		@inject(WAREHOUSE_STORAGE_REPOSITORY_TOKEN)
 		private readonly storages: Pick<IWarehouseStorageRepository, 'findById' | 'findLabelsByIds'>,
-		@inject(WAREHOUSE_ADDRESS_REPOSITORY_TOKEN)
-		private readonly addresses: Pick<IWarehouseAddressRepository, 'findByWarehouseId'>,
+		@inject(ADDRESS_SERVICE_TOKEN)
+		private readonly addresses: Pick<AddressService, 'listByOwner'>,
 	) {}
 
 	/**
 	 * Whether an alive warehouse exists (the check before writing a warehouse id
 	 * on a movement, balance or document).
+	 *
+	 * @remarks
+	 * This is also the reachability check (BE-8-3): with one organization
+	 * (ADR-0031) every live warehouse is available to it, so "reachable" means
+	 * "exists and is not soft-deleted".
 	 */
 	async warehouseExists(warehouseId: string): Promise<boolean> {
 		return !!(await this.warehouses.findById(warehouseId));
@@ -84,11 +90,6 @@ export class ExportedWarehouseService {
 		return { found: true, organizationId: warehouse.organizationId };
 	}
 
-	/** Whether an organization is linked to the warehouse (ADR-0010). */
-	async isLinked(warehouseId: string, organizationId: string): Promise<boolean> {
-		return this.warehouses.isLinked(warehouseId, organizationId);
-	}
-
 	/** Warehouse code/name/id rows for the ids; unknown ids are absent. */
 	async warehousesById(
 		ids: string[],
@@ -118,7 +119,8 @@ export class ExportedWarehouseService {
 
 	/** Whether the warehouse has an address on file. */
 	async hasAddress(warehouseId: string): Promise<boolean> {
-		return (await this.addresses.findByWarehouseId(warehouseId)) !== null;
+		const rows = await this.addresses.listByOwner('warehouse', warehouseId);
+		return rows.length > 0;
 	}
 }
 

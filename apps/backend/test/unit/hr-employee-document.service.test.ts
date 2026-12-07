@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TSourceDocument } from '../../src/app/document/contracts/document.contract';
 import type { TDocumentSelect } from '@drizzle/schemas/document.schema';
-import type { TEmployeeAddressSelect, TEmployeeSelect } from '@drizzle/schemas/human-resource.schema';
+import type { TEmployeeSelect } from '@drizzle/schemas/human-resource.schema';
 import { createRenderToken } from '@providers/pdf/render-token';
 import { InvitationClaimAdapter } from '../../src/app/human-resource/adapters/invitation-claim';
 import type { THrScope } from '../../src/app/human-resource/contracts/hr-records.contract';
@@ -112,9 +112,9 @@ describe('claim adapter', () => {
 				},
 			},
 			{
-				savePrimaryResidence: async (employeeId, input) => {
+				upsertDefault: async (ownerType, employeeId, input) => {
 					writes.push(`address:${employeeId}:${input.villageId}`);
-					return {} as TEmployeeAddressSelect;
+					return null;
 				},
 			},
 			{
@@ -157,7 +157,7 @@ describe('agreement render data', () => {
 		const pdf = new AgreementPdfService(
 			{ find: documents.find, attachGeneratedFileTo: async () => ({ id: 'doc', fileName: 'agreement.pdf' }) },
 			{ findById: async (id) => ({ ...staff.find((row) => row.id === id)!, employeeCode: 'EMP-0001', nationalId: '3201', employmentType: 'permanent', workType: 'onsite', hireDate: null, email: null, phone: null }) },
-			{ findPrimary: async () => null },
+			{ listByOwner: async () => [] },
 			{ get: async () => ({ gender: 'male', birthDate: null, birthPlace: 'Bogor', maritalStatus: 'single' }), update: async () => undefined },
 			{ resolveVillagePath: async () => [] },
 			{ get: async () => null },

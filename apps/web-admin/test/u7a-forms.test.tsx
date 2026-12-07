@@ -60,7 +60,7 @@ function wrap(node: React.ReactNode) {
 describe('AddressFormDialog (F5)', () => {
 	test('an empty save shows the address message and saves nothing', async () => {
 		const saved: unknown[] = [];
-		wrap(<AddressFormDialog kinds={['billing', 'shipping']} submitting={false} onClose={() => {}} onSave={(values) => saved.push(values)} />);
+		wrap(<AddressFormDialog tags={['billing', 'shipping']} submitting={false} onClose={() => {}} onSave={(values) => saved.push(values)} />);
 		const save = await screen.findByRole('button', { name: 'Save' });
 		expect((save as HTMLButtonElement).disabled).toBe(false);
 		await userEvent.click(save);
@@ -72,7 +72,7 @@ describe('AddressFormDialog (F5)', () => {
 
 	test('a filled address is saved', async () => {
 		const saved: Array<{ addressLine: string }> = [];
-		wrap(<AddressFormDialog kinds={['billing']} submitting={false} onClose={() => {}} onSave={(values) => saved.push(values)} />);
+		wrap(<AddressFormDialog tags={['billing']} submitting={false} onClose={() => {}} onSave={(values) => saved.push(values)} />);
 		await userEvent.type(await screen.findByLabelText(/^Address/), 'Jl. Merdeka 1');
 		await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 		expect(saved[0]?.addressLine).toBe('Jl. Merdeka 1');

@@ -48,31 +48,34 @@ export type TSupplierPerson = {
 	status: 'active' | 'inactive';
 };
 
-/** `supplier.company_addresses` row. */
+/** Shared address of a supplier company. */
 export type TSupplierCompanyAddress = {
 	id: string;
-	companyId: string;
-	kind: 'office' | 'factory' | 'warehouse' | 'billing' | 'other';
+	ownerType: string;
+	ownerId: string;
+	tags: string[];
+	isDefault: boolean;
 	label: string | null;
+	addressLine: string;
+	villageId: string | null;
+	postalCode: string | null;
 	contactName: string | null;
 	contactPhone: string | null;
-	addressLine: string;
-	villageId: string | null;
-	postalCode: string | null;
-	isPrimary: boolean;
+	rt: string | null;
+	rw: string | null;
+	latitude: string | null;
+	longitude: string | null;
+	villagePath: {
+		villageId: string;
+		villageName: string;
+		districtName: string | null;
+		regencyName: string | null;
+		provinceName: string | null;
+	} | null;
 };
 
-/** `supplier.addresses` row of a person. */
-export type TSupplierPersonAddress = {
-	id: string;
-	supplierId: string;
-	kind: 'office' | 'other';
-	label: string | null;
-	addressLine: string;
-	villageId: string | null;
-	postalCode: string | null;
-	isPrimary: boolean;
-};
+/** Shared address of a supplier person. */
+export type TSupplierPersonAddress = TSupplierCompanyAddress;
 
 export type TSupplierCompanyDetail = TSupplierCompany & {
 	people: TSupplierPerson[];
@@ -90,25 +93,21 @@ export type TSupplierPersonInput = {
 	isPrimary: boolean;
 };
 
-export type TSupplierCompanyAddressInput = {
-	kind: TSupplierCompanyAddress['kind'];
-	label: string | null;
-	contactName: string | null;
-	contactPhone: string | null;
+export type TSupplierAddressInput = {
+	tags?: string[];
+	label?: string | null;
+	contactName?: string | null;
+	contactPhone?: string | null;
 	addressLine: string;
-	villageId: string | null;
-	postalCode: string | null;
-	isPrimary: boolean;
+	villageId?: string | null;
+	postalCode?: string | null;
+	rt?: string | null;
+	rw?: string | null;
+	latitude?: number | null;
+	longitude?: number | null;
 };
-
-export type TSupplierPersonAddressInput = {
-	kind: TSupplierPersonAddress['kind'];
-	label: string | null;
-	addressLine: string;
-	villageId: string | null;
-	postalCode: string | null;
-	isPrimary: boolean;
-};
+export type TSupplierCompanyAddressInput = TSupplierAddressInput;
+export type TSupplierPersonAddressInput = TSupplierAddressInput;
 
 export type TSupplierCompanyListParams = {
 	page?: number;

@@ -91,7 +91,6 @@ function world() {
 			return row ? Object.assign(row, data) : null;
 		},
 		listFirstItemImages: async () => [],
-		countOpenByOriginWarehouse: async () => 0,
 		findExpiredGuestRequests: async (cutoff: Date) =>
 			requests.filter((row) => {
 				const b = borrowings.find((x) => x.borrowingRequestId === row.id);

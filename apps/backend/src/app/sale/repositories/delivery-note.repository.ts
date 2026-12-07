@@ -5,6 +5,7 @@ import {
 	deliveryNotes,
 	orders,
 	type TDeliveryNoteItemSelect,
+	deliveryNoteItemUnits,
 } from '@drizzle/schemas/sale.schema';
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -27,6 +28,12 @@ import type {
 @injectable()
 export class DeliveryNoteRepository implements IDeliveryNoteRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
+
+	async recordUnits(lineId: string, units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>, tx: TTx): Promise<void> {
+		if (units.length === 0) return;
+		const now = new Date();
+		await tx.insert(deliveryNoteItemUnits).values(units.map((unit) => ({ deliveryNoteItemId: lineId, productUnitId: unit.productUnitId, componentUnitId: unit.componentUnitId, createdAt: now, updatedAt: now })));
+	}
 
 	private live(id: string) {
 		return and(eq(deliveryNotes.id, id), isNull(deliveryNotes.deletedAt));

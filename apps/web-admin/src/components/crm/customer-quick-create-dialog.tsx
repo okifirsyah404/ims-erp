@@ -52,24 +52,22 @@ export function CustomerQuickCreateDialog({
 			});
 			if (personAddress.trim()) {
 				await addCustomerAddress(customer.id, {
-					kind: 'residence',
+					tags: ['home', 'default'],
 					label: null,
 					addressLine: personAddress.trim(),
 					villageId: null,
 					postalCode: null,
-					isPrimary: true,
 				});
 			}
 			if (customer.companyId && companyAddress.trim()) {
 				await addCompanyAddress(customer.companyId, {
-					kind: 'billing',
+					tags: ['billing', 'default'],
 					label: null,
 					contactName: customer.name,
 					contactPhone: customer.phone,
 					addressLine: companyAddress.trim(),
 					villageId: null,
 					postalCode: null,
-					isPrimary: true,
 				});
 			}
 			return customer;

@@ -96,9 +96,7 @@ import { Route as AuthedInventoryComponentsIndexRouteImport } from './routes/_au
 import { Route as AuthedInventoryMaterialsIndexRouteImport } from './routes/_authed/inventory/materials/index'
 import { Route as AuthedInventoryStockIndexRouteImport } from './routes/_authed/inventory/stock/index'
 import { Route as AuthedInventoryStockAdjustRouteImport } from './routes/_authed/inventory/stock/adjust'
-import { Route as AuthedInventoryStockIssueRouteImport } from './routes/_authed/inventory/stock/issue'
 import { Route as AuthedInventoryStockMovementsRouteImport } from './routes/_authed/inventory/stock/movements'
-import { Route as AuthedInventoryStockReceiveRouteImport } from './routes/_authed/inventory/stock/receive'
 import { Route as AuthedInventoryStockValueRouteImport } from './routes/_authed/inventory/stock/value'
 import { Route as AuthedProcurementPurchaseOrdersIndexRouteImport } from './routes/_authed/procurement/purchase-orders/index'
 import { Route as AuthedProcurementPurchaseRequestsIndexRouteImport } from './routes/_authed/procurement/purchase-requests/index'
@@ -131,7 +129,6 @@ import { Route as AuthedSubscriptionContractIdIndexRouteImport } from './routes/
 import { Route as AuthedSubscriptionContractIdEditRouteImport } from './routes/_authed/subscription/$contractId/edit'
 import { Route as AuthedSubscriptionActivationsIndexRouteImport } from './routes/_authed/subscription/activations/index'
 import { Route as AuthedSubscriptionApplicationsIndexRouteImport } from './routes/_authed/subscription/applications/index'
-import { Route as AuthedWarehousesWarehouseIdEditRouteImport } from './routes/_authed/warehouses/$warehouseId.edit'
 import { Route as AuthedDocumentsSignaturesRequestIdPlaceRouteImport } from './routes/_authed/documents/signatures/$requestId/place'
 import { Route as AuthedFinanceExpensesClaimIdIndexRouteImport } from './routes/_authed/finance/expenses/$claimId/index'
 import { Route as AuthedFinanceInvestorsPayablesIndexRouteImport } from './routes/_authed/finance/investors/payables/index'
@@ -663,22 +660,10 @@ const AuthedInventoryStockAdjustRoute =
     path: '/inventory/stock/adjust',
     getParentRoute: () => AuthedRoute,
   } as any)
-const AuthedInventoryStockIssueRoute =
-  AuthedInventoryStockIssueRouteImport.update({
-    id: '/inventory/stock/issue',
-    path: '/inventory/stock/issue',
-    getParentRoute: () => AuthedRoute,
-  } as any)
 const AuthedInventoryStockMovementsRoute =
   AuthedInventoryStockMovementsRouteImport.update({
     id: '/inventory/stock/movements',
     path: '/inventory/stock/movements',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedInventoryStockReceiveRoute =
-  AuthedInventoryStockReceiveRouteImport.update({
-    id: '/inventory/stock/receive',
-    path: '/inventory/stock/receive',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedInventoryStockValueRoute =
@@ -869,12 +854,6 @@ const AuthedSubscriptionApplicationsIndexRoute =
     id: '/subscription/applications/',
     path: '/subscription/applications/',
     getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedWarehousesWarehouseIdEditRoute =
-  AuthedWarehousesWarehouseIdEditRouteImport.update({
-    id: '/edit',
-    path: '/edit',
-    getParentRoute: () => AuthedWarehousesWarehouseIdRoute,
   } as any)
 const AuthedDocumentsSignaturesRequestIdPlaceRoute =
   AuthedDocumentsSignaturesRequestIdPlaceRouteImport.update({
@@ -1195,7 +1174,7 @@ export interface FileRoutesByFullPath {
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/documents/templates': typeof AuthedDocumentsTemplatesRoute
   '/tickets/$ticketId': typeof AuthedTicketsTicketIdRoute
-  '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
+  '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRoute
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
   '/print/financial-reports/$kind': typeof PrintFinancialReportsKindRoute
   '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
@@ -1224,16 +1203,13 @@ export interface FileRoutesByFullPath {
   '/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
   '/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
   '/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
-  '/inventory/stock/issue': typeof AuthedInventoryStockIssueRoute
   '/inventory/stock/movements': typeof AuthedInventoryStockMovementsRoute
-  '/inventory/stock/receive': typeof AuthedInventoryStockReceiveRoute
   '/inventory/stock/value': typeof AuthedInventoryStockValueRoute
   '/procurement/receipts/$receiptId': typeof AuthedProcurementReceiptsReceiptIdRoute
   '/procurement/suppliers/$supplierId': typeof AuthedProcurementSuppliersSupplierIdRoute
   '/products/$productId/edit': typeof AuthedProductsProductIdEditRoute
   '/sales/orders/$orderId': typeof AuthedSalesOrdersOrderIdRoute
   '/subscription/$contractId/edit': typeof AuthedSubscriptionContractIdEditRoute
-  '/warehouses/$warehouseId/edit': typeof AuthedWarehousesWarehouseIdEditRoute
   '/admin/audit/': typeof AuthedAdminAuditIndexRoute
   '/admin/company/': typeof AuthedAdminCompanyIndexRoute
   '/admin/users/': typeof AuthedAdminUsersIndexRoute
@@ -1370,7 +1346,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordIndexRoute
   '/documents/templates': typeof AuthedDocumentsTemplatesRoute
   '/tickets/$ticketId': typeof AuthedTicketsTicketIdRoute
-  '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
+  '/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRoute
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
   '/print/financial-reports/$kind': typeof PrintFinancialReportsKindRoute
   '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
@@ -1399,16 +1375,13 @@ export interface FileRoutesByTo {
   '/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
   '/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
   '/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
-  '/inventory/stock/issue': typeof AuthedInventoryStockIssueRoute
   '/inventory/stock/movements': typeof AuthedInventoryStockMovementsRoute
-  '/inventory/stock/receive': typeof AuthedInventoryStockReceiveRoute
   '/inventory/stock/value': typeof AuthedInventoryStockValueRoute
   '/procurement/receipts/$receiptId': typeof AuthedProcurementReceiptsReceiptIdRoute
   '/procurement/suppliers/$supplierId': typeof AuthedProcurementSuppliersSupplierIdRoute
   '/products/$productId/edit': typeof AuthedProductsProductIdEditRoute
   '/sales/orders/$orderId': typeof AuthedSalesOrdersOrderIdRoute
   '/subscription/$contractId/edit': typeof AuthedSubscriptionContractIdEditRoute
-  '/warehouses/$warehouseId/edit': typeof AuthedWarehousesWarehouseIdEditRoute
   '/admin/audit': typeof AuthedAdminAuditIndexRoute
   '/admin/company': typeof AuthedAdminCompanyIndexRoute
   '/admin/users': typeof AuthedAdminUsersIndexRoute
@@ -1547,7 +1520,7 @@ export interface FileRoutesById {
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/_authed/documents/templates': typeof AuthedDocumentsTemplatesRoute
   '/_authed/tickets/$ticketId': typeof AuthedTicketsTicketIdRoute
-  '/_authed/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRouteWithChildren
+  '/_authed/warehouses/$warehouseId': typeof AuthedWarehousesWarehouseIdRoute
   '/print/employment-agreements/$documentId': typeof PrintEmploymentAgreementsDocumentIdRoute
   '/print/financial-reports/$kind': typeof PrintFinancialReportsKindRoute
   '/print/invoices/$invoiceId': typeof PrintInvoicesInvoiceIdRoute
@@ -1576,16 +1549,13 @@ export interface FileRoutesById {
   '/_authed/hr/employees/$employeeId': typeof AuthedHrEmployeesEmployeeIdRoute
   '/_authed/hr/freelance-pay/$employeeId': typeof AuthedHrFreelancePayEmployeeIdRoute
   '/_authed/inventory/stock/adjust': typeof AuthedInventoryStockAdjustRoute
-  '/_authed/inventory/stock/issue': typeof AuthedInventoryStockIssueRoute
   '/_authed/inventory/stock/movements': typeof AuthedInventoryStockMovementsRoute
-  '/_authed/inventory/stock/receive': typeof AuthedInventoryStockReceiveRoute
   '/_authed/inventory/stock/value': typeof AuthedInventoryStockValueRoute
   '/_authed/procurement/receipts/$receiptId': typeof AuthedProcurementReceiptsReceiptIdRoute
   '/_authed/procurement/suppliers/$supplierId': typeof AuthedProcurementSuppliersSupplierIdRoute
   '/_authed/products/$productId/edit': typeof AuthedProductsProductIdEditRoute
   '/_authed/sales/orders/$orderId': typeof AuthedSalesOrdersOrderIdRoute
   '/_authed/subscription/$contractId/edit': typeof AuthedSubscriptionContractIdEditRoute
-  '/_authed/warehouses/$warehouseId/edit': typeof AuthedWarehousesWarehouseIdEditRoute
   '/_authed/admin/audit/': typeof AuthedAdminAuditIndexRoute
   '/_authed/admin/company/': typeof AuthedAdminCompanyIndexRoute
   '/_authed/admin/users/': typeof AuthedAdminUsersIndexRoute
@@ -1753,16 +1723,13 @@ export interface FileRouteTypes {
     | '/hr/employees/$employeeId'
     | '/hr/freelance-pay/$employeeId'
     | '/inventory/stock/adjust'
-    | '/inventory/stock/issue'
     | '/inventory/stock/movements'
-    | '/inventory/stock/receive'
     | '/inventory/stock/value'
     | '/procurement/receipts/$receiptId'
     | '/procurement/suppliers/$supplierId'
     | '/products/$productId/edit'
     | '/sales/orders/$orderId'
     | '/subscription/$contractId/edit'
-    | '/warehouses/$warehouseId/edit'
     | '/admin/audit/'
     | '/admin/company/'
     | '/admin/users/'
@@ -1928,16 +1895,13 @@ export interface FileRouteTypes {
     | '/hr/employees/$employeeId'
     | '/hr/freelance-pay/$employeeId'
     | '/inventory/stock/adjust'
-    | '/inventory/stock/issue'
     | '/inventory/stock/movements'
-    | '/inventory/stock/receive'
     | '/inventory/stock/value'
     | '/procurement/receipts/$receiptId'
     | '/procurement/suppliers/$supplierId'
     | '/products/$productId/edit'
     | '/sales/orders/$orderId'
     | '/subscription/$contractId/edit'
-    | '/warehouses/$warehouseId/edit'
     | '/admin/audit'
     | '/admin/company'
     | '/admin/users'
@@ -2104,16 +2068,13 @@ export interface FileRouteTypes {
     | '/_authed/hr/employees/$employeeId'
     | '/_authed/hr/freelance-pay/$employeeId'
     | '/_authed/inventory/stock/adjust'
-    | '/_authed/inventory/stock/issue'
     | '/_authed/inventory/stock/movements'
-    | '/_authed/inventory/stock/receive'
     | '/_authed/inventory/stock/value'
     | '/_authed/procurement/receipts/$receiptId'
     | '/_authed/procurement/suppliers/$supplierId'
     | '/_authed/products/$productId/edit'
     | '/_authed/sales/orders/$orderId'
     | '/_authed/subscription/$contractId/edit'
-    | '/_authed/warehouses/$warehouseId/edit'
     | '/_authed/admin/audit/'
     | '/_authed/admin/company/'
     | '/_authed/admin/users/'
@@ -2864,25 +2825,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedInventoryStockAdjustRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/inventory/stock/issue': {
-      id: '/_authed/inventory/stock/issue'
-      path: '/inventory/stock/issue'
-      fullPath: '/inventory/stock/issue'
-      preLoaderRoute: typeof AuthedInventoryStockIssueRouteImport
-      parentRoute: typeof AuthedRoute
-    }
     '/_authed/inventory/stock/movements': {
       id: '/_authed/inventory/stock/movements'
       path: '/inventory/stock/movements'
       fullPath: '/inventory/stock/movements'
       preLoaderRoute: typeof AuthedInventoryStockMovementsRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/inventory/stock/receive': {
-      id: '/_authed/inventory/stock/receive'
-      path: '/inventory/stock/receive'
-      fullPath: '/inventory/stock/receive'
-      preLoaderRoute: typeof AuthedInventoryStockReceiveRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/inventory/stock/value': {
@@ -3108,13 +3055,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/subscription/applications/'
       preLoaderRoute: typeof AuthedSubscriptionApplicationsIndexRouteImport
       parentRoute: typeof AuthedRoute
-    }
-    '/_authed/warehouses/$warehouseId/edit': {
-      id: '/_authed/warehouses/$warehouseId/edit'
-      path: '/edit'
-      fullPath: '/warehouses/$warehouseId/edit'
-      preLoaderRoute: typeof AuthedWarehousesWarehouseIdEditRouteImport
-      parentRoute: typeof AuthedWarehousesWarehouseIdRoute
     }
     '/_authed/documents/signatures/$requestId/place': {
       id: '/_authed/documents/signatures/$requestId/place'
@@ -3492,20 +3432,6 @@ const AuthedAdminRouteWithChildren = AuthedAdminRoute._addFileChildren(
   AuthedAdminRouteChildren,
 )
 
-interface AuthedWarehousesWarehouseIdRouteChildren {
-  AuthedWarehousesWarehouseIdEditRoute: typeof AuthedWarehousesWarehouseIdEditRoute
-}
-
-const AuthedWarehousesWarehouseIdRouteChildren: AuthedWarehousesWarehouseIdRouteChildren =
-  {
-    AuthedWarehousesWarehouseIdEditRoute: AuthedWarehousesWarehouseIdEditRoute,
-  }
-
-const AuthedWarehousesWarehouseIdRouteWithChildren =
-  AuthedWarehousesWarehouseIdRoute._addFileChildren(
-    AuthedWarehousesWarehouseIdRouteChildren,
-  )
-
 interface AuthedRouteChildren {
   AuthedAccountsRoute: typeof AuthedAccountsRoute
   AuthedAdminRoute: typeof AuthedAdminRouteWithChildren
@@ -3513,7 +3439,7 @@ interface AuthedRouteChildren {
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedDocumentsTemplatesRoute: typeof AuthedDocumentsTemplatesRoute
   AuthedTicketsTicketIdRoute: typeof AuthedTicketsTicketIdRoute
-  AuthedWarehousesWarehouseIdRoute: typeof AuthedWarehousesWarehouseIdRouteWithChildren
+  AuthedWarehousesWarehouseIdRoute: typeof AuthedWarehousesWarehouseIdRoute
   AuthedAssetsIndexRoute: typeof AuthedAssetsIndexRoute
   AuthedCrmIndexRoute: typeof AuthedCrmIndexRoute
   AuthedDocumentsIndexRoute: typeof AuthedDocumentsIndexRoute
@@ -3537,9 +3463,7 @@ interface AuthedRouteChildren {
   AuthedHrEmployeesEmployeeIdRoute: typeof AuthedHrEmployeesEmployeeIdRoute
   AuthedHrFreelancePayEmployeeIdRoute: typeof AuthedHrFreelancePayEmployeeIdRoute
   AuthedInventoryStockAdjustRoute: typeof AuthedInventoryStockAdjustRoute
-  AuthedInventoryStockIssueRoute: typeof AuthedInventoryStockIssueRoute
   AuthedInventoryStockMovementsRoute: typeof AuthedInventoryStockMovementsRoute
-  AuthedInventoryStockReceiveRoute: typeof AuthedInventoryStockReceiveRoute
   AuthedInventoryStockValueRoute: typeof AuthedInventoryStockValueRoute
   AuthedProcurementReceiptsReceiptIdRoute: typeof AuthedProcurementReceiptsReceiptIdRoute
   AuthedProcurementSuppliersSupplierIdRoute: typeof AuthedProcurementSuppliersSupplierIdRoute
@@ -3675,8 +3599,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedDocumentsTemplatesRoute: AuthedDocumentsTemplatesRoute,
   AuthedTicketsTicketIdRoute: AuthedTicketsTicketIdRoute,
-  AuthedWarehousesWarehouseIdRoute:
-    AuthedWarehousesWarehouseIdRouteWithChildren,
+  AuthedWarehousesWarehouseIdRoute: AuthedWarehousesWarehouseIdRoute,
   AuthedAssetsIndexRoute: AuthedAssetsIndexRoute,
   AuthedCrmIndexRoute: AuthedCrmIndexRoute,
   AuthedDocumentsIndexRoute: AuthedDocumentsIndexRoute,
@@ -3701,9 +3624,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedHrEmployeesEmployeeIdRoute: AuthedHrEmployeesEmployeeIdRoute,
   AuthedHrFreelancePayEmployeeIdRoute: AuthedHrFreelancePayEmployeeIdRoute,
   AuthedInventoryStockAdjustRoute: AuthedInventoryStockAdjustRoute,
-  AuthedInventoryStockIssueRoute: AuthedInventoryStockIssueRoute,
   AuthedInventoryStockMovementsRoute: AuthedInventoryStockMovementsRoute,
-  AuthedInventoryStockReceiveRoute: AuthedInventoryStockReceiveRoute,
   AuthedInventoryStockValueRoute: AuthedInventoryStockValueRoute,
   AuthedProcurementReceiptsReceiptIdRoute:
     AuthedProcurementReceiptsReceiptIdRoute,

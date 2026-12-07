@@ -100,7 +100,7 @@ export class WarehouseManagerRepository implements IWarehouseManagerRepository {
 	 * Creates an alive assignment, reviving a soft-deleted one for the pair.
 	 *
 	 * @remarks
-	 * Revival mirrors `WarehouseRepository.linkOrganization`: the partial
+	 * Revival is deliberate: the partial
 	 * unique index only constrains alive rows, so inserting a second row for a
 	 * previously archived pair would leave a dead duplicate behind forever.
 	 */

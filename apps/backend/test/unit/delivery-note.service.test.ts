@@ -33,8 +33,10 @@ const WAREHOUSE = '0190a1b2-0000-7000-8000-00000000e001';
 let order: TOrderSelect;
 let soItems: TOrderItemSelect[];
 let notes: (TDeliveryNoteRow & { items: TDeliveryNoteItemSelect[] })[];
-let movements: { productId: string; quantity: string; movementType: string; referenceType?: string | null }[];
+let movements: { itemId: string; quantity: string; movementType: string; referenceType?: string | null }[];
 let sold: { productId: string; serials: readonly string[]; customerId: string | null }[];
+/** ERP-0320: the units recorded on each delivery line (`delivery_note_item_units`). */
+let recordedUnits: { lineId: string; units: number }[];
 /** B-30: the customer warranty end frozen on each sold serial batch. */
 let warranties: (string | null | undefined)[];
 let inStock: string[];
@@ -66,15 +68,16 @@ beforeEach(() => {
 		customerSnapshot: { code: 'C1', name: 'PT Contoh', type: 'company', email: 'a@b.id', phone: '021', whatsapp: null, taxId: null, addressLine: 'Jl. Satu', postalCode: '15143' },
 	} as TOrderSelect;
 	soItems = [
-		{ id: LINE_A, productId: 'item-a', sku: 'CBL', name: 'Kabel', unit: 'm', quantity: '100.000', quantityDelivered: '0.000', unitPrice: 15_000 },
-		{ id: LINE_S, productId: 'item-s', sku: 'QR50', name: 'QR50', unit: 'pcs', quantity: '2.000', quantityDelivered: '0.000', unitPrice: 250_000_000 },
-		{ id: LINE_J, productId: null, sku: null, name: 'Jasa instalasi', unit: 'lot', quantity: '1.000', quantityDelivered: '0.000', unitPrice: 500_000_000 },
+		{ id: LINE_A, itemType: 'material', itemId: 'item-a', sku: 'CBL', name: 'Kabel', unit: 'm', quantity: '100.000', quantityDelivered: '0.000', unitPrice: 15_000 },
+		{ id: LINE_S, itemType: 'product', itemId: 'item-s', sku: 'QR50', name: 'QR50', unit: 'pcs', quantity: '2.000', quantityDelivered: '0.000', unitPrice: 250_000_000 },
+		{ id: LINE_J, itemType: null, itemId: null, sku: null, name: 'Jasa instalasi', unit: 'lot', quantity: '1.000', quantityDelivered: '0.000', unitPrice: 500_000_000 },
 	] as TOrderItemSelect[];
 	notes = [];
 	movements = [];
 	registered = [];
 	voided = [];
 	sold = [];
+	recordedUnits = [];
 	warranties = [];
 	inStock = ['SN1', 'SN2', 'SN3'];
 	inProgress = 0;
@@ -88,6 +91,9 @@ beforeEach(() => {
 			shippedValues: async () => [],
 			shippedLines: async () => [],
 			findShipmentBySerial: async () => null,
+			async recordUnits(lineId: string, rows: readonly unknown[]) {
+				recordedUnits.push({ lineId, units: rows.length });
+			},
 			async create(header, items) {
 				const note = {
 					...header,
@@ -151,14 +157,32 @@ beforeEach(() => {
 			 * service.
 			 */
 			inStockSerials: async () => inStock,
+			averageCostOf: async () => 1_000,
 			async sellUnits(productId: string, serials: readonly string[], data: { customerId: string | null; warrantyExpiresOn?: string | null }) {
 				warranties.push(data.warrantyExpiresOn);
 				sold.push({ productId, serials, customerId: data.customerId });
-				return serials.filter((serial) => !inStock.includes(serial));
+				const units = serials
+					.filter((serial) => inStock.includes(serial))
+					.map((serialNumber) => ({ productUnitId: `pu-${serialNumber}`, componentUnitId: null, serialNumber, unitCost: 1_000 }));
+				return { missing: serials.filter((serial) => !inStock.includes(serial)), units };
 			},
 		},
 		{ next: async () => '0001/SJ/IMS/XI/26' },
-		{ run: async (work) => work({} as never) },
+		{
+			// ERP-0320: one transaction for movement, unit sale and line units; on a
+			// throw the fake restores them, like the database rollback.
+			async run(work) {
+				const snapshot = { movements: [...movements], sold: [...sold], recordedUnits: [...recordedUnits] };
+				try {
+					return await work({} as never);
+				} catch (error) {
+					movements = snapshot.movements;
+					sold = snapshot.sold;
+					recordedUnits = snapshot.recordedUnits;
+					throw error;
+				}
+			},
+		},
 		{
 			paginate: async () => ({ meta: { page: 1, limit: 100, total: 1, totalPages: 1 }, data: [{ id: WAREHOUSE, code: 'WH1', name: 'Gudang' }] }) as never,
 			getWarehouse: async () => ({ id: WAREHOUSE, code: 'WH1', name: 'Gudang', storages: [] }) as never,
@@ -226,11 +250,13 @@ describe('delivery notes', () => {
 		const shipped = await service.ship({ userId: 'wh', organizationId: 'org' }, note.id);
 		expect(shipped.status).toBe('shipped');
 		expect(movements).toEqual([
-			expect.objectContaining({ productId: 'item-a', movementType: 'issue', quantity: '10', referenceType: 'delivery_note' }),
-			expect.objectContaining({ productId: 'item-s', movementType: 'issue', quantity: '2' }),
+			expect.objectContaining({ itemId: 'item-a', movementType: 'issue', quantity: '10', referenceType: 'delivery_note' }),
+			expect.objectContaining({ itemId: 'item-s', movementType: 'issue', quantity: '2' }),
 		]);
-		expect(shipped.items.map((item) => item.unitCost)).toEqual([7_000, 7_000, null]);
+		// ERP-0320 specific identification: the serialized line carries its units' own cost.
+		expect(shipped.items.map((item) => item.unitCost)).toEqual([7_000, 1_000, null]);
 		expect(sold).toEqual([{ productId: 'item-s', serials: ['SN1', 'SN2'], customerId: 'cust-1' }]);
+		expect(recordedUnits).toEqual([{ lineId: expect.any(String), units: 2 }]);
 		// B-30: no live project, so the product's 12 months run from the delivery date.
 		expect(warranties).toEqual([warrantyEndDate(note.deliveryDate, 12)]);
 		expect(inProgress).toBe(1);
@@ -256,6 +282,8 @@ describe('delivery notes', () => {
 		await expect(service.ship({ userId: 'wh', organizationId: 'org' }, note.id)).rejects.toMatchObject({
 			key: 'sales.deliveryLine.notInStock',
 		});
+		// Rollback: no movement, no sold unit, no line unit survives the failed shipment.
+		expect({ movements, sold, recordedUnits }).toEqual({ movements: [], sold: [], recordedUnits: [] });
 	});
 
 	test('a note without a warehouse cannot ship (ADR-0014: the link is nullable)', async () => {

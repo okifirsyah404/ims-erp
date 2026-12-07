@@ -7,11 +7,12 @@ import { domainPlugin } from '@http/plugin';
 import { created, noContent, ok, okPaginated } from '@http/response';
 import { fileOf, type TImportResult, xlsxResponse } from '@shared/import';
 import type { TGalleryImage } from '@shared/media';
-import type { TProductSelect } from '@drizzle/schemas/product.schema';
+import type { TProductModelSelect as TProductSelect, TProductUnitSelect } from '@drizzle/schemas/product.schema';
 import type { TProductComponentRow } from '../contracts/product-component.repository.interface';
-import type { TProductRanges } from '../contracts/product.repository.interface';
+import type { TProductListRow, TProductRanges } from '../contracts/product.repository.interface';
 import {
 	productComponentRowSchema,
+	productCreatedSchema,
 	productDetailSchema,
 	productImageSchema,
 	productImportResultSchema,
@@ -20,13 +21,16 @@ import {
 	productRecordSchema,
 	productWithImagesSchema,
 } from '../contracts/product-response.contract';
-import type { TProductWithImage, TProductWithImages } from '../services/product-image.service';
+import type { TProductWithImages } from '../services/product-image.service';
 import {
+	compositionLineSchema,
+	compositionListQuerySchema,
+	compositionRowParamsSchema,
 	createProductSchema,
 	idParamSchema,
 	productComponentsSchema,
 	productListQuerySchema,
-	productRangesQuerySchema,
+	updateCompositionLineSchema,
 	updateProductSchema,
 } from '../contracts/product.contract';
 import { documentImageFrom } from '@providers/s3/document-image';
@@ -42,10 +46,11 @@ import type { TAuditActor } from '@shared/audit';
 
 /** `/docs` must match what the services return. */
 export type TProductDocs = [
-	AssertDoc<DocFits<TProductWithImage, typeof productListRowSchema>>,
+	AssertDoc<DocFits<TProductListRow & { imageUrl: string | null }, typeof productListRowSchema>>,
 	AssertDoc<DocFits<TProductWithImages & { components: TProductComponentRow[] }, typeof productDetailSchema>>,
 	AssertDoc<DocFits<TProductWithImages, typeof productWithImagesSchema>>,
 	AssertDoc<DocFits<TProductSelect, typeof productRecordSchema>>,
+	AssertDoc<DocFits<TProductSelect & { firstUnit: TProductUnitSelect | null }, typeof productCreatedSchema>>,
 	AssertDoc<DocFits<TProductRanges, typeof productRangesSchema>>,
 	AssertDoc<DocFits<TImportResult, typeof productImportResultSchema>>,
 	AssertDoc<DocFits<TProductComponentRow, typeof productComponentRowSchema>>,
@@ -57,7 +62,10 @@ const BAD_IMAGE = 'The `file` field is missing, empty, over 2 MB or not a decoda
 const BAD_IMPORT_FILE =
 	'The file is not an .xlsx or .csv, is over 2 MB, has no data rows or has more than 2000 rows (`import.type|size|empty|tooMany`)';
 const CATEGORY_UNUSABLE = 'The chosen category does not exist, is archived or is inactive (`product.notFound`, answered with 404)';
-const SERIALIZED_NEEDS_STOCK = 'A serialized product must be stock-tracked (`product.ruleViolation`)';
+const FIRST_UNIT_RULE =
+	'The first unit is impossible: `serialNumber` without `storageWarehouseId` (or a warehouse without a serial number), an inactive warehouse, or a bin of another warehouse (`product.ruleViolation`)';
+const COMPONENT_UNUSABLE =
+	'The item is missing, archived, not of `itemType` or invisible to the product organization (`product.componentNotUsable`)';
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** The multipart `caption` field of a gallery upload (parsed by `galleryCaptionFrom`). */
@@ -122,7 +130,7 @@ export class ProductController {
 						summary: 'List products',
 						exposed: 'listProducts',
 						description:
-							'Paginated item master (products, components and materials) with filters on text, kind, category, lifecycle, price, stock and warehouse; archived rows are hidden unless `includeArchived` is set. Each row carries a short-lived `imageUrl`; with `warehouseId` it also carries `quantityOnHand` of that warehouse.',
+							'Paginated product models (ADR-0036: components are `/inventory/components`, materials `/inventory/materials`) with filters on text, category, lifecycle, price and units in stock; archived rows are hidden unless `includeArchived` is set. Each row carries a short-lived `imageUrl` and `unitsInStock` (units `in_stock` over every warehouse). The units of a warehouse are listed by `GET /products/units` (BE-8-2).',
 						permission: ['product:read'],
 						query: productListQuerySchema,
 						response: productListRowSchema,
@@ -133,15 +141,14 @@ export class ProductController {
 			// Static before `/:id`: the list filters call this for their slider bounds.
 			.get(
 				'/ranges',
-				async ({ query }) => ok(await productService.ranges(productRangesQuerySchema.parse(query).productKind)),
+				async () => ok(await productService.ranges()),
 				{
 					erp: { permission: ['product:read'] },
 					detail: routeDoc({
 						summary: 'Get the list filter bounds',
 						description:
-							'Highest selling price and highest summed available quantity among the live products (of one kind when `productKind` is given); the list filters use them as slider bounds.',
+							'Highest selling price and highest number of units in stock among the live product models; the list filters use them as slider bounds.',
 						permission: ['product:read'],
-						query: productRangesQuerySchema,
 						response: productRangesSchema,
 					}),
 				},
@@ -152,7 +159,7 @@ export class ProductController {
 				detail: routeDoc({
 					summary: 'Download the product import template',
 					description:
-						'The `.xlsx` template of the product import: the header row (`sku`, `nama`, `jenis`, `satuan`, `merek`, `harga_jual`, `harga_beli`, `stok_dilacak`, `berserial`, `garansi_bulan`, `deskripsi`) and one example row.',
+						'The `.xlsx` template of the product import: the header row (`sku`, `nama`, `satuan`, `merek`, `harga_jual`, `harga_beli`, `garansi_bulan`, `deskripsi`, `nomor_seri`, `gudang`) and two example rows (one model, two units).',
 					permission: ['product:import'],
 					response: { raw: { status: 200, description: 'The template workbook (`template-barang.xlsx`)', contentType: XLSX } },
 					errors: [],
@@ -167,7 +174,7 @@ export class ProductController {
 					detail: routeDoc({
 						summary: 'Import products from a spreadsheet',
 						description:
-							'Imports products from a filled `.xlsx`/`.csv` template (2 MB, 2000 rows at most), all rows or none. Every row is validated (price and yes/no cells, kind, unit, warranty, serialized needs stock tracking, duplicate or taken SKU); when any row fails nothing is saved and the answer is 200 with `imported: 0` and `errors` per row. On success each product gets its code from the numbering series of its kind and is created in the caller organization (an application admin creates global items only when no organization applies), with one audit entry per product. Opening stock is a separate inventory import.',
+							'Imports product models and their opening units from a filled `.xlsx`/`.csv` template (2 MB, 2000 rows at most), all rows or none. One row per unit: rows sharing a SKU are one model (the first row carries the catalog cells) and each `nomor_seri` + `gudang` (warehouse code) adds a unit `in_stock` valued at the purchase price. Every row is validated (price cells, unit, warranty, taken SKU, unknown warehouse, duplicate or taken serial number); when any row fails nothing is saved and the answer is 200 with `imported: 0` and `errors` per row. On success each model gets a `PRD-` code in the caller organization, with one audit entry per model.',
 						permission: ['product:import'],
 						upload: { field: 'file', description: 'The filled template, `.xlsx` or `.csv`' },
 						response: productImportResultSchema,
@@ -188,7 +195,7 @@ export class ProductController {
 						summary: 'Get a product',
 						exposed: 'getProduct',
 						description:
-							'One live product with its cover `imageUrl`, the whole image gallery (cover first) and its composition (`components`). An archived product answers 404.',
+							'One live product model with its cover `imageUrl`, the whole image gallery (cover first) and its whole composition (`components`, in saved order). An archived product answers 404.',
 						permission: ['product:read'],
 						params: idParamSchema,
 						response: productDetailSchema,
@@ -217,13 +224,17 @@ export class ProductController {
 					detail: routeDoc({
 						summary: 'Create a product',
 						description:
-							'Creates a product, component or material. The `code` is allocated from the numbering series of its kind in the same transaction (the body cannot carry one); the SKU is typed by the user and must be free in the scope. The row belongs to the caller organization; only an application admin may pass another `organizationId` or `null` for a global item. A serialized product must be stock-tracked. Writes an audit entry.',
+							'Creates a product model; its `code` is allocated from the `PRD-` series in the same transaction (the body cannot carry one) and the SKU must be free in the scope. With `serialNumber` the first unit is created `in_stock` in `storageWarehouseId` (optional `binId`), valued at `purchasePrice`, in the same transaction (BE-9-1). The row belongs to the caller organization; only an application admin may pass another `organizationId` or `null` for a global item. Writes an audit entry.',
 						permission: ['product:create'],
 						body: createProductSchema,
-						response: productRecordSchema,
+						response: productCreatedSchema,
 						status: 201,
-						successDescription: 'The new product',
-						errors: { 404: CATEGORY_UNUSABLE, 409: 'A product with this SKU already exists in the scope (`product.skuTaken`)', 422: SERIALIZED_NEEDS_STOCK },
+						successDescription: 'The new product model, with `firstUnit`',
+						errors: {
+							404: CATEGORY_UNUSABLE,
+							409: 'A product with this SKU already exists in the scope (`product.skuTaken`), or a live unit uses the serial number (`inventory.serialTaken`)',
+							422: FIRST_UNIT_RULE,
+						},
 					}),
 				},
 			)
@@ -243,14 +254,13 @@ export class ProductController {
 					detail: routeDoc({
 						summary: 'Update a product',
 						description:
-							'Changes the sent fields of a live product; `code`, `sku` and `productKind` are immutable (and rejected). The result must still be valid (a serialized product stays stock-tracked), and serialization cannot be switched while the product still has units. Writes an audit entry with the before/after of name, prices and description.',
+							'Changes the sent fields of a live product model; `code` and `sku` are immutable (and rejected). Writes an audit entry with the before/after of name, prices and description.',
 						permission: ['product:update'],
 						params: idParamSchema,
 						body: updateProductSchema,
 						response: productRecordSchema,
 						errors: {
 							404: 'The product does not exist or is archived (`product.notFound`), or the newly chosen category does not exist, is archived or inactive (also `product.notFound`)',
-							422: 'The result is impossible: a serialized product must be stock-tracked, or serialization cannot change while the product has units (`product.ruleViolation`)',
 						},
 					}),
 				},
@@ -267,7 +277,7 @@ export class ProductController {
 					detail: routeDoc({
 						summary: 'Archive a product',
 						description:
-							'Soft-deletes a live product (the row stays for historical documents). Refused while live serial units still reference it. Writes an audit entry. Answers `data: null`.',
+							'Soft-deletes a live product model (the row stays for historical documents). Refused while live units still reference it. Writes an audit entry. Answers `data: null`.',
 						permission: ['product:archive'],
 						params: idParamSchema,
 						response: z.null(),
@@ -312,17 +322,80 @@ export class ProductController {
 			)
 			.get(
 				'/:id/components',
-				async ({ params }) => ok(await productComponents.list(idParamSchema.parse(params).id)),
+				async ({ params, query }) =>
+					okPaginated(
+						await productComponents.paginate(idParamSchema.parse(params).id, compositionListQuerySchema.parse(query)),
+					),
 				{
 					erp: { permission: ['product:read'] },
 					detail: routeDoc({
 						summary: 'List the composition of a product',
 						description:
-							'The components and materials a product is made of, in order, with the quantity needed per unit. Informational: nothing here moves stock or derives a cost. Components archived after they were added are flagged `isArchived`.',
+							'One page of the components and materials a product is made of, with the quantity needed per unit, the catalog name, SKU, category, unit and units in stock (component) or quantity on hand (material). Filter by `itemType`, `search` (name, SKU), `categoryId` and `brand`; sort by position, name, SKU or quantity. Informational: nothing here moves stock or derives a cost. Items archived after they were added are flagged `isArchived`.',
 						permission: ['product:read'],
 						params: idParamSchema,
-						response: z.array(productComponentRowSchema),
+						query: compositionListQuerySchema,
+						response: productComponentRowSchema,
+						paginated: true,
 						errors: { 404: NOT_FOUND },
+					}),
+				},
+			)
+			.post(
+				'/:id/components',
+				async ({ params, body, status }) =>
+					status(201, created(await productComponents.add(idParamSchema.parse(params).id, compositionLineSchema.parse(body)))),
+				{
+					erp: { permission: ['product:update'] },
+					detail: routeDoc({
+						summary: 'Add a composition line',
+						description: 'Adds one component or material to the composition, after the last line.',
+						permission: ['product:update'],
+						params: idParamSchema,
+						body: compositionLineSchema,
+						response: productComponentRowSchema,
+						status: 201,
+						successDescription: 'The new line',
+						errors: { 404: NOT_FOUND, 409: 'The item is already listed (`product.compositionDuplicate`)', 422: COMPONENT_UNUSABLE },
+					}),
+				},
+			)
+			.patch(
+				'/:id/components/:rowId',
+				async ({ params, body }) => {
+					const { id, rowId } = compositionRowParamsSchema.parse(params);
+					return ok(await productComponents.updateQuantity(id, rowId, updateCompositionLineSchema.parse(body).quantity));
+				},
+				{
+					erp: { permission: ['product:update'] },
+					detail: routeDoc({
+						summary: 'Change the quantity of a composition line',
+						description: 'Sets the quantity needed per unit of one line.',
+						permission: ['product:update'],
+						params: compositionRowParamsSchema,
+						body: updateCompositionLineSchema,
+						response: productComponentRowSchema,
+						errors: { 404: `${NOT_FOUND}; or the line is not on this product (\`product.compositionLineNotFound\`)` },
+					}),
+				},
+			)
+			.delete(
+				'/:id/components/:rowId',
+				async ({ params }) => {
+					const { id, rowId } = compositionRowParamsSchema.parse(params);
+					await productComponents.remove(id, rowId);
+					return noContent();
+				},
+				{
+					erp: { permission: ['product:update'] },
+					detail: routeDoc({
+						summary: 'Remove a composition line',
+						description: 'Soft-deletes one line of the composition. Answers `data: null`.',
+						permission: ['product:update'],
+						params: compositionRowParamsSchema,
+						response: z.null(),
+						successDescription: 'Removed; `data` is null',
+						errors: { 404: `${NOT_FOUND}; or the line is not on this product (\`product.compositionLineNotFound\`)` },
 					}),
 				},
 			)
@@ -340,14 +413,14 @@ export class ProductController {
 					detail: routeDoc({
 						summary: 'Replace the composition of a product',
 						description:
-							'Replaces the whole composition in one transaction (the previous lines are soft-deleted); an empty list clears it. Only a product of kind `product` has a composition, and every line must be a live component or material that is global or belongs to the same organization as the product. Informational: no stock movement, no costing. Answers the new list.',
+							'Replaces the whole composition in one transaction (the previous lines are soft-deleted); an empty list clears it (used by the create dialog). Every line names `itemType` + `itemId` of a live component or material that is global or belongs to the same organization as the product. Informational: no stock movement, no costing. Answers the new list.',
 						permission: ['product:update'],
 						params: idParamSchema,
 						body: productComponentsSchema,
 						response: z.array(productComponentRowSchema),
 						errors: {
 							404: NOT_FOUND,
-							422: 'The product is itself a component or material (`product.compositionParentKind`), or a line is missing, archived, not a component/material or invisible to the product organization (`product.componentNotUsable`)',
+							422: `A line: ${COMPONENT_UNUSABLE}`,
 						},
 					}),
 				},

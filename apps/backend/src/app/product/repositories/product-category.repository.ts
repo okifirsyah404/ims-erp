@@ -1,7 +1,7 @@
 import { CACHE_CLIENT_TOKEN, DRIZZLE_TOKEN } from '@di/provider';
 import {
 	productCategories,
-	products,
+	productModels as products,
 	type TProductCategorySelect,
 } from '@drizzle/schemas/product.schema';
 import { and, asc, count, eq, isNull } from 'drizzle-orm';

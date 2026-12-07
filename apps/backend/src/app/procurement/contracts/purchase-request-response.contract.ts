@@ -51,7 +51,8 @@ export const purchaseRequestViewSchema = z
 const purchaseRequestItemShape = {
 	id: docId('Line id'),
 	purchaseRequestId: docId('Owning purchase request'),
-	productId: docId('Item of the product master; null for a free-text line').nullable(),
+	itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036); null for a line without a catalog item'),
+	itemId: z.string().nullable().describe('Catalog item id of `itemType`; null for a line without a catalog item'),
 	sku: z.string().nullable().describe('SKU snapshot; null for a free-text line'),
 	name: z.string().describe('Item name (snapshot) or the typed free text'),
 	specification: z.string().nullable(),
@@ -88,14 +89,15 @@ export const purchaseRequestDetailSchema = purchaseRequestViewSchema
 /** `data` of `GET /procurement/purchase-requests/items`: an item a requester may ask for. */
 export const requestableItemSchema = z
 	.object({
-		id: docId('Item id'),
+		id: docId('Catalog item id'),
+		itemType: z.enum(['product', 'component', 'material']).describe('Catalog of the item (send it back as the line `itemType`)'),
 		sku: z.string(),
 		name: z.string(),
 		unitLabel: z.string().describe('Unit label'),
 		specification: z.string().nullable(),
 		purchasePrice: docMoney('Current purchase price in minor units'),
 	})
-	.describe('An active item of the product master, reduced to what the request form needs');
+	.describe('An active product, component or material, reduced to what the request form needs');
 
 /** `data` of `GET /procurement/purchase-requests/open-lines`: an approved line not yet on a live PO. */
 export const openRequestLineSchema = z

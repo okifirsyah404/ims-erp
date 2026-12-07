@@ -1,3 +1,6 @@
+import { paginationResult } from '@utils/pagination.util';
+import type { TUnitOpening } from '@shared/units/unit-move';
+import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
 import { isOutbound } from '../constants/movement-direction';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -24,11 +27,14 @@ import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
 import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
 import {
 	InventoryReferenceError,
+	InventoryRuleViolationError,
 	ManualStockError,
 	MovementAlreadyReversedError,
 	MovementNotFoundError,
 } from '../errors/inventory.errors';
-import { SERIAL_UNIT_SERVICE_TOKEN } from '../constants/di';
+import { MATERIAL_REPOSITORY_TOKEN, SERIAL_UNIT_SERVICE_TOKEN } from '../constants/di';
+import type { IMaterialRepository } from '../contracts/catalog.repository.interface';
+import { StorageWarehouseMismatchError } from '../errors/catalog.errors';
 import type { SerialUnitService } from './serial-unit.service';
 import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
 import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
@@ -42,8 +48,12 @@ import { storedImageUrl } from '@shared/media';
 import { type IObjectStorage, OBJECT_STORAGE_TOKEN } from '@providers/s3/object-storage';
 
 /** One balance row decorated with readable item and warehouse names. */
-export type TStockBalanceWithNames = TStockSelect & {
-	/** Resolved item name; `null` when the item is archived or unknown. */
+export type TStockBalanceWithNames = Omit<TStockSelect, 'averageCost' | 'totalValue'> & {
+	/** Moving-average unit cost; `null` for a caller without `product:read_cost` (set by the controller). */
+	averageCost: number | null;
+	/** On-hand quantity at cost; `null` for a caller without `product:read_cost`. */
+	totalValue: number | null;
+	/** Resolved material name; `null` when the material is archived or unknown. */
 	itemName: string | null;
 	/** Resolved warehouse name; `null` when the warehouse is archived or unknown. */
 	warehouseName: string | null;
@@ -65,10 +75,11 @@ export { isOutbound } from '../constants/movement-direction';
 /** Input for appending one movement. */
 export type TPostMovementInput = {
 	/** The **acting** organization — who is doing it. Recorded on the ledger. */
-	actorOrganizationId: string;
+	actorOrganizationId: string | null;
 	warehouseId: string;
 	binId?: string | null;
-	productId: string;
+	/** Catalog item moved (ERP-0321: was `productId`); its catalog is `itemType`. */
+	itemId: string;
 	movementType: MovementType;
 	/** Always positive; direction comes from {@link isOutbound}. */
 	quantity: string;
@@ -91,6 +102,13 @@ export type TPostMovementInput = {
 	 * supplier takes damaged stock first, everything else sellable stock only.
 	 */
 	condition?: 'good' | 'damaged';
+	/**
+	 * ADR-0036 (ERP-0317): the catalog of `itemId` when the caller knows it. A
+	 * material posts its balance with `material_id` and the movement with the
+	 * catalog pair; callers that still pass a bare product id leave both empty
+	 * until phase I6.
+	 */
+	itemType?: 'product' | 'component' | 'material';
 };
 
 /** Outbound types that take damaged stock first (B-13): goods back to the supplier. */
@@ -99,7 +117,8 @@ const DAMAGED_FIRST_TYPES: readonly string[] = ['return_out'];
 /** A movement plus the balance it produced. */
 export type TPostedMovement = {
 	movement: TProductMovementSelect;
-	balance: TStockSelect;
+	/** Null for a product or component movement: their stock is the count of `in_stock` units (ERP-0320). */
+	balance: TStockSelect | null;
 	/** The balance scope the row lives in (the warehouse's, not the caller's). */
 	scopeOrganizationId: string | null;
 };
@@ -151,11 +170,11 @@ export class StockService {
 		@inject(EXPORTED_WAREHOUSE_SERVICE_TOKEN)
 		private readonly warehouses: Pick<
 			ExportedWarehouseService,
-			'warehouseExists' | 'organizationScope' | 'isLinked' | 'getNameMap' | 'idsInScope'
+			'warehouseExists' | 'organizationScope' | 'getNameMap' | 'idsInScope'
 		>,
 		/** Name resolution for stock-row decoration. */
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
-		private readonly products: Pick<ExportedProductService, 'productsById' | 'getNameMap'>,
+		private readonly products: Pick<ExportedProductService, 'productsById' | 'getNameMap' | 'findBySearch'>,
 		/** Turns a stored photo key into a URL for the same rows. */
 		@inject(OBJECT_STORAGE_TOKEN)
 		private readonly storage: Pick<IObjectStorage, 'presignGet'>,
@@ -179,11 +198,55 @@ export class StockService {
 		@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase,
 		/** B-29: serial units a manual receipt or issue moves; optional for older tests. */
 		@inject(SERIAL_UNIT_SERVICE_TOKEN)
-		private readonly serials?: Pick<SerialUnitService, 'issueUnits' | 'receiveManualUnits'>,
+		private readonly serials?: Pick<SerialUnitService, 'issueUnits' | 'receiveManualUnits' | 'averageCostOf'>,
 		/** B-29: the project a manual movement names (repository-only facade). */
 		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
 		private readonly projects?: Pick<ProjectLookupService, 'getProject' | 'activeProjectOptions'>,
+		/** BE-9-2: the material storage warehouse guard; optional for older tests. */
+		@inject(MATERIAL_REPOSITORY_TOKEN)
+		private readonly materials?: Pick<IMaterialRepository, 'findById'>,
 	) {}
+
+	/**
+	 * Whether stock of the item may enter the warehouse (BE-9-2).
+	 *
+	 * @remarks
+	 * Only a material can be limited: an id that is not a live material (a
+	 * product, a component, an archived material) is always storable. A
+	 * material with `storage_warehouse_id = null` may go anywhere.
+	 *
+	 * @returns The storage warehouse id that refuses it, or `null` when it may enter
+	 */
+	private async storageConflict(materialId: string, warehouseId: string): Promise<string | null> {
+		if (!this.materials) return null;
+		const material = await this.materials.findById(materialId);
+		if (!material?.storageWarehouseId || material.storageWarehouseId === warehouseId) return null;
+		return material.storageWarehouseId;
+	}
+
+	/** Boolean form of {@link assertMaterialStorableIn}, for import row checks. */
+	async materialStorableIn(materialId: string, warehouseId: string): Promise<boolean> {
+		return (await this.storageConflict(materialId, warehouseId)) === null;
+	}
+
+	/**
+	 * The BE-9-2 guard: a material limited to one storage warehouse cannot be
+	 * put into another one.
+	 *
+	 * @remarks
+	 * {@link postMovement} calls it for every inbound movement (receipt, goods
+	 * receipt, adjustment increase, return in, transfer in) and for the target
+	 * of a transfer, so no write path can skip it. Reversals do not: they undo a
+	 * movement where it happened.
+	 *
+	 * @throws {StorageWarehouseMismatchError} With the storage warehouse name
+	 */
+	async assertMaterialStorableIn(materialId: string, warehouseId: string): Promise<void> {
+		const storage = await this.storageConflict(materialId, warehouseId);
+		if (storage === null) return;
+		const names = await this.warehouses.getNameMap([storage]);
+		throw new StorageWarehouseMismatchError(names.get(storage) ?? storage);
+	}
 
 	/** Active projects for the manual stock screens' project picker (B-29). */
 	projectOptions(search?: string) {
@@ -209,8 +272,12 @@ export class StockService {
 	 * @throws {InsufficientStockError} an issue would go below zero
 	 */
 	async postManual(kind: 'receipt' | 'issue', input: TManualMovementInput): Promise<TPostedMovement> {
-		const product = (await this.products.productsById([input.productId])).get(input.productId);
+		const product = (await this.products.productsById([input.itemId])).get(input.itemId);
 		if (!product) throw new InventoryReferenceError('product');
+		// ERP-0320: the body names the catalog; the item must be of that catalog.
+		if (input.itemType && product.productKind !== input.itemType) {
+			throw new InventoryRuleViolationError(`"${product.sku}" is not a ${input.itemType}`);
+		}
 		const serials = [...new Set((input.serialNumbers ?? []).map((serial) => serial.trim()).filter(Boolean))];
 		if (product.isSerialized) {
 			const units = Number(input.quantity);
@@ -230,7 +297,17 @@ export class StockService {
 			const posted = await this.postMovement(
 				{
 					...rest,
+					itemType: product.productKind as 'product' | 'component' | 'material',
 					movementType: kind,
+					// ERP-0320 specific identification: an issue is valued at the units it
+					// takes, a receipt at the model's purchase price (an issued unit that
+					// comes back keeps its own cost).
+					unitCost:
+						serials.length === 0 || !this.serials
+							? undefined
+							: kind === 'issue'
+								? await this.serials.averageCostOf(product.id, serials)
+								: product.purchasePrice,
 					referenceType: projectId ? 'project' : (rest.referenceType ?? null),
 					referenceId: projectId ?? rest.referenceId ?? null,
 				},
@@ -239,10 +316,20 @@ export class StockService {
 			if (serials.length > 0 && this.serials) {
 				const unit = { warehouseId: input.warehouseId, movementId: posted.movement.id };
 				if (kind === 'issue') {
-					const missing = await this.serials.issueUnits(product.id, serials, unit, tx);
+					const { missing } = await this.serials.issueUnits(product.id, serials, unit, tx);
 					if (missing.length > 0) throw new ManualStockError('serialsUnavailable', { serials: missing.join(', ') });
 				} else {
-					await this.serials.receiveManualUnits(product.id, serials, { ...unit, binId: input.binId ?? null }, tx);
+					await this.serials.receiveManualUnits(
+						product.id,
+						serials,
+						{
+							...unit,
+							binId: input.binId ?? null,
+							acquiredOn: businessDateOf(posted.movement.occurredAt),
+							unitCost: posted.movement.unitCost,
+						},
+						tx,
+					);
 				}
 			}
 			return posted;
@@ -271,24 +358,30 @@ export class StockService {
 		};
 	}
 
-	/** Fetches one page of balances, with item/warehouse names. */
+	/**
+	 * One page of material balances with names (BE-8-2, ERP-0322).
+	 *
+	 * @remarks
+	 * `stocks` holds materials only (DB-8-1); products and components are
+	 * listed per unit by `GET /products/units` and
+	 * `GET /inventory/component-units`. The page is filtered, sorted and cut
+	 * in SQL; names come in one grouped call per page.
+	 */
 	async paginateBalances(
-		request: TStockPaginationRequest,
+		{ search, ...request }: TStockPaginationRequest & { search?: string },
 	): Promise<TPaginationResult<TStockBalanceWithNames>> {
-		const result = await this.balanceRepository.paginate(request);
-		const names = await this.resolveNames(
-			result.data.flatMap((row) => [row.productId, row.warehouseId]),
-		);
+		// BE-8-2: the text search is resolved by the catalog owner into an id set
+		// (an empty match is an empty page, never "no filter").
+		const materialIds = search ? (await this.products.findBySearch(search)).map((row) => row.id) : undefined;
+		const result = await this.balanceRepository.paginate(materialIds ? { ...request, materialIds } : request);
+		const names = await this.resolveNames(result.data.flatMap((row) => [row.materialId, row.warehouseId]));
 		return {
 			...result,
 			data: result.data.map((row) => ({
 				...row,
-				itemName: row.productId ? (names.items.get(row.productId)?.name ?? null) : null,
+				itemName: names.items.get(row.materialId)?.name ?? null,
 				warehouseName: row.warehouseId ? (names.warehouses.get(row.warehouseId) ?? null) : null,
-				imageUrl: storedImageUrl(
-					this.storage,
-				row.productId ? (names.items.get(row.productId)?.imageObjectKey ?? null) : null,
-				),
+				imageUrl: storedImageUrl(this.storage, names.items.get(row.materialId)?.imageObjectKey ?? null),
 			})),
 		};
 	}
@@ -321,28 +414,23 @@ export class StockService {
 	}
 
 	/**
-	 * Rejects a client-supplied warehouse the caller's organization is not
-	 * linked to (ERP-0031).
+	 * Rejects a client-supplied warehouse that is not live (BE-8-3).
 	 *
 	 * @param warehouseId - The warehouse the request names
-	 * @param actorOrganizationId - The validated tenant from `erp`
-	 * @throws {WarehouseNotFoundError} When absent, archived, **or unlinked** —
-	 *   not-found rather than forbidden, so warehouse ids cannot be probed
+	 * @throws {InventoryReferenceError} `warehouse.notFound` when the warehouse
+	 *   is absent or soft-deleted
 	 *
 	 * @remarks
 	 * Called from the controller for the actor-driven flows (receipt, issue,
-	 * adjustment posting). Internal writers — the borrowing engine moving a
-	 * unit back to `line.origin_warehouse_id`, seeded opening stock — skip
-	 * this on purpose: they act on custody the system itself set up.
+	 * adjustment posting). With one organization (ADR-0031) every live
+	 * warehouse is available to it, so the former organization-link check is
+	 * gone; the not-found semantics stay. Internal writers — the borrowing
+	 * engine moving a unit back to `line.origin_warehouse_id`, seeded opening
+	 * stock — skip this on purpose: they act on custody the system itself set up.
 	 */
-	async assertWarehouseLinkedFor(
-		warehouseId: string,
-		actorOrganizationId: string,
-	): Promise<void> {
+	async assertWarehouseLive(warehouseId: string): Promise<void> {
 		const warehouse = await this.warehouses.warehouseExists(warehouseId);
 		if (!warehouse) throw new InventoryReferenceError('warehouse', 'warehouse.notFound');
-		const linked = await this.warehouses.isLinked(warehouseId, actorOrganizationId);
-		if (!linked) throw new InventoryReferenceError('warehouse', 'warehouse.notFound');
 	}
 
 	/**
@@ -408,10 +496,21 @@ export class StockService {
 	): Promise<TPostedMovement> {
 		const { scopeOrganizationId } = await this.resolveScope(input.warehouseId);
 		const outbound = isOutbound(input.movementType);
+		// BE-9-2: a material limited to one warehouse only ever enters that one.
+		if (input.itemType === undefined || input.itemType === 'material') {
+			if (!outbound) await this.assertMaterialStorableIn(input.itemId, input.warehouseId);
+			if (input.targetWarehouseId) await this.assertMaterialStorableIn(input.itemId, input.targetWarehouseId);
+		}
 		const occurredAt = input.occurredAt ?? new Date();
+		// ERP-0320 (owner decision 2026-12-07): products and components are
+		// valued by specific identification and counted as `in_stock` units, so
+		// their movements are ledger rows only; `stocks` holds materials.
+		if (input.itemType === 'product' || input.itemType === 'component') {
+			return this.postUnitMovement(input, scopeOrganizationId, occurredAt, tx);
+		}
 		const key: TStockKey = {
 			scopeOrganizationId,
-			productId: input.productId,
+			productId: input.itemId,
 			warehouseId: input.warehouseId,
 			binId: input.binId ?? null,
 		};
@@ -453,7 +552,9 @@ export class StockService {
 					organizationId: input.actorOrganizationId,
 					code,
 					movementType: input.movementType,
-					productId: input.productId,
+					// ERP-0320: only materials reach this path (`stocks` is material-only).
+					catalogItemType: 'material',
+					catalogItemId: input.itemId,
 					warehouseId: input.warehouseId,
 					binId: input.binId ?? null,
 					targetWarehouseId: input.targetWarehouseId ?? null,
@@ -502,7 +603,7 @@ export class StockService {
 					meta: {
 						code: posted.movement.code,
 						movementType: input.movementType,
-						productId: input.productId,
+						productId: input.itemId,
 						warehouseId: input.warehouseId,
 						binId: input.binId ?? null,
 						quantity: input.quantity,
@@ -513,6 +614,64 @@ export class StockService {
 				return posted;
 			},
 		);
+	}
+
+	/**
+	 * A product or component movement: the ledger row only, valued at the
+	 * given unit cost (inbound) or, for an outbound move, at the cost of the
+	 * units it takes (set by `SerialUnitService` once they moved).
+	 */
+	private async postUnitMovement(
+		input: TPostMovementInput,
+		scopeOrganizationId: string | null,
+		occurredAt: Date,
+		tx?: TTx,
+	): Promise<TPostedMovement> {
+		const outbound = isOutbound(input.movementType);
+		const run = async (handle: TTx): Promise<TPostedMovement> => {
+			const movement = await this.movementRepository.create(
+				{
+					organizationId: input.actorOrganizationId,
+					code: await this.movementCode(handle, input.actorOrganizationId),
+					movementType: input.movementType,
+					catalogItemType: input.itemType ?? null,
+					catalogItemId: input.itemId,
+					warehouseId: input.warehouseId,
+					binId: input.binId ?? null,
+					targetWarehouseId: input.targetWarehouseId ?? null,
+					quantity: input.quantity,
+					damagedQuantity: !outbound && input.condition === 'damaged' ? normalizeQuantity(Number(input.quantity)) : '0.000',
+					unitCost: input.unitCost ?? 0,
+					referenceType: input.referenceType ?? null,
+					referenceId: input.referenceId ?? null,
+					status: 'posted',
+					occurredAt,
+					createdBy: input.createdBy ?? null,
+					notes: input.notes ?? null,
+				},
+				handle,
+			);
+			return { movement, balance: null, scopeOrganizationId };
+		};
+		const posted = await (tx ? run(tx) : this.database.transaction(run));
+		await this.audit.record({
+			actor: { userId: input.createdBy ?? 'system' },
+			action: 'stock.posted',
+			targetType: 'stock_movement',
+			targetId: posted.movement.id,
+			organizationId: input.actorOrganizationId,
+			meta: {
+				code: posted.movement.code,
+				movementType: input.movementType,
+				productId: input.itemId,
+				itemType: input.itemType ?? null,
+				warehouseId: input.warehouseId,
+				quantity: input.quantity,
+				referenceType: input.referenceType ?? null,
+				referenceId: input.referenceId ?? null,
+			},
+		});
+		return posted;
 	}
 
 	/**
@@ -540,6 +699,11 @@ export class StockService {
 		// than relying on the status flip to be the only signal.
 		const existing = await this.movementRepository.findReversalOf(movementId);
 		if (existing) throw new MovementAlreadyReversedError();
+		// ERP-0320: a product or component movement moved units; undoing it is a
+		// unit document (return, adjustment), never a quantity reversal.
+		if (original.catalogItemType === 'product' || original.catalogItemType === 'component') {
+			throw new InventoryRuleViolationError('A product or component movement cannot be reversed; post the opposite unit document instead');
+		}
 
 		// Decide the direction BEFORE claiming. `claimForReversal` returns the
 		// updated row, and a repository is free to hand back a live reference
@@ -601,7 +765,8 @@ export class StockService {
 					organizationId: actorOrganizationId,
 					code: await this.movementCode(tx, actorOrganizationId),
 					movementType: reversalType,
-					productId: original.productId,
+					catalogItemType: original.catalogItemType,
+					catalogItemId: original.catalogItemId,
 					warehouseId: original.warehouseId,
 					binId: original.binId,
 					targetWarehouseId: null,
@@ -717,12 +882,12 @@ export class StockService {
 		// Rows that exist but have no ledger entry at all are stale.
 		let removed = 0;
 		for (const row of existing) {
-			if (!row.productId || !row.warehouseId) continue;
-			if (byKey.has(keyOf(row.productId, row.warehouseId, row.binId))) continue;
+			if (!row.warehouseId) continue;
+			if (byKey.has(keyOf(row.materialId, row.warehouseId, row.binId))) continue;
 			if (
 				await this.balanceRepository.remove({
 					scopeOrganizationId,
-					productId: row.productId,
+					productId: row.materialId,
 					warehouseId: row.warehouseId,
 					binId: row.binId,
 				})
@@ -764,6 +929,42 @@ export class StockService {
 	 * for global warehouses — those share one null-scope sequence, mirroring
 	 * the balance scope rule.
 	 */
+	/**
+	 * ERP-0320 (BE-9-1 "opening value"): a unit created outside a document
+	 * (Add unit, create with a first unit, catalog import) enters the ledger as
+	 * a one-piece `receipt` at its unit cost, with its `movement_units` row.
+	 */
+	async postUnitOpening(input: TUnitOpening, tx?: TTx): Promise<string> {
+		const posted = await this.postMovement(
+			{
+				actorOrganizationId: null,
+				warehouseId: input.warehouseId,
+				binId: input.binId,
+				itemId: input.itemId,
+				itemType: input.itemType,
+				movementType: 'receipt',
+				quantity: '1',
+				unitCost: input.unitCost,
+				referenceType: 'unit_opening',
+				referenceId: input.unitId,
+				createdBy: input.createdBy,
+				notes: 'Stok awal unit',
+			},
+			tx,
+		);
+		await this.movementRepository.recordUnits(
+			posted.movement.id,
+			[
+				{
+					productUnitId: input.itemType === 'product' ? input.unitId : null,
+					componentUnitId: input.itemType === 'component' ? input.unitId : null,
+				},
+			],
+			tx,
+		);
+		return posted.movement.id;
+	}
+
 	private async movementCode(
 		tx: TTx,
 		_organizationId: string | null,

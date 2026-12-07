@@ -25,7 +25,9 @@ let order: TPurchaseOrderSelect;
 let poItems: TPurchaseOrderItemSelect[];
 let receipts: (TGoodsReceiptSelect & { items: TGoodsReceiptItemSelect[] })[];
 let movements: { unitCost?: number | null; quantity: string; referenceType?: string | null }[];
-let units: { serialNumber?: string; purchaseOrderLineId?: string | null; movementId?: string | null }[];
+let units: { serialNumber?: string; purchaseOrderLineId?: string | null; movementId?: string | null; supplierWarrantyExpiresOn?: string | null }[];
+/** ERP-0320: the units recorded on each receipt line (`goods_receipt_item_units`). */
+let lineUnits: { lineId: string; units: number }[];
 let committed: boolean;
 /** Registry calls made by the service (ERP-0044). */
 let registered: { code: string; sourceId: string }[];
@@ -36,12 +38,13 @@ const paginated: string[] = [];
 beforeEach(() => {
 	order = { id: PO, code: 'PO/IMS-HIT/HW/1126/001', status: 'sent', vatMode: 'included', vatRateBps: 1100, supplierSnapshot: { name: 'PT HIT' } } as TPurchaseOrderSelect;
 	poItems = [
-		{ id: LINE_A, productId: 'item-a', sku: 'CBL', name: 'Kabel', unit: 'm', quantity: '100.000', quantityReceived: '0.000', unitPrice: 11_100 },
-		{ id: LINE_S, productId: 'item-s', sku: 'QR50', name: 'QR50', unit: 'pcs', quantity: '2.000', quantityReceived: '0.000', unitPrice: 190_000_000 },
+		{ id: LINE_A, itemId: 'item-a', sku: 'CBL', name: 'Kabel', unit: 'm', quantity: '100.000', quantityReceived: '0.000', unitPrice: 11_100 },
+		{ id: LINE_S, itemId: 'item-s', sku: 'QR50', name: 'QR50', unit: 'pcs', quantity: '2.000', quantityReceived: '0.000', unitPrice: 190_000_000 },
 	] as TPurchaseOrderItemSelect[];
 	receipts = [];
 	movements = [];
 	units = [];
+	lineUnits = [];
 	committed = false;
 	registered = [];
 	service = new GoodsReceiptService(
@@ -63,6 +66,9 @@ beforeEach(() => {
 				return { receipt, items: rows };
 			},
 			async setMovement() {},
+			async recordUnits(lineId: string, rows: readonly unknown[]) {
+				lineUnits.push({ lineId, units: rows.length });
+			},
 		},
 		{
 			findById: async () => order,
@@ -94,10 +100,10 @@ beforeEach(() => {
 			getProduct: async (id: string) => ({ id, isSerialized: id === 'item-s', isStockTracked: id !== 'item-lic', organizationId: null }) as never,
 		},
 		{
-			/** ADR-0026: unit registration stayed in `inventory`. */
-			async registerUnit(_itemId: string, data: (typeof units)[number]) {
-				units.push(data);
-				return {} as never;
+			/** ERP-0320: the receipt creates the units of a line in one call, through inventory. */
+			async receiveUnits(_itemId: string, data: readonly (typeof units)[number][]) {
+				units.push(...data);
+				return data.map((unit) => ({ productUnitId: `pu-${unit.serialNumber}`, componentUnitId: null, serialNumber: unit.serialNumber!, unitCost: null }));
 			},
 		},
 		{ next: async () => '0001/BPB/IMS/XI/26' },
@@ -153,19 +159,21 @@ describe('goods receipts', () => {
 		await service.create(
 			{ userId: 'wh', organizationId: 'org' },
 			body([
-				{ purchaseOrderItemId: LINE_S, quantity: 2, serialNumbers: ['SN1', 'SN2'] },
+				{ purchaseOrderItemId: LINE_S, quantity: 2, serialNumbers: ['SN1', 'SN2'], supplierWarrantyExpiresOn: '2027-11-30' },
 				{ purchaseOrderItemId: LINE_A, quantity: 100 },
 			]),
 		);
 		expect(units).toEqual([
-			expect.objectContaining({ serialNumber: 'SN1', status: 'in_stock', purchaseOrderLineId: LINE_S, movementId: 'mv-1' }),
+			expect.objectContaining({ serialNumber: 'SN1', purchaseOrderLineId: LINE_S, movementId: 'mv-1', supplierWarrantyExpiresOn: '2027-11-30' }),
 			expect.objectContaining({ serialNumber: 'SN2', movementId: 'mv-1' }),
 		]);
+		// One unit row per serial on the receipt line (BE-9-1).
+		expect(lineUnits).toEqual([{ lineId: expect.any(String), units: 2 }]);
 		expect(order.status).toBe('received');
 	});
 
 	test('a non-stock line (licence) is received on the PO but never enters the warehouse', async () => {
-		poItems.push({ id: LINE_L, productId: 'item-lic', sku: 'LIC', name: 'Lisensi', unit: 'pcs', quantity: '1.000', quantityReceived: '0.000', unitPrice: 5_000_000 } as TPurchaseOrderItemSelect);
+		poItems.push({ id: LINE_L, itemId: 'item-lic', sku: 'LIC', name: 'Lisensi', unit: 'pcs', quantity: '1.000', quantityReceived: '0.000', unitPrice: 5_000_000 } as TPurchaseOrderItemSelect);
 		const receipt = await service.create(
 			{ userId: 'wh', organizationId: 'org' },
 			body([
@@ -175,7 +183,7 @@ describe('goods receipts', () => {
 		);
 		expect(receipt.items).toHaveLength(2);
 		expect(poItems.find((item) => item.id === LINE_L)!.quantityReceived).toBe('1.000');
-		expect(movements).toEqual([expect.objectContaining({ productId: 'item-a', quantity: '10' })]);
+		expect(movements).toEqual([expect.objectContaining({ itemId: 'item-a', quantity: '10' })]);
 	});
 
 	test('never more than is open; only approved, sent or partly received POs', async () => {
