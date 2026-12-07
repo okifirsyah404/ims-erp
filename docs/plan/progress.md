@@ -12,6 +12,41 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - Phase 1 status: stopped after I8 (W5 and I9 interrupted)
+
+Session state when work stopped (owner stopped both subagents).
+
+- **Committed on `fix/adjustment-warehouse-inventory`:** W1–W4 (ERP-0285 to
+  ERP-0288), I1–I8 (ERP-0290 to ERP-0297; I6 in five commits). 12 of 18
+  phase 1 phases. Last gate run by the main agent on `d8ccece2`: backend tsc
+  clean + 2385 pass, web-admin tsc clean + 325 pass, locales 114 pass,
+  `validate-dbml.ts` OK (234 tables).
+- **Interrupted, not committed (left in the working tree, red):**
+  - W5 (ERP-0289) started: product/component list contracts, repositories
+    and controllers drop `warehouseId`/`quantityOnHand`
+    (`product/utils/warehouse-quantity.ts` deleted), `module-seams` test edits.
+    Warehouse detail sections 1 and 3 not started.
+  - I9 (ERP-0298) started: list routes moved to `/products/list`,
+    `/inventory/components/list`, `/inventory/materials/list`,
+    `/inventory/stock/list`, `/products/categories`; `stock/value.tsx`
+    deleted; `nav-config.ts` edited. `routeTree.gen.ts` not regenerated, so
+    web-admin tsc reports 10 errors; crumbs, links and locales not done.
+  - Backend tsc on this tree is clean; tests not run.
+- **Open owner decisions:** warehouse read scope for a `stock:read` holder who
+  is PIC of no warehouse (provisionally: all warehouses, ADR-0031); whether
+  opening stock (seed, opening import, first unit) posts an opening inventory
+  journal so the valuation matches the ledger; whether technicians get a grant
+  for component install/remove (`product:update`); dropping
+  `project.lead_items.product_kind`; keeping `warehouse.linked`/`unlinked`
+  audit actions.
+- **Browser UAT pending (no admin login available to the agents):**
+  `uat/ERP-0287-warehouse-dialogs.md` (8), `ERP-0288-warehouse-detail.md` (7),
+  `ERP-0297-unit-stock-and-valuation.md` (11); I3–I7 flows have no UAT file.
+
+**Next task:** finish W5 (ERP-0289) and I9 (ERP-0298) from the working tree —
+regenerate `routeTree.gen.ts`, fix crumbs/links/locales, run all gates, commit
+each phase separately; then I10–I13; then the browser UATs with an admin login.
+
 ## 2026-12-07 - ERP-0297: unit stock lists, material balances and valuation split (Phase 1 I8)
 
 Eighth phase of stream PI. BE-8-2 + WA-8-7/8-8/8-9 + shared tables for W5.
