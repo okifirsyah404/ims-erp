@@ -3196,6 +3196,18 @@ What should you do:
   order above with terbilang; terms as a list; "Hormat kami" with the
   signature, name and position from the company profile. A4 portrait; a
   section never splits its title from its first row.
+  - **Fixed print labels, as in the sample** (the SPH goes to Indonesian
+    customers, whatever language the user's screen is in): column headers
+    NO, DESCRIPTION, DETAIL, PRICE, QTY, SATUAN, SUBTOTAL; summary labels
+    "Total ‹section›", SUB JUMLAH, "Diskon net ‹rate›%", Total setelah
+    diskon, "PPN ‹rate›%", TOTAL JUMLAH; "Terbilang: …"; "Term of
+    Condition"; "Hormat kami". The rates are printed in the labels (for
+    example "Diskon net 5%", "PPN 11%"); the net discount row is left out
+    when the rate is 0, the PPN row when VAT is off.
+  - **Terbilang** sits on the left, beside the summary rows (as in the
+    sample), and always spells the grand total.
+  - Money cells through `formatIdr`/`formatAmount`; a line priced 0 prints
+    an empty price and subtotal instead of "Rp 0".
 - **Detail page**: the same sections and summary, read-only.
 - Labels in `en` and `id`.
 
@@ -3219,6 +3231,7 @@ What is possible blocker:
 | Sections with titles and section totals (form, detail, print) | one flat item list | not started |
 | Detail/note column per line | specification only | not started |
 | Net discount percent and summary order | per-line discounts summed into one discount row | not started |
+| Fixed print labels with rates, terbilang beside the summary | labels follow the screen language | not started |
 
 #### WA-10-3 Project link on sales documents
 

@@ -4680,3 +4680,14 @@ memilih barang atau jasa, padahal kedua jenis boleh berisi barang dan jasa).
   Card ber-ikon dengan Skeleton dan Empty berisi aksi berikutnya, kartu
   uang disembunyikan tanpa izin, tampilan bertumpuk di layar kecil.
 - Spec: BE-3-6, DB-3-6, WA-3-2, WA-10-3. Cek anchor → 0 tautan rusak.
+
+## 2026-12-07 - Format cetak SPH: detail yang dikunci
+
+Dicocokkan dengan contoh SPH (Dafrin 07/12): spec WA-10-2 sudah memuat kop,
+bar judul, blok Kepada/Up/Telp/Hal dan Date/Ref/Payment/Guaranty, section
+bertajuk dengan "Total ‹section›", kolom keterangan, rekap berurutan +
+terbilang, syarat, tanda tangan, A4. Ditambahkan: label cetak tetap seperti
+contoh apa pun bahasa layar (NO, DESCRIPTION, DETAIL, PRICE, QTY, SATUAN,
+SUBTOTAL; SUB JUMLAH, "Diskon net 5%", Total setelah diskon, "PPN 11%",
+TOTAL JUMLAH), persentase tampil di label, terbilang di kiri sejajar rekap,
+baris harga 0 dicetak kosong.
