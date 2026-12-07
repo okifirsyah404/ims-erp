@@ -4613,5 +4613,26 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   kelompok A s.d. D Valid semua.
 - Diputuskan Dafrin 07/12: sidebar Keuangan (62 menu, 25 hanya baca) tidak
   diubah di cabang ini; dirapikan di langkah 10 bersama spec Side Nav Oki.
-- Belum: U-1 (menunggu stash gudang), U-6 (Oki), uji seeder dua kali (U-12),
+- Belum: U-1 (gudang dikerjakan Oki, lihat 07/12), U-6 (Oki), uji seeder dua kali (U-12),
   kolom "Pihak terkait" di Berkas.
+
+## 2026-12-07 - Pekerjaan gudang/inventaris dibatalkan; keputusan proyek per SO dan format SPH
+
+- **Gudang dan inventaris (ERP-0275/0276) dibatalkan** atas permintaan Dafrin:
+  bagian ini dikerjakan Oki. Cabang `feat/warehouse-inventory-adjustment`
+  dihapus (tidak pernah di-push); nomor ERP-0275/0276 tidak pernah masuk
+  `main`. Database dev di-reset (`bun run drizzle:migrate-reset`, migrasi
+  `main` + seed, selesai tanpa galat). U-1 tidak lagi menunggu stash.
+- **Keputusan Dafrin 07/12: setiap penjualan adalah proyek** (barang maupun
+  jasa). Proyek dibuat otomatis saat SO dibuat (satu transaksi); detail
+  proyek menjadi pusat dokumen: lead → SPH → SO, surat jalan, retur, faktur,
+  pembayaran, garansi, lisensi, tiket; setiap dokumen penjualan menampilkan
+  proyeknya. Spec: WA-3-2, WA-10-3, BE-3-6.
+- **Keputusan Dafrin 07/12: format SPH** mengikuti contoh
+  `.agents/samples-private/sph_template.xlsx` (privat, tidak di-commit; hanya
+  contoh format, angka dan baris tersembunyinya tidak termasuk keputusan):
+  item dalam section bertajuk dengan "Total ‹section›", kolom keterangan per
+  baris, diskon net (%) dari sub jumlah, urutan rekap Sub jumlah → Diskon net
+  → Total setelah diskon → PPN → Total jumlah + terbilang. Spec: WA-10-2,
+  BE-12-1, DB-11-1.
+- Cek: pemeriksa anchor `docs/adjustment/spec/*.md` → 0 tautan rusak.
