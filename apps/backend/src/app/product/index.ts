@@ -4,6 +4,7 @@ import { ProductCodeNumberingController } from './controllers/code-numbering.con
 import { ProductCategoryController } from './controllers/product-category.controller';
 import { ProductController } from './controllers/product.controller';
 import { ProductUnitController } from './controllers/product-unit.controller';
+import { ProductStockUnitController } from './controllers/product-stock-unit.controller';
 import { ProductListingController } from './controllers/product-listing.controller';
 import { PublicCatalogController } from './controllers/public-catalog.controller';
 
@@ -27,6 +28,8 @@ export function productModule() {
 		.use(PublicCatalogController.plugin())
 		.use(ProductListingController.plugin())
 		.use(ProductCategoryController.plugin())
+		// BE-8-2: static `/products/units` before `ProductController`'s `/products/:id`.
+		.use(ProductStockUnitController.plugin())
 		.use(ProductController.plugin())
 		// ADR-0036: the units of a product model are this module's table.
 		.use(ProductUnitController.plugin());

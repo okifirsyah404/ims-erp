@@ -12,6 +12,50 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0297: unit stock lists, material balances and valuation split (Phase 1 I8)
+
+Eighth phase of stream PI. BE-8-2 + WA-8-7/8-8/8-9 + shared tables for W5.
+
+- **Backend:** `GET /products/units` (own controller, mounted before
+  `/products/:id`) and `GET /inventory/component-units`, paged in SQL, scoped
+  by warehouse (`src/authorization/warehouse-read-scope.ts`: app admin all
+  warehouses, a PIC only theirs, a `stock:read` holder in charge of none all
+  warehouses per ADR-0031 — accepted provisionally, owner confirmation asked),
+  `unitCost` null without `product:read_cost`. `GET /stock/balances` lists
+  materials only, paged in SQL (`productId` → `materialId`, `search`,
+  `averageCost`/`totalValue` null without read_cost). `GET /stock/valuation`
+  rows are material balances (`materialId`); each warehouse and the totals
+  carry `materialsValue`/`productUnitsValue`/`componentUnitsValue` (not
+  warehouse-scoped; needs read_cost). Warehouse detail `productsCount`/
+  `componentsCount` count `in_stock` units (field names kept). Unused
+  `productUnitBalances`/`unitBalances` removed.
+- **Web-admin:** Stock page with three tabs (products, components, materials;
+  tab in list state) on shared `unit-stock-table.tsx` and
+  `material-balance-table.tsx` (both take an optional `warehouseId` for W5);
+  `stock-movement-dialog.tsx` receives `issued` / issues `in_stock` units by
+  ticking, no typed serials. Receive/issue pages and `stock-movement-form.tsx`
+  deleted, `routeTree.gen.ts` regenerated; "inventory value" button removed,
+  value page shows the split; nav/crumbs and locales `en`/`id` follow (menu
+  test: warehouse PIC 20 → 18 entries). Route stays `/inventory/stock` (moved
+  in I9); a unit row opens the model page until unit detail pages exist (I11).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2385 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (234 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, `gen-role-permission.ts` 983 routes, throwaway DB
+  migrate + seed x3 (run 3 zero delta), no new migration. The first agent run
+  wrote code while every shell call failed (classifier gave no verdict); the
+  main agent reviewed the diff scope before the agent resumed and ran the gates.
+- **Not done:** browser UAT
+  (`uat/ERP-0297-unit-stock-and-valuation.md`, 11 steps pending); BE-8-2 test
+  of the Finance inventory account against the valuation — on a seeded DB the
+  inventory account has 0 journal lines against a Rp 7,650,000.00 valuation,
+  because seeders post opening stock and units without an opening journal
+  (needs an owner decision on opening journals and an integration flow);
+  dropping `warehouseId`/`quantityOnHand` from `GET /products` and
+  `/inventory/components` (W5, `warehouse-item-table.tsx` still reads them);
+  internal `productId` names holding material ids (`countMaterialStocks`,
+  `TStockKey.productId`, `availableByProducts`/`availableTotals`).
+
 ## 2026-12-07 - ERP-0296: finance and project lines on catalog items (Phase 1 I7)
 
 Seventh phase of stream PI. BE-9-1 finance/project tail.

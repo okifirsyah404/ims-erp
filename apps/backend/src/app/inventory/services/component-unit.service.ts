@@ -19,6 +19,9 @@ import type { TAddUnitInput, TUnitListQuery } from '@shared/units/unit.contract'
 import { COMPONENT_UNIT_TRANSITIONS, unitWriteViolation } from '@shared/units/unit-status';
 import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
+import { type IObjectStorage, OBJECT_STORAGE_TOKEN } from '@providers/s3/object-storage';
+import type { TStockUnitFilter, TStockUnitView } from '@shared/units/stock-unit.contract';
+import { presentStockUnits } from '@shared/units/stock-unit.presenter';
 import { COMPONENT_MODEL_REPOSITORY_TOKEN, COMPONENT_UNIT_REPOSITORY_TOKEN } from '../constants/di';
 import type { IComponentModelRepository, IComponentUnitRepository } from '../contracts/catalog.repository.interface';
 import { ComponentModelNotFoundError } from '../errors/catalog.errors';
@@ -91,7 +94,11 @@ export class ComponentUnitService {
 		@inject(UNIT_OPENING_PORT_TOKEN)
 		private readonly opening?: IUnitOpeningPort,
 		@inject(TRANSACTION_RUNNER_TOKEN)
-		private readonly transactions?: ITransactionRunner,	) {}
+		private readonly transactions?: ITransactionRunner,
+		/** ERP-0297: model cover URLs on the cross-model unit list; optional for unit tests built by hand. */
+		@inject(OBJECT_STORAGE_TOKEN)
+		private readonly storage?: Pick<IObjectStorage, 'presignGet'>,
+	) {}
 
 	private async model(componentModelId: string): Promise<TComponentModelSelect> {
 		const model = await this.models.findById(componentModelId);
@@ -112,6 +119,21 @@ export class ComponentUnitService {
 		}
 		const page = await this.units.paginate(componentModelId, query);
 		return { ...page, data: await this.present(page.data, canSeeCost) };
+	}
+
+	/**
+	 * ERP-0297 (BE-8-2): one page of component units across models for the Stock
+	 * page and the warehouse detail; the controller passes the caller's
+	 * warehouse scope in `filter.warehouseIds`.
+	 *
+	 * @throws {InventoryRuleViolationError} When `status` is not a component unit status
+	 */
+	async listStock(filter: TStockUnitFilter, canSeeCost: boolean): Promise<TPaginationResult<TStockUnitView>> {
+		if (!(COMPONENT_UNIT_STATUSES as readonly string[]).includes(filter.status)) {
+			throw new InventoryRuleViolationError('Unknown component unit status');
+		}
+		const page = await this.units.paginateStock(filter);
+		return { ...page, data: await presentStockUnits(page.data, canSeeCost, this.warehouses, this.storage) };
 	}
 
 	async get(componentModelId: string, unitId: string, canSeeCost: boolean): Promise<TComponentUnitDetail> {

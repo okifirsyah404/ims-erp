@@ -13,7 +13,13 @@ import {
 } from '@/lib/adjustment-api';
 import { getProduct, productsQueryOptions } from '@/lib/inventory-api';
 import { SearchableSelect } from '@/components/inventory/searchable-select';
-import { balancesQueryOptions, parseSerialLines, warehouseSerialsQueryOptions } from '@/lib/stock-api';
+import {
+	balancesQueryOptions,
+	parseSerialLines,
+	stockUnitsQueryOptions,
+	type TStockUnitKind,
+	warehouseSerialsQueryOptions,
+} from '@/lib/stock-api';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { linkedWarehousesQueryOptions } from '@/lib/warehouse-api';
@@ -271,15 +277,27 @@ export function AdjustmentForm({
 	}, [prefilled.data]);
 	const warehouses = useQuery(linkedWarehousesQueryOptions());
 	// The system's belief, so the counter sees what they are counting against.
-	// One query per chosen product, filtered to the warehouse: a balance is per
-	// warehouse and bin, and one warehouse-wide page could miss the row.
-	const chosenProducts = [...new Set(lines.map((line) => line.itemId).filter((id) => id !== ''))];
+	// BE-8-2: a material reads its balances (one query per material, filtered to
+	// the warehouse: a balance is per warehouse and bin, and one warehouse-wide
+	// page could miss the row); a product or component counts its `in_stock`
+	// units in the warehouse from the unit list total.
+	const chosenMaterials = [...new Set(lines.filter((line) => line.itemType === 'material').map((line) => line.itemId).filter((id) => id !== ''))];
 	const balanceQueries = useQueries({
-		queries: chosenProducts.map((productId) => ({
-			...balancesQueryOptions({ warehouseId, productId, limit: 100 }),
+		queries: chosenMaterials.map((materialId) => ({
+			...balancesQueryOptions({ warehouseId, materialId, limit: 100 }),
 			enabled: warehouseId !== '',
 		})),
 	});
+	const chosenUnitItems = [
+		...new Map(lines.filter((line) => isUnitLine(line) && line.itemId !== '').map((line) => [line.itemId, line.itemType as TStockUnitKind])),
+	];
+	const unitCountQueries = useQueries({
+		queries: chosenUnitItems.map(([modelId, kind]) => ({
+			...stockUnitsQueryOptions(kind, { modelId, storageWarehouseId: warehouseId, status: 'in_stock', limit: 1 }),
+			enabled: warehouseId !== '',
+		})),
+	});
+	const unitCounts = new Map(chosenUnitItems.map(([modelId], index) => [modelId, unitCountQueries[index]?.data?.meta?.total]));
 
 	const creation = useMutation({
 		mutationFn: (payload: {
@@ -357,17 +375,15 @@ export function AdjustmentForm({
 	/** The system's on-hand for an item in the chosen warehouse, or `null`. */
 	function systemQuantity(itemId: string, binId: string): string | null {
 		if (itemId === '') return null;
-		// ERP-0295: a product or component counts its in-stock units (any storage).
+		// ERP-0295 / BE-8-2: a product or component counts its in-stock units in the warehouse (any storage).
 		const unitLine = lines.find((line) => line.itemId === itemId && isUnitLine(line));
 		if (unitLine) {
-			const onHand = balanceRows
-				.filter((row) => row.productId === itemId)
-				.reduce((sum, row) => sum + Number(row.quantityAvailable), 0);
-			return onHand.toFixed(3);
+			const onHand = unitCounts.get(itemId);
+			return onHand === undefined ? null : onHand.toFixed(3);
 		}
 		const match = balanceRows.find(
 			(row) =>
-				row.productId === itemId && row.binId === (binId === '' ? null : binId),
+				row.materialId === itemId && row.binId === (binId === '' ? null : binId),
 		);
 		return match?.quantityOnHand ?? '0';
 	}

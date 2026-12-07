@@ -94,7 +94,8 @@ export const movementListQuerySchema = movementListQueryObject
 export const balanceListQueryObject = inventoryPaginationSchema.extend({
 	scope: scopeQuerySchema,
 	warehouseId: z.uuid().optional().describe('Only balances of this warehouse'),
-	productId: z.uuid().optional().describe('Only balances of this product'),
+	materialId: z.uuid().optional().describe('Only balances of this material'),
+	search: z.string().trim().max(100).optional().describe('Only balances of materials whose SKU or name matches (blank = no filter)'),
 	binId: z.uuid().optional().describe('Only balances of this storage'),
 	inStockOnly: booleanQuerySchema.optional().describe('`true` hides balances with nothing on hand'),
 	sort: z

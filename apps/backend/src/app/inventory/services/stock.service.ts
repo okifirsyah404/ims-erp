@@ -32,9 +32,7 @@ import {
 	MovementAlreadyReversedError,
 	MovementNotFoundError,
 } from '../errors/inventory.errors';
-import { COMPONENT_UNIT_REPOSITORY_TOKEN, MATERIAL_REPOSITORY_TOKEN, SERIAL_UNIT_SERVICE_TOKEN } from '../constants/di';
-import type { IComponentUnitRepository } from '../contracts/catalog.repository.interface';
-import type { TUnitBalance } from '@shared/units/unit-move';
+import { MATERIAL_REPOSITORY_TOKEN, SERIAL_UNIT_SERVICE_TOKEN } from '../constants/di';
 import type { IMaterialRepository } from '../contracts/catalog.repository.interface';
 import { StorageWarehouseMismatchError } from '../errors/catalog.errors';
 import type { SerialUnitService } from './serial-unit.service';
@@ -50,14 +48,12 @@ import { storedImageUrl } from '@shared/media';
 import { type IObjectStorage, OBJECT_STORAGE_TOKEN } from '@providers/s3/object-storage';
 
 /** One balance row decorated with readable item and warehouse names. */
-export type TStockBalanceWithNames = Omit<TStockSelect, 'materialId'> & {
-	/** Null on a product or component row. */
-	materialId: string | null;
-	/** ERP-0295: the catalog of the row; a product or component row is counted from its units. */
-	itemType: 'product' | 'component' | 'material';
-	/** Catalog item id (the material id for a material row). */
-	productId: string;
-	/** Resolved item name; `null` when the item is archived or unknown. */
+export type TStockBalanceWithNames = Omit<TStockSelect, 'averageCost' | 'totalValue'> & {
+	/** Moving-average unit cost; `null` for a caller without `product:read_cost` (set by the controller). */
+	averageCost: number | null;
+	/** On-hand quantity at cost; `null` for a caller without `product:read_cost`. */
+	totalValue: number | null;
+	/** Resolved material name; `null` when the material is archived or unknown. */
 	itemName: string | null;
 	/** Resolved warehouse name; `null` when the warehouse is archived or unknown. */
 	warehouseName: string | null;
@@ -178,7 +174,7 @@ export class StockService {
 		>,
 		/** Name resolution for stock-row decoration. */
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
-		private readonly products: Pick<ExportedProductService, 'productsById' | 'getNameMap' | 'productUnitBalances'>,
+		private readonly products: Pick<ExportedProductService, 'productsById' | 'getNameMap' | 'findBySearch'>,
 		/** Turns a stored photo key into a URL for the same rows. */
 		@inject(OBJECT_STORAGE_TOKEN)
 		private readonly storage: Pick<IObjectStorage, 'presignGet'>,
@@ -209,9 +205,6 @@ export class StockService {
 		/** BE-9-2: the material storage warehouse guard; optional for older tests. */
 		@inject(MATERIAL_REPOSITORY_TOKEN)
 		private readonly materials?: Pick<IMaterialRepository, 'findById'>,
-		/** ERP-0295: component stock is counted from the component units; optional for older tests. */
-		@inject(COMPONENT_UNIT_REPOSITORY_TOKEN)
-		private readonly componentUnits?: Pick<IComponentUnitRepository, 'unitBalances'>,
 	) {}
 
 	/**
@@ -366,82 +359,30 @@ export class StockService {
 	}
 
 	/**
-	 * One page of stock rows with names (ERP-0295).
+	 * One page of material balances with names (BE-8-2, ERP-0297).
 	 *
 	 * @remarks
-	 * Materials come from `stocks`; products and components are counted from
-	 * their units on hand (`in_stock` + `damaged`, valued at the units' own
-	 * cost), so every kind shows on the stock list. Unit rows live in two other
-	 * tables (one in the product module), so the page is merged and sorted in
-	 * memory over the filtered rows. Unit rows sit in global warehouses
-	 * (ADR-0031), so a tenant-only request without shared rows gets none.
+	 * `stocks` holds materials only (DB-8-1); products and components are
+	 * listed per unit by `GET /products/units` and
+	 * `GET /inventory/component-units`. The page is filtered, sorted and cut
+	 * in SQL; names come in one grouped call per page.
 	 */
 	async paginateBalances(
-		request: TStockPaginationRequest,
+		{ search, ...request }: TStockPaginationRequest & { search?: string },
 	): Promise<TPaginationResult<TStockBalanceWithNames>> {
-		const { page, limit } = request;
-		const materialRows = (await this.balanceRepository.paginate({ ...request, page: 1, limit: Number.MAX_SAFE_INTEGER })).data;
-		const withUnits = request.scopeOrganizationId === null || request.includeShared;
-		const filter = {
-			warehouseId: request.warehouseId,
-			binId: request.binId,
-			modelIds: request.productId ? [request.productId] : undefined,
-		};
-		const [productUnits, componentUnits] = withUnits
-			? await Promise.all([
-					this.products.productUnitBalances(filter),
-					this.componentUnits ? this.componentUnits.unitBalances(filter) : Promise.resolve([] as TUnitBalance[]),
-				])
-			: [[], []];
-		const rows: Array<Omit<TStockSelect, 'materialId'> & { materialId: string | null; itemType: 'product' | 'component' | 'material'; productId: string }> = [
-			...materialRows.map((row) => ({ ...row, itemType: 'material' as const, productId: row.materialId })),
-			...productUnits.map((row) => StockService.unitRow('product', row)),
-			...componentUnits.map((row) => StockService.unitRow('component', row)),
-		];
-		const sort = request.sort ?? 'updatedAt';
-		const direction = request.order === 'asc' ? 1 : -1;
-		const value = (row: (typeof rows)[number]): number => {
-			const raw = row[sort];
-			return raw instanceof Date ? raw.getTime() : raw === null ? 0 : Number(raw);
-		};
-		rows.sort((x, y) => (value(x) - value(y)) * direction || x.id.localeCompare(y.id));
-		const pageRows = rows.slice((page - 1) * limit, page * limit);
-		const names = await this.resolveNames(pageRows.flatMap((row) => [row.productId, row.warehouseId]));
-		return paginationResult(
-			{ page, limit },
-			rows.length,
-			pageRows.map((row) => ({
-				...row,
-				itemName: names.items.get(row.productId)?.name ?? null,
-				warehouseName: row.warehouseId ? (names.warehouses.get(row.warehouseId) ?? null) : null,
-				imageUrl: storedImageUrl(this.storage, names.items.get(row.productId)?.imageObjectKey ?? null),
-			})),
-		);
-	}
-
-	/** A unit-counted stock row in the balance shape (synthetic id: kind, model, warehouse, storage). */
-	private static unitRow(
-		itemType: 'product' | 'component',
-		row: TUnitBalance,
-	): Omit<TStockSelect, 'materialId'> & { materialId: null; itemType: 'product' | 'component'; productId: string } {
-		const onHand = row.onHand;
+		// BE-8-2: the text search is resolved by the catalog owner into an id set
+		// (an empty match is an empty page, never "no filter").
+		const materialIds = search ? (await this.products.findBySearch(search)).map((row) => row.id) : undefined;
+		const result = await this.balanceRepository.paginate(materialIds ? { ...request, materialIds } : request);
+		const names = await this.resolveNames(result.data.flatMap((row) => [row.materialId, row.warehouseId]));
 		return {
-			id: `${itemType}:${row.modelId}:${row.warehouseId}:${row.binId ?? ''}`,
-			organizationId: null,
-			materialId: null,
-			productId: row.modelId,
-			itemType,
-			warehouseId: row.warehouseId,
-			binId: row.binId,
-			quantityOnHand: normalizeQuantity(onHand),
-			quantityReserved: '0.000',
-			quantityDamaged: normalizeQuantity(row.damaged),
-			quantityAvailable: normalizeQuantity(onHand - row.damaged),
-			averageCost: onHand === 0 ? 0 : Math.round(row.totalValue / onHand),
-			totalValue: row.totalValue,
-			lastMovementAt: row.updatedAt,
-			createdAt: row.createdAt,
-			updatedAt: row.updatedAt,
+			...result,
+			data: result.data.map((row) => ({
+				...row,
+				itemName: names.items.get(row.materialId)?.name ?? null,
+				warehouseName: row.warehouseId ? (names.warehouses.get(row.warehouseId) ?? null) : null,
+				imageUrl: storedImageUrl(this.storage, names.items.get(row.materialId)?.imageObjectKey ?? null),
+			})),
 		};
 	}
 

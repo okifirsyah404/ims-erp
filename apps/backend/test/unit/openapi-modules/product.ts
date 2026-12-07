@@ -11,7 +11,9 @@ export const product: TOpenApiModule = {
 		const { PublicCatalogController } = await import('../../../src/app/product/controllers/public-catalog.controller');
 		const { ProductCodeNumberingController } = await import('../../../src/app/product/controllers/code-numbering.controller');
 		const { ProductUnitController } = await import('../../../src/app/product/controllers/product-unit.controller');
+		const { ProductStockUnitController } = await import('../../../src/app/product/controllers/product-stock-unit.controller');
 		return [
+			ProductStockUnitController.plugin(),
 			ProductController.plugin(),
 			ProductCategoryController.plugin(),
 			ProductListingController.plugin(),

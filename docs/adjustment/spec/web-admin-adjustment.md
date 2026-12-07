@@ -2554,9 +2554,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Product units and Component units tabs (one row per unit) | one balance row per item and warehouse for every kind | not started |
-| Materials tab with balances | balances for every item | not started |
-| Shared tables with the warehouse detail | separate `stock-list.tsx` and `warehouse-item-table.tsx` | not started |
+| Product units and Component units tabs (one row per unit) | ERP-0297: tabs on `/inventory/stock` (route move to `/inventory/stock/list` left to the Side Nav task); a row opens the model detail until WA-5-4 / WA-8-14 exist | implemented |
+| Materials tab with balances | ERP-0297: `material-balance-table.tsx`, materials only | implemented |
+| Shared tables with the warehouse detail | ERP-0297: `unit-stock-table.tsx` (`kind`, `warehouseId?`, `listKey`) and `material-balance-table.tsx` (`warehouseId?`, `listKey`); the warehouse detail adopts them in W5 | implemented |
 
 #### WA-8-8 Stock receive
 
@@ -2601,8 +2601,8 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Receive dialog on Item Stock; `/inventory/stock/receive` deleted | receive page with its own route | not started |
-| Units picked from issued units; no new units | serial lines typed for serialized items | not started |
+| Receive dialog on Item Stock; `/inventory/stock/receive` deleted | ERP-0297: `stock-movement-dialog.tsx` (`mode` receive), route, nav leaf and crumb removed | implemented |
+| Units picked from issued units; no new units | ERP-0297: tick list of `issued` units, no free-text serials | implemented |
 
 #### WA-8-9 Stock issue
 
@@ -2639,8 +2639,8 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Issue dialog on Item Stock; `/inventory/stock/issue` deleted | issue page with its own route | not started |
-| Units picked by catalog item and serial number | serial pool per product | not started |
+| Issue dialog on Item Stock; `/inventory/stock/issue` deleted | ERP-0297: `stock-movement-dialog.tsx` (`mode` issue), route, nav leaf and crumb removed | implemented |
+| Units picked by catalog item and serial number | ERP-0297: tick list of `in_stock` units of the chosen warehouse | implemented |
 
 #### WA-8-10 Stock adjust
 

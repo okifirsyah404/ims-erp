@@ -1,16 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { PackageMinus, PackagePlus } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from '@ims-erp/ui/components/dialog';
 import { FieldGroup } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ims-erp/ui/components/native-select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 
+import { useConfirm } from '@/components/confirm-dialog';
 import { RequiredLegend } from '@/components/form/field-label';
 import { FormErrorSummary } from '@/components/form/form-error-summary';
 import { FormField } from '@/components/form/form-field';
@@ -22,7 +30,6 @@ import { focusControl, serverIssues, type TFieldIssue, type TFieldIssues } from 
 import { productsQueryOptions, type TProduct } from '@/lib/inventory-api';
 import {
 	issueStock,
-	parseSerialLines,
 	receiveStock,
 	stockProjectOptionsQueryOptions,
 	warehouseSerialsQueryOptions,
@@ -43,23 +50,39 @@ type TField = keyof typeof CONTROL_IDS;
 const FIELD_ORDER = Object.keys(CONTROL_IDS) as TField[];
 const NO_BIN = '__none__';
 
+/** Which way the stock goes. */
+export type TStockMovementMode = 'receive' | 'issue';
+
 /**
- * Shared form of the manual stock screens (B-29, KF-G1): warehouse, storage,
- * item, quantity, project, serial numbers and notes.
+ * Receive / issue stock dialog of the Stock page (WA-8-7, B-29, KF-G1):
+ * warehouse, storage, item, quantity, project, units and notes.
  *
  * @remarks
- * - `issue` takes stock out (project material or own use); `receipt` brings
+ * - `issue` takes stock out (project material or own use); `receive` brings
  *   it in outside a purchase order (material back from site, own stock).
- * - A serialized item is counted by its serial numbers: an issue picks
- *   `in_stock` units of the warehouse, a receipt lists one serial per line
- *   (units issued earlier can be clicked in).
+ * - A material is counted by quantity. A product or component is counted by
+ *   its units, picked from a list, never typed: an issue picks the `in_stock`
+ *   units of the warehouse, a receipt picks units `issued` earlier.
+ * - Closing with an unsaved line asks for confirmation. A successful post
+ *   closes the dialog and invalidates every `stock` query, so the active tab
+ *   refetches.
  * - Errors follow the P7-6 pattern: the rule is shown before typing (RF-31),
  *   the server's refusal lands under its field or in the summary (RF-17).
  */
-export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
+export function StockMovementDialog({
+	mode,
+	open,
+	onOpenChange,
+}: {
+	mode: TStockMovementMode;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+}) {
 	const { t } = useTranslation(['inventory', 'common']);
 	const issueText = useIssueText();
 	const queryClient = useQueryClient();
+	const confirm = useConfirm();
+	const isIssue = mode === 'issue';
 
 	const [warehouseId, setWarehouseId] = useState('');
 	const [binId, setBinId] = useState('');
@@ -67,34 +90,34 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 	const [quantity, setQuantity] = useState('');
 	const [projectId, setProjectId] = useState('');
 	const [chosenSerials, setChosenSerials] = useState<string[]>([]);
-	const [serialText, setSerialText] = useState('');
 	const [notes, setNotes] = useState('');
 	const [submitted, setSubmitted] = useState(false);
 	const [server, setServer] = useState<TFieldIssues>({});
 	const [formMessage, setFormMessage] = useState<string | null>(null);
 
-	const warehouses = useQuery(linkedWarehousesQueryOptions());
+	const warehouses = useQuery({ ...linkedWarehousesQueryOptions(), enabled: open });
 	const [productTerm, setProductTerm] = useState('');
-	const products = useQuery(productsQueryOptions({ search: productTerm || undefined, activeOnly: true }));
+	const products = useQuery({ ...productsQueryOptions({ search: productTerm || undefined, activeOnly: true }), enabled: open });
 	const [projectTerm, setProjectTerm] = useState('');
-	const projects = useQuery({ ...stockProjectOptionsQueryOptions(projectTerm), enabled: kind === 'issue' || kind === 'receipt' });
+	const projects = useQuery({ ...stockProjectOptionsQueryOptions(projectTerm), enabled: open });
 	const serialized = product?.isSerialized ?? false;
 	const serialPool = useQuery({
 		...warehouseSerialsQueryOptions(
 			product?.productKind === 'component' ? 'component' : 'product',
 			product?.id ?? '',
 			warehouseId,
-			kind === 'issue' ? 'in_stock' : 'issued',
+			isIssue ? 'in_stock' : 'issued',
 		),
-		enabled: serialized && warehouseId !== '',
+		enabled: open && serialized && warehouseId !== '',
 	});
 
 	const warehouseRows = warehouses.data ?? [];
 	const storages = (warehouseRows.find((row) => row.id === warehouseId)?.storages ?? []).filter(
 		(storage) => storage.isActive && storage.deletedAt === null,
 	);
-	const serials = kind === 'issue' ? chosenSerials : parseSerialLines(serialText);
-	const effectiveQuantity = serialized ? serials.length : Number(quantity);
+	const effectiveQuantity = serialized ? chosenSerials.length : Number(quantity);
+	/** A line the user started but did not post. */
+	const dirty = product !== null || quantity !== '' || chosenSerials.length > 0 || notes.trim() !== '';
 
 	const labels: Record<TField, string> = {
 		warehouseId: t('inventory:manualStock.warehouse'),
@@ -106,13 +129,41 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 		notes: t('inventory:manualStock.notes'),
 	};
 
+	function reset() {
+		setWarehouseId('');
+		setBinId('');
+		setProduct(null);
+		setQuantity('');
+		setProjectId('');
+		setChosenSerials([]);
+		setNotes('');
+		setSubmitted(false);
+		setServer({});
+		setFormMessage(null);
+	}
+
+	async function requestClose() {
+		if (
+			dirty &&
+			!(await confirm({
+				title: t('inventory:manualStock.discardTitle'),
+				description: t('inventory:manualStock.discardBody'),
+				destructive: true,
+			}))
+		) {
+			return;
+		}
+		reset();
+		onOpenChange(false);
+	}
+
 	/** The checks the screen can make before sending (the server re-checks). */
 	function localIssues(): TFieldIssues {
 		const issues: TFieldIssues = {};
 		if (!warehouseId) issues.warehouseId = { key: 'required' };
 		if (!product) issues.productId = { key: 'required' };
 		if (serialized) {
-			if (serials.length === 0) issues.serialNumbers = { key: 'required' };
+			if (chosenSerials.length === 0) issues.serialNumbers = { key: 'required' };
 		} else if (!quantity) issues.quantity = { key: 'required' };
 		else if (!(Number(quantity) > 0)) issues.quantity = { key: 'min', params: { min: 0.001 } };
 		return issues;
@@ -127,25 +178,22 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 				itemId: product!.id,
 				quantity: effectiveQuantity,
 				projectId: projectId || null,
-				serialNumbers: serialized ? serials : undefined,
+				serialNumbers: serialized ? chosenSerials : undefined,
 				notes: notes.trim() || null,
 			};
-			return kind === 'issue' ? issueStock(input) : receiveStock(input);
+			return isIssue ? issueStock(input) : receiveStock(input);
 		},
 		onSuccess: async (result) => {
+			// Every Stock tab (units and materials), the serial pools and the ledger.
 			await queryClient.invalidateQueries({ queryKey: ['stock'] });
 			toast.success(
-				kind === 'issue'
+				isIssue
 					? t('inventory:manualStock.issuedDone', { code: result?.movement.code ?? '' })
 					: t('inventory:manualStock.receivedDone', { code: result?.movement.code ?? '' }),
 			);
-			// Keep warehouse and project for the next line; clear the item.
-			setProduct(null);
-			setQuantity('');
-			setChosenSerials([]);
-			setSerialText('');
-			setNotes('');
-			setSubmitted(false);
+			// WA-8-7: a successful post closes the dialog.
+			reset();
+			onOpenChange(false);
 		},
 		onError: (cause) => {
 			const error = cause instanceof ApiError ? cause : null;
@@ -178,14 +226,26 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 		value: row.id,
 		label: `${row.code} — ${row.title} (${row.customerName})`,
 	}));
+	const pool = serialPool.data ?? [];
 
 	return (
-		<Card className='max-w-3xl'>
-			<CardHeader>
-				<CardTitle>{kind === 'issue' ? t('inventory:manualStock.issueFormTitle') : t('inventory:manualStock.receiptFormTitle')}</CardTitle>
-				<RequiredLegend />
-			</CardHeader>
-			<CardContent>
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				if (next) onOpenChange(true);
+				else void requestClose();
+			}}
+		>
+			<DialogContent className='sm:max-w-2xl'>
+				<DialogHeader>
+					<DialogTitle className='flex items-center gap-2'>
+						{isIssue ? <PackageMinus aria-hidden='true' className='size-5' /> : <PackagePlus aria-hidden='true' className='size-5' />}
+						{isIssue ? t('inventory:manualStock.issueTitle') : t('inventory:manualStock.receiveTitle')}
+					</DialogTitle>
+					<DialogDescription>
+						{isIssue ? t('inventory:manualStock.issueDescription') : t('inventory:manualStock.receiveDescription')}
+					</DialogDescription>
+				</DialogHeader>
 				<form
 					noValidate
 					onSubmit={(event) => {
@@ -203,6 +263,7 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 					}}
 				>
 					<FieldGroup>
+						<RequiredLegend />
 						<FormErrorSummary items={summary} formMessage={formMessage} />
 						<div className='grid gap-4 sm:grid-cols-2'>
 							<FormField id={CONTROL_IDS.warehouseId} label={labels.warehouseId} required error={errorOf('warehouseId')}>
@@ -254,7 +315,6 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 								onChange={(next) => {
 									setProduct(productRows.find((row) => row.id === next) ?? null);
 									setChosenSerials([]);
-									setSerialText('');
 								}}
 							/>
 						</FormField>
@@ -273,7 +333,7 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 									min={0}
 									step='0.001'
 									disabled={serialized}
-									value={serialized ? String(serials.length) : quantity}
+									value={serialized ? String(chosenSerials.length) : quantity}
 									aria-invalid={Boolean(errorOf('quantity')) || undefined}
 									onChange={(event) => setQuantity(event.target.value)}
 								/>
@@ -282,7 +342,7 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 								id={CONTROL_IDS.projectId}
 								label={labels.projectId}
 								optional
-								description={kind === 'issue' ? t('inventory:manualStock.projectHelpIssue') : t('inventory:manualStock.projectHelpReceipt')}
+								description={isIssue ? t('inventory:manualStock.projectHelpIssue') : t('inventory:manualStock.projectHelpReceipt')}
 								error={errorOf('projectId')}
 							>
 								<SearchableSelect
@@ -302,85 +362,56 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 								id={CONTROL_IDS.serialNumbers}
 								label={labels.serialNumbers}
 								required
-								description={kind === 'issue' ? t('inventory:manualStock.serialsHelpIssue') : t('inventory:manualStock.serialsHelpReceipt')}
+								description={isIssue ? t('inventory:manualStock.serialsHelpIssue') : t('inventory:manualStock.serialsHelpReceipt')}
 								error={errorOf('serialNumbers')}
 							>
-								{kind === 'issue' ? (
-									<div id={CONTROL_IDS.serialNumbers} tabIndex={-1} className='flex flex-col gap-2 rounded-md border p-3'>
-										{!warehouseId ? (
-											<p className='text-sm text-muted-foreground'>{t('inventory:manualStock.pickWarehouseFirst')}</p>
-										) : (serialPool.data ?? []).length === 0 ? (
-											<p className='text-sm text-muted-foreground'>{t('inventory:manualStock.noSerialsInStock')}</p>
-										) : (
-											(serialPool.data ?? []).map((serial) => (
-												<label key={serial} className='flex items-center gap-2 text-sm'>
-													<Checkbox
-														checked={chosenSerials.includes(serial)}
-														onCheckedChange={(checked) =>
-															setChosenSerials((current) =>
-																checked ? [...current, serial] : current.filter((value) => value !== serial),
-															)
-														}
-													/>
-													<span className='font-mono'>{serial}</span>
-												</label>
-											))
-										)}
-									</div>
-								) : (
-									<div className='flex flex-col gap-2'>
-										<Textarea
-											id={CONTROL_IDS.serialNumbers}
-											rows={4}
-											className='font-mono'
-											value={serialText}
-											aria-invalid={Boolean(errorOf('serialNumbers')) || undefined}
-											onChange={(event) => setSerialText(event.target.value)}
-										/>
-										{(serialPool.data ?? []).length > 0 && (
-											<div className='flex flex-wrap items-center gap-2 text-sm'>
-												<span className='text-muted-foreground'>{t('inventory:manualStock.serialsIssued')}</span>
-												{(serialPool.data ?? []).map((serial) => (
-													<Button
-														key={serial}
-														type='button'
-														size='sm'
-														variant='outline'
-														className='font-mono'
-														onClick={() => setSerialText((text) => [...parseSerialLines(text), serial].join('\n'))}
-													>
-														{serial}
-													</Button>
-												))}
-											</div>
-										)}
-									</div>
-								)}
+								<div
+									id={CONTROL_IDS.serialNumbers}
+									tabIndex={-1}
+									className='flex max-h-56 flex-col gap-2 overflow-y-auto rounded-md border p-3'
+								>
+									{!warehouseId ? (
+										<p className='text-sm text-muted-foreground'>{t('inventory:manualStock.pickWarehouseFirst')}</p>
+									) : pool.length === 0 ? (
+										<p className='text-sm text-muted-foreground'>
+											{isIssue ? t('inventory:manualStock.noSerialsInStock') : t('inventory:manualStock.noSerialsIssued')}
+										</p>
+									) : (
+										pool.map((serial) => (
+											<label key={serial} className='flex items-center gap-2 text-sm'>
+												<Checkbox
+													checked={chosenSerials.includes(serial)}
+													onCheckedChange={(checked) =>
+														setChosenSerials((current) =>
+															checked ? [...current, serial] : current.filter((value) => value !== serial),
+														)
+													}
+												/>
+												<span className='font-mono'>{serial}</span>
+											</label>
+										))
+									)}
+								</div>
 							</FormField>
 						)}
 						<FormField id={CONTROL_IDS.notes} label={labels.notes} optional>
 							<Textarea id={CONTROL_IDS.notes} rows={2} maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
 						</FormField>
-						<div className='flex flex-wrap items-center justify-end gap-2'>
-							<Button
-								type='button'
-								variant='outline'
-								render={<Link to='/inventory/stock/movements' />}
-								nativeButton={false}
-							>
-								{t('inventory:manualStock.viewMovements')}
+						<DialogFooter>
+							<Button type='button' variant='outline' onClick={() => void requestClose()}>
+								{t('common:action.cancel')}
 							</Button>
 							<Button type='submit' disabled={mutation.isPending}>
 								{mutation.isPending
 									? t('common:action.saving')
-									: kind === 'issue'
+									: isIssue
 										? t('inventory:manualStock.submitIssue')
 										: t('inventory:manualStock.submitReceipt')}
 							</Button>
-						</div>
+						</DialogFooter>
 					</FieldGroup>
 				</form>
-			</CardContent>
-		</Card>
+			</DialogContent>
+		</Dialog>
 	);
 }

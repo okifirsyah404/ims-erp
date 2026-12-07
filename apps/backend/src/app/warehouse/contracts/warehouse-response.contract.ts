@@ -32,8 +32,8 @@ const warehouseShape = {
 
 /** The quantity counts a warehouse list row and a detail carry. */
 const warehouseCountsShape = {
-	productsCount: z.number().int().describe('Live serialized product units in the warehouse'),
-	componentsCount: z.number().int().describe('Live serialized component units in the warehouse'),
+	productsCount: z.number().int().describe('Product units with status `in_stock` stored in the warehouse'),
+	componentsCount: z.number().int().describe('Component units with status `in_stock` stored in the warehouse'),
 	materialsCount: z.number().int().describe('Distinct materials with a positive on-hand quantity'),
 	equipmentsCount: z.number().int().describe('Equipment assets currently located in the warehouse'),
 	storagesCount: z.number().int().describe('Live storages (bins) of the warehouse'),

@@ -84,7 +84,8 @@ describe('B-51 menu clean-up', () => {
 
 	test('menu sizes per role match the reviewed table (2.2b)', () => {
 		// The table counts the Warehouses entry, which a warehouse PIC gets (ADR-0017).
-		expect(menuOf(['warehouse'], { isPic: true }).keys).toHaveLength(20);
+		// WA-8-8 / WA-8-9 (ERP-0297): receive and issue left the menu for dialogs on the Stock page (20 -> 18).
+		expect(menuOf(['warehouse'], { isPic: true }).keys).toHaveLength(18);
 		expect(menuOf(['operations_manager']).keys).toHaveLength(25);
 		expect(menuOf(['sales']).keys).toHaveLength(22);
 		expect(menuOf(['purchasing']).keys).toHaveLength(20);

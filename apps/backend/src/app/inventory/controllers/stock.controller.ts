@@ -33,6 +33,8 @@ import {
 	type IPermissionResolver,
 	PERMISSION_RESOLVER_TOKEN,
 } from '@authorization/permission-resolver';
+import { type IWarehousePicResolver, WAREHOUSE_PIC_RESOLVER_TOKEN } from '@authorization/warehouse-pic-resolver';
+import { narrowWarehouses, readableWarehouseIds } from '@authorization/warehouse-read-scope';
 
 /** Query of `GET /stock/project-options`. */
 const projectOptionsQuerySchema = z.object({ search: z.string().trim().max(100).optional().describe('Text search over project number and title') });
@@ -85,6 +87,7 @@ export class StockController {
 	static plugin() {
 		const stockService = container.resolve<StockService>(STOCK_SERVICE_TOKEN);
 		const permissions = container.resolve<IPermissionResolver>(PERMISSION_RESOLVER_TOKEN);
+		const pic = container.resolve<IWarehousePicResolver>(WAREHOUSE_PIC_RESOLVER_TOKEN);
 		const canSeeCost = (erp: ErpContext) =>
 			permissions.hasPermission(erp.organizationId, erp.member.role.split(',').map((role) => role.trim()), {
 				product: ['read_cost'],
@@ -106,20 +109,21 @@ export class StockController {
 				'/balances',
 				async ({ query, erp }) => {
 					const parsed = balanceListQuerySchema.parse(query);
+					const { warehouseId, ...filter } = parsed;
+					const result = await stockService.paginateBalances({
+						...filter,
+						// BE-8-2: a person in charge sees only their warehouses.
+						warehouseIds: narrowWarehouses(await readableWarehouseIds(erp, pic), warehouseId),
+						scopeOrganizationId: resolveReadScope(parsed.scopeOrganizationId, erp),
+						// No scope asked by a tenant user: their own rows plus the
+						// shared global-warehouse rows (readable by everyone).
+						includeShared: parsed.scopeOrganizationId === undefined && !isApplicationAdmin(erp),
+					});
+					// Cost columns are `null` (not absent) without `product:read_cost`.
 					return okPaginated(
-						await page(
-							erp,
-							await stockService.paginateBalances({
-								...parsed,
-								scopeOrganizationId: resolveReadScope(
-									parsed.scopeOrganizationId,
-									erp,
-								),
-								// No scope asked by a tenant user: their own rows plus the
-								// shared global-warehouse rows (readable by everyone).
-								includeShared: parsed.scopeOrganizationId === undefined && !isApplicationAdmin(erp),
-							}),
-						) as never,
+						(await canSeeCost(erp))
+							? result
+							: { ...result, data: result.data.map((row) => ({ ...row, averageCost: null, totalValue: null })) },
 					);
 				},
 				{
@@ -127,7 +131,7 @@ export class StockController {
 					detail: routeDoc({
 						summary: 'List stock balances',
 						description:
-							'One page of stock balances (per product, warehouse and storage) with the product and warehouse names. A tenant caller sees its own organization\'s balances plus the shared balances of global warehouses; `scope` can only narrow that, except for an application admin, who can ask for any scope. Cost columns (`averageCost`, `totalValue`) are removed from the rows unless the caller also holds `product:read_cost`.',
+							'One page of material balances (BE-8-2: `stocks` holds materials only; products and components are listed per unit by `GET /products/units` and `GET /inventory/component-units`), per material, warehouse and storage, with the material and warehouse names; filtered (`search` matches the material SKU or name), sorted and paged in SQL. A person in charge of warehouses sees only those warehouses (an application admin, or a `stock:read` holder in charge of none, sees every warehouse). `scope` can only narrow the organization scope, except for an application admin. `averageCost` and `totalValue` are `null` unless the caller also holds `product:read_cost`.',
 						permission: ['stock:read'],
 						query: balanceListQueryObject,
 						response: stockBalanceRowSchema,

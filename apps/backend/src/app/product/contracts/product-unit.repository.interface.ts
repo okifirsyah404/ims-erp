@@ -1,4 +1,6 @@
 import type { IUnitLedgerPort } from '@shared/units/unit-move';
+import type { TStockUnitFilter, TStockUnitRecord } from '@shared/units/stock-unit.contract';
+import type { TUnitWarehouseValue } from '@shared/units/unit-move';
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
 import type { TProductUnitInsert, TProductUnitSelect } from '@drizzle/schemas/product.schema';
@@ -37,10 +39,12 @@ export interface IProductUnitRepository {
 	serialExists(serialNumber: string): Promise<boolean>;
 	/** ERP-0295: live units stored in a warehouse (warehouse archive guard). */
 	countInWarehouse(warehouseId: string): Promise<number>;
-	/** ERP-0295: stock per model, warehouse and storage, counted from the units on hand. */
-	unitBalances(filter: import('@shared/units/unit-move').TUnitBalanceFilter): Promise<import('@shared/units/unit-move').TUnitBalance[]>;
-	/** ERP-0295: live units stored in each of these warehouses (warehouse kind counts). */
+	/** `in_stock` units stored per warehouse (warehouse counts, BE-8-2). */
 	countByWarehouses(warehouseIds: string[]): Promise<Array<{ warehouseId: string; value: number }>>;
+	/** ERP-0297 (BE-8-2): one page of units across models (Stock page, warehouse detail). */
+	paginateStock(filter: TStockUnitFilter): Promise<TPaginationResult<TStockUnitRecord>>;
+	/** ERP-0297 (BE-8-2): `in_stock` units and the sum of their `unit_cost` per warehouse (every warehouse when omitted). */
+	unitValueByWarehouse(warehouseIds?: string[]): Promise<TUnitWarehouseValue[]>;
 	/** Inserts a unit; `tx` joins the caller's transaction (create with a first unit). */
 	create(data: TProductUnitCreateData, tx?: TTx): Promise<TProductUnitSelect>;
 	/** Applies a partial update to a live unit. */

@@ -8,6 +8,7 @@ export const inventoryStock: TOpenApiModule = {
 		const { StockController } = await import('../../../src/app/inventory/controllers/stock.controller');
 		const { StockValuationController } = await import('../../../src/app/inventory/controllers/stock-valuation.controller');
 		const { ComponentModelController } = await import('../../../src/app/inventory/controllers/component-model.controller');
+		const { ComponentStockUnitController } = await import('../../../src/app/inventory/controllers/component-stock-unit.controller');
 		const { MaterialController } = await import('../../../src/app/inventory/controllers/material.controller');
 		const { ComponentCategoryController } = await import('../../../src/app/inventory/controllers/component-category.controller');
 		const { MaterialCategoryController } = await import('../../../src/app/inventory/controllers/material-category.controller');
@@ -17,6 +18,7 @@ export const inventoryStock: TOpenApiModule = {
 			StockController.plugin(),
 			StockValuationController.plugin(),
 			ComponentModelController.plugin(),
+			ComponentStockUnitController.plugin(),
 			MaterialController.plugin(),
 			ComponentCategoryController.plugin(),
 			MaterialCategoryController.plugin(),

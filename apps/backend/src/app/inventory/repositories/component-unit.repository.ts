@@ -1,9 +1,10 @@
 import type { TTx } from '@drizzle/types';
 import { DRIZZLE_TOKEN } from '@di/provider';
 import { componentModels, componentUnits, type TComponentUnitSelect } from '@drizzle/schemas/inventory.schema';
+import type { TStockUnitFilter, TStockUnitRecord } from '@shared/units/stock-unit.contract';
 import type { TPaginationResult } from '@ims-erp/common';
 import type { TUnitListQuery } from '@shared/units/unit.contract';
-import type { TNewUnit, TUnitBalance, TUnitBalanceFilter, TUnitMove, TUnitRef } from '@shared/units/unit-move';
+import type { TNewUnit, TUnitMove, TUnitRef, TUnitWarehouseValue } from '@shared/units/unit-move';
 import { paginationResult } from '@utils/pagination.util';
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
@@ -19,6 +20,74 @@ import type {
 @injectable()
 export class ComponentUnitRepository implements IComponentUnitRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
+
+	async unitValueByWarehouse(warehouseIds?: string[]): Promise<TUnitWarehouseValue[]> {
+		if (warehouseIds && warehouseIds.length === 0) return [];
+		const rows = await this.database
+			.select({
+				warehouseId: componentUnits.storageWarehouseId,
+				units: count(),
+				value: sql<string>`coalesce(sum(${componentUnits.unitCost}), 0)`,
+			})
+			.from(componentUnits)
+			.where(
+				and(
+					eq(componentUnits.status, 'in_stock'),
+					isNull(componentUnits.deletedAt),
+					warehouseIds ? inArray(componentUnits.storageWarehouseId, warehouseIds) : sql`${componentUnits.storageWarehouseId} is not null`,
+				),
+			)
+			.groupBy(componentUnits.storageWarehouseId);
+		return rows.flatMap((row) => (row.warehouseId ? [{ warehouseId: row.warehouseId, units: row.units, value: Number(row.value) }] : []));
+	}
+
+	/**
+	 * ERP-0297 (BE-8-2): one page of component units across models, with the model
+	 * name, SKU and cover; filtered, sorted and paged in SQL.
+	 */
+	async paginateStock(filter: TStockUnitFilter): Promise<TPaginationResult<TStockUnitRecord>> {
+		if (filter.warehouseIds && filter.warehouseIds.length === 0) return paginationResult(filter, 0, []);
+		const pattern = filter.search ? `%${filter.search}%` : undefined;
+		const where = and(
+			isNull(componentUnits.deletedAt),
+			eq(componentUnits.status, filter.status as never),
+			filter.warehouseIds ? inArray(componentUnits.storageWarehouseId, filter.warehouseIds) : undefined,
+			filter.modelId ? eq(componentUnits.componentModelId, filter.modelId) : undefined,
+			filter.categoryId ? eq(componentModels.categoryId, filter.categoryId) : undefined,
+			filter.binId ? eq(componentUnits.binId, filter.binId) : undefined,
+			pattern ? or(ilike(componentUnits.serialNumber, pattern), ilike(componentModels.name, pattern), ilike(componentModels.sku, pattern)) : undefined,
+		);
+		const column =
+			filter.sortBy === 'itemName' ? componentModels.name : filter.sortBy === 'acquiredOn' ? componentUnits.acquiredOn : componentUnits.serialNumber;
+		const direction = filter.sortDir === 'desc' ? desc : asc;
+		const [{ value: total }] = await this.database
+			.select({ value: count() })
+			.from(componentUnits)
+			.innerJoin(componentModels, eq(componentModels.id, componentUnits.componentModelId))
+			.where(where);
+		const rows = await this.database
+			.select({
+				id: componentUnits.id,
+				serialNumber: componentUnits.serialNumber,
+				status: componentUnits.status,
+				itemId: componentModels.id,
+				itemName: componentModels.name,
+				itemSku: componentModels.sku,
+				imageObjectKey: componentModels.imageObjectKey,
+				storageWarehouseId: componentUnits.storageWarehouseId,
+				binId: componentUnits.binId,
+				acquiredOn: componentUnits.acquiredOn,
+				supplierWarrantyExpiresOn: componentUnits.supplierWarrantyExpiresOn,
+				unitCost: componentUnits.unitCost,
+			})
+			.from(componentUnits)
+			.innerJoin(componentModels, eq(componentModels.id, componentUnits.componentModelId))
+			.where(where)
+			.orderBy(direction(column), asc(componentUnits.serialNumber), asc(componentUnits.id))
+			.limit(filter.limit)
+			.offset((filter.page - 1) * filter.limit);
+		return paginationResult(filter, total, rows as TStockUnitRecord[]);
+	}
 
 	async paginate(componentModelId: string, query: TUnitListQuery): Promise<TPaginationResult<TComponentUnitSelect>> {
 		const where = and(
@@ -169,58 +238,15 @@ async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[
 		return value;
 	}
 
-	/** ERP-0295: live units stored in each of these warehouses (warehouse kind counts). */
+	/** BE-8-2: `in_stock` units stored in each of these warehouses (warehouse counts). */
 	async countByWarehouses(warehouseIds: string[]): Promise<Array<{ warehouseId: string; value: number }>> {
 		if (warehouseIds.length === 0) return [];
 		const rows = await this.database
 			.select({ warehouseId: componentUnits.storageWarehouseId, value: count() })
 			.from(componentUnits)
-			.where(and(inArray(componentUnits.storageWarehouseId, warehouseIds), isNull(componentUnits.deletedAt)))
+			.where(and(inArray(componentUnits.storageWarehouseId, warehouseIds), eq(componentUnits.status, 'in_stock'), isNull(componentUnits.deletedAt)))
 			.groupBy(componentUnits.storageWarehouseId);
 		return rows.flatMap((row) => (row.warehouseId ? [{ warehouseId: row.warehouseId, value: row.value }] : []));
-	}
-
-	/** ERP-0295: stock per model, warehouse and storage, counted from the units on hand. */
-	async unitBalances(filter: TUnitBalanceFilter): Promise<TUnitBalance[]> {
-		if (filter.modelIds && filter.modelIds.length === 0) return [];
-		const rows = await this.database
-			.select({
-				modelId: componentUnits.componentModelId,
-				warehouseId: componentUnits.storageWarehouseId,
-				binId: componentUnits.binId,
-				onHand: count(),
-				damaged: sql<string>`count(*) filter (where ${componentUnits.status} = 'damaged')`,
-				totalValue: sql<string>`coalesce(sum(${componentUnits.unitCost}), 0)`,
-				createdAt: sql<string>`min(${componentUnits.createdAt})`,
-				updatedAt: sql<string>`max(coalesce(${componentUnits.updatedAt}, ${componentUnits.createdAt}))`,
-			})
-			.from(componentUnits)
-			.where(
-				and(
-					inArray(componentUnits.status, ['in_stock', 'damaged']),
-					isNull(componentUnits.deletedAt),
-					filter.warehouseId ? eq(componentUnits.storageWarehouseId, filter.warehouseId) : undefined,
-					filter.binId ? eq(componentUnits.binId, filter.binId) : undefined,
-					filter.modelIds ? inArray(componentUnits.componentModelId, filter.modelIds) : undefined,
-				),
-			)
-			.groupBy(componentUnits.componentModelId, componentUnits.storageWarehouseId, componentUnits.binId);
-		return rows.flatMap((row) =>
-			row.warehouseId
-				? [
-						{
-							modelId: row.modelId,
-							warehouseId: row.warehouseId,
-							binId: row.binId,
-							onHand: Number(row.onHand),
-							damaged: Number(row.damaged),
-							totalValue: Number(row.totalValue),
-							createdAt: new Date(Number(row.createdAt)),
-							updatedAt: new Date(Number(row.updatedAt)),
-						},
-					]
-				: [],
-		);
 	}
 
 	async countLive(componentModelId: string): Promise<number> {

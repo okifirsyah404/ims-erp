@@ -42,14 +42,13 @@ export const stockBalanceRecordSchema = z.object(stockBalanceShape).describe('St
 export const stockBalanceRowSchema = z
 	.object({
 		...stockBalanceShape,
-		materialId: docId('Material the balance counts; null on a product or component row').nullable(),
-		itemType: z.enum(['product', 'component', 'material']).describe('Catalog of the row (ERP-0295): a product or component row is counted from its units on hand (`in_stock` + `damaged`) and valued at their own cost; a material row is a `stocks` balance'),
-		productId: docId('Catalog item id of `itemType` (the material id on a material row)'),
-		itemName: z.string().nullable().describe('Product name; null when the product is archived or unknown'),
+		averageCost: docMoney('Moving-average unit cost in IDR minor units; null unless the caller holds `product:read_cost`').nullable(),
+		totalValue: docMoney('Value of the on-hand quantity at cost, in IDR minor units; null unless the caller holds `product:read_cost`').nullable(),
+		itemName: z.string().nullable().describe('Material name; null when the material is archived or unknown'),
 		warehouseName: z.string().nullable().describe('Warehouse name; null when the warehouse is archived or unknown'),
-		imageUrl: z.string().nullable().describe('Product photo URL; null when the product has none'),
+		imageUrl: z.string().nullable().describe('Material photo URL; null when the material has none'),
 	})
-	.describe('Stock balance with the product and warehouse names')
+	.describe('Material balance (BE-8-2: `stocks` holds materials only) with the material and warehouse names')
 	.meta({ id: 'StockBalanceRow' });
 
 /** Fields of one ledger movement (`inventory.movements`, product side). */

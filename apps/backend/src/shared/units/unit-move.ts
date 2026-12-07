@@ -90,21 +90,5 @@ export interface IUnitOpeningPort {
 	postUnitOpening(input: TUnitOpening, tx?: TTx): Promise<string>;
 }
 
-/** Filter of {@link TUnitBalance} rows. */
-export type TUnitBalanceFilter = { warehouseId?: string; binId?: string; modelIds?: string[] };
-
-/**
- * ERP-0295: the stock of one model in one warehouse and storage, counted from
- * its units (`in_stock` + `damaged` on hand, `damaged` never available),
- * valued at the units' own cost.
- */
-export type TUnitBalance = {
-	modelId: string;
-	warehouseId: string;
-	binId: string | null;
-	onHand: number;
-	damaged: number;
-	totalValue: number;
-	createdAt: Date;
-	updatedAt: Date;
-};
+/** ERP-0297 (BE-8-2): `in_stock` units of one warehouse and the sum of their own cost (IDR minor units). */
+export type TUnitWarehouseValue = { warehouseId: string; units: number; value: number };

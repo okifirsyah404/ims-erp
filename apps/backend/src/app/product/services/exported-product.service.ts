@@ -1,4 +1,4 @@
-import type { TUnitBalance, TUnitBalanceFilter } from '@shared/units/unit-move';
+import type { TUnitWarehouseValue } from '@shared/units/unit-move';
 import type { IUnitLedgerPort } from '@shared/units/unit-move';
 import type {
 	InstallRemovalReason,
@@ -58,7 +58,7 @@ export class ExportedProductService {
 		@inject(PRODUCT_UNIT_REPOSITORY_TOKEN)
 		private readonly units?: Pick<
 			IProductUnitRepository,
-			'findById' | 'findByIds' | 'findBySerial' | 'serialsIn' | 'serialsTaken' | 'unitsBySerials' | 'createUnits' | 'moveBySerials' | 'countInWarehouse' | 'countByWarehouses' | 'unitBalances'
+			'findById' | 'findByIds' | 'findBySerial' | 'serialsIn' | 'serialsTaken' | 'unitsBySerials' | 'createUnits' | 'moveBySerials' | 'countInWarehouse' | 'countByWarehouses' | 'unitValueByWarehouse'
 		>,
 		/** BE-10-1: installs, read for the component unit detail; optional for older tests. */
 		@inject(INSTALLED_COMPONENT_REPOSITORY_TOKEN)
@@ -92,9 +92,9 @@ export class ExportedProductService {
 		return this.units ? this.units.countByWarehouses(warehouseIds) : [];
 	}
 
-	/** ERP-0295: product stock per model, warehouse and storage, counted from the units (read by inventory). */
-	async productUnitBalances(filter: TUnitBalanceFilter): Promise<TUnitBalance[]> {
-		return this.units ? this.units.unitBalances(filter) : [];
+	/** ERP-0297 (BE-8-2): `in_stock` product units and their summed own cost per warehouse (stock valuation, read by inventory). */
+	async unitValueByWarehouse(warehouseIds?: string[]): Promise<TUnitWarehouseValue[]> {
+		return this.units ? this.units.unitValueByWarehouse(warehouseIds) : [];
 	}
 
 	productUnitLedger(): IUnitLedgerPort {

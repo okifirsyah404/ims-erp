@@ -4,8 +4,7 @@ import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
 import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
-import type { TUnitBalance } from '@shared/units/unit-move';
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { COMPONENT_UNIT_REPOSITORY_TOKEN } from '../constants/di';
@@ -17,115 +16,68 @@ import type {
 	TStockValuationWarehouse,
 } from '../contracts/stock-valuation.contract';
 
-/** One valuation balance before labels: a material `stocks` row or a unit count (ERP-0295). */
-type TValuationBalance = {
-	itemId: string;
-	warehouseId: string | null;
-	binId: string | null;
-	quantityOnHand: string;
-	averageCost: number;
-	totalValue: number;
-};
-
 /**
- * Drizzle implementation of {@link IStockValuationRepository}: materials read
- * `stocks` (moving-average cost, ADR-0011 step 4b); products and components
- * are counted from their units on hand and valued at each unit's own cost
- * (ERP-0295, specific identification). Every row is decorated with the item
- * and warehouse labels.
+ * Drizzle implementation of {@link IStockValuationRepository} (BE-8-2,
+ * ERP-0297): the rows are material balances from `stocks` at their
+ * moving-average cost, filtered, ordered and paged in SQL; the per-warehouse
+ * totals add the `in_stock` product and component units at each unit's own
+ * cost (specific identification, ERP-0295).
  *
  * @remarks
- * The product master and the warehouse estate are other modules since
+ * The catalog labels and the warehouse estate are other modules since
  * ADR-0026, so this query joins neither. Labels come from the export facades
- * in one batch per page; the search filter is pushed down as an id set. Unit
- * counts live in two other tables (one in the product module), so the three
- * sources are merged and paged in memory.
+ * in one batch per page; the search filter is pushed down as an id set.
+ * Product units are read through the product module facade, component units
+ * through this module's repository.
  */
 @injectable()
 export class StockValuationRepository implements IStockValuationRepository {
 	constructor(
 		@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase,
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
-		private readonly products: Pick<
-			ExportedProductService,
-			'productsById' | 'findBySearch' | 'productUnitBalances'
-		>,
+		private readonly products: Pick<ExportedProductService, 'productsById' | 'findBySearch' | 'unitValueByWarehouse'>,
 		@inject(EXPORTED_WAREHOUSE_SERVICE_TOKEN)
-		private readonly warehouses: Pick<
-			ExportedWarehouseService,
-			'warehousesById' | 'findByWarehouseIds'
-		>,
+		private readonly warehouses: Pick<ExportedWarehouseService, 'warehousesById' | 'findByWarehouseIds'>,
 		@inject(COMPONENT_UNIT_REPOSITORY_TOKEN)
-		private readonly componentUnits: Pick<IComponentUnitRepository, 'unitBalances'>,
+		private readonly componentUnits: Pick<IComponentUnitRepository, 'unitValueByWarehouse'>,
 	) {}
-
-	/** Every non-zero balance of the filter: materials from `stocks`, products and components from their units. */
-	private async balances(warehouseId?: string, itemIds?: string[]): Promise<TValuationBalance[]> {
-		const materialRows = await this.database
-			.select()
-			.from(stocks)
-			.where(
-				and(
-					ne(stocks.quantityOnHand, '0'),
-					warehouseId ? eq(stocks.warehouseId, warehouseId) : undefined,
-					itemIds ? inArray(stocks.materialId, itemIds) : undefined,
-				),
-			);
-		const filter = { warehouseId, modelIds: itemIds };
-		const [productUnits, componentUnits] = await Promise.all([
-			this.products.productUnitBalances(filter),
-			this.componentUnits.unitBalances(filter),
-		]);
-		const unit = (row: TUnitBalance): TValuationBalance => ({
-			itemId: row.modelId,
-			warehouseId: row.warehouseId,
-			binId: row.binId,
-			quantityOnHand: row.onHand.toFixed(3),
-			averageCost: row.onHand === 0 ? 0 : Math.round(row.totalValue / row.onHand),
-			totalValue: row.totalValue,
-		});
-		return [
-			...materialRows.map((row) => ({
-				itemId: row.materialId,
-				warehouseId: row.warehouseId,
-				binId: row.binId,
-				quantityOnHand: row.quantityOnHand,
-				averageCost: row.averageCost,
-				totalValue: row.totalValue,
-			})),
-			...[...productUnits, ...componentUnits].filter((row) => row.onHand > 0).map(unit),
-		];
-	}
 
 	async rows(query: TStockValuationQuery): Promise<{ rows: TStockValuationRow[]; total: number }> {
 		const { page, limit, warehouseId, search } = query;
 
 		// Search is resolved through the owning module first; an empty search
 		// result short-circuits to an empty page (never to "no filter", which
-		// would leak every item).
-		const matchingProductIds = search
-			? (await this.products.findBySearch(search)).map((row) => row.id)
-			: undefined;
-		if (matchingProductIds !== undefined && matchingProductIds.length === 0) {
-			return { rows: [], total: 0 };
-		}
+		// would leak every balance).
+		const matchingIds = search ? (await this.products.findBySearch(search)).map((row) => row.id) : undefined;
+		if (matchingIds !== undefined && matchingIds.length === 0) return { rows: [], total: 0 };
 
-		const balances = await this.balances(warehouseId, matchingProductIds);
-		const [products, warehouses] = await Promise.all([
-			this.products.productsById([...new Set(balances.map((row) => row.itemId))]),
-			this.warehouses.warehousesById([
-				...new Set(balances.flatMap((row) => (row.warehouseId ? [row.warehouseId] : []))),
-			]),
+		const where = and(
+			ne(stocks.quantityOnHand, '0'),
+			warehouseId ? eq(stocks.warehouseId, warehouseId) : undefined,
+			matchingIds ? inArray(stocks.materialId, matchingIds) : undefined,
+		);
+		const [{ value: total }] = await this.database.select({ value: count() }).from(stocks).where(where);
+		if (total === 0) return { rows: [], total: 0 };
+		const balances = await this.database
+			.select()
+			.from(stocks)
+			.where(where)
+			.orderBy(asc(stocks.warehouseId), asc(stocks.materialId), asc(stocks.binId), asc(stocks.id))
+			.limit(limit)
+			.offset((page - 1) * limit);
+
+		const [materials, warehouses] = await Promise.all([
+			this.products.productsById([...new Set(balances.map((row) => row.materialId))]),
+			this.warehouses.warehousesById([...new Set(balances.flatMap((row) => (row.warehouseId ? [row.warehouseId] : [])))]),
 		]);
-
 		const rows = balances.map((balance) => {
-			const product = products.get(balance.itemId);
+			const material = materials.get(balance.materialId);
 			const warehouse = balance.warehouseId ? warehouses.get(balance.warehouseId) : undefined;
 			return {
-				productId: balance.itemId,
-				sku: product?.sku ?? '',
-				name: product?.name ?? '',
-				unit: product?.unitLabel ?? '',
+				materialId: balance.materialId,
+				sku: material?.sku ?? '',
+				name: material?.name ?? '',
+				unit: material?.unitLabel ?? '',
 				warehouseId: balance.warehouseId ?? '',
 				warehouseCode: warehouse?.code ?? '',
 				warehouseName: warehouse?.name ?? '',
@@ -135,31 +87,55 @@ export class StockValuationRepository implements IStockValuationRepository {
 				totalValue: balance.totalValue,
 			};
 		});
-
-		// Stable order: warehouse code, then SKU, then bin.
-		rows.sort(
-			(a, b) =>
-				a.warehouseCode.localeCompare(b.warehouseCode) ||
-				a.sku.localeCompare(b.sku) ||
-				(a.binCode ?? '').localeCompare(b.binCode ?? ''),
-		);
-
-		return { rows: rows.slice((page - 1) * limit, page * limit), total: rows.length };
+		return { rows, total };
 	}
 
 	async byWarehouse(warehouseId?: string): Promise<TStockValuationWarehouse[]> {
-		const grouped = new Map<string, { balances: number; totalValue: number }>();
-		for (const row of await this.balances(warehouseId)) {
+		const scope = warehouseId ? [warehouseId] : undefined;
+		const [materialRows, productUnits, componentUnits] = await Promise.all([
+			this.database
+				.select({
+					warehouseId: stocks.warehouseId,
+					balances: count(),
+					value: sql<string>`coalesce(sum(${stocks.totalValue}), 0)`,
+				})
+				.from(stocks)
+				.where(and(ne(stocks.quantityOnHand, '0'), warehouseId ? eq(stocks.warehouseId, warehouseId) : undefined))
+				.groupBy(stocks.warehouseId),
+			this.products.unitValueByWarehouse(scope),
+			this.componentUnits.unitValueByWarehouse(scope),
+		]);
+
+		type TEntry = Omit<TStockValuationWarehouse, 'warehouseId' | 'code' | 'name' | 'totalValue'>;
+		const grouped = new Map<string, TEntry>();
+		const entry = (id: string): TEntry => {
+			let found = grouped.get(id);
+			if (!found) {
+				found = { balances: 0, productUnits: 0, componentUnits: 0, materialsValue: 0, productUnitsValue: 0, componentUnitsValue: 0 };
+				grouped.set(id, found);
+			}
+			return found;
+		};
+		for (const row of materialRows) {
 			if (!row.warehouseId) continue;
-			const entry = grouped.get(row.warehouseId) ?? { balances: 0, totalValue: 0 };
-			entry.balances += 1;
-			entry.totalValue += row.totalValue;
-			grouped.set(row.warehouseId, entry);
+			const target = entry(row.warehouseId);
+			target.balances = row.balances;
+			target.materialsValue = Number(row.value);
+		}
+		for (const row of productUnits) {
+			const target = entry(row.warehouseId);
+			target.productUnits = row.units;
+			target.productUnitsValue = row.value;
+		}
+		for (const row of componentUnits) {
+			const target = entry(row.warehouseId);
+			target.componentUnits = row.units;
+			target.componentUnitsValue = row.value;
 		}
 
 		const warehouses = await this.warehouses.findByWarehouseIds([...grouped.keys()]);
 		return [...grouped.entries()]
-			.flatMap(([id, entry]) => {
+			.flatMap(([id, values]) => {
 				const warehouse = warehouses.get(id);
 				if (!warehouse) return [];
 				return [
@@ -167,8 +143,8 @@ export class StockValuationRepository implements IStockValuationRepository {
 						warehouseId: warehouse.id,
 						code: warehouse.code,
 						name: warehouse.name,
-						balances: entry.balances,
-						totalValue: entry.totalValue,
+						...values,
+						totalValue: values.materialsValue + values.productUnitsValue + values.componentUnitsValue,
 					},
 				];
 			})

@@ -233,6 +233,18 @@ no central code-number module.
   store their units in `stock_adjustment_item_units` (`serial_number`,
   `outcome` lost/damaged; an added serial gets its unit id when the adjustment
   posts; a serial of a `lost` unit of the item is found, `lost -> in_stock`).
+- **ERP-0297 (phase I8, BE-8-2)**: no table change. `GET /stock/balances`
+  lists the material `stocks` rows only; product and component stock is read
+  per unit through `GET /products/units` (product module) and
+  `GET /inventory/component-units` (inventory module), both narrowed to the
+  caller's warehouses through `IWarehousePicResolver`. The stock value adds,
+  per warehouse, the `in_stock` units at their own cost through
+  `ExportedProductService.unitValueByWarehouse` and the component unit
+  repository's `unitValueByWarehouse`; the warehouse counts read
+  `in_stock` units only (`countProductUnitsByWarehouses`,
+  `IComponentUnitRepository.countByWarehouses`). The ERP-0295
+  `ExportedProductService.productUnitBalances` and the repositories'
+  `unitBalances` are removed (nothing reads them any more).
 - **ERP-0295 (phase I6, part 5)**: line `product_id` is dropped from
   `stock_adjustment_items`, `movements` and `documents` (and from the sale and
   procurement lines); the movement ledger index and the owner checks key on

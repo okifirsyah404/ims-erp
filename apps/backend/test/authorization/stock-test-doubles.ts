@@ -52,6 +52,7 @@ import {
 } from '../../src/app/warehouse/constants/di';
 import type { TProductSnapshot } from '../../src/app/product/services/exported-product.service';
 import type { TWarehouseSelect } from '@drizzle/schemas/warehouse.schema';
+import { WAREHOUSE_PIC_RESOLVER_TOKEN } from '../../src/authorization/warehouse-pic-resolver';
 import type { IProductRepository } from '../../src/app/product/contracts/product.repository.interface';
 import type { IWarehouseRepository } from '../../src/app/warehouse/contracts/warehouse.repository.interface';
 import { StockService } from '../../src/app/inventory/services/stock.service';
@@ -410,9 +411,6 @@ export function installStockDoubles(): void {
 		async productKinds(ids: string[]) {
 			return new Map(ids.map((id) => [id, 'product']));
 		},
-		async productUnitBalances() {
-			return [];
-		},
 		async findBySearch() {
 			return [];
 		},
@@ -482,6 +480,9 @@ export function installStockDoubles(): void {
 		findById: async () => null,
 	} as never);
 	container.registerInstance(EXPORTED_PRODUCT_SERVICE_TOKEN, exportedProducts as never);
+	// BE-8-2: the balance list narrows to the caller's warehouses; these users
+	// are in charge of none, so they keep the role-wide view.
+	container.registerInstance(WAREHOUSE_PIC_RESOLVER_TOKEN, { listWarehouseIdsForUser: async () => [] });
 	container.register(STOCK_SERVICE_TOKEN, {
 		useValue: new StockService(
 			movements,

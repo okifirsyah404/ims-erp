@@ -29,7 +29,11 @@ import { SectionSkeleton } from '@/components/page-skeleton';
 
 const PAGE_SIZE = 50;
 
-/** `/inventory/stock/value` — stock at moving-average cost (ADR-0011 step 5b). */
+/**
+ * `/inventory/stock/value` — stock value (ADR-0011 step 5b, BE-8-2): the split
+ * by catalog and per warehouse, and the material balances at moving-average
+ * cost (units are valued at their own cost and listed on the Stock tabs).
+ */
 export const Route = createFileRoute('/_authed/inventory/stock/value')({
 	component: InventoryValuePage,
 });
@@ -118,20 +122,44 @@ function InventoryValuePage() {
 							</CardHeader>
 							<CardContent className='text-2xl font-bold'>{formatIdr(data.grandTotal)}</CardContent>
 						</Card>
-						{data.warehouses.map((row) => (
-							<Card key={row.warehouseId}>
+						{(
+							[
+								['productUnits', data.productUnitsValue],
+								['componentUnits', data.componentUnitsValue],
+								['materials', data.materialsValue],
+							] as const
+						).map(([kind, value]) => (
+							<Card key={kind}>
 								<CardHeader>
-									<CardTitle className='text-sm font-medium text-muted-foreground'>
-										{row.code} — {row.name}
-									</CardTitle>
+									<CardTitle className='text-sm font-medium text-muted-foreground'>{t(`inventory:value.${kind}`)}</CardTitle>
 								</CardHeader>
-								<CardContent>
-									<div className='text-xl font-semibold'>{formatIdr(row.totalValue)}</div>
-									<div className='text-xs text-muted-foreground'>{t('inventory:value.balances', { count: row.balances })}</div>
-								</CardContent>
+								<CardContent className='text-xl font-semibold'>{formatIdr(value)}</CardContent>
 							</Card>
 						))}
 					</div>
+					{data.warehouses.length > 0 && (
+						<div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+							{data.warehouses.map((row) => (
+								<Card key={row.warehouseId}>
+									<CardHeader>
+										<CardTitle className='text-sm font-medium text-muted-foreground'>
+											{row.code} — {row.name}
+										</CardTitle>
+									</CardHeader>
+									<CardContent>
+										<div className='text-xl font-semibold'>{formatIdr(row.totalValue)}</div>
+										<div className='text-xs text-muted-foreground'>
+											{t('inventory:value.split', {
+												products: row.productUnits,
+												components: row.componentUnits,
+												balances: row.balances,
+											})}
+										</div>
+									</CardContent>
+								</Card>
+							))}
+						</div>
+					)}
 					<div className='flex flex-wrap gap-2'>
 						<Select
 							value={warehouseId || 'all'}
@@ -175,7 +203,7 @@ function InventoryValuePage() {
 							<DataTable
 								columns={columns}
 								data={data.data}
-								getRowId={(row) => `${row.productId}-${row.warehouseId}-${row.binCode ?? ''}`}
+								getRowId={(row) => `${row.materialId}-${row.warehouseId}-${row.binCode ?? ''}`}
 							/>
 						)}
 						{data.meta.totalPages > 1 && (

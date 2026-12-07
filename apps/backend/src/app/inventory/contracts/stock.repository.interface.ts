@@ -23,7 +23,11 @@ export type TStockPaginationRequest = {
 	 */
 	includeShared?: boolean;
 	warehouseId?: string;
-	productId?: string;
+	/** BE-8-2: only balances of these warehouses (the caller's read scope); empty = none. */
+	warehouseIds?: string[];
+	materialId?: string;
+	/** BE-8-2: only balances of these materials (a resolved text search); empty = none. */
+	materialIds?: string[];
 	binId?: string;
 	/** Only balances with `quantity_on_hand > 0`. */
 	inStockOnly?: boolean;

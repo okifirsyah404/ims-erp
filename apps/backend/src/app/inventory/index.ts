@@ -4,6 +4,7 @@ import { InventoryCodeNumberingController } from './controllers/code-numbering.c
 import { BorrowingController, BorrowingRequestController } from './controllers/borrowing.controller';
 import { ItemController } from './controllers/item.controller';
 import { ComponentModelController } from './controllers/component-model.controller';
+import { ComponentStockUnitController } from './controllers/component-stock-unit.controller';
 import { MaterialController } from './controllers/material.controller';
 import { ComponentCategoryController } from './controllers/component-category.controller';
 import { MaterialCategoryController } from './controllers/material-category.controller';
@@ -33,6 +34,8 @@ export function inventoryModule() {
 		.use(ItemController.plugin())
 		// ADR-0036 catalogs owned here: component models (with units) and materials.
 		.use(ComponentModelController.plugin())
+		// BE-8-2: component units across models (Stock page, warehouse detail).
+		.use(ComponentStockUnitController.plugin())
 		.use(MaterialController.plugin())
 		// BE-9-3: each catalog has its own category list.
 		.use(ComponentCategoryController.plugin())

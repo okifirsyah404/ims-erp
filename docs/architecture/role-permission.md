@@ -524,7 +524,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-981 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+983 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -999,6 +999,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/inventory/component-categories` | org member + permission | `product:create` | `owner`, `purchasing` |
 | DELETE | `/inventory/component-categories/:id` | org member + permission | `product:archive` | `owner` |
 | PATCH | `/inventory/component-categories/:id` | org member + permission | `product:update` | `owner`, `purchasing` |
+| GET | `/inventory/component-units` | org member + permission | `stock:read` | `owner`, `operations_manager`, `purchasing`, `warehouse`, `finance` |
 | GET | `/inventory/components` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
 | POST | `/inventory/components` | org member + permission | `product:create` | `owner`, `purchasing` |
 | DELETE | `/inventory/components/:id` | org member + permission | `product:archive` | `owner` |
@@ -1325,6 +1326,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/products/public/v1/catalog/solutions` | public API key | - | - |
 | GET | `/products/public/v1/catalog/stock` | public API key | - | - |
 | GET | `/products/ranges` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| GET | `/products/units` | org member + permission | `stock:read` | `owner`, `operations_manager`, `purchasing`, `warehouse`, `finance` |
 
 ### project
 

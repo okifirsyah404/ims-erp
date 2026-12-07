@@ -47,10 +47,10 @@ export type TWarehousePaginationRequest = {
  * Item-kind + storage counts for one warehouse.
  *
  * @remarks
- * Serialized kinds (`product`, `component`) count live serialized units, so
- * they answer "what is physically here". Materials are not serialized:
- * `materialsCount` counts distinct material items with a positive on-hand
- * quantity in `stock_balances` for the warehouse.
+ * Serialized kinds (`product`, `component`) count the units with status
+ * `in_stock` stored here (BE-8-2), so they answer "what is physically here".
+ * Materials are not serialized: `materialsCount` counts distinct materials
+ * with a positive on-hand quantity in `inventory.stocks` for the warehouse.
  */
 export type TWarehouseKindCounts = {
 	warehouseId: string;

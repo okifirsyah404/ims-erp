@@ -12,6 +12,9 @@ import type { TAddUnitInput, TUnitListQuery, TUpdateProductUnitInput } from '@sh
 import { PRODUCT_UNIT_TRANSITIONS, unitWriteViolation } from '@shared/units/unit-status';
 import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
+import { type IObjectStorage, OBJECT_STORAGE_TOKEN } from '@providers/s3/object-storage';
+import type { TStockUnitFilter, TStockUnitView } from '@shared/units/stock-unit.contract';
+import { presentStockUnits } from '@shared/units/stock-unit.presenter';
 import { PRODUCT_REPOSITORY_TOKEN, PRODUCT_UNIT_REPOSITORY_TOKEN } from '../constants/di';
 import type { IProductRepository } from '../contracts/product.repository.interface';
 import type { IProductUnitRepository } from '../contracts/product-unit.repository.interface';
@@ -65,7 +68,11 @@ export class ProductUnitService {
 		@inject(UNIT_OPENING_PORT_TOKEN)
 		private readonly opening?: IUnitOpeningPort,
 		@inject(TRANSACTION_RUNNER_TOKEN)
-		private readonly transactions?: ITransactionRunner,	) {}
+		private readonly transactions?: ITransactionRunner,
+		/** ERP-0297: model cover URLs on the cross-model unit list; optional for unit tests built by hand. */
+		@inject(OBJECT_STORAGE_TOKEN)
+		private readonly storage?: Pick<IObjectStorage, 'presignGet'>,
+	) {}
 
 	/** @throws {ProductNotFoundError} When the model is absent or archived */
 	private async model(productModelId: string): Promise<TProductModelSelect> {
@@ -89,6 +96,21 @@ export class ProductUnitService {
 		}
 		const page = await this.units.paginate(productModelId, query);
 		return { ...page, data: await this.present(page.data, canSeeCost) };
+	}
+
+	/**
+	 * ERP-0297 (BE-8-2): one page of product units across models for the Stock
+	 * page and the warehouse detail; the controller passes the caller's
+	 * warehouse scope in `filter.warehouseIds`.
+	 *
+	 * @throws {ProductRuleViolationError} When `status` is not a product unit status
+	 */
+	async listStock(filter: TStockUnitFilter, canSeeCost: boolean): Promise<TPaginationResult<TStockUnitView>> {
+		if (!(PRODUCT_UNIT_STATUSES as readonly string[]).includes(filter.status)) {
+			throw new ProductRuleViolationError('Unknown product unit status');
+		}
+		const page = await this.units.paginateStock(filter);
+		return { ...page, data: await presentStockUnits(page.data, canSeeCost, this.warehouses, this.storage) };
 	}
 
 	/** One unit with its model (404 when it is not a unit of this model). */

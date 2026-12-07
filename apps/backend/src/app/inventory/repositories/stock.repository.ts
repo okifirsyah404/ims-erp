@@ -49,18 +49,25 @@ export class StockRepository implements IStockRepository {
 			limit,
 			scopeOrganizationId,
 			warehouseId,
-			productId,
+			warehouseIds,
+			materialId,
+			materialIds,
 			binId,
 			inStockOnly,
 			includeShared,
 		} = request;
+		if ((warehouseIds && warehouseIds.length === 0) || (materialIds && materialIds.length === 0)) {
+			return paginationResult({ page, limit }, 0, []);
+		}
 
 		const where = and(
 			...(includeShared && typeof scopeOrganizationId === 'string'
 				? [or(eq(stocks.organizationId, scopeOrganizationId), isNull(stocks.organizationId))]
 				: scopeFilter(scopeOrganizationId)),
 			warehouseId ? eq(stocks.warehouseId, warehouseId) : undefined,
-			productId ? eq(stocks.materialId, productId) : undefined,
+			warehouseIds ? inArray(stocks.warehouseId, warehouseIds) : undefined,
+			materialId ? eq(stocks.materialId, materialId) : undefined,
+			materialIds ? inArray(stocks.materialId, materialIds) : undefined,
 			binId ? eq(stocks.binId, binId) : undefined,
 			inStockOnly
 				? gt(stocks.quantityOnHand, sql`0`)

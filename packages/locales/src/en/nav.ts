@@ -109,8 +109,6 @@ const nav = {
 
 	'item.warehouses': 'Warehouses',
 	'item.stock': 'Stock',
-	'item.stockReceive': 'Receive Stock',
-	'item.stockIssue': 'Issue Stock',
 	'item.inventoryValue': 'Inventory Value',
 	'breadcrumb.warranty': 'Warranty certificate',
 	'item.borrowings': 'Borrowings',

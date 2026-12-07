@@ -51,7 +51,7 @@ owns go in `BE-1 General`.
 | BE-7-1 | [Task module](#be-7-1-task-module) | [DB-6-1](database-adjustment.md#db-6-1-task-schema) | [web-admin WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail), [WA-6-1](web-admin-adjustment.md#wa-6-1-hr-tasks), [employee WE-3](web-employee-adjustment.md#we-3-task-api-move) | not started |
 | **BE-8** | **[Warehouse](#be-8-warehouse)** | | | |
 | BE-8-1 | [Warehouse update in one PUT](#be-8-1-warehouse-update-in-one-put) | — | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | not started |
-| BE-8-2 | [Warehouse units and goods value](#be-8-2-warehouse-units-and-goods-value) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind), BE-9-1 | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail), [WA-8-7](web-admin-adjustment.md#wa-8-7-stock) | not started |
+| BE-8-2 | [Warehouse units and goods value](#be-8-2-warehouse-units-and-goods-value) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind), BE-9-1 | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail), [WA-8-7](web-admin-adjustment.md#wa-8-7-stock) | in progress (ERP-0297) |
 | BE-8-3 | [Remove warehouse organization links](#be-8-3-remove-warehouse-organization-links) | [DB-7-1](database-adjustment.md#db-7-1-remove-warehouse-organization-links) | [web-admin WA-7-2](web-admin-adjustment.md#wa-7-2-warehouse-detail) | implemented (ERP-0286) |
 | **BE-9** | **[Inventory](#be-9-inventory)** | | | |
 | BE-9-1 | [Models and units per kind](#be-9-1-models-and-units-per-kind) | [DB-8-1](database-adjustment.md#db-8-1-model-and-unit-tables-per-kind) | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail), [WA-5](web-admin-adjustment.md#wa-5-product), [WA-8](web-admin-adjustment.md#wa-8-inventory), [WA-9](web-admin-adjustment.md#wa-9-procurement), [WA-10](web-admin-adjustment.md#wa-10-sale), [All User Interface](web-admin-adjustment.md#all-user-interface) (item pickers) | partial (ERP-0292: per-kind catalogs `/products`, `/inventory/components`, `/inventory/materials`, units `GET/POST /:id/units` + `GET/PATCH /:unitId`, create with first unit, composition CRUD, per-catalog import; unit movements through documents and `moveProductUnit` wait for I6) |
@@ -1346,11 +1346,11 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `GET /products/units`, `GET /inventory/component-units` | no cross-item unit list; `inventory.item_serials` per product | not started |
-| `GET /stock` material balances with value | balances for every item, no value | not started |
-| `GET /stock/valuation` includes unit cost | balances only | not started |
-| `GET /warehouses/:id` unit and material counts | product, component, material counts from balances | not started |
-| No `warehouseId` on product and component catalog lists | `GET /products?warehouseId=` returns `quantityOnHand` | not started |
+| `GET /products/units`, `GET /inventory/component-units` | ERP-0297: both lists, SQL-paged, PIC-scoped through `readableWarehouseIds`/`narrowWarehouses`, `unitCost` `null` without `product:read_cost` | implemented |
+| `GET /stock` material balances with value | ERP-0297: `GET /stock/balances` lists materials only (`materialId`, `search`), PIC-scoped, `averageCost`/`totalValue` `null` without `product:read_cost` | implemented |
+| `GET /stock/valuation` includes unit cost | ERP-0297: rows are material balances paged in SQL (`materialId`); per warehouse and in total `productUnitsValue`, `componentUnitsValue`, `materialsValue` (units `in_stock` at their own cost). Finance inventory account comparison test still open | implemented |
+| `GET /warehouses/:id` unit and material counts | ERP-0297: `productsCount`/`componentsCount` count units `in_stock`, `materialsCount` materials with quantity above 0 (field names kept) | implemented |
+| No `warehouseId` on product and component catalog lists | `GET /products?warehouseId=` returns `quantityOnHand`; still read by `warehouse-item-table.tsx` until W5 retires it | not started |
 
 ### BE-8-3 Remove warehouse organization links
 

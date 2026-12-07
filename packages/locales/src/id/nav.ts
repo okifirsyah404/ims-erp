@@ -105,8 +105,6 @@ const nav_: Record<keyof typeof nav, string> = {
 
 	'item.warehouses': 'Gudang',
 	'item.stock': 'Stok',
-	'item.stockReceive': 'Terima Stok',
-	'item.stockIssue': 'Keluarkan Stok',
 	'item.inventoryValue': 'Nilai Persediaan',
 	'breadcrumb.warranty': 'Surat garansi',
 	'item.borrowings': 'Peminjaman',
