@@ -108,6 +108,7 @@ export class InvoiceController {
 					erp: { permission: ['invoice:read'] },
 					detail: routeDoc({
 						summary: 'List invoices',
+						exposed: 'listInvoices',
 						description:
 							'One page of the organization’s sales invoices, newest first. Filter by status, customer, term kind (the down-payment list), free text, or `overdue` (issued or partly paid with a due date before today in Asia/Jakarta). "Overdue" is derived from the due date and never stored as a status.',
 						permission: ['invoice:read'],
@@ -247,6 +248,7 @@ export class InvoiceController {
 					erp: { permission: ['invoice:read'] },
 					detail: routeDoc({
 						summary: 'Get an invoice',
+						exposed: 'getInvoice',
 						description:
 							'The invoice page and print: the invoice with its lines, its receipts, the billed sales order (lines and the order’s billing schedule with each issued term’s posted payments). `order` is null for a free invoice.',
 						permission: ['invoice:read'],
@@ -343,6 +345,7 @@ export class InvoiceController {
 					erp: { permission: ['invoice:issue'] },
 					detail: routeDoc({
 						summary: 'Get the public PDF link of an invoice',
+						exposed: 'getInvoicePdfLink',
 						description:
 							'The public PDF link of an `issued`, `partially_paid` or `paid` invoice, for download or sending by WhatsApp or email. The first call renders the print view to a PDF, files it on the invoice’s registry document and opens a link; later calls reuse the link while more than a day of validity is left.',
 						permission: ['invoice:issue'],

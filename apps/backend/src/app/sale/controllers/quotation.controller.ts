@@ -76,6 +76,7 @@ export class QuotationController {
 				roles: parseRoleList(erp.member.role),
 				email: erp.session.user.email,
 				organizationId: erp.organizationId,
+				viaApiKey: !!erp.apiKeyId,
 			};
 		};
 		const id = (params: unknown) => quotationIdParamSchema.parse(params).id;
@@ -89,6 +90,7 @@ export class QuotationController {
 					erp: { permission: ['quotation:read'] },
 					detail: routeDoc({
 						summary: 'List quotations',
+						exposed: 'listQuotations',
 						description:
 							'One page of quotations (SPH), newest first, one row per SPH: superseded revisions stay inside the detail. Holders of `quotation:approve` or `quotation:export` see every quotation; everyone else sees their own, and billing staff (`invoice:read`) also see "Deal" (`won`) ones. Each row carries its validity (`expiresAt`, `expired`).',
 						permission: ['quotation:read'],
@@ -117,6 +119,7 @@ export class QuotationController {
 				erp: { permission: ['quotation:read'] },
 				detail: routeDoc({
 					summary: 'Get a quotation',
+					exposed: 'getQuotation',
 					description:
 						'One quotation with its priced lines (with short-lived photo URLs), every revision, the status history, the creator and approver, and for a Deal (`won`) SPH its live sales order. Visibility follows the list rules; a quotation the caller may not see answers 404.',
 					permission: ['quotation:read'],
@@ -172,6 +175,7 @@ export class QuotationController {
 				erp: { permission: ['quotation:submit'] },
 				detail: routeDoc({
 					summary: 'Submit a quotation for approval',
+					exposed: 'submitQuotation',
 					description:
 						'Moves a quotation `draft → submitted` and records the time. The approval itself is a separate step (`POST /sales/quotations/{id}/decision`) by someone other than the creator.',
 					permission: ['quotation:submit'],
@@ -191,6 +195,7 @@ export class QuotationController {
 					erp: { permission: ['quotation:approve'] },
 					detail: routeDoc({
 						summary: 'Approve or reject a quotation',
+						exposed: 'decideQuotation',
 						description:
 							'Moves a `submitted` quotation to `approved` (recording the approver) or `rejected` (a reason is required). Separation of duties: the creator may not decide their own SPH, except the owner role, whose self-approval is audited; there is no amount limit.',
 						permission: ['quotation:approve'],
@@ -209,6 +214,7 @@ export class QuotationController {
 				erp: { permission: ['quotation:update'] },
 				detail: routeDoc({
 					summary: 'Revise a quotation',
+					exposed: 'reviseQuotation',
 					description:
 						'Supersedes a `submitted`, `approved`, `rejected`, `sent` or `lost` quotation and opens its next draft revision (`<base code>-R<n>`) as a copy of it. The returned row is the new draft. A draft cannot be revised (edit it instead), only the latest revision can, and a Deal (`won`) SPH or one with a live sales order cannot.',
 					permission: ['quotation:update'],
@@ -227,6 +233,7 @@ export class QuotationController {
 				erp: { permission: ['quotation:send'] },
 				detail: routeDoc({
 					summary: 'Get the public PDF link of a quotation',
+					exposed: 'getQuotationPdfLink',
 					description:
 						'The public PDF link of a `sent` or `won` quotation, for download or sending by WhatsApp or email. The first call renders the print view to a PDF, files it on the quotation’s registry document and opens a link; later calls reuse the link while more than a day of validity is left.',
 					permission: ['quotation:send'],
@@ -243,6 +250,7 @@ export class QuotationController {
 				erp: { permission: ['quotation:send'] },
 				detail: routeDoc({
 					summary: 'Mark a quotation as sent',
+					exposed: 'markQuotationSent',
 					description:
 						'Moves a quotation `approved → sent`, recording who sent it and when. Afterwards a background job renders the PDF and publishes `quotation.sent` for the automation to deliver it; a failure of that job never undoes the transition, and follow-up reminders start from the sent date.',
 					permission: ['quotation:send'],

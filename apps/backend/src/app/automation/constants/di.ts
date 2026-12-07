@@ -9,6 +9,7 @@ import type { EventService, IWebhookFanOut } from '../services/event.service';
 import type { WebhookService } from '../services/webhook.service';
 import type { IAutomationSettingsRepository } from '../repositories/automation-settings.repository';
 import type { AutomationSettingsService } from '../services/automation-settings.service';
+import type { ExposedApiService } from '../services/exposed-api.service';
 
 export const EVENT_REPOSITORY_TOKEN: InjectionToken<IEventRepository> = Symbol('EVENT_REPOSITORY_TOKEN');
 
@@ -25,3 +26,5 @@ export const WEBHOOK_HTTP_CLIENT_TOKEN: InjectionToken<IWebhookHttpClient> = Sym
 export const AUTOMATION_SETTINGS_REPOSITORY_TOKEN: InjectionToken<IAutomationSettingsRepository> = Symbol('AUTOMATION_SETTINGS_REPOSITORY_TOKEN');
 /** Customer email and MCP switches (ADR-0034, DB-5-3); read by the notification module. */
 export const AUTOMATION_SETTINGS_SERVICE_TOKEN: InjectionToken<AutomationSettingsService> = Symbol('AUTOMATION_SETTINGS_SERVICE_TOKEN');
+/** The exposed operations: filtered API document and MCP tools (ADR-0034, BE-5-4). */
+export const EXPOSED_API_SERVICE_TOKEN: InjectionToken<ExposedApiService> = Symbol('EXPOSED_API_SERVICE_TOKEN');

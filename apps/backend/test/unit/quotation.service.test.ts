@@ -459,6 +459,14 @@ describe('lost ("Batal") and revisions', () => {
 		expect((await service.list(sales, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data.map((r) => r.id)).toEqual([r2.id]);
 	});
 
+	test('an API key cannot revise an approved or sent SPH; staff can (ADR-0034 BE-5-4)', async () => {
+		const quotation = await service.create(sales, body());
+		await service.submit(sales, quotation.id);
+		await service.decide(manager, quotation.id, { decision: 'approve' });
+		await expect(service.revise({ ...sales, viaApiKey: true }, quotation.id)).rejects.toBeInstanceOf(QuotationStateError);
+		expect((await service.revise(sales, quotation.id)).revision).toBe(1);
+	});
+
 	test('a won SPH (has its sales order) cannot be revised', async () => {
 		const quotation = await service.create(sales, body());
 		repo.rows[0]!.status = 'won';

@@ -207,6 +207,7 @@ const api = {
 	'sales.quotationState.revisionOfDraft': 'A draft can be edited directly; no revision is needed',
 	'sales.quotationState.notLatest': 'Only the latest revision can be revised',
 	'sales.quotationState.won': 'This quotation already has a sales order',
+	'sales.quotationState.apiRevisionOfApproved': 'An API key cannot revise a quotation that is already approved or sent; a staff member must do it',
 	'sales.selfApproval': 'Your own quotation must be approved or rejected by a sales colleague or the owner',
 
 	'crm.customerNotFound': 'Customer not found',

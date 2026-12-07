@@ -200,6 +200,7 @@ const api: Record<keyof typeof en, string> = {
 	'sales.quotationState.revisionOfDraft': 'Draf bisa langsung diubah; tidak perlu revisi',
 	'sales.quotationState.notLatest': 'Hanya revisi terakhir yang bisa direvisi',
 	'sales.quotationState.won': 'Penawaran ini sudah memiliki sales order',
+	'sales.quotationState.apiRevisionOfApproved': 'Kunci API tidak bisa merevisi penawaran yang sudah disetujui atau terkirim; harus dilakukan staf',
 	'sales.selfApproval': 'Penawaran buatan Anda harus disetujui rekan Penjualan atau Pemilik',
 
 	'crm.customerNotFound': 'Pelanggan tidak ditemukan',

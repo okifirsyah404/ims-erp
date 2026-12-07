@@ -84,6 +84,13 @@ export type TQuotationContext = {
 	 * SPHs and that SPH's earlier revisions, read only (decision 2026-11-04).
 	 */
 	canViewDeals: boolean;
+	/**
+	 * ADR-0034 (BE-5-4): the call came with a personal API key (an outside
+	 * program or an AI). It may revise only a quotation that is not approved or
+	 * sent; the owner's approval stays the gate before anything reaches the
+	 * customer.
+	 */
+	viaApiKey?: boolean;
 };
 
 /** Validity as shown to users (end of the "valid until" Jakarta day). */
@@ -469,6 +476,9 @@ export class QuotationService {
 		const quotation = await this.requireVisible(ctx, id);
 		if (quotation.status === 'draft') throw new QuotationStateError('revisionOfDraft');
 		if (quotation.status === 'superseded') throw new QuotationStateError('notLatest');
+		if (ctx.viaApiKey && (quotation.status === 'approved' || quotation.status === 'sent')) {
+			throw new QuotationStateError('apiRevisionOfApproved');
+		}
 		if (quotation.status === 'won' || (await this.orders.findLiveByQuotation(id))) {
 			throw new QuotationStateError('won');
 		}

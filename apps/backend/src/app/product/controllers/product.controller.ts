@@ -120,6 +120,7 @@ export class ProductController {
 					erp: { permission: ['product:read'] },
 					detail: routeDoc({
 						summary: 'List products',
+						exposed: 'listProducts',
 						description:
 							'Paginated item master (products, components and materials) with filters on text, kind, category, lifecycle, price, stock and warehouse; archived rows are hidden unless `includeArchived` is set. Each row carries a short-lived `imageUrl`; with `warehouseId` it also carries `quantityOnHand` of that warehouse.',
 						permission: ['product:read'],
@@ -185,6 +186,7 @@ export class ProductController {
 					erp: { permission: ['product:read'] },
 					detail: routeDoc({
 						summary: 'Get a product',
+						exposed: 'getProduct',
 						description:
 							'One live product with its cover `imageUrl`, the whole image gallery (cover first) and its composition (`components`). An archived product answers 404.',
 						permission: ['product:read'],

@@ -7,6 +7,7 @@ import { OpenAPI } from '@providers/better-auth/open-api-extractor.auth';
 import { realtimeGateway } from '@providers/realtime/realtime.gateway';
 import Elysia from 'elysia';
 import { enterRequestContext } from '@http/request-context';
+import { setInternalHandler } from '@http/internal-handler';
 
 import { financeModule } from './finance';
 import { taxModule } from './tax';
@@ -107,7 +108,7 @@ const openApiDocument = {
  * @returns The root application, ready for `.listen()`
  */
 export function createApp() {
-	return (
+	const app = (
 		new Elysia()
 			// One request-context store per request (ADR-0034): the ERP guard records
 			// the personal API key there and the audit writer reads it. Synchronous on
@@ -161,4 +162,8 @@ export function createApp() {
 			// the B3 portal mount inside the module).
 			.use(investorModule())
 				);
+	// ADR-0034 (BE-5-4): the filtered API document and MCP tool calls run
+	// through the application itself, with the caller's own credentials.
+	setInternalHandler((request) => app.handle(request));
+	return app;
 }

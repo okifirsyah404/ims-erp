@@ -52,6 +52,7 @@ export class EventFeedController {
 				erp: {},
 				detail: routeDoc({
 					summary: 'Read the event feed',
+					exposed: 'readEventFeed',
 					description:
 						'Business events after the `after` cursor, ascending by id, at most `limit` (500). Only topics you may read appear (for a personal API key: within its scope). Keep `nextCursor` and send it as `after` next time. Events are kept 90 days. Retries can deliver webhooks out of order; the feed is always ordered.',
 					query: eventFeedQuerySchema,

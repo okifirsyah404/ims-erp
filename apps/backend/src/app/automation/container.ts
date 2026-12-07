@@ -7,6 +7,7 @@ import {
 	AUTOMATION_SETTINGS_REPOSITORY_TOKEN,
 	AUTOMATION_SETTINGS_SERVICE_TOKEN,
 	DELIVERY_DISPATCHER_TOKEN,
+	EXPOSED_API_SERVICE_TOKEN,
 	EVENT_REPOSITORY_TOKEN,
 	EVENT_SERVICE_TOKEN,
 	PERMISSION_CHECK_TOKEN,
@@ -22,6 +23,7 @@ import { WebhookRepository } from './repositories/webhook.repository';
 import { EventService } from './services/event.service';
 import { AutomationSettingsRepository } from './repositories/automation-settings.repository';
 import { AutomationSettingsService } from './services/automation-settings.service';
+import { ExposedApiService } from './services/exposed-api.service';
 import { WebhookService } from './services/webhook.service';
 
 export * from './constants/di';
@@ -60,4 +62,6 @@ export function registerAutomation(container: DependencyContainer): void {
 	container.register(AUTOMATION_SETTINGS_REPOSITORY_TOKEN, { useClass: AutomationSettingsRepository });
 	container.register(AUTOMATION_SETTINGS_SERVICE_TOKEN, { useClass: AutomationSettingsService });
 	container.register(EVENT_SERVICE_TOKEN, { useClass: EventService });
+	// One instance: it caches the filtered document for the process lifetime.
+	container.register(EXPOSED_API_SERVICE_TOKEN, { useValue: new ExposedApiService() });
 }

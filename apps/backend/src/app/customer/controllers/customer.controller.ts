@@ -105,6 +105,7 @@ export class CustomerController {
 					erp: { permission: ['customer:read'] },
 					detail: routeDoc({
 						summary: 'List customer companies',
+						exposed: 'listCustomerCompanies',
 						description:
 							'One page of the live customer companies (company-wide, not scoped to an organization), filtered and sorted server-side. Each row carries its owner contact when one is set.',
 						permission: ['customer:read'],
@@ -152,6 +153,7 @@ export class CustomerController {
 					erp: { permission: ['customer:read'] },
 					detail: routeDoc({
 						summary: 'Get a customer company',
+						exposed: 'getCustomerCompany',
 						description: 'One live company with its owner contact and its live addresses.',
 						permission: ['customer:read'],
 						params: idParamSchema,
@@ -338,6 +340,7 @@ export class CustomerController {
 					erp: { permission: ['customer:read'] },
 					detail: routeDoc({
 						summary: 'List customer people',
+						exposed: 'listCustomerPeople',
 						description:
 							'One page of the live customer people (individuals and company contacts), with their account, company and ownership. `search` also matches account emails.',
 						permission: ['customer:read'],
@@ -389,6 +392,7 @@ export class CustomerController {
 					erp: { permission: ['customer:read'] },
 					detail: routeDoc({
 						summary: 'Get a customer person',
+						exposed: 'getCustomerPerson',
 						description: 'One live person with their account, company, ownership and live addresses.',
 						permission: ['customer:read'],
 						params: idParamSchema,
