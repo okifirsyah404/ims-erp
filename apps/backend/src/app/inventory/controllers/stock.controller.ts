@@ -195,7 +195,8 @@ export class StockController {
 						actorOrganizationId: erp.organizationId,
 						warehouseId: parsed.warehouseId,
 						binId: parsed.binId ?? null,
-						productId: parsed.productId,
+						productId: parsed.itemId,
+						itemType: parsed.itemType,
 						quantity: parsed.quantity,
 						occurredAt: parsed.occurredAt
 							? new Date(parsed.occurredAt)
@@ -237,7 +238,8 @@ export class StockController {
 						actorOrganizationId: erp.organizationId,
 						warehouseId: parsed.warehouseId,
 						binId: parsed.binId ?? null,
-						productId: parsed.productId,
+						productId: parsed.itemId,
+						itemType: parsed.itemType,
 						quantity: parsed.quantity,
 						occurredAt: parsed.occurredAt
 							? new Date(parsed.occurredAt)

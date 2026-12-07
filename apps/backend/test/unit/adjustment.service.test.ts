@@ -53,6 +53,8 @@ import {
 	InventoryReferenceError,
 	InventoryRuleViolationError,
 	SelfApprovalForbiddenError,
+	SerialNumberTakenError,
+	AdjustmentCostMissingError,
 } from '../../src/app/inventory/errors/inventory.errors';
 import { StorageWarehouseMismatchError } from '../../src/app/inventory/errors/catalog.errors';
 import { ProductNotFoundError } from '../../src/app/product/errors/product.errors';
@@ -82,11 +84,13 @@ let auditDouble: AuditWriterDouble;
 function fakeAdjustments() {
 	const documents: TStockAdjustmentSelect[] = [];
 	const lines: TStockAdjustmentItemSelect[] = [];
+	const units: Array<{ stockAdjustmentItemId: string; serialNumber: string; outcome: 'lost' | 'damaged' | null; productUnitId: string | null; componentUnitId: string | null }> = [];
 	let sequence = 0;
 
 	return {
 		documents,
 		lines,
+		units,
 		async paginate(request: TAdjustmentPaginationRequest) {
 			return {
 				meta: {
@@ -182,6 +186,53 @@ function fakeAdjustments() {
 			})) as TStockAdjustmentItemSelect[];
 			lines.push(...created);
 			return created;
+		},
+		async createLineUnits(rows: readonly (typeof units)[number][]) {
+			units.push(...rows.map((row) => ({ ...row })));
+		},
+		async listLineUnits(lineIds: readonly string[]) {
+			return units.filter((row) => lineIds.includes(row.stockAdjustmentItemId)) as never;
+		},
+		async setLineUnitIds(lineId: string, refs: readonly { serialNumber: string; productUnitId: string | null; componentUnitId: string | null }[]) {
+			for (const ref of refs) {
+				const row = units.find((unit) => unit.stockAdjustmentItemId === lineId && unit.serialNumber === ref.serialNumber);
+				if (row) Object.assign(row, { productUnitId: ref.productUnitId, componentUnitId: ref.componentUnitId });
+			}
+		},
+	};
+}
+
+/**
+ * ERP-0295 unit double: SN-A, SN-B and SN-C are `in_stock` units (cost Rp 70)
+ * of {@link SERIAL_ITEM_ID} in the warehouse; every serial it ever saw is taken.
+ */
+function fakeUnits() {
+	const inStock = new Set(['SN-A', 'SN-B', 'SN-C']);
+	const taken = new Set(['SN-A', 'SN-B', 'SN-C', 'SN-OLD']);
+	const moves: Array<{ serials: readonly string[]; outcome: string; binId: string | null }> = [];
+	const received: string[] = [];
+	const unit = (serialNumber: string, id = `pu-${serialNumber}`, unitCost: number | null = 7_000) => ({ productUnitId: id, componentUnitId: null, serialNumber, unitCost });
+	return {
+		moves,
+		received,
+		async inStockSerials() {
+			return [...inStock];
+		},
+		async serialsTaken(_itemId: string, serials: readonly string[]) {
+			return serials.filter((serial) => taken.has(serial));
+		},
+		async unitsOf(_itemId: string, serials: readonly string[]) {
+			return serials.map((serial) => unit(serial));
+		},
+		async adjustOutUnits(_itemId: string, serials: readonly string[], data: { outcome: string; binId: string | null }) {
+			moves.push({ serials, outcome: data.outcome, binId: data.binId });
+			const moved = serials.filter((serial) => inStock.has(serial));
+			for (const serial of moved) inStock.delete(serial);
+			return { missing: serials.filter((serial) => !moved.includes(serial)), units: moved.map((serial) => unit(serial)) };
+		},
+		async receiveUnits(_itemId: string, newUnits: readonly { serialNumber: string; unitCost: number | null }[]) {
+			received.push(...newUnits.map((row) => row.serialNumber));
+			return newUnits.map((row) => unit(row.serialNumber, `new-${row.serialNumber}`, row.unitCost));
 		},
 	};
 }
@@ -289,7 +340,7 @@ function fakeProducts(known: readonly string[]) {
 				sellingPrice: 0,
 				purchasePrice: 0,
 				specification: null,
-				productKind: 'product',
+				productKind: productId === SERIAL_ITEM_ID ? 'product' : 'material',
 				imageObjectKey: null,
 				isActive: true,
 				isSerialized: productId === SERIAL_ITEM_ID,
@@ -304,6 +355,7 @@ function fakeProducts(known: readonly string[]) {
 let adjustments: ReturnType<typeof fakeAdjustments>;
 let stock: ReturnType<typeof fakeStock>;
 let products: ReturnType<typeof fakeProducts>;
+let units: ReturnType<typeof fakeUnits>;
 let service: AdjustmentService;
 
 /** Builds the service against a fresh fake world. */
@@ -324,6 +376,7 @@ function build(onHand: Record<string, string> = {}) {
 	adjustments = fakeAdjustments();
 	stock = fakeStock(onHand);
 	products = fakeProducts([ITEM_ID, ITEM_ID_2, SERIAL_ITEM_ID]);
+	units = fakeUnits();
 	const database = {
 		// Emulates a real transaction: a thrown callback rolls the world back
 		// (status/postedAt restore plus the rows it inserted, and the movements
@@ -375,6 +428,8 @@ function build(onHand: Record<string, string> = {}) {
 			database,
 			users,
 			{ storageInWarehouse: async (storageId: string) => storageId === BIN_ID },
+			undefined,
+			units,
 		),
 	});
 	service = container.resolve<AdjustmentService>(ADJUSTMENT_SERVICE_TOKEN);
@@ -392,7 +447,7 @@ async function raise(
 		{
 			warehouseId: WAREHOUSE_ID,
 			adjustmentType: 'recount',
-			lines: [{ productId: lineItemId, quantityAfter }],
+			lines: [{ itemType: 'material', itemId: lineItemId, quantityAfter }],
 		},
 		actor(REQUESTER),
 	);
@@ -560,7 +615,8 @@ describe('adjustment — lines are validated against the product module (ADR-002
 					adjustmentType: 'recount',
 					lines: [
 						{
-							productId: '01920000-0000-7000-8000-00000000dead',
+							itemType: 'material',
+							itemId: '01920000-0000-7000-8000-00000000dead',
 							quantityAfter: '1.000',
 						},
 					],
@@ -574,14 +630,14 @@ describe('adjustment — lines are validated against the product module (ADR-002
 		expect(adjustments.lines).toHaveLength(0);
 	});
 
-	test('ERP-0295: a serialized item is refused (adjusted per unit, not by quantity)', async () => {
+	test('ERP-0295: a serialized line without units is refused (adjusted per unit, not by quantity)', async () => {
 		await expect(
 			service.create(
 				ORG_A,
 				{
 					warehouseId: WAREHOUSE_ID,
 					adjustmentType: 'recount',
-					lines: [{ productId: SERIAL_ITEM_ID, quantityAfter: '1.000' }],
+					lines: [{ itemType: 'product', itemId: SERIAL_ITEM_ID, quantityAfter: '1.000' }],
 				},
 				actor(REQUESTER),
 			),
@@ -596,8 +652,8 @@ describe('adjustment — lines are validated against the product module (ADR-002
 				warehouseId: WAREHOUSE_ID,
 				adjustmentType: 'recount',
 				lines: [
-					{ productId: ITEM_ID, quantityAfter: '1.000' },
-					{ productId: ITEM_ID_2, quantityAfter: '2.000' },
+					{ itemType: 'material', itemId: ITEM_ID, quantityAfter: '1.000' },
+					{ itemType: 'material', itemId: ITEM_ID_2, quantityAfter: '2.000' },
 				],
 			},
 			actor(REQUESTER),
@@ -611,7 +667,7 @@ describe('adjustment — lines are validated against the product module (ADR-002
 			{
 				warehouseId: WAREHOUSE_ID,
 				adjustmentType: 'recount',
-				lines: [{ productId: ITEM_ID, binId: BIN_ID, quantityAfter: '1.000' }],
+				lines: [{ itemType: 'material', itemId: ITEM_ID, binId: BIN_ID, quantityAfter: '1.000' }],
 			},
 			actor(REQUESTER),
 		);
@@ -625,7 +681,7 @@ describe('adjustment — lines are validated against the product module (ADR-002
 				{
 					warehouseId: WAREHOUSE_ID,
 					adjustmentType: 'recount',
-					lines: [{ productId: ITEM_ID, binId: FOREIGN_BIN_ID, quantityAfter: '1.000' }],
+					lines: [{ itemType: 'material', itemId: ITEM_ID, binId: FOREIGN_BIN_ID, quantityAfter: '1.000' }],
 				},
 				actor(REQUESTER),
 			),
@@ -642,8 +698,8 @@ describe('adjustment — lines are validated against the product module (ADR-002
 					warehouseId: WAREHOUSE_ID,
 					adjustmentType: 'recount',
 					lines: [
-						{ productId: ITEM_ID, quantityAfter: '1.000' },
-						{ productId: ITEM_ID, quantityAfter: '2.000' },
+						{ itemType: 'material', itemId: ITEM_ID, quantityAfter: '1.000' },
+						{ itemType: 'material', itemId: ITEM_ID, quantityAfter: '2.000' },
 					],
 				},
 				actor(REQUESTER),
@@ -909,7 +965,7 @@ describe('adjustment — posting writes one movement per CHANGED line', () => {
 				adjustmentType: 'increase',
 				reasonCode: 'opening_stock',
 				lines: [
-					{ productId: ITEM_ID, quantityAfter: '5.000', unitCost: 1_250_000 },
+					{ itemType: 'material', itemId: ITEM_ID, quantityAfter: '5.000', unitCost: 1_250_000 },
 				],
 			},
 			actor(REQUESTER),
@@ -930,7 +986,7 @@ describe('adjustment — posting writes one movement per CHANGED line', () => {
 				warehouseId: WAREHOUSE_ID,
 				adjustmentType: 'decrease',
 				lines: [
-					{ productId: ITEM_ID, quantityAfter: '8.000', unitCost: 99 },
+					{ itemType: 'material', itemId: ITEM_ID, quantityAfter: '8.000', unitCost: 99 },
 				],
 			},
 			actor(REQUESTER),
@@ -965,8 +1021,8 @@ describe('adjustment — posting writes one movement per CHANGED line', () => {
 				warehouseId: WAREHOUSE_ID,
 				adjustmentType: 'recount',
 				lines: [
-					{ productId: ITEM_ID, quantityAfter: '5.000' }, // unchanged
-					{ productId: ITEM_ID_2, quantityAfter: '9.000' }, // +7
+					{ itemType: 'material', itemId: ITEM_ID, quantityAfter: '5.000' }, // unchanged
+					{ itemType: 'material', itemId: ITEM_ID_2, quantityAfter: '9.000' }, // +7
 				],
 			},
 			actor(REQUESTER),
@@ -1012,5 +1068,76 @@ describe('adjustment — posting writes one movement per CHANGED line', () => {
 
 		expect(detail.lines[0]!.quantityBefore).toBe('4.000');
 		expect(detail.lines[0]!.quantityAfter).toBe('10.000');
+	});
+});
+
+describe('ERP-0295 — product and component lines name units (owner decision 2026-12-07)', () => {
+	async function raiseUnits(line: Record<string, unknown>) {
+		return service.create(
+			ORG_A,
+			{ warehouseId: WAREHOUSE_ID, adjustmentType: 'recount', lines: [{ itemType: 'product', itemId: SERIAL_ITEM_ID, ...line }] },
+			actor(REQUESTER),
+		);
+	}
+
+	test('the draft stores the removed units and the added serials; quantities count in_stock units', async () => {
+		const detail = await raiseUnits({
+			removedUnits: [
+				{ serialNumber: 'SN-A', outcome: 'lost' },
+				{ serialNumber: 'SN-B', outcome: 'damaged' },
+			],
+			addedSerialNumbers: ['SN-NEW'],
+			unitCost: 5_000,
+		});
+		expect(detail.lines[0]).toMatchObject({ itemType: 'product', itemId: SERIAL_ITEM_ID, quantityBefore: '3.000', quantityAfter: '2.000' });
+		expect(detail.units?.[detail.lines[0]!.id]).toEqual([
+			{ serialNumber: 'SN-A', outcome: 'lost', productUnitId: 'pu-SN-A', componentUnitId: null },
+			{ serialNumber: 'SN-B', outcome: 'damaged', productUnitId: 'pu-SN-B', componentUnitId: null },
+			{ serialNumber: 'SN-NEW', outcome: null, productUnitId: null, componentUnitId: null },
+		]);
+	});
+
+	test('posting: lost leaves at its own cost, damaged stays without a movement, added serials enter at the line cost', async () => {
+		const detail = await raiseUnits({
+			removedUnits: [
+				{ serialNumber: 'SN-A', outcome: 'lost' },
+				{ serialNumber: 'SN-B', outcome: 'damaged' },
+			],
+			addedSerialNumbers: ['SN-NEW'],
+			unitCost: 5_000,
+		});
+		await approved(detail.adjustment.id);
+		await service.post(detail.adjustment.id, ORG_A, actor(APPROVER));
+		expect(stock.posted).toHaveLength(2);
+		expect(stock.posted[0]).toMatchObject({ movementType: 'adjustment_out', itemType: 'product', quantity: '1.000', unitCost: 7_000 });
+		expect(stock.posted[1]).toMatchObject({ movementType: 'adjustment_in', itemType: 'product', quantity: '1.000', unitCost: 5_000 });
+		expect(units.moves.map((move) => [move.serials, move.outcome])).toEqual([
+			[['SN-A'], 'lost'],
+			[['SN-B'], 'damaged'],
+		]);
+		expect(units.received).toEqual(['SN-NEW']);
+		expect(adjustments.units.find((row) => row.serialNumber === 'SN-NEW')?.productUnitId).toBe('new-SN-NEW');
+	});
+
+	test('added serials need a cost at approval (no average to fall back on)', async () => {
+		const detail = await raiseUnits({ addedSerialNumbers: ['SN-NEW'] });
+		await service.submit(detail.adjustment.id, ORG_A);
+		await expect(service.approve(detail.adjustment.id, ORG_A, actor(APPROVER))).rejects.toBeInstanceOf(AdjustmentCostMissingError);
+	});
+
+	test('a unit not in stock, a used serial, an empty line and units on a material are refused', async () => {
+		await expect(raiseUnits({ removedUnits: [{ serialNumber: 'SN-X', outcome: 'lost' }] })).rejects.toBeInstanceOf(InventoryRuleViolationError);
+		await expect(raiseUnits({ addedSerialNumbers: ['SN-OLD'], unitCost: 1 })).rejects.toBeInstanceOf(SerialNumberTakenError);
+		await expect(raiseUnits({})).rejects.toBeInstanceOf(InventoryRuleViolationError);
+		await expect(
+			service.create(
+				ORG_A,
+				{ warehouseId: WAREHOUSE_ID, adjustmentType: 'recount', lines: [{ itemType: 'material', itemId: ITEM_ID, quantityAfter: '1.000', addedSerialNumbers: ['X'] }] },
+				actor(REQUESTER),
+			),
+		).rejects.toBeInstanceOf(InventoryRuleViolationError);
+		await expect(
+			service.create(ORG_A, { warehouseId: WAREHOUSE_ID, adjustmentType: 'recount', lines: [{ itemType: 'product', itemId: ITEM_ID, addedSerialNumbers: ['X'] }] }, actor(REQUESTER)),
+		).rejects.toBeInstanceOf(InventoryRuleViolationError);
 	});
 });

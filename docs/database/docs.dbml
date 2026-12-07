@@ -1798,18 +1798,22 @@ Table inventory.stock_adjustment_item_units {
   stock_adjustment_item_id uuid [not null]
   product_unit_id uuid [note: "Logical reference to product.product_units.id. Cross-module FK intentionally omitted. Validated through the Product module contract."]
   component_unit_id uuid [note: "The component unit (intra-schema foreign key)."]
+  serial_number varchar(128) [not null, note: "ERP-0295: serial of the unit. A removed unit is picked by serial at draft (its unit id is set then); an added serial is a new unit, created in_stock at the line's unit_cost when the adjustment posts (its unit id is set then)."]
+  outcome text [note: "ERP-0295 (owner decision 2026-12-07): what a removed unit becomes when the adjustment posts: lost (leaves stock, adjustment_out at its own cost) or damaged (stays on hand in the warehouse, never available, no movement). Null for an added serial."]
   created_at bigint [not null]
   updated_at bigint
   deleted_at bigint
-  Note: "Units recorded on one inventory.stock_adjustment_items row (ADR-0036, DB-8-1, ERP-0291): one row per real product or component unit; exactly one unit id is set. Materials have no units. Written by the backend from phase I6."
+  Note: "Units of one inventory.stock_adjustment_items row (ADR-0036, DB-8-1, ERP-0291, ERP-0295): one row per product or component unit the line removes (outcome set, unit id set at draft) or adds (outcome null, unit id set at posting). At most one unit id is set. Materials have no units."
   Indexes {
     (stock_adjustment_item_id, product_unit_id) [unique, name: 'stock_adjustment_item_units_product_unit_uq', note: 'WHERE deleted_at IS NULL AND product_unit_id IS NOT NULL']
     (stock_adjustment_item_id, component_unit_id) [unique, name: 'stock_adjustment_item_units_component_unit_uq', note: 'WHERE deleted_at IS NULL AND component_unit_id IS NOT NULL']
+    (stock_adjustment_item_id, serial_number) [unique, name: 'stock_adjustment_item_units_serial_uq', note: 'WHERE deleted_at IS NULL']
     product_unit_id [name: 'stock_adjustment_item_units_product_unit_id_idx']
     component_unit_id [name: 'stock_adjustment_item_units_component_unit_id_idx']
   }
   Checks {
-    `(product_unit_id IS NULL) <> (component_unit_id IS NULL)`
+    `product_unit_id IS NULL OR component_unit_id IS NULL`
+    `outcome IS NULL OR (outcome IN ('lost', 'damaged') AND (product_unit_id IS NOT NULL OR component_unit_id IS NOT NULL))`
   }
 }
 

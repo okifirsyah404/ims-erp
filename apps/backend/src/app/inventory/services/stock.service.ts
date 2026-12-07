@@ -280,6 +280,10 @@ export class StockService {
 	async postManual(kind: 'receipt' | 'issue', input: TManualMovementInput): Promise<TPostedMovement> {
 		const product = (await this.products.productsById([input.productId])).get(input.productId);
 		if (!product) throw new InventoryReferenceError('product');
+		// ERP-0295: the body names the catalog; the item must be of that catalog.
+		if (input.itemType && product.productKind !== input.itemType) {
+			throw new InventoryRuleViolationError(`"${product.sku}" is not a ${input.itemType}`);
+		}
 		const serials = [...new Set((input.serialNumbers ?? []).map((serial) => serial.trim()).filter(Boolean))];
 		if (product.isSerialized) {
 			const units = Number(input.quantity);

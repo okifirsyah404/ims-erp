@@ -80,7 +80,12 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 	const projects = useQuery({ ...stockProjectOptionsQueryOptions(projectTerm), enabled: kind === 'issue' || kind === 'receipt' });
 	const serialized = product?.isSerialized ?? false;
 	const serialPool = useQuery({
-		...warehouseSerialsQueryOptions(product?.id ?? '', warehouseId, kind === 'issue' ? 'in_stock' : 'issued'),
+		...warehouseSerialsQueryOptions(
+			product?.productKind === 'component' ? 'component' : 'product',
+			product?.id ?? '',
+			warehouseId,
+			kind === 'issue' ? 'in_stock' : 'issued',
+		),
 		enabled: serialized && warehouseId !== '',
 	});
 
@@ -118,7 +123,8 @@ export function StockMovementForm({ kind }: { kind: 'receipt' | 'issue' }) {
 			const input = {
 				warehouseId,
 				binId: binId || null,
-				productId: product!.id,
+				itemType: product!.productKind,
+				itemId: product!.id,
 				quantity: effectiveQuantity,
 				projectId: projectId || null,
 				serialNumbers: serialized ? serials : undefined,

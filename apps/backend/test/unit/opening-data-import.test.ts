@@ -198,7 +198,7 @@ describe('opening stock (L-12-D)', () => {
 				productsBySku: async () =>
 					new Map([
 						['ktr-1', { id: 'p1', isStockTracked: true, isSerialized: false }],
-						['cam-1', { id: 'p2', isStockTracked: true, isSerialized: true }],
+						['cam-1', { id: 'p2', isStockTracked: true, isSerialized: true, productKind: 'product' }],
 						['jasa-1', { id: 'p3', isStockTracked: false, isSerialized: false }],
 						['mat-1', { id: 'p4', isStockTracked: true, isSerialized: false }],
 					]),
@@ -207,6 +207,8 @@ describe('opening stock (L-12-D)', () => {
 			stockService: {
 				materialStorableIn: async (productId: string, warehouseId: string) => productId !== 'p4' || warehouseId === 'w2',
 			},
+			// ERP-0295: SN-TAKEN is already used by a live unit.
+			serials: { serialsTaken: async (_itemId: string, serials: string[]) => serials.filter((serial) => serial === 'SN-TAKEN') },
 		});
 		service.create = (async (_org: string, data: Record<string, unknown>) => {
 			drafts.push(data);
@@ -230,8 +232,48 @@ describe('opening stock (L-12-D)', () => {
 			warehouseId: 'w1',
 			adjustmentType: 'recount',
 			reasonCode: 'opening_stock',
-			lines: [{ productId: 'p1', quantityAfter: '10.000', unitCost: 180_000_000, note: 'awal' }],
+			lines: [{ itemType: 'material', itemId: 'p1', quantityAfter: '10.000', unitCost: 180_000_000, note: 'awal' }],
 		});
+	});
+
+	test('ERP-0295: a serialized item is one row per unit; the rows become one line adding the serials', async () => {
+		const { service, drafts } = setup();
+		const result = await service.importOpeningStock(
+			'org',
+			csv(['gudang,sku,jumlah,harga_beli,catatan,serial', 'GDG-UTAMA,CAM-1,1,2500000,,SN-1', 'GDG-UTAMA,CAM-1,,2500000,,SN-2']),
+			actor,
+			{ withCost: true, assertWarehouseLive: async () => {} },
+		);
+		expect(result).toMatchObject({ imported: 1, errors: [] });
+		expect(drafts[0]).toMatchObject({
+			lines: [{ itemType: 'product', itemId: 'p2', addedSerialNumbers: ['SN-1', 'SN-2'], unitCost: 250_000_000 }],
+		});
+	});
+
+	test('ERP-0295: per-unit rows refuse a repeated or used serial, a quantity other than 1, mixed costs and a serial on a material', async () => {
+		const { service, drafts } = setup();
+		const result = await service.importOpeningStock(
+			'org',
+			csv([
+				'gudang,sku,jumlah,harga_beli,catatan,serial',
+				'GDG-UTAMA,CAM-1,1,100,,SN-1',
+				'GDG-UTAMA,CAM-1,1,100,,SN-1',
+				'GDG-UTAMA,CAM-1,2,100,,SN-3',
+				'GDG-UTAMA,CAM-1,1,200,,SN-4',
+				'GDG-UTAMA,CAM-1,1,100,,SN-TAKEN',
+				'GDG-UTAMA,KTR-1,5,,,SN-9',
+			]),
+			actor,
+			{ withCost: true, assertWarehouseLive: async () => {} },
+		);
+		expect(result.errors.map((error) => [error.row, error.code])).toEqual([
+			[3, 'duplicate'],
+			[4, 'quantityInvalid'],
+			[5, 'amountInvalid'],
+			[6, 'serialTaken'],
+			[7, 'serialNotAllowed'],
+		]);
+		expect(drafts).toHaveLength(0);
 	});
 
 	test('unknown, serialized, untracked and mixed warehouses are row errors; no draft', async () => {

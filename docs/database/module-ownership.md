@@ -229,7 +229,10 @@ no central code-number module.
   counted from their units on hand (`ExportedProductService.productUnitBalances`
   for product units, the component unit repository for component units) and
   valued at each unit's own `unit_cost` (specific identification); materials
-  keep the moving average.
+  keep the moving average. Adjustment lines of products and components
+  store their units in `stock_adjustment_item_units` (`serial_number`,
+  `outcome` lost/damaged; an added serial gets its unit id when the adjustment
+  posts).
 - **ERP-0291 (phase I2)** adds the catalog item pair to `stock_adjustment_items`
   (`item_type`/`item_id`), `movements` and `documents` (`catalog_item_type`/
   `catalog_item_id`, because their `item_id` already names an asset item),

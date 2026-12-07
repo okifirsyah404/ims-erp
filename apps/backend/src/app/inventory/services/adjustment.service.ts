@@ -9,16 +9,22 @@ import type {
 	MovementType,
 	TStockAdjustmentItemSelect,
 	TStockAdjustmentSelect,
+	AdjustmentUnitOutcome,
 } from '@drizzle/schemas/inventory.schema';
 import type {
 	IAdjustmentRepository,
+	TAdjustmentLineData,
 	TAdjustmentLineInput,
+	TAdjustmentLineUnitData,
 	TAdjustmentPaginationRequest,
 } from '../contracts/adjustment.repository.interface';
 import {
 	ADJUSTMENT_REPOSITORY_TOKEN,
+	SERIAL_UNIT_SERVICE_TOKEN,
 	STOCK_SERVICE_TOKEN,
 } from '../constants/di';
+import { SerialUnitService } from './serial-unit.service';
+import { businessDateOf } from '@utils/business-date.util';
 import type { StockService } from './stock.service';
 import type { TTx } from '@drizzle/types';
 import { INVENTORY_NUMBERING_SERVICE_TOKEN } from '../constants/di';
@@ -32,6 +38,7 @@ import {
 	InventoryReferenceError,
 	InventoryRuleViolationError,
 	SelfApprovalForbiddenError,
+	SerialNumberTakenError,
 } from '../errors/inventory.errors';
 import { AuditWriter, SYSTEM_AUDIT_ACTOR, type TAuditActor } from '@shared/audit';
 import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
@@ -137,6 +144,16 @@ export type TAdjustmentDetail = {
 	 * for callers without `product:read_cost`.
 	 */
 	averageCosts?: Record<string, number | null>;
+	/** ERP-0295: the units of each product or component line, keyed by line id. */
+	units?: Record<string, TAdjustmentLineUnit[]>;
+};
+
+/** A unit a line removes (`outcome` set) or adds (`outcome` null; ids set once posted). */
+export type TAdjustmentLineUnit = {
+	serialNumber: string;
+	outcome: AdjustmentUnitOutcome | null;
+	productUnitId: string | null;
+	componentUnitId: string | null;
 };
 
 /** Names for the product and person ids a document carries. */
@@ -173,7 +190,8 @@ export type TAdjustmentNames = {
  * the document, but the stock is shared.
  */
 /** L-12-D: columns of the opening stock import template, in order. */
-export const OPENING_STOCK_COLUMNS = ['gudang', 'sku', 'jumlah', 'harga_beli', 'catatan'] as const;
+/** ERP-0295: `serial` is one unit of a product or component (one row per unit); empty for a material. */
+export const OPENING_STOCK_COLUMNS = ['gudang', 'sku', 'jumlah', 'harga_beli', 'catatan', 'serial'] as const;
 
 /** Unit cost typed in rupiah → minor units; empty = `null` (cost entered at approval); invalid `undefined`. */
 function openingCost(value: string): number | null | undefined {
@@ -211,6 +229,9 @@ export class AdjustmentService {
 		/** ERP-0137: posted adjustments book inventory against inventory variance. */
 		@inject(POSTING_SERVICE_TOKEN)
 		private readonly posting?: Pick<PostingService, 'postBusinessEvent'>,
+		/** ERP-0295: unit adjustments of products and components; optional for older tests. */
+		@inject(SERIAL_UNIT_SERVICE_TOKEN)
+		private readonly serials?: Pick<SerialUnitService, 'inStockSerials' | 'serialsTaken' | 'unitsOf' | 'adjustOutUnits' | 'receiveUnits'>,
 	) {}
 
 	/** Fetches one page of adjustment documents. */
@@ -234,8 +255,8 @@ export class AdjustmentService {
 	): Promise<TAdjustmentDetail> {
 		const adjustment = await this.requireDocument(id, organizationId);
 		const lines = await this.adjustmentRepository.listLines(id);
-		const [names, averages] = await Promise.all([this.namesFor(adjustment, lines), this.averageCosts(adjustment, lines)]);
-		return { adjustment, lines, names, averageCosts: Object.fromEntries(averages) };
+		const [names, averages, units] = await Promise.all([this.namesFor(adjustment, lines), this.averageCosts(adjustment, lines), this.unitsByLine(lines)]);
+		return { adjustment, lines, names, averageCosts: Object.fromEntries(averages), units };
 	}
 
 	/** The average cost of each line's balance (`null` = none yet), keyed by line id. */
@@ -247,8 +268,9 @@ export class AdjustmentService {
 		if (!adjustment.warehouseId || lines.length === 0) return result;
 		const { scopeOrganizationId } = await this.stockService.resolveScope(adjustment.warehouseId);
 		for (const line of lines) {
-			if (!line.productId) continue;
-			const balance = await this.stockService.balanceFor(scopeOrganizationId, adjustment.warehouseId, line.productId, line.binId);
+			// ERP-0295: only a material has a balance (and a moving average).
+			if (!line.itemId || line.itemType !== 'material') continue;
+			const balance = await this.stockService.balanceFor(scopeOrganizationId, adjustment.warehouseId, line.itemId, line.binId);
 			const average = Number(balance?.averageCost ?? 0);
 			result.set(line.id, average > 0 ? average : null);
 		}
@@ -263,7 +285,7 @@ export class AdjustmentService {
 		adjustment: TStockAdjustmentSelect,
 		lines: readonly TStockAdjustmentItemSelect[],
 	): Promise<TAdjustmentNames> {
-		const productIds = [...new Set(lines.map((line) => line.productId).filter((value): value is string => !!value))];
+		const productIds = [...new Set(lines.map((line) => line.itemId ?? line.productId).filter((value): value is string => !!value))];
 		const userIds = [adjustment.requestedBy, adjustment.approvedBy].filter((value): value is string => !!value);
 		const [products, people] = await Promise.all([
 			this.products.productsById(productIds),
@@ -325,16 +347,8 @@ export class AdjustmentService {
 				tx,
 			);
 
-			const lines = await this.adjustmentRepository.createLines(
-				await this.buildLines(
-					organizationId,
-					adjustment.id,
-					requireId(adjustment.warehouseId, 'warehouse'),
-					data.lines,
-				),
-				tx,
-			);
-
+			const built = await this.buildLines(organizationId, adjustment.id, requireId(adjustment.warehouseId, 'warehouse'), data.lines);
+			const lines = await this.writeLines(adjustment.id, built, tx, false);
 			return { adjustment, lines };
 		}).then(async (detail) => {
 			await this.audit.record({
@@ -349,13 +363,13 @@ export class AdjustmentService {
 					lineCount: detail.lines.length,
 				},
 			});
-			return detail;
+			return { ...detail, units: await this.unitsByLine(detail.lines) };
 		});
 	}
 
 	/** The opening stock import template (L-12-D): one warehouse per file. */
 	openingStockTemplate(): Promise<Uint8Array> {
-		return templateWorkbook('Stok awal', [...OPENING_STOCK_COLUMNS], [['GDG-UTAMA', 'KTR-001', '10', '1800000', '']]);
+		return templateWorkbook('Stok awal', [...OPENING_STOCK_COLUMNS], [['GDG-UTAMA', 'MAT-CABLE-CAT6', '10', '1800000', '', ''], ['GDG-UTAMA', 'PRD-CTRL-01', '1', '2500000', '', 'SN-0001']]);
 	}
 
 	/**
@@ -385,6 +399,11 @@ export class AdjustmentService {
 		const errors: TRowError[] = [];
 		const lines: TAdjustmentLineInput[] = [];
 		const seen = new Set<string>();
+		// ERP-0295: a product or component is imported one row per unit (its
+		// serial in `serial`); the rows of one item become one line adding those
+		// serials at one cost.
+		const unitLines = new Map<string, TAdjustmentLineInput & { addedSerialNumbers: string[]; sku: string }>();
+		const serialsInFile = new Set<string>();
 		let warehouseCode: string | null = null;
 		// BE-9-2: the file's warehouse, known once its first row resolved.
 		const fileWarehouse = parsedRows
@@ -397,26 +416,58 @@ export class AdjustmentService {
 			else if (warehouseCode !== null && code !== warehouseCode) errors.push({ row, code: 'warehouseMixed', value: cells.gudang });
 			else warehouseCode = code;
 			const product = products.get(cells.sku.toLowerCase());
+			const serial = cells.serial;
+			const cost = openingCost(cells.harga_beli);
+			if (cost === undefined) errors.push({ row, code: 'amountInvalid', value: cells.harga_beli });
 			if (!product) errors.push({ row, code: 'productUnknown', value: cells.sku });
 			else if (!product.isStockTracked) errors.push({ row, code: 'notStockTracked', value: cells.sku });
-			else if (product.isSerialized) errors.push({ row, code: 'serialized', value: cells.sku });
+			else if (product.isSerialized) {
+				if (!serial) errors.push({ row, code: 'serialized', value: cells.sku });
+				else if (serialsInFile.has(`${product.id}::${serial}`)) errors.push({ row, code: 'duplicate', value: serial });
+				if (cells.jumlah !== '' && Number(cells.jumlah.replace(',', '.')) !== 1) errors.push({ row, code: 'quantityInvalid', value: cells.jumlah });
+				const unitCost = options.withCost && cost !== undefined ? cost : null;
+				const current = unitLines.get(product.id);
+				if (current && current.unitCost !== unitCost) errors.push({ row, code: 'amountInvalid', value: cells.harga_beli });
+				if (serial) serialsInFile.add(`${product.id}::${serial}`);
+				if (errors.every((error) => error.row !== row)) {
+					const line = current ?? {
+						itemType: product.productKind as 'product' | 'component',
+						itemId: product.id,
+						addedSerialNumbers: [],
+						unitCost,
+						note: cells.catatan || null,
+						sku: cells.sku,
+					};
+					line.addedSerialNumbers.push(serial);
+					unitLines.set(product.id, line);
+				}
+				continue;
+			} else if (serial) errors.push({ row, code: 'serialNotAllowed', value: serial });
 			else if (seen.has(product.id)) errors.push({ row, code: 'duplicate', value: cells.sku });
 			else if (fileWarehouse && !(await this.stockService.materialStorableIn(product.id, fileWarehouse.id))) {
 				errors.push({ row, code: 'storageWarehouseMismatch', value: cells.sku });
 			}
 			const quantity = Number(cells.jumlah.replace(',', '.'));
 			if (cells.jumlah === '' || !Number.isFinite(quantity) || quantity <= 0) errors.push({ row, code: 'quantityInvalid', value: cells.jumlah });
-			const cost = openingCost(cells.harga_beli);
-			if (cost === undefined) errors.push({ row, code: 'amountInvalid', value: cells.harga_beli });
 			if (product && !seen.has(product.id)) seen.add(product.id);
 			if (product && errors.every((error) => error.row !== row)) {
 				lines.push({
-					productId: product.id,
+					itemType: 'material',
+					itemId: product.id,
 					quantityAfter: quantity.toFixed(3),
 					unitCost: options.withCost && cost !== undefined ? cost : null,
 					note: cells.catatan || null,
-				} as TAdjustmentLineInput);
+				});
 			}
+		}
+		// A serial already used by a live unit is a row error too (checked once per item).
+		for (const line of unitLines.values()) {
+			const taken = new Set(await this.serialUnits().serialsTaken(line.itemId, line.addedSerialNumbers));
+			for (const { row, cells } of parsedRows) {
+				if (cells.sku.toLowerCase() === line.sku.toLowerCase() && taken.has(cells.serial)) errors.push({ row, code: 'serialTaken', value: cells.serial });
+			}
+			const { sku: _sku, ...input } = line;
+			lines.push(input);
 		}
 		if (errors.length > 0 || !warehouseCode) return { imported: 0, errors: errors.sort((a, b) => a.row - b.row) };
 		const warehouseId = warehouses.get(warehouseCode)!.id;
@@ -447,16 +498,9 @@ export class AdjustmentService {
 		if (adjustment.status !== 'draft') {
 			throw new AdjustmentTransitionError(adjustment.status, 'draft');
 		}
-		const lines = await this.adjustmentRepository.replaceLines(
-			id,
-			await this.buildLines(
-				organizationId,
-				id,
-				requireId(adjustment.warehouseId, 'warehouse'),
-				inputs,
-			),
-		);
-		return { adjustment, lines };
+		const built = await this.buildLines(organizationId, id, requireId(adjustment.warehouseId, 'warehouse'), inputs);
+		const lines = await this.database.transaction((tx) => this.writeLines(id, built, tx, true));
+		return { adjustment, lines, units: await this.unitsByLine(lines) };
 	}
 
 	/** Moves `draft → submitted`. */
@@ -602,7 +646,14 @@ export class AdjustmentService {
 			const claimed = await this.adjustmentRepository.claimForPost(id, tx);
 			if (!claimed) throw new AdjustmentTransitionError('approved', 'posted');
 
+			const lineUnits = await this.unitsByLine(lines);
 			for (const line of lines) {
+				if (line.itemType === 'product' || line.itemType === 'component') {
+					valued.push(
+						...(await this.postUnitLine(adjustment, line, line.itemType, lineUnits[line.id] ?? [], organizationId, actor, tx)),
+					);
+					continue;
+				}
 				// The live balance, not the stored snapshot: the snapshot is what
 				// the counter saw, but the movement must reflect reality now.
 				const current = await this.stockService.balanceFor(
@@ -712,6 +763,94 @@ export class AdjustmentService {
 	}
 
 	/**
+	 * Posts one product or component line (ERP-0295, owner decision 2026-12-07).
+	 *
+	 * @remarks
+	 * Removed units marked `lost` leave stock in one `adjustment_out` at their
+	 * own cost (specific identification); `damaged` units stay on hand in the
+	 * warehouse (never available) and write no movement. Added serials become
+	 * new `in_stock` units at the line's cost through one `adjustment_in`
+	 * (their opening movement), and the line's unit rows learn the new ids.
+	 *
+	 * @returns The journal values (lost = decrease, added = increase)
+	 * @throws {InventoryRuleViolationError} When a removed unit is no longer in stock
+	 * @throws {AdjustmentCostMissingError} When serials are added without a cost
+	 */
+	private async postUnitLine(
+		adjustment: TStockAdjustmentSelect,
+		line: TStockAdjustmentItemSelect,
+		itemType: 'product' | 'component',
+		units: readonly TAdjustmentLineUnit[],
+		organizationId: string,
+		actor: TAdjustmentActor,
+		tx: TTx,
+	): Promise<Array<{ productId: string; value: number; increase: boolean }>> {
+		const serials = this.serialUnits();
+		const itemId = requireId(line.itemId, 'product');
+		const warehouseId = requireId(adjustment.warehouseId, 'warehouse');
+		const valued: Array<{ productId: string; value: number; increase: boolean }> = [];
+		const movementBase = {
+			actorOrganizationId: organizationId,
+			warehouseId,
+			binId: line.binId,
+			productId: itemId,
+			itemType,
+			referenceType: 'manual_adjustment',
+			referenceId: adjustment.id,
+			createdBy: actor.actorUserId,
+			notes: line.note ?? adjustment.notes ?? null,
+		};
+		const failIfMissing = (missing: string[]) => {
+			if (missing.length > 0) throw new InventoryRuleViolationError(`Not in stock in this warehouse any more: ${missing.join(', ')}`);
+		};
+
+		const lost = units.filter((unit) => unit.outcome === 'lost').map((unit) => unit.serialNumber);
+		if (lost.length > 0) {
+			const leaving = await serials.unitsOf(itemId, lost);
+			const movement = await this.stockService.postMovement(
+				{ ...movementBase, movementType: 'adjustment_out', quantity: lost.length.toFixed(3), unitCost: SerialUnitService.averageCost(leaving) },
+				tx,
+			);
+			const moved = await serials.adjustOutUnits(itemId, lost, { warehouseId, outcome: 'lost', binId: null, movementId: movement.movement.id }, tx);
+			failIfMissing(moved.missing);
+			valued.push({ productId: itemId, value: SerialUnitService.totalCost(moved.units), increase: false });
+		}
+
+		const damaged = units.filter((unit) => unit.outcome === 'damaged').map((unit) => unit.serialNumber);
+		if (damaged.length > 0) {
+			const moved = await serials.adjustOutUnits(itemId, damaged, { warehouseId, outcome: 'damaged', binId: line.binId, movementId: null }, tx);
+			failIfMissing(moved.missing);
+		}
+
+		const added = units.filter((unit) => unit.outcome === null).map((unit) => unit.serialNumber);
+		if (added.length > 0) {
+			const cost = line.unitCost;
+			if (cost === null || cost <= 0) throw new AdjustmentCostMissingError(await this.productName(itemId));
+			const movement = await this.stockService.postMovement(
+				{ ...movementBase, movementType: 'adjustment_in', quantity: added.length.toFixed(3), unitCost: cost },
+				tx,
+			);
+			const created = await serials.receiveUnits(
+				itemId,
+				added.map((serialNumber) => ({
+					serialNumber,
+					storageWarehouseId: warehouseId,
+					binId: line.binId,
+					acquiredOn: businessDateOf(movement.movement.occurredAt),
+					supplierWarrantyExpiresOn: null,
+					unitCost: cost,
+					purchaseOrderLineId: null,
+					movementId: movement.movement.id,
+				})),
+				tx,
+			);
+			await this.adjustmentRepository.setLineUnitIds(line.id, created, tx);
+			valued.push({ productId: itemId, value: cost * added.length, increase: true });
+		}
+		return valued;
+	}
+
+	/**
 	 * Applies one status change, refusing any edge the machine forbids.
 	 *
 	 * @param id - The document id
@@ -767,10 +906,14 @@ export class AdjustmentService {
 		entered: Readonly<Record<string, number>>,
 	): Promise<{ lineId: string; unitCost: number }[]> {
 		const lines = await this.adjustmentRepository.listLines(adjustment.id);
-		const averages = await this.averageCosts(adjustment, lines);
+		const [averages, units] = await Promise.all([this.averageCosts(adjustment, lines), this.unitsByLine(lines)]);
 		const result: { lineId: string; unitCost: number }[] = [];
 		for (const line of lines) {
-			const adds = Number(line.quantityAfter) > Number(line.quantityBefore);
+			// ERP-0295: a product or component line adds stock when it adds serials
+			// (it has no average to fall back on); a material when it counts more.
+			const adds = line.itemType === 'product' || line.itemType === 'component'
+				? (units[line.id] ?? []).some((unit) => unit.outcome === null)
+				: Number(line.quantityAfter) > Number(line.quantityBefore);
 			if (!adds) continue;
 			const typed = entered[line.id];
 			const cost = typed !== undefined && typed > 0 ? typed : (line.unitCost ?? averages.get(line.id) ?? null);
@@ -812,81 +955,155 @@ export class AdjustmentService {
 	}
 
 	/**
-	 * Snapshots `quantity_before` onto each requested line.
+	 * Snapshots `quantity_before` onto each requested line and resolves its units.
 	 *
-	 * @param organizationId - The raising tenant
-	 * @param adjustmentId - The header the lines belong to
-	 * @param inputs - Lines as supplied by the client
-	 * @throws {InventoryReferenceError} When a product is unknown or the client sent
-	 *   the same item twice for one bin, which would make the result order
-	 *   dependent
+	 * @remarks
+	 * A material line is a counted quantity (`quantityAfter`). A product or
+	 * component line names units (ERP-0295, owner decision 2026-12-07):
+	 * `removedUnits` are `in_stock` units of the warehouse that become `lost`
+	 * or `damaged`, `addedSerialNumbers` are new units created `in_stock` at
+	 * the line's cost. Its quantities count the warehouse's `in_stock` units
+	 * (before) and the result (after); the bin only places the added units.
+	 *
+	 * @throws {InventoryReferenceError} When a bin is not one of the warehouse's
+	 * @throws {AdjustmentDuplicateLineError} When an item appears twice for one bin
+	 * @throws {InventoryRuleViolationError} When a line breaks the material or unit rules
+	 * @throws {SerialNumberTakenError} When an added serial is already used
 	 */
 	private async buildLines(
 		organizationId: string,
 		adjustmentId: string,
 		warehouseId: string,
 		inputs: readonly TAdjustmentLineInput[],
-	) {
-		const { scopeOrganizationId } = await this.stockService.resolveScope(
-			warehouseId,
-		);
+	): Promise<Array<{ line: TAdjustmentLineData; units: TAdjustmentLineUnitData[] }>> {
+		const { scopeOrganizationId } = await this.stockService.resolveScope(warehouseId);
 		const seen = new Set<string>();
-		const lines = [];
+		const result: Array<{ line: TAdjustmentLineData; units: TAdjustmentLineUnitData[] }> = [];
 		for (const input of inputs) {
-			const key = `${input.productId}::${input.binId ?? ''}`;
+			const key = `${input.itemId}::${input.binId ?? ''}`;
 			if (seen.has(key)) {
 				// Two lines for one item/bin would make the posted total depend on
 				// iteration order; refuse rather than silently collapse them.
-				throw new AdjustmentDuplicateLineError(await this.productName(input.productId));
+				throw new AdjustmentDuplicateLineError(await this.productName(input.itemId));
 			}
 			seen.add(key);
 
-			// The product master lives in the `product` module: validate the id
-			// before freezing the line (ADR-0014 / ADR-0026).
-			// ERP-0295: products and components are counted from their units, so a
-			// quantity line cannot move them. The unit adjustment (decrease picks
-			// units -> lost/damaged, increase takes new serials with a cost,
-			// `stock_adjustment_item_units`) is not built yet; until it is, only
-			// materials are adjusted here.
-			const product = await this.products.assertProduct(input.productId);
-			if (product.isSerialized) {
-				throw new InventoryRuleViolationError('Products and components are adjusted per unit, not by quantity');
+			// The catalogs answer through the product facade (ADR-0014 / ADR-0026);
+			// the item must be of the catalog the line names.
+			const product = await this.products.assertProduct(input.itemId);
+			if (product.productKind !== input.itemType) {
+				throw new InventoryRuleViolationError(`"${product.sku}" is not a ${input.itemType}`);
 			}
 
 			// A bin is a logical reference into the `warehouse` module, and it
-			// must be one of the adjusted warehouse's bins: a balance is keyed by
-			// warehouse and bin, so a foreign bin would open a phantom balance.
+			// must be one of the adjusted warehouse's bins.
 			if (input.binId && !(await this.warehouses.storageInWarehouse(input.binId, warehouseId))) {
 				throw new InventoryReferenceError('storage');
 			}
 
-			// Snapshot the system's current quantity. Not just for audit: showing
-			// the counter what the system believed makes a recount reviewable.
-			const current = await this.stockService.balanceFor(
-				scopeOrganizationId,
-				warehouseId,
-				input.productId,
-				input.binId ?? null,
-			);
-
-			// BE-9-2: an increase puts the item into this warehouse; a material
-			// limited to another one is refused here, before posting.
-			if (Number(input.quantityAfter) > Number(current?.quantityOnHand ?? '0')) {
-				await this.stockService.assertMaterialStorableIn(input.productId, warehouseId);
-			}
-
-			lines.push({
+			const base = {
 				organizationId,
 				stockAdjustmentId: adjustmentId,
-				productId: input.productId,
+				productId: input.itemId,
+				itemType: input.itemType,
+				itemId: input.itemId,
 				binId: input.binId ?? null,
-				quantityBefore: current?.quantityOnHand ?? '0',
-				quantityAfter: input.quantityAfter,
 				unitCost: input.unitCost ?? null,
 				note: input.note ?? null,
+			};
+
+			if (input.itemType === 'material') {
+				if ((input.removedUnits?.length ?? 0) > 0 || (input.addedSerialNumbers?.length ?? 0) > 0) {
+					throw new InventoryRuleViolationError('A material is adjusted by quantity and has no units');
+				}
+				if (input.quantityAfter === undefined) throw new InventoryRuleViolationError('A material line needs the counted quantity');
+				// Snapshot the system's current quantity: showing the counter what
+				// the system believed makes a recount reviewable.
+				const current = await this.stockService.balanceFor(scopeOrganizationId, warehouseId, input.itemId, input.binId ?? null);
+				// BE-9-2: an increase puts the item into this warehouse; a material
+				// limited to another one is refused here, before posting.
+				if (Number(input.quantityAfter) > Number(current?.quantityOnHand ?? '0')) {
+					await this.stockService.assertMaterialStorableIn(input.itemId, warehouseId);
+				}
+				result.push({ line: { ...base, quantityBefore: current?.quantityOnHand ?? '0', quantityAfter: input.quantityAfter }, units: [] });
+				continue;
+			}
+
+			const removed = input.removedUnits ?? [];
+			const added = [...new Set((input.addedSerialNumbers ?? []).map((serial) => serial.trim()).filter(Boolean))];
+			if (removed.length === 0 && added.length === 0) {
+				throw new InventoryRuleViolationError(`"${product.sku}": pick the units to remove or enter the new serial numbers`);
+			}
+			const serials = this.serialUnits();
+			const removedSerials = removed.map((unit) => unit.serialNumber.trim());
+			const all = [...removedSerials, ...added];
+			if (new Set(all).size !== all.length) throw new InventoryRuleViolationError(`"${product.sku}": a serial number is listed twice`);
+			const inStock = new Set(await serials.inStockSerials(input.itemId, warehouseId));
+			const absent = removedSerials.filter((serial) => !inStock.has(serial));
+			if (absent.length > 0) throw new InventoryRuleViolationError(`Not in stock in this warehouse: ${absent.join(', ')}`);
+			if ((await serials.serialsTaken(input.itemId, added)).length > 0) throw new SerialNumberTakenError();
+			const picked = new Map((await serials.unitsOf(input.itemId, removedSerials)).map((unit) => [unit.serialNumber, unit]));
+			const before = inStock.size;
+			result.push({
+				line: {
+					...base,
+					quantityBefore: before.toFixed(3),
+					quantityAfter: (before - removed.length + added.length).toFixed(3),
+				},
+				units: [
+					...removed.map((unit) => {
+						const ref = picked.get(unit.serialNumber.trim());
+						return {
+							productUnitId: ref?.productUnitId ?? null,
+							componentUnitId: ref?.componentUnitId ?? null,
+							serialNumber: unit.serialNumber.trim(),
+							outcome: unit.outcome,
+						};
+					}),
+					...added.map((serialNumber) => ({ productUnitId: null, componentUnitId: null, serialNumber, outcome: null })),
+				],
 			});
 		}
+		return result;
+	}
+
+	/** Writes built lines and their unit rows (ERP-0295) inside the caller's transaction. */
+	private async writeLines(
+		adjustmentId: string,
+		built: ReadonlyArray<{ line: TAdjustmentLineData; units: TAdjustmentLineUnitData[] }>,
+		tx: TTx,
+		replace: boolean,
+	): Promise<TStockAdjustmentItemSelect[]> {
+		const data = built.map((entry) => entry.line);
+		const lines = replace
+			? await this.adjustmentRepository.replaceLines(adjustmentId, data, tx)
+			: await this.adjustmentRepository.createLines(data, tx);
+		await this.adjustmentRepository.createLineUnits(
+			built.flatMap((entry, index) => entry.units.map((unit) => ({ ...unit, stockAdjustmentItemId: lines[index]!.id }))),
+			tx,
+		);
 		return lines;
+	}
+
+	/** The unit rows of lines, grouped by line id. */
+	private async unitsByLine(lines: readonly TStockAdjustmentItemSelect[]): Promise<Record<string, TAdjustmentLineUnit[]>> {
+		const rows = await this.adjustmentRepository.listLineUnits(lines.map((line) => line.id));
+		const result: Record<string, TAdjustmentLineUnit[]> = {};
+		for (const row of rows) {
+			(result[row.stockAdjustmentItemId] ??= []).push({
+				serialNumber: row.serialNumber,
+				outcome: row.outcome ?? null,
+				productUnitId: row.productUnitId,
+				componentUnitId: row.componentUnitId,
+			});
+		}
+		return result;
+	}
+
+	/** The unit service; wired by the container (optional only for older tests). */
+	private serialUnits(): NonNullable<AdjustmentService['serials']> {
+		if (!this.serials) throw new Error('Unit adjustments are not wired');
+		return this.serials;
 	}
 
 	/**

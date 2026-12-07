@@ -1606,13 +1606,17 @@ export const inventorySettings = inventorySchema.table(
 export const inventoryCodeNumberings =
 	createCodeNumberingTable(inventorySchema);
 
+/** What a unit removed by an adjustment becomes (ERP-0295, owner decision 2026-12-07). */
+export const ADJUSTMENT_UNIT_OUTCOMES = ['lost', 'damaged'] as const;
+export type AdjustmentUnitOutcome = (typeof ADJUSTMENT_UNIT_OUTCOMES)[number];
+
 /**
- * Units recorded on one `stock_adjustment_items` row (ADR-0036, DB-8-1, ERP-0291).
+ * Units of one `stock_adjustment_items` row (ADR-0036, DB-8-1, ERP-0291, ERP-0295).
  *
  * @remarks
- * One row per real product or component unit the line moved; exactly one of the
- * two unit ids is set. Materials have no units. Written by the backend from
- * phase I6; nothing reads it before then.
+ * One row per product or component unit the line removes (`outcome` set, the
+ * unit id set at draft) or adds (`outcome` null, the new unit's id set when
+ * the adjustment posts). At most one unit id is set. Materials have no units.
  */
 export const stockAdjustmentItemUnits = inventorySchema.table(
 	'stock_adjustment_item_units',
@@ -1626,9 +1630,16 @@ export const stockAdjustmentItemUnits = inventorySchema.table(
 		/** Logical reference to product.product_units.id — cross-module FK omitted. */
 		productUnitId: uuid('product_unit_id'),
 		componentUnitId: uuid('component_unit_id').references(() => componentUnits.id, { onDelete: 'restrict' }),
+		/** Serial of the removed unit, or of the unit the posting creates. */
+		serialNumber: varchar('serial_number', { length: 128 }).notNull(),
+		/** `lost` or `damaged` for a removed unit; null for an added serial. */
+		outcome: text('outcome').$type<AdjustmentUnitOutcome>(),
 		...softDeleteTimestamps,
 	},
 	(table) => [
+		uniqueIndex('stock_adjustment_item_units_serial_uq')
+			.on(table.stockAdjustmentItemId, table.serialNumber)
+			.where(sql`deleted_at IS NULL`),
 		uniqueIndex('stock_adjustment_item_units_product_unit_uq')
 			.on(table.stockAdjustmentItemId, table.productUnitId)
 			.where(sql`deleted_at IS NULL AND product_unit_id IS NOT NULL`),
@@ -1637,7 +1648,11 @@ export const stockAdjustmentItemUnits = inventorySchema.table(
 			.where(sql`deleted_at IS NULL AND component_unit_id IS NOT NULL`),
 		index('stock_adjustment_item_units_product_unit_id_idx').on(table.productUnitId),
 		index('stock_adjustment_item_units_component_unit_id_idx').on(table.componentUnitId),
-		check('stock_adjustment_item_units_one_unit_check', sql`(product_unit_id IS NULL) <> (component_unit_id IS NULL)`),
+		check('stock_adjustment_item_units_one_unit_check', sql`product_unit_id IS NULL OR component_unit_id IS NULL`),
+		check(
+			'stock_adjustment_item_units_outcome_check',
+			sql`outcome IS NULL OR (outcome IN ('lost', 'damaged') AND (product_unit_id IS NOT NULL OR component_unit_id IS NOT NULL))`,
+		),
 	],
 );
 
@@ -1708,6 +1723,7 @@ export type TStockAdjustmentItemSelect =
 	typeof stockAdjustmentItems.$inferSelect;
 export type TStockAdjustmentItemInsert =
 	typeof stockAdjustmentItems.$inferInsert;
+export type TStockAdjustmentItemUnitSelect = typeof stockAdjustmentItemUnits.$inferSelect;
 export type TBorrowingRequestSelect = typeof borrowingRequests.$inferSelect;
 export type TBorrowingRequestInsert = typeof borrowingRequests.$inferInsert;
 export type TBorrowingSelect = typeof borrowings.$inferSelect;

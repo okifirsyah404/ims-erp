@@ -140,7 +140,9 @@ export type TStockPostResult = {
 export type TStockMovementInput = {
 	warehouseId: string;
 	binId?: string | null;
-	productId: string;
+	/** ADR-0036 (ERP-0295): the catalog of `itemId`. */
+	itemType: 'product' | 'component' | 'material';
+	itemId: string;
 	/** Positive; the endpoint decides the direction. */
 	quantity: number;
 	occurredAt?: string;
@@ -242,19 +244,27 @@ export const stockProjectOptionsQueryOptions = (search: string) =>
 	});
 
 /**
- * B-29: serial numbers of one item in one warehouse with a status: `in_stock`
- * units an issue may take out, or `issued` units a receipt may bring back.
+ * B-29: serial numbers of one product or component in one warehouse with a
+ * status: `in_stock` units an issue or adjustment may take out, or `issued`
+ * units a receipt may bring back (those have no warehouse). Reads the unit
+ * list of the item's catalog (ERP-0295).
  */
-export const warehouseSerialsQueryOptions = (productId: string, warehouseId: string, status: 'in_stock' | 'issued') =>
+export const warehouseSerialsQueryOptions = (
+	itemType: 'product' | 'component',
+	itemId: string,
+	warehouseId: string,
+	status: 'in_stock' | 'issued',
+) =>
 	queryOptions({
-		queryKey: ['stock', 'serials', productId, warehouseId, status] as const,
+		queryKey: ['stock', 'serials', itemType, itemId, warehouseId, status] as const,
 		queryFn: async () => {
+			const base = itemType === 'product' ? '/products' : '/inventory/components';
 			const envelope = (await request<Array<{ serialNumber: string }>>(
-				`/products/${productId}/units${toQuery({ status, warehouseId: status === 'in_stock' ? warehouseId : undefined, limit: 100 })}`,
+				`${base}/${itemId}/units${toQuery({ status, storageWarehouseId: status === 'in_stock' ? warehouseId : undefined, limit: 100 })}`,
 			)) as TApiPaginatedResponse<{ serialNumber: string }>;
 			return envelope.data.map((unit) => unit.serialNumber);
 		},
-		enabled: productId !== '' && warehouseId !== '',
+		enabled: itemId !== '' && warehouseId !== '',
 	});
 
 /** Fetches one page of balances. */

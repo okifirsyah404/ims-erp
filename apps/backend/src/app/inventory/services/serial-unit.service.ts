@@ -133,6 +133,50 @@ export class SerialUnitService {
 		return SerialUnitService.averageCost(SerialUnitService.lineUnits(kind, await ledger.unitsBySerials(itemId, serials)));
 	}
 
+	/**
+	 * ERP-0295: the units with these serials (ids and own cost), for an
+	 * adjustment that names units before it posts.
+	 */
+	async unitsOf(itemId: string, serials: readonly string[]): Promise<TLineUnit[]> {
+		if (serials.length === 0) return [];
+		const { kind, ledger } = await this.kindOf(itemId);
+		return SerialUnitService.lineUnits(kind, await ledger.unitsBySerials(itemId, serials));
+	}
+
+	/** ERP-0295: serials among `serials` already used by a live unit of the item's unit table. */
+	async serialsTaken(itemId: string, serials: readonly string[]): Promise<string[]> {
+		if (serials.length === 0) return [];
+		const { ledger } = await this.kindOf(itemId);
+		return ledger.serialsTaken(serials);
+	}
+
+	/**
+	 * ERP-0295 adjustment decrease (owner decision 2026-12-07): `in_stock`
+	 * units of the warehouse become `lost` (storage cleared) or `damaged`
+	 * (kept in the warehouse, never available).
+	 */
+	adjustOutUnits(
+		itemId: string,
+		serials: readonly string[],
+		data: { warehouseId: string; outcome: 'lost' | 'damaged'; binId: string | null; movementId: string | null },
+		tx: TTx,
+	): Promise<TUnitMoveResult> {
+		const lost = data.outcome === 'lost';
+		return this.move(
+			itemId,
+			serials,
+			{
+				from: ['in_stock'],
+				fromWarehouseId: data.warehouseId,
+				to: data.outcome,
+				storageWarehouseId: lost ? null : data.warehouseId,
+				binId: lost ? null : data.binId,
+				movementId: data.movementId,
+			},
+			tx,
+		);
+	}
+
 	/** Serials of an item in stock in one warehouse, for picking a delivery or an issue. */
 	async inStockSerials(itemId: string, warehouseId: string, expected?: TUnitKind): Promise<string[]> {
 		const { ledger } = await this.kindOf(itemId, expected);

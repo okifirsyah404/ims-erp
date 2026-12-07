@@ -1,0 +1,190 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "04047644-38d4-4c4e-8ab5-b14971cb2abd",
+  "prevIds": [
+    "632cb89c-ede8-4ace-9d20-aa1ba67c4a0a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "stock_adjustment_item_units",
+        "serial_number"
+      ],
+      "writes": [
+        "s|col|inventory.stock_adjustment_item_units.serial_number",
+        "n|col|inventory.stock_adjustment_item_units.serial_number",
+        "e|col|inventory.stock_adjustment_item_units.serial_number"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "stock_adjustment_item_units",
+        "outcome"
+      ],
+      "writes": [
+        "s|col|inventory.stock_adjustment_item_units.outcome",
+        "n|col|inventory.stock_adjustment_item_units.outcome",
+        "e|col|inventory.stock_adjustment_item_units.outcome"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "stock_adjustment_item_units",
+        "stock_adjustment_item_units_serial_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.stock_adjustment_item_units_serial_uq",
+        "n|idx|inventory.stock_adjustment_item_units_serial_uq",
+        "e|idx|inventory.stock_adjustment_item_units_serial_uq",
+        "n|rel|inventory.stock_adjustment_item_units_serial_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_item_units.stock_adjustment_item_id",
+        "n|col|inventory.stock_adjustment_item_units.serial_number"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "stock_adjustment_item_units"
+      ],
+      "writes": [
+        "s|ck|inventory.stock_adjustment_item_units.stock_adjustment_item_units_outcome_check",
+        "n|ck|inventory.stock_adjustment_item_units.stock_adjustment_item_units_outcome_check",
+        "e|ck|inventory.stock_adjustment_item_units.stock_adjustment_item_units_outcome_check",
+        "n|con|inventory.stock_adjustment_item_units.stock_adjustment_item_units_outcome_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_item_units.outcome",
+        "n|col|inventory.stock_adjustment_item_units.product_unit_id",
+        "n|col|inventory.stock_adjustment_item_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "stock_adjustment_item_units"
+      ],
+      "writes": [
+        "s|ck|inventory.stock_adjustment_item_units.stock_adjustment_item_units_one_unit_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_item_units.product_unit_id",
+        "n|col|inventory.stock_adjustment_item_units.component_unit_id",
+        "e|col|inventory.stock_adjustment_item_units.product_unit_id",
+        "e|col|inventory.stock_adjustment_item_units.component_unit_id"
+      ],
+      "sqlHash": "fb3bdd4b820fe971"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "serial_number",
+        "type": "varchar(128)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "outcome",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "stock_adjustment_item_units_serial_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stock_adjustment_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "serial_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "stock_adjustment_item_units_outcome_check",
+        "value": "outcome IS NULL OR (outcome IN ('lost', 'damaged') AND (product_unit_id IS NOT NULL OR component_unit_id IS NOT NULL))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"inventory\",\"stock_adjustment_item_units\",\"stock_adjustment_item_units_one_unit_check\"]",
+      "set": {
+        "value": "product_unit_id IS NULL OR component_unit_id IS NULL"
+      }
+    }
+  ]
+}

@@ -1,17 +1,21 @@
 import { toast } from '@/components/toast';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
 	createAdjustment,
+	type TAdjustmentItemType,
 	type TAdjustmentLineInput,
 	type TAdjustmentType,
+	type TAdjustmentUnitOutcome,
 } from '@/lib/adjustment-api';
 import { getProduct, productsQueryOptions } from '@/lib/inventory-api';
 import { SearchableSelect } from '@/components/inventory/searchable-select';
-import { balancesQueryOptions } from '@/lib/stock-api';
+import { balancesQueryOptions, parseSerialLines, warehouseSerialsQueryOptions } from '@/lib/stock-api';
+import { Checkbox } from '@ims-erp/ui/components/checkbox';
+import { Textarea } from '@ims-erp/ui/components/textarea';
 import { linkedWarehousesQueryOptions } from '@/lib/warehouse-api';
 import { Button } from '@ims-erp/ui/components/button';
 import {
@@ -44,6 +48,12 @@ import {
 type TLineDraft = {
 	key: number;
 	itemId: string;
+	/** ADR-0036: the catalog of the chosen item; '' until one is chosen. */
+	itemType: TAdjustmentItemType | '';
+	/** ERP-0295 (product/component): in-stock units to remove, serial -> outcome. */
+	removed: Record<string, TAdjustmentUnitOutcome>;
+	/** ERP-0295 (product/component): new serials as typed, one per line. */
+	addedText: string;
 	/** Optional storage bin; the balance is tracked per bin when set. */
 	binId: string;
 	/** Counted total as typed; empty means "not entered yet". */
@@ -55,6 +65,9 @@ let nextKey = 1;
 const blankLine = (): TLineDraft => ({
 	key: nextKey++,
 	itemId: '',
+	itemType: '',
+	removed: {},
+	addedText: '',
 	binId: '',
 	quantityAfter: '',
 	note: '',
@@ -82,7 +95,7 @@ function ProductPicker({
 }: {
 	id: string;
 	value: string;
-	onChange: (itemId: string) => void;
+	onChange: (itemId: string, itemType: TAdjustmentItemType | '') => void;
 }) {
 	const { t } = useTranslation(['inventory', 'common']);
 	const [term, setTerm] = useState('');
@@ -99,6 +112,8 @@ function ProductPicker({
 	if (!chosenListed && chosen.data) {
 		options.unshift({ value: chosen.data.id, label: `${chosen.data.sku} — ${chosen.data.name}` });
 	}
+	const kindOf = (id: string): TAdjustmentItemType | '' =>
+		rows.find((row) => row.id === id)?.productKind ?? (chosen.data?.id === id ? chosen.data.productKind : '');
 	return (
 		<SearchableSelect
 			id={id}
@@ -108,10 +123,105 @@ function ProductPicker({
 			placeholder={t('inventory:adjustmentForm.item')}
 			emptyLabel={t('common:state.noResults')}
 			onSearch={onSearch}
-			onChange={(next) => onChange(next ?? '')}
+			onChange={(next) => onChange(next ?? '', next ? kindOf(next) : '')}
 		/>
 	);
 }
+
+/**
+ * ERP-0295: the units of a product or component line (owner decision
+ * 2026-12-07). Ticked `in_stock` units of the warehouse are removed as lost
+ * or damaged; typed serials are added as new units at the approval cost.
+ */
+function UnitLineEditor({
+	line,
+	warehouseId,
+	onChange,
+}: {
+	line: TLineDraft;
+	warehouseId: string;
+	onChange: (patch: Partial<TLineDraft>) => void;
+}) {
+	const { t } = useTranslation(['inventory']);
+	const pool = useQuery(
+		warehouseSerialsQueryOptions(line.itemType === 'component' ? 'component' : 'product', line.itemId, warehouseId, 'in_stock'),
+	);
+	const serials = pool.data ?? [];
+	return (
+		<div className='grid gap-3 sm:col-span-2 xl:col-span-7 sm:grid-cols-2'>
+			<Field>
+				<FieldLabel htmlFor={`line-removed-${line.key}`} optional>
+					{t('inventory:adjustmentForm.removeUnits')}
+				</FieldLabel>
+				<p className='text-xs text-muted-foreground'>{t('inventory:adjustmentForm.removeUnitsHelp')}</p>
+				{serials.length === 0 ? (
+					<p id={`line-removed-${line.key}`} className='text-sm text-muted-foreground'>
+						{t('inventory:adjustmentForm.noUnitsInStock')}
+					</p>
+				) : (
+					<ul id={`line-removed-${line.key}`} className='max-h-48 space-y-1 overflow-y-auto'>
+						{serials.map((serial) => {
+							const outcome = line.removed[serial];
+							return (
+								<li key={serial} className='flex items-center gap-2'>
+									<Checkbox
+										id={`line-removed-${line.key}-${serial}`}
+										checked={outcome !== undefined}
+										onCheckedChange={(checked) => {
+											const next = { ...line.removed };
+											if (checked) next[serial] = 'lost';
+											else delete next[serial];
+											onChange({ removed: next });
+										}}
+									/>
+									<label htmlFor={`line-removed-${line.key}-${serial}`} className='font-mono text-sm'>
+										{serial}
+									</label>
+									{outcome !== undefined ? (
+										<Select
+											value={outcome}
+											onValueChange={(value: string | null) => {
+												if (value) onChange({ removed: { ...line.removed, [serial]: value as TAdjustmentUnitOutcome } });
+											}}
+										>
+											<SelectTrigger className='h-7 w-32'>
+												<SelectValue />
+											</SelectTrigger>
+											<SelectContent>
+												<SelectItem value='lost'>{t('inventory:adjustmentForm.outcomeLost')}</SelectItem>
+												<SelectItem value='damaged'>{t('inventory:adjustmentForm.outcomeDamaged')}</SelectItem>
+											</SelectContent>
+										</Select>
+									) : null}
+								</li>
+							);
+						})}
+					</ul>
+				)}
+			</Field>
+			<Field>
+				<FieldLabel htmlFor={`line-added-${line.key}`} optional>
+					{t('inventory:adjustmentForm.addSerials')}
+				</FieldLabel>
+				<Textarea
+					id={`line-added-${line.key}`}
+					rows={4}
+					value={line.addedText}
+					onChange={(event) => onChange({ addedText: event.target.value })}
+				/>
+				<p className='text-xs text-muted-foreground'>{t('inventory:adjustmentForm.addSerialsHelp')}</p>
+			</Field>
+		</div>
+	);
+}
+
+/** Whether a line counts units (a product or component) rather than a quantity. */
+const isUnitLine = (line: TLineDraft) => line.itemType === 'product' || line.itemType === 'component';
+
+/** Whether a line has something to submit. */
+const isFilled = (line: TLineDraft) =>
+	line.itemId !== '' &&
+	(isUnitLine(line) ? Object.keys(line.removed).length > 0 || parseSerialLines(line.addedText).length > 0 : line.quantityAfter !== '');
 
 /**
  * The adjustment create form.
@@ -130,7 +240,7 @@ export function AdjustmentForm({
 	initial,
 }: {
 	/** Prefill from the card menus: the first line's product and/or the warehouse. */
-	initial?: { productId?: string; warehouseId?: string };
+	initial?: { productId?: string; itemType?: TAdjustmentItemType; warehouseId?: string };
 } = {}) {
 	const { t } = useTranslation(['inventory', 'common', 'product']);
 	const queryClient = useQueryClient();
@@ -142,10 +252,23 @@ export function AdjustmentForm({
 	const [reasonCode, setReasonCode] = useState('');
 	const [notes, setNotes] = useState('');
 	const [lines, setLines] = useState<TLineDraft[]>(() => [
-		{ ...blankLine(), itemId: initial?.productId ?? '' },
+		{ ...blankLine(), itemId: initial?.productId ?? '', itemType: initial?.itemType ?? '' },
 	]);
 
 	const navigate = useNavigate();
+	// ERP-0295: a prefilled item (stock card menu) needs its catalog before the line can be sent.
+	const prefilled = useQuery({
+		queryKey: ['products', 'one', initial?.productId ?? ''],
+		queryFn: () => getProduct(initial!.productId!),
+		enabled: Boolean(initial?.productId) && !initial?.itemType,
+	});
+	useEffect(() => {
+		const found = prefilled.data;
+		if (!found) return;
+		setLines((current) =>
+			current.map((line) => (line.itemId === found.id && line.itemType === '' ? { ...line, itemType: found.productKind } : line)),
+		);
+	}, [prefilled.data]);
 	const warehouses = useQuery(linkedWarehousesQueryOptions());
 	// The system's belief, so the counter sees what they are counting against.
 	// One query per chosen product, filtered to the warehouse: a balance is per
@@ -190,12 +313,18 @@ export function AdjustmentForm({
 
 		// Rows the user added but never filled are dropped rather than rejected:
 		// an empty trailing row is a UI affordance, not a mistake.
-		const payloadLines = lines
-			.filter((line) => line.itemId !== '' && line.quantityAfter !== '')
+		const payloadLines: TAdjustmentLineInput[] = lines
+			.filter((line) => line.itemType !== '' && isFilled(line))
 			.map((line) => ({
-				productId: line.itemId,
+				itemType: line.itemType as TAdjustmentItemType,
+				itemId: line.itemId,
 				binId: line.binId === '' ? null : line.binId,
-				quantityAfter: Number(line.quantityAfter),
+				...(isUnitLine(line)
+					? {
+							removedUnits: Object.entries(line.removed).map(([serialNumber, outcome]) => ({ serialNumber, outcome })),
+							addedSerialNumbers: parseSerialLines(line.addedText),
+						}
+					: { quantityAfter: Number(line.quantityAfter) }),
 				// FU8: the counter enters no cost; the approver sets it (average by default).
 				unitCost: null,
 				note: line.note === '' ? null : line.note,
@@ -228,6 +357,14 @@ export function AdjustmentForm({
 	/** The system's on-hand for an item in the chosen warehouse, or `null`. */
 	function systemQuantity(itemId: string, binId: string): string | null {
 		if (itemId === '') return null;
+		// ERP-0295: a product or component counts its in-stock units (any storage).
+		const unitLine = lines.find((line) => line.itemId === itemId && isUnitLine(line));
+		if (unitLine) {
+			const onHand = balanceRows
+				.filter((row) => row.productId === itemId)
+				.reduce((sum, row) => sum + Number(row.quantityAvailable), 0);
+			return onHand.toFixed(3);
+		}
 		const match = balanceRows.find(
 			(row) =>
 				row.productId === itemId && row.binId === (binId === '' ? null : binId),
@@ -246,14 +383,16 @@ export function AdjustmentForm({
 	 */
 	function differenceLabel(line: TLineDraft): string {
 		const system = systemQuantity(line.itemId, line.binId);
+		if (isUnitLine(line)) {
+			const unitDelta = parseSerialLines(line.addedText).length - Object.keys(line.removed).length;
+			return unitDelta === 0 ? '0' : `${unitDelta > 0 ? '+' : ''}${unitDelta}`;
+		}
 		if (system === null || line.quantityAfter === '') return '—';
 		const delta = Number(line.quantityAfter) - Number(system);
 		if (delta === 0) return '0';
 		return `${delta > 0 ? '+' : ''}${delta.toFixed(3)}`;
 	}
-	const canSubmit =
-		warehouseId !== '' &&
-		lines.some((line) => line.itemId !== '' && line.quantityAfter !== '');
+	const canSubmit = warehouseId !== '' && lines.some(isFilled);
 
 	return (
 		<form onSubmit={handleSubmit} className='space-y-4'>
@@ -387,7 +526,7 @@ export function AdjustmentForm({
 								<ProductPicker
 									id={`line-item-${line.key}`}
 									value={line.itemId}
-									onChange={(itemId) => updateLine(line.key, { itemId })}
+									onChange={(itemId, itemType) => updateLine(line.key, { itemId, itemType, removed: {}, addedText: '' })}
 								/>
 							</Field>
 							<Field>
@@ -441,7 +580,8 @@ export function AdjustmentForm({
 									type='number'
 									min={0}
 									step='0.001'
-									value={line.quantityAfter}
+									disabled={isUnitLine(line)}
+									value={isUnitLine(line) ? '' : line.quantityAfter}
 									onChange={(event) =>
 										updateLine(line.key, { quantityAfter: event.target.value })
 									}
@@ -489,6 +629,9 @@ export function AdjustmentForm({
 							>
 								{t('inventory:adjustmentForm.removeLine')}
 							</Button>
+							{isUnitLine(line) && warehouseId !== '' ? (
+								<UnitLineEditor line={line} warehouseId={warehouseId} onChange={(patch) => updateLine(line.key, patch)} />
+							) : null}
 						</div>
 					))}
 

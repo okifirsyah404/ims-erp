@@ -70,6 +70,20 @@ export const stockAdjustmentDetailSchema = z
 			.record(z.string(), docMoney().nullable())
 			.optional()
 			.describe('Moving-average cost of each line\'s balance by line id (null = none yet); only the single-document read fills it, and only for callers with `product:read_cost`'),
+		units: z
+			.record(
+				z.string(),
+				z.array(
+					z.object({
+						serialNumber: z.string().describe('Serial of the unit'),
+						outcome: z.enum(['lost', 'damaged']).nullable().describe('What a removed unit becomes when the adjustment posts; null for an added serial'),
+						productUnitId: docId('The product unit (removed: set at draft; added: set when posted)').nullable(),
+						componentUnitId: docId('The component unit (removed: set at draft; added: set when posted)').nullable(),
+					}),
+				),
+			)
+			.optional()
+			.describe('ERP-0295: units of each product or component line by line id (removed units and added serials); filled by every document route that returns lines except posting an already-posted document'),
 	})
 	.describe('An adjustment with its lines');
 

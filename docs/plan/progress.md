@@ -12,6 +12,44 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0295 part 4: per-unit adjustments and catalog pair on manual stock (Phase 1 I6, in progress)
+
+- **Adjustments (owner rule):** lines take `itemType`/`itemId`. Materials keep
+  `quantityAfter` (units refused). Products/components take
+  `removedUnits: [{serialNumber, outcome: lost|damaged}]` (must be `in_stock`
+  in the adjustment warehouse) and/or `addedSerialNumbers` (unused serials);
+  before = warehouse `in_stock` count, after = before − removed + added. Draft
+  rows in `stock_adjustment_item_units` (removed units carry their unit id,
+  added serials get theirs on posting). Approval requires a cost for lines that
+  add serials. Posting in one transaction: lost → one `adjustment_out` at unit
+  cost, status `lost`, variance journal; damaged → status `damaged`, stays on
+  hand, no movement or journal; added → one `adjustment_in` at the line cost,
+  new `in_stock` units + `movement_units`, unit ids written back, journal.
+  Detail returns `units` per line. Opening import gains a `serial` column (one
+  row per unit for products/components; locale `import.error.serialNotAllowed`).
+- **Manual stock:** `POST /stock/receipts` and `/stock/issues` take
+  `itemType`/`itemId` (item must belong to that catalog).
+- **Schema:** `stock_adjustment_item_units` gains `serial_number varchar(128)
+  NOT NULL` and `outcome`; unit check relaxed to at most one unit id, outcome
+  check, unique `(line, serial_number)` among live rows. Migration
+  `20261207003516_erp0295_adjustment_item_unit_serials`. Still 234 tables.
+- **Web-admin:** adjustment form per-line unit editor (tick in-stock serials →
+  lost/damaged, or type new serials), detail Units column and cost prompt,
+  stock movement form sends the pair. Fixed a pre-existing serial picker bug
+  (sent `warehouseId` instead of `storageWarehouseId`; components now use the
+  component unit list).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2372 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (234 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  throwaway DB migrate + seed x3 (run 3 zero delta), `ims_erp_local` migrated
+  and seeded. No browser check of the adjustment UI.
+- **Still open for I6 (part 5):** drop line `product_id` on sale, procurement
+  and inventory lines/movements/documents with responses, web types and
+  reports (~86 backend reads in 38 files, ~41 web files); bringing found `lost`
+  units back through an adjustment increase. Damaged units leave no movement
+  (the adjustment is the record); one cost per line for added serials; serial
+  picker lists at most 100 units.
+
 ## 2026-12-07 - ERP-0295 part 3: material-only `stocks`, unit counts and COGS by unit cost (Phase 1 I6, in progress)
 
 - **Owner decisions (2026-12-07), recorded in BE-9-1 notes:** COGS for products

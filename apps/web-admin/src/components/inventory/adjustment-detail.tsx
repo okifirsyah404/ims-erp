@@ -96,7 +96,7 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 				id: 'item',
 				header: t('inventory:adjustmentForm.item'),
 				cell: ({ row }) => {
-					const productId = row.original.productId;
+					const productId = row.original.itemId ?? row.original.productId;
 					const product = productId ? data?.names?.products[productId] : undefined;
 					return product ? (
 						<span>
@@ -139,6 +139,32 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 				},
 			},
 		];
+		// ERP-0295: a product or component line names its units.
+		base.push({
+			id: 'units',
+			header: t('inventory:adjustments.units'),
+			meta: { cellClassName: 'text-xs' },
+			cell: ({ row }) => {
+				const units = data?.units?.[row.original.id] ?? [];
+				if (units.length === 0) return '—';
+				return (
+					<ul className='space-y-0.5'>
+						{units.map((unit) => (
+							<li key={unit.serialNumber}>
+								<span className='font-mono'>{unit.serialNumber}</span>{' '}
+								<span className='text-muted-foreground'>
+									{unit.outcome === 'lost'
+										? t('inventory:adjustments.unitLost')
+										: unit.outcome === 'damaged'
+											? t('inventory:adjustments.unitDamaged')
+											: t('inventory:adjustments.unitAdded')}
+								</span>
+							</li>
+						))}
+					</ul>
+				);
+			},
+		});
 		if (canSeeCost) {
 			base.push({
 				id: 'unitCost',
@@ -155,7 +181,7 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 			cell: ({ row }) => row.original.note ?? '—',
 		});
 		return base;
-	}, [canSeeCost, data?.names, t]);
+	}, [canSeeCost, data?.names, data?.units, t]);
 
 	if (isPending) return <PageSkeleton />;
 
@@ -174,12 +200,16 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 		userId === null ? '—' : (data.names?.people[userId] ?? userId);
 	const ownSubmission = adjustment.requestedBy !== null && adjustment.requestedBy === session?.user.id;
 	// FU8: lines that add stock get their unit cost at approval (read_cost holders see and may change it).
-	const costLines: TCostLine[] = lines
-		.filter((line) => Number(line.quantityAfter) > Number(line.quantityBefore))
-		.map((line) => {
-			const product = line.productId ? data.names?.products[line.productId] : undefined;
-			return { line, label: product ? product.name : (line.productId ?? '—'), average: data.averageCosts?.[line.id] ?? null };
-		});
+	// ERP-0295: a product or component line adds stock when it adds serials.
+	const addsStock = (line: TStockAdjustmentItem) =>
+		line.itemType === 'product' || line.itemType === 'component'
+			? (data.units?.[line.id] ?? []).some((unit) => unit.outcome === null)
+			: Number(line.quantityAfter) > Number(line.quantityBefore);
+	const costLines: TCostLine[] = lines.filter(addsStock).map((line) => {
+		const itemId = line.itemId ?? line.productId;
+		const product = itemId ? data.names?.products[itemId] : undefined;
+		return { line, label: product ? product.name : (itemId ?? '—'), average: data.averageCosts?.[line.id] ?? null };
+	});
 	const approve = () =>
 		void selfApproval.confirmOwn(ownSubmission, 'stockAdjustment').then((go) => {
 			// K1 (P7-3): the owner confirms approving their own adjustment; it is audited.

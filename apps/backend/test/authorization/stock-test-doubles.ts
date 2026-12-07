@@ -227,6 +227,11 @@ export function installStockDoubles(): void {
 	};
 
 	const adjustments: IAdjustmentRepository = {
+		async createLineUnits() {},
+		async listLineUnits() {
+			return [];
+		},
+		async setLineUnitIds() {},
 		async paginate(request: TAdjustmentPaginationRequest) {
 			return emptyPage(request.page, request.limit);
 		},
@@ -391,7 +396,7 @@ export function installStockDoubles(): void {
 		// post plain quantities, so the stock path sees a non-serialized product;
 		// the unit routes keep the serialized snapshot through assertProduct.
 		async productsById(ids: string[]) {
-			return new Map(ids.map((id) => [id, { ...productSnapshot(id), isSerialized: false }]));
+			return new Map(ids.map((id) => [id, { ...productSnapshot(id), isSerialized: false, productKind: 'material' }]));
 		},
 		async getNameMap(ids: string[]) {
 			return new Map(ids.map((id) => [id, productSnapshot(id).name]));

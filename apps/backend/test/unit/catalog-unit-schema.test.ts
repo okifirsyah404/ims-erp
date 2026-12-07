@@ -167,7 +167,10 @@ describe('unit child tables hold exactly one unit id', () => {
 		const config = getTableConfig(table);
 		test(`${config.schema}.${config.name}`, () => {
 			const check = config.checks.find((item) => item.name.endsWith('_one_unit_check'));
-			expect(dialect.sqlToQuery(check!.value).sql).toContain('(product_unit_id IS NULL) <> (component_unit_id IS NULL)');
+			expect(dialect.sqlToQuery(check!.value).sql).toContain(
+				// ERP-0295: an adjustment's added serial has no unit until the adjustment posts.
+				config.name === 'stock_adjustment_item_units' ? 'product_unit_id IS NULL OR component_unit_id IS NULL' : '(product_unit_id IS NULL) <> (component_unit_id IS NULL)',
+			);
 			for (const foreignKey of config.foreignKeys) {
 				expect(getTableConfig(foreignKey.reference().foreignTable).schema).toBe(config.schema);
 			}
