@@ -38,6 +38,7 @@ owns go in `BE-1 General`.
 | BE-3-3 | [Project sites and site attendance](#be-3-3-project-sites-and-site-attendance) | [DB-2-1](database-adjustment.md#db-2-1-polymorphic-locationaddresses), [DB-3-3](database-adjustment.md#db-3-3-project-sites-and-attendance-radius) | [web-admin WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail), [employee check-in](web-employee-adjustment.md#we-2-site-check-in-with-several-sites) | not started |
 | BE-3-4 | [Licence contracts belong to a project](#be-3-4-licence-contracts-belong-to-a-project) | [DB-3-4](database-adjustment.md#db-3-4-licence-contract-project-link) | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail) | not started |
 | BE-3-5 | [Installation period from the project](#be-3-5-installation-period-from-the-project) | [DB-3-5](database-adjustment.md#db-3-5-project-installation-period), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail) | not started |
+| BE-3-6 | [One project per sales order](#be-3-6-one-project-per-sales-order) | — | [web-admin WA-3-2](web-admin-adjustment.md#wa-3-2-project-as-the-hub-of-its-sales-documents), [WA-10-3](web-admin-adjustment.md#wa-10-3-project-link-on-sales-documents) | not started |
 | **BE-4** | **[Customer](#be-4-customer)** | | | |
 | BE-4-1 | [CRM customers](#be-4-1-crm-customers) | [DB-4-1](database-adjustment.md#db-4-1-customer-company-image) | [web-admin CRM Customers](web-admin-adjustment.md#wa-2-2-crm-customers), [portal invite](web-customer-portal-adjustment.md#wcp-1-invitation-landing) | not started |
 | **BE-5** | **[Automation](#be-5-automation)** | | | |
@@ -61,6 +62,8 @@ owns go in `BE-1 General`.
 | BE-10-1 | [Install and remove component units](#be-10-1-install-and-remove-component-units) | [DB-9-1](database-adjustment.md#db-9-1-installed-component-history), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-2](web-admin-adjustment.md#wa-8-2-component-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | implemented (ERP-0319; UI in I11) |
 | **BE-11** | **[Ticket](#be-11-ticket)** | | | |
 | BE-11-1 | [Service history per unit](#be-11-1-service-history-per-unit) | [DB-10-1](database-adjustment.md#db-10-1-ticket-unit-references), BE-9-1 | [web-admin WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | implemented (ERP-0319; UI in I11) |
+| **BE-12** | **[Sale](#be-12-sale)** | | | |
+| BE-12-1 | [Quotation item groups and net discount](#be-12-1-quotation-item-groups-and-net-discount) | [DB-11-1](database-adjustment.md#db-11-1-quotation-item-groups-line-note-and-net-discount) | [web-admin WA-10-2](web-admin-adjustment.md#wa-10-2-quotation-sph-format) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -705,6 +708,82 @@ What is possible blocker:
 | Project installation start/end set by stage changes, editable | not present | not started |
 | Copy to delivered product units, keeping hand edits | not present | not started |
 | Unit installation period editable | not present | not started |
+
+### BE-3-6 One project per sales order
+
+Depends on: — (`project.projects.order_id` and its one-live-project-per-order
+index exist).
+
+Decision: owner (Dafrin), 2026-12-07: every sale is a project, goods as well
+as services.
+
+Adjustment:
+
+- Creating a sales order creates its project in the same transaction; the
+  project detail can show the whole deal
+  ([web-admin WA-3-2](web-admin-adjustment.md#wa-3-2-project-as-the-hub-of-its-sales-documents),
+  [WA-10-3](web-admin-adjustment.md#wa-10-3-project-link-on-sales-documents)).
+
+What should you do:
+
+- **Project per order.** Add `ExportedProjectService.createForOrder(order,
+  actor, tx)` in the project module: code from the project numbering, order
+  id/code, quotation code, lead, customer snapshot, title, contract value =
+  order grand total, stage `preparation`, PIC = the lead owner when they
+  hold `project:update`, otherwise **null** (the column is already
+  nullable). The sale module calls it from the order create use case inside
+  the order's transaction (`SalesOrderService`), through the exported
+  contract only.
+- `POST /projects` goes (no aliases; nothing is deployed). `PATCH
+  /projects/:id` keeps editing PIC, site and dates; PIC stays required for
+  closing the project, not for creating it.
+- **Cancelling an order** cancels its project in the same transaction when
+  the project is still in `preparation` with no evidence, task, BAST,
+  warranty, licence, cost or ticket; otherwise the order cancel is refused
+  with `sale.orderHasProjectWork` (en/id), replacing
+  `SalesOrderHasProjectError`.
+- **Sales summary.** `GET /projects/:id/sales-summary` (guard
+  `project:read`; money fields `null` without `invoice:read`): lead (id,
+  code), quotation (id, code, revision, status), order (id, code, status),
+  invoices (id, number, date, due date, total, paid, outstanding, status),
+  down payments and receipts (id, number, date, amount), delivery notes (id,
+  number, date, warehouse name, status), returns (id, number, date, status),
+  totals (contract value, invoiced, paid, outstanding). The project service
+  reads them through the sale module's exported services
+  (`ExportedOrderService`, `ExportedInvoiceService`; new read-only methods
+  by order id) and the finance/payment contracts it already uses; no cross-schema
+  query.
+- **Ticket filter.** `GET /tickets` accepts `projectId` (the ticket module
+  already stores `project_id`; add the list filter if it is missing).
+- **Project on sales responses.** Quotation (won), order, invoice and
+  delivery-note detail responses carry `project: { id, code, stage } |
+  null`, through `ProjectLookupService`.
+- Seeders: every seeded sales order gets its project (idempotent).
+- Tests: order create makes exactly one project (also on retry), cancel
+  rules, summary permissions (money hidden without `invoice:read`), no
+  project for a failed order. Re-run `bun docs/architecture/gen-role-permission.ts`.
+
+What shouln't you do:
+
+- Do not let the sale module write `project.*` tables; call the exported
+  project service.
+- Do not create the project after the order commits in a second request.
+- Do not keep `POST /projects` "just in case".
+
+What is possible blocker:
+
+- **One transaction across modules.** The order insert (sale) and the project
+  insert (project) share one transaction passed through the contract, the
+  same pattern as other cross-module writes.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Project created with the order (same transaction) | `POST /projects` by hand | not started |
+| Order cancel rules with the project | cancel refused while a live project exists | not started |
+| `GET /projects/:id/sales-summary` | not present | not started |
+| `project` on quotation/order/invoice/delivery responses, ticket `projectId` filter | not present | not started |
 
 ## BE-4 Customer
 
@@ -1900,3 +1979,58 @@ What is possible blocker:
 | `productUnitId` / `componentUnitId` resolved and stored on tickets | resolved on create (staff and portal; product unit wins); `itemSerialId` and the column dropped (`20261206222021_erp0294_drop_ticket_item_serial`); tickets have no serial edit, so there is no update path | implemented (ERP-0319) |
 | `GET /tickets?productUnitId=` / `?componentUnitId=` | both filters; 422 `aftersales.ticketUnitFilter` when both | implemented (ERP-0319) |
 | Warranty check through the unit contracts | `resolveProductUnitBySerial`, else `resolveComponentUnitBySerial`; `serialWarranty` removed | implemented (ERP-0319) |
+
+## BE-12 Sale
+
+Module `src/app/sale`.
+
+### BE-12-1 Quotation item groups and net discount
+
+Depends on: [DB-11-1](database-adjustment.md#db-11-1-quotation-item-groups-line-note-and-net-discount).
+
+Decision: owner (Dafrin), 2026-12-07: the SPH format of
+[web-admin WA-10-2](web-admin-adjustment.md#wa-10-2-quotation-sph-format).
+
+Adjustment:
+
+- Quotation lines belong to titled sections; each line has a detail/note;
+  the quotation has a net discount percent on the sub total.
+
+What should you do:
+
+- Request/response: `sections: [{ id?, title, sortOrder, items: [...] }]`
+  replaces the flat `items` (a quotation without titles sends one section
+  with an empty title); each item gains `note` (string ≤ 200, nullable);
+  the quotation gains `netDiscountRateBps` (0-10000) and returns
+  `netDiscountAmount`, `totalAfterDiscount` and per-section `total`.
+- **Totals** (service, money through `@ims-erp/common/money`, half-even to
+  the sen): line total = quantity × unit price − line discount; section
+  total = sum of its lines; sub total = sum of sections; net discount =
+  sub total × rate; total after discount = sub total − net discount; VAT =
+  total after discount × VAT rate (when enabled); grand total = total after
+  discount + VAT. `discount_total` keeps the sum of line discounts plus
+  the net discount.
+- Revisions copy sections and notes; the sales order created from a
+  quotation copies each line's section title and note onto its lines.
+- Render endpoint (`/sales/public/v1/render/quotations`) and the PDF use the
+  same section/summary data.
+- OpenAPI, tests (totals with sections, net discount rounding, revision
+  copy, order copy), en/id error keys for an invalid rate.
+
+What shouln't you do:
+
+- Do not keep a second, flat items contract next to the sections one.
+- Do not apply the net discount per line; it is one amount on the sub total.
+
+What is possible blocker:
+
+- Existing quotations: nothing is deployed; the migration puts every line in
+  one untitled section per quotation.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Sections in quotation requests/responses, line note | flat items | not started |
+| Net discount rate and the new totals | per-line discount only | not started |
+| Order copies section title and note | not present | not started |
