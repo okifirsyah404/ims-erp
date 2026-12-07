@@ -289,37 +289,6 @@ async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[
 		return new Map(rows.map((row) => [row.id, row.value]));
 	}
 
-	async countInStockInWarehouse(warehouseId: string, productModelIds: string[]): Promise<Map<string, number>> {
-		if (productModelIds.length === 0) return new Map();
-		const rows = await this.database
-			.select({ id: productUnits.productModelId, value: count() })
-			.from(productUnits)
-			.where(
-				and(
-					inArray(productUnits.productModelId, productModelIds),
-					eq(productUnits.storageWarehouseId, warehouseId),
-					eq(productUnits.status, 'in_stock'),
-					isNull(productUnits.deletedAt),
-				),
-			)
-			.groupBy(productUnits.productModelId);
-		return new Map(rows.map((row) => [row.id, row.value]));
-	}
-
-	async modelIdsInWarehouse(warehouseId: string): Promise<string[]> {
-		const rows = await this.database
-			.selectDistinct({ id: productUnits.productModelId })
-			.from(productUnits)
-			.where(
-				and(
-					eq(productUnits.storageWarehouseId, warehouseId),
-					eq(productUnits.status, 'in_stock'),
-					isNull(productUnits.deletedAt),
-				),
-			);
-		return rows.map((row) => row.id);
-	}
-
 	async inStockTotals(): Promise<Array<{ productModelId: string; count: number }>> {
 		const rows = await this.database
 			.select({ productModelId: productUnits.productModelId, count: count() })

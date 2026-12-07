@@ -63,13 +63,12 @@ export const productRecordSchema = z
 	.meta({ id: 'ProductRecord' })
 	.describe('A product model of the catalog');
 
-/** A row of the paginated list: the record, its cover URL, units in stock, and the warehouse count when filtered by warehouse. */
+/** A row of the paginated list: the record, its cover URL and its units in stock. */
 export const productListRowSchema = z.intersection(
 	productRecordSchema,
 	z.object({
 		imageUrl: z.string().nullable().describe('Short-lived URL of the cover photo; `null` = none'),
 		unitsInStock: z.number().describe('Units `in_stock` over every warehouse'),
-		quantityOnHand: z.string().nullable().optional().describe('With `warehouseId`: units `in_stock` in that warehouse, as a decimal string'),
 	}),
 );
 

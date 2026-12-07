@@ -33,7 +33,6 @@ import type {
 	TProductUpdateData,
 } from '../contracts/product.repository.interface';
 import { stockRangePredicate } from '../utils/stock-range';
-import { withWarehouseQuantity } from '../utils/warehouse-quantity';
 
 /**
  * Drizzle implementation of {@link IProductRepository}.
@@ -54,7 +53,7 @@ export class ProductRepository implements IProductRepository {
 		@inject(PRODUCT_UNIT_REPOSITORY_TOKEN)
 		private readonly units: Pick<
 			IProductUnitRepository,
-			'countInStock' | 'countInStockInWarehouse' | 'modelIdsInWarehouse' | 'inStockTotals'
+			'countInStock' | 'inStockTotals'
 		>,
 	) {}
 
@@ -72,7 +71,6 @@ export class ProductRepository implements IProductRepository {
 			search,
 			productCategoryId,
 			activeOnly,
-			warehouseId,
 			includeArchived,
 			status,
 			minPrice,
@@ -104,16 +102,6 @@ export class ProductRepository implements IProductRepository {
 			sortBy === 'code' ? products.code : sortBy === 'price' ? products.sellingPrice : products.name;
 		const direction = sortDir === 'desc' ? desc : asc;
 
-		// "Has a physical presence in this warehouse": either a live serialized
-		// unit or a stock balance. The units and balances live in `inventory`,
-		// so the id set comes from its facade (ADR-0026) instead of an EXISTS
-		// over another module's tables. `inArray` keeps the row multiplicity of
-		// the outer query intact.
-		const warehouseProductIds =
-			warehouseId === undefined
-				? undefined
-				: await this.units.modelIdsInWarehouse(warehouseId);
-
 		const filters = [
 			includeArchived ? undefined : isNull(products.deletedAt),
 			productCategoryId ? eq(products.productCategoryId, productCategoryId) : undefined,
@@ -126,7 +114,6 @@ export class ProductRepository implements IProductRepository {
 			minPrice === undefined ? undefined : gte(products.sellingPrice, minPrice),
 			maxPrice === undefined ? undefined : lte(products.sellingPrice, maxPrice),
 			stockFilter,
-			warehouseProductIds ? inArray(products.id, warehouseProductIds) : undefined,
 			search
 				? or(
 						ilike(products.sku, `%${search}%`),
@@ -151,18 +138,11 @@ export class ProductRepository implements IProductRepository {
 			.limit(limit)
 			.offset((page - 1) * limit);
 
-		// The warehouse-scoped quantity is aggregated by the owning module (one
-		// grouped query for the page), never by joining another module's table
-		// here. Without a warehouse filter the column is NULL.
-		const ids = rows.map((row) => row.id);
-		const inStock = await this.units.countInStock(ids);
-		const inWarehouse =
-			warehouseId === undefined ? undefined : await this.units.countInStockInWarehouse(warehouseId, ids);
-
-		const data = withWarehouseQuantity(
-			rows.map((row) => ({ ...row, unitsInStock: inStock.get(row.id) ?? 0 })),
-			inWarehouse,
-		);
+		// Units in stock over every warehouse, one grouped query for the page. A
+		// catalog item has no warehouse; the units of a warehouse are listed by
+		// `GET /products/units` (BE-8-2).
+		const inStock = await this.units.countInStock(rows.map((row) => row.id));
+		const data = rows.map((row) => ({ ...row, unitsInStock: inStock.get(row.id) ?? 0 }));
 
 		return paginationResult({ page, limit }, total, data);
 	}

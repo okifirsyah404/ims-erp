@@ -25,15 +25,19 @@ export const catalogListQuerySchema = z.object({
 	maxPrice: z.coerce.number().int().min(0).optional().describe('Highest selling price, IDR minor units, inclusive'),
 	minStock: z.coerce.number().min(0).optional().describe('Lowest units in stock (components) or quantity on hand (materials), inclusive'),
 	maxStock: z.coerce.number().min(0).optional().describe('Highest units in stock (components) or quantity on hand (materials), inclusive'),
-	warehouseId: z.uuid().optional().describe('Components: only models with a unit `in_stock` there; materials: only materials with a balance there. Each row then carries `quantityOnHand` of that warehouse'),
 	sortBy: z.enum(['name', 'code', 'price']).optional().describe('Sort column (default `name`)'),
 	sortDir: z.enum(['asc', 'desc']).optional().describe('Sort direction'),
 	includeArchived: booleanQuery.describe('`true` also lists archived items'),
 });
-export type TCatalogListQuery = z.infer<typeof catalogListQuerySchema> & { storableIn?: string };
+export type TCatalogListQuery = z.infer<typeof catalogListQuerySchema> & { storableIn?: string; warehouseId?: string };
 
-/** `GET /inventory/materials`: the shared filter plus the BE-9-2 storage filter. */
+/**
+ * `GET /inventory/materials`: the shared filter plus the BE-9-2 storage filter
+ * and a warehouse filter. Components have no warehouse filter: a warehouse
+ * holds their units, listed by `/inventory/component-units` (BE-8-2).
+ */
 export const materialListQuerySchema = catalogListQuerySchema.extend({
+	warehouseId: z.uuid().optional().describe('Only materials with a balance in this warehouse; each row then carries `quantityOnHand` of that warehouse'),
 	storableIn: z
 		.uuid()
 		.optional()

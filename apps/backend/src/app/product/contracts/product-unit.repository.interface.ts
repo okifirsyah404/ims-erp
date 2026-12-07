@@ -53,10 +53,6 @@ export interface IProductUnitRepository {
 	countLive(productModelId: string): Promise<number>;
 	/** Units `in_stock` per model, all warehouses (`unitsInStock`). */
 	countInStock(productModelIds: string[]): Promise<Map<string, number>>;
-	/** Units `in_stock` per model inside one warehouse. */
-	countInStockInWarehouse(warehouseId: string, productModelIds: string[]): Promise<Map<string, number>>;
-	/** Models with at least one unit `in_stock` in the warehouse. */
-	modelIdsInWarehouse(warehouseId: string): Promise<string[]>;
 	/** `in_stock` count of every model that has one (stock range filters). */
 	inStockTotals(): Promise<Array<{ productModelId: string; count: number }>>;
 }

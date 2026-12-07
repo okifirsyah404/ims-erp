@@ -14,10 +14,9 @@ import type {
 import type { TUnitListQuery } from '@shared/units/unit.contract';
 import type { TCatalogListQuery } from './catalog.contract';
 
-/** A component model list row: units in stock over every warehouse, and in one warehouse when filtered. */
+/** A component model list row with its units in stock over every warehouse. */
 export type TComponentModelListRow = TComponentModelSelect & {
 	unitsInStock: number;
-	quantityOnHand: string | null;
 	categoryName: string | null;
 	imageUrl?: string | null;
 };

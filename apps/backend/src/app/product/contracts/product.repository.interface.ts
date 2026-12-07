@@ -7,13 +7,11 @@ import type { TProductModelInsert, TProductModelSelect } from '@drizzle/schemas/
  *
  * @remarks
  * `unitsInStock` counts the model's units `in_stock` over every warehouse
- * (BE-9-1: a catalog item has no warehouse). With the `warehouseId` filter the
- * row also carries `quantityOnHand`, the units `in_stock` in that warehouse as
- * a decimal string; without it the field is `null`.
+ * (BE-9-1: a catalog item has no warehouse; the units of one warehouse are
+ * listed by `GET /products/units`, BE-8-2).
  */
 export type TProductListRow = TProductModelSelect & {
 	unitsInStock: number;
-	quantityOnHand?: string | null;
 	/** Presigned cover URL, decorated by the controller (`ProductImageService.withImageUrl`). */
 	imageUrl?: string | null;
 };
@@ -27,8 +25,6 @@ export type TProductPaginationRequest = {
 	productCategoryId?: string;
 	/** Only products offered for new documents (`is_active`). */
 	activeOnly?: boolean;
-	/** Only models with a unit `in_stock` in this warehouse. */
-	warehouseId?: string;
 	includeArchived?: boolean;
 	/** Lifecycle filter on `is_active`; wins over `activeOnly`. */
 	status?: 'all' | 'active' | 'inactive';

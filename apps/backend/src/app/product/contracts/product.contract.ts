@@ -43,7 +43,6 @@ export const productListQuerySchema = inventoryPaginationSchema.extend({
 	 * Scope the list to products with at least one live unit in this warehouse.
 	 * Used by the warehouse detail page's kind tabs.
 	 */
-	warehouseId: z.uuid().optional().describe('Only products with a unit `in_stock` in this warehouse; each row then carries `quantityOnHand`, the units in stock there'),
 	includeArchived: z
 		.union([z.boolean(), z.enum(['true', 'false'])])
 		.transform((value) => value === true || value === 'true')

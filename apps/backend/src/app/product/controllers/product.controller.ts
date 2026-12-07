@@ -129,7 +129,7 @@ export class ProductController {
 					detail: routeDoc({
 						summary: 'List products',
 						description:
-							'Paginated product models (ADR-0036: components are `/inventory/components`, materials `/inventory/materials`) with filters on text, category, lifecycle, price, units in stock and warehouse; archived rows are hidden unless `includeArchived` is set. Each row carries a short-lived `imageUrl` and `unitsInStock` (units `in_stock` over every warehouse); with `warehouseId` it also carries `quantityOnHand`, the units in stock there.',
+							'Paginated product models (ADR-0036: components are `/inventory/components`, materials `/inventory/materials`) with filters on text, category, lifecycle, price and units in stock; archived rows are hidden unless `includeArchived` is set. Each row carries a short-lived `imageUrl` and `unitsInStock` (units `in_stock` over every warehouse). The units of a warehouse are listed by `GET /products/units` (BE-8-2).',
 						permission: ['product:read'],
 						query: productListQuerySchema,
 						response: productListRowSchema,

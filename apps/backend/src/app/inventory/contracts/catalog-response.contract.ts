@@ -55,7 +55,6 @@ export const componentModelListRowSchema = z.intersection(
 		imageUrl: z.string().nullable().optional(),
 		categoryName: z.string().nullable(),
 		unitsInStock: z.number().describe('Units `in_stock` over every warehouse'),
-		quantityOnHand: z.string().nullable().describe('With `warehouseId`: units `in_stock` there'),
 	}),
 );
 

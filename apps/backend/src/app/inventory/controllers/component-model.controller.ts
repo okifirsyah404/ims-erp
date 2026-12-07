@@ -93,7 +93,7 @@ export class ComponentModelController {
 				detail: routeDoc({
 					summary: 'List component models',
 					description:
-						'Paginated component catalog with filters on text, category, lifecycle, price, units in stock and warehouse. Each row carries `unitsInStock` (units `in_stock` over every warehouse), `categoryName` and a short-lived `imageUrl`; with `warehouseId` also `quantityOnHand` there.',
+						'Paginated component catalog with filters on text, category, lifecycle, price and units in stock. Each row carries `unitsInStock` (units `in_stock` over every warehouse), `categoryName` and a short-lived `imageUrl`. The units of a warehouse are listed by `GET /inventory/component-units` (BE-8-2).',
 					permission: ['product:read'],
 					query: catalogListQuerySchema,
 					response: componentModelListRowSchema,

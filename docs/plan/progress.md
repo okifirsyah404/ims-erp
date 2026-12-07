@@ -12,6 +12,49 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0289: warehouse detail goods, goods value and unit tabs (Phase 1 W5)
+
+Fifth phase of stream W (WA-7-2 sections 1 and 3, BE-8-2). The interrupted W5
+working tree from the previous session was not on this machine; W5 was redone
+from `5c2a551a`.
+
+- **Backend:** `GET /products` and `GET /inventory/components` drop the
+  `warehouseId` filter and the `quantityOnHand` row field (a catalog item has
+  no warehouse; units of a warehouse come from `GET /products/units` and
+  `GET /inventory/component-units`). `product/utils/warehouse-quantity.ts`,
+  `ProductUnitRepository.countInStockInWarehouse`/`modelIdsInWarehouse` and the
+  four `withWarehouseQuantity` seam tests removed. `GET /inventory/materials`
+  keeps `warehouseId` (balances), now declared on `materialListQuerySchema`
+  only. No route, guard or schema change.
+- **Web-admin:** `warehouses/$warehouseId.tsx` section 1 = product unit,
+  component unit, material, equipment and storage counts plus `GoodsValueCard`
+  (`warehouses[0]` of `stockValuationQueryOptions({ warehouseId, page: 1,
+  limit: 1 })`, rendered only with `stock.read` + `product.read_cost`);
+  section 3 = `PageSection` with full-width icon tabs (`Package`, `Cpu`,
+  `Layers`, `Archive`) on `UnitStockTable`/`MaterialBalanceTable` with list
+  keys `warehouse.productUnits`/`componentUnits`/`materials` (app admin only,
+  as before), Add storage with `Plus`. `warehouse-item-table.tsx` deleted;
+  warehouse list cards say "Product units"/"Component units";
+  `inventory-api.ts` sends `warehouseId` only for materials; skeleton follows.
+  Locales `warehouse` en/id: `productUnits`, `componentUnits`, `goodsValue`,
+  `goodsTitle`, `goodsDescription` added; `products`, `components`,
+  `quantity`, `image` removed.
+- **Gates:** `apps/backend: bunx tsc --noEmit -p tsconfig.json` clean;
+  `bun test` 2381 pass / 0 fail (run with dummy `APP_*`, `POSTGRES_*`, `S3_*`
+  env vars because this worktree has no `.env`; without them 93 files fail on
+  config validation, unrelated to the change); `apps/web-admin: bunx tsc -p
+  tsconfig.app.json --noEmit` clean, `bun test` 325 pass; `packages/locales:
+  bun test` 114 pass; `bun run lint` 8/8 tasks, 0 errors (91 warnings,
+  pre-existing); `bun docs/database/validate-dbml.ts` OK. `docs/database/`
+  reviewed and unchanged (no table/column change).
+- **UAT:** `docs/adjustment/5-pengerjaan/uat/ERP-0289-warehouse-goods.md`
+  written (8 steps, browser pending); ERP-0288 step 1 skeleton text updated.
+
+**Next task:** I9 (ERP-0298, Inventory nav and list routes), then I10–I13;
+browser UATs with an admin login. Before the PR: merge `origin/main`
+(7+ commits ahead) and renumber this branch's ERP-0275..0301 IDs, which main
+already used for other work.
+
 ## 2026-12-07 - Phase 1 status: stopped after I8 (W5 and I9 interrupted)
 
 Session state when work stopped (owner stopped both subagents).

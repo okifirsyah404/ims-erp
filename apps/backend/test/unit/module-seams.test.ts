@@ -2,8 +2,8 @@
  * The ADR-0026 module seams, tested without a database.
  *
  * @remarks
- * The module split moved three things behind export facades and left one pure
- * projection behind. Each of them is a **boundary**, so what is worth testing
+ * The module split moved three things behind export facades. Each of them is
+ * a **boundary**, so what is worth testing
  * is the boundary's own contract, not the rules behind it:
  *
  * - `ExportedProductService.assertProduct` — the "does this product exist"
@@ -16,9 +16,6 @@
  *   which is a legitimate value meaning "the global warehouse".
  * - `SerialUnitService.registerUnit` — a unit is only meaningful for a
  *   serialized product, and its status must be legal for the product's kind.
- * - `withWarehouseQuantity` — the product list's warehouse column, which used
- *   to be a correlated subquery over `inventory.stocks` (forbidden, ADR-0026)
- *   and is now a pure zip.
  *
  * Only repositories are doubled here; every service and function under test is
  * the real implementation.
@@ -35,7 +32,6 @@ import type { TProductInventoryPort } from '../../src/app/product/contracts/prod
 import type { TProductSnapshot } from '../../src/app/product/services/exported-product.service';
 import { ExportedProductService } from '../../src/app/product/services/exported-product.service';
 import { ProductNotFoundError } from '../../src/app/product/errors/product.errors';
-import { withWarehouseQuantity } from '../../src/app/product/utils/warehouse-quantity';
 import type { IWarehouseRepository } from '../../src/app/warehouse/contracts/warehouse.repository.interface';
 import type { AddressService } from '../../src/app/location/services/address.service';
 import type { IWarehouseStorageRepository } from '../../src/app/warehouse/contracts/warehouse-storage.repository.interface';
@@ -391,53 +387,5 @@ describe('seam — SerialUnitService unit ledger (ERP-0295, BE-9-1)', () => {
 		);
 		expect(units.map((unit) => unit.productUnitId)).toEqual(['unit-1', 'unit-2']);
 		expect(product.map((row) => row.status)).toEqual(['in_stock', 'in_stock']);
-	});
-});
-
-describe('seam — withWarehouseQuantity', () => {
-	test('maps the on-hand totals onto the page rows', () => {
-		const rows = [{ id: 'p1' }, { id: 'p2' }];
-		const quantities = new Map<string, string | number>([
-			['p1', '12.500'],
-			['p2', 3],
-		]);
-
-		expect(withWarehouseQuantity(rows, quantities)).toEqual([
-			{ id: 'p1', quantityOnHand: '12.500' },
-			{ id: 'p2', quantityOnHand: '3' },
-		]);
-	});
-
-	test('a product with no balance reports 0, matching the old COALESCE', () => {
-		const rows = [{ id: 'p1' }, { id: 'p2' }];
-
-		expect(
-			withWarehouseQuantity(rows, new Map([['p1', '4.000']])),
-		).toEqual([
-			{ id: 'p1', quantityOnHand: '4.000' },
-			{ id: 'p2', quantityOnHand: '0' },
-		]);
-	});
-
-	test('without a map there is no column, so the field is null and not zero', () => {
-		// `undefined` means "no warehouse was requested"; `0` would claim the
-		// product is out of stock, which is a different statement.
-		const rows = [{ id: 'p1' }];
-
-		expect(withWarehouseQuantity(rows, undefined)).toEqual([
-			{ id: 'p1', quantityOnHand: null },
-		]);
-	});
-
-	test('the row keeps its own properties and is not mutated', () => {
-		const rows = [{ id: 'p1', name: 'Kabel' }];
-		const mapped = withWarehouseQuantity(rows, new Map([['p1', '1.000']]));
-
-		expect(mapped[0]).toEqual({
-			id: 'p1',
-			name: 'Kabel',
-			quantityOnHand: '1.000',
-		});
-		expect(rows[0]).toEqual({ id: 'p1', name: 'Kabel' });
 	});
 });

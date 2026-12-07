@@ -30,8 +30,9 @@ locale; backend tidak berubah. Kartu statistik (bagian 1) dan tab barang
 
 ### 1. Skeleton
 **Menu:** Inventaris → Gudang → buka satu gudang (throttle jaringan "Slow 4G")
-**Harus terlihat:** skeleton berbentuk halaman: header, 5 kartu statistik,
-kartu alamat dengan blok peta, baris tab dengan baris tabel, dan (admin)
+**Harus terlihat:** skeleton berbentuk halaman: header, 6 kartu statistik,
+kartu alamat dengan blok peta, judul seksi barang, baris tab dengan baris
+tabel, dan (admin)
 tabel penanggung jawab.
 
 - [ ] ✅ Valid  - [ ] ❌ Tidak valid

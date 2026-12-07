@@ -589,8 +589,8 @@ function WarehouseCard({
 	const stats: Array<[string, number]> =
 		'productsCount' in warehouse
 			? [
-					[t('warehouse:warehouses.products'), warehouse.productsCount],
-					[t('warehouse:warehouses.components'), warehouse.componentsCount],
+					[t('warehouse:warehouses.productUnits'), warehouse.productsCount],
+					[t('warehouse:warehouses.componentUnits'), warehouse.componentsCount],
 					[t('warehouse:warehouses.materials'), warehouse.materialsCount],
 					[t('warehouse:warehouses.equipments'), warehouse.equipmentsCount],
 					[t('warehouse:warehouses.storages'), warehouse.storagesCount],

@@ -109,9 +109,9 @@ export type TProduct = {
 	updatedAt: string | null;
 	deletedAt: string | null;
 	/**
-	 * With `warehouseId` on the list request: units in stock (products,
-	 * components) or quantity on hand (materials) in that warehouse, as a
-	 * decimal string.
+	 * Materials only, with `warehouseId` on the list request: quantity on
+	 * hand in that warehouse, as a decimal string. Products and components
+	 * have no per-warehouse column: a warehouse holds their units (BE-8-2).
 	 */
 	quantityOnHand?: string | null;
 };
@@ -268,7 +268,7 @@ export type TProductListParams = {
 	productCategoryId?: string;
 	/** Only items offered for new documents. */
 	activeOnly?: boolean;
-	/** Only items with a unit in stock or a balance in this warehouse. */
+	/** Materials only: those with a balance in this warehouse. */
 	warehouseId?: string;
 	includeArchived?: boolean;
 	/** Lifecycle on `is_active`; wins over `activeOnly`. */
@@ -290,7 +290,7 @@ async function listCatalog(kind: TProductKind, params: TProductListParams) {
 	if (params.search) search.set('search', params.search);
 	if (params.productCategoryId) search.set(kind === 'product' ? 'productCategoryId' : 'categoryId', params.productCategoryId);
 	if (params.activeOnly) search.set('activeOnly', 'true');
-	if (params.warehouseId) search.set('warehouseId', params.warehouseId);
+	if (params.warehouseId && kind === 'material') search.set('warehouseId', params.warehouseId);
 	if (params.includeArchived) search.set('includeArchived', 'true');
 	if (params.status) search.set('status', params.status);
 	if (params.minPrice !== undefined) search.set('minPrice', String(params.minPrice));

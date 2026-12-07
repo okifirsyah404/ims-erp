@@ -27,24 +27,17 @@ export class ComponentModelRepository implements IComponentModelRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
 
 	/** Units `in_stock` per model over every warehouse. */
-	private async inStockTotals(warehouseId?: string): Promise<Map<string, number>> {
+	private async inStockTotals(): Promise<Map<string, number>> {
 		const rows = await this.database
 			.select({ id: componentUnits.componentModelId, value: count() })
 			.from(componentUnits)
-			.where(
-				and(
-					eq(componentUnits.status, 'in_stock'),
-					isNull(componentUnits.deletedAt),
-					warehouseId ? eq(componentUnits.storageWarehouseId, warehouseId) : undefined,
-				),
-			)
+			.where(and(eq(componentUnits.status, 'in_stock'), isNull(componentUnits.deletedAt)))
 			.groupBy(componentUnits.componentModelId);
 		return new Map(rows.map((row) => [row.id, row.value]));
 	}
 
 	async paginate(query: TCatalogListQuery): Promise<TPaginationResult<TComponentModelListRow>> {
 		const totals = await this.inStockTotals();
-		const inWarehouse = query.warehouseId ? await this.inStockTotals(query.warehouseId) : undefined;
 		const stock = rangeFilter(totals, query.minStock, query.maxStock);
 		const filters = [
 			query.includeArchived ? undefined : isNull(componentModels.deletedAt),
@@ -65,7 +58,6 @@ export class ComponentModelRepository implements IComponentModelRepository {
 					: stock.ids.length > 0
 						? inArray(componentModels.id, stock.ids)
 						: sql`false`,
-			inWarehouse ? (inWarehouse.size > 0 ? inArray(componentModels.id, [...inWarehouse.keys()]) : sql`false`) : undefined,
 			query.search
 				? or(
 						ilike(componentModels.sku, `%${query.search}%`),
@@ -94,7 +86,6 @@ export class ComponentModelRepository implements IComponentModelRepository {
 				...model,
 				categoryName: categoryName ?? null,
 				unitsInStock: totals.get(model.id) ?? 0,
-				quantityOnHand: inWarehouse ? String(inWarehouse.get(model.id) ?? 0) : null,
 			})),
 		);
 	}
