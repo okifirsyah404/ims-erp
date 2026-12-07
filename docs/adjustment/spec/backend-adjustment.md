@@ -38,7 +38,7 @@ owns go in `BE-1 General`.
 | BE-3-3 | [Project sites and site attendance](#be-3-3-project-sites-and-site-attendance) | [DB-2-1](database-adjustment.md#db-2-1-polymorphic-locationaddresses), [DB-3-3](database-adjustment.md#db-3-3-project-sites-and-attendance-radius) | [web-admin WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail), [employee check-in](web-employee-adjustment.md#we-2-site-check-in-with-several-sites) | not started |
 | BE-3-4 | [Licence contracts belong to a project](#be-3-4-licence-contracts-belong-to-a-project) | [DB-3-4](database-adjustment.md#db-3-4-licence-contract-project-link) | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail) | not started |
 | BE-3-5 | [Installation period from the project](#be-3-5-installation-period-from-the-project) | [DB-3-5](database-adjustment.md#db-3-5-project-installation-period), BE-9-1 | [web-admin WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail), [WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail) | not started |
-| BE-3-6 | [One project per sales order](#be-3-6-one-project-per-sales-order) | — | [web-admin WA-3-2](web-admin-adjustment.md#wa-3-2-project-as-the-hub-of-its-sales-documents), [WA-10-3](web-admin-adjustment.md#wa-10-3-project-link-on-sales-documents) | not started |
+| BE-3-6 | [One project per sales order](#be-3-6-one-project-per-sales-order) | [DB-3-6](database-adjustment.md#db-3-6-project-kind-and-the-project-of-an-order) | [web-admin WA-3-2](web-admin-adjustment.md#wa-3-2-project-as-the-hub-of-its-sales-documents), [WA-10-3](web-admin-adjustment.md#wa-10-3-project-link-on-sales-documents) | not started |
 | **BE-4** | **[Customer](#be-4-customer)** | | | |
 | BE-4-1 | [CRM customers](#be-4-1-crm-customers) | [DB-4-1](database-adjustment.md#db-4-1-customer-company-image) | [web-admin CRM Customers](web-admin-adjustment.md#wa-2-2-crm-customers), [portal invite](web-customer-portal-adjustment.md#wcp-1-invitation-landing) | not started |
 | **BE-5** | **[Automation](#be-5-automation)** | | | |
@@ -711,11 +711,13 @@ What is possible blocker:
 
 ### BE-3-6 One project per sales order
 
-Depends on: — (`project.projects.order_id` and its one-live-project-per-order
-index exist).
+Depends on: [DB-3-6](database-adjustment.md#db-3-6-project-kind-and-the-project-of-an-order).
 
 Decision: owner (Dafrin), 2026-12-07: every sale is a project, goods as well
-as services.
+as services. Follow-up decisions the same day: two project kinds,
+**goods** and **installation**, chosen on the SPH; the project is created
+when the sales order is created; a renewal or add-on order joins its
+existing project; the first PIC is the lead owner, else empty.
 
 Adjustment:
 
@@ -726,25 +728,51 @@ Adjustment:
 
 What should you do:
 
+- **Project kind on the SPH.** `projectKind` (`goods | installation`,
+  required, default `installation`) on quotation create/update/revision and
+  in responses; the sales order copies it. The project takes the kind of the
+  order that created it.
 - **Project per order.** Add `ExportedProjectService.createForOrder(order,
   actor, tx)` in the project module: code from the project numbering, order
   id/code, quotation code, lead, customer snapshot, title, contract value =
-  order grand total, stage `preparation`, PIC = the lead owner when they
-  hold `project:update`, otherwise **null** (the column is already
-  nullable). The sale module calls it from the order create use case inside
-  the order's transaction (`SalesOrderService`), through the exported
-  contract only.
+  order grand total, kind from the order, stage `preparation`, PIC = the
+  lead owner when they hold `project:update`, otherwise **null** (the
+  column is already nullable). The sale module calls it from the order
+  create use case inside the order's transaction (`SalesOrderService`),
+  through the exported contract only, and stores the returned id on the
+  order (`sale.orders.project_id`).
+- **Renewal and add-on orders join their project.** A quotation may name an
+  existing project (`projectId`, optional; validated through
+  `ExportedProjectService.assertProjectOfCustomer(projectId, customerId)`:
+  live, not cancelled, same customer). Its order then **does not create a
+  project**: the order gets that `project_id` and the project's contract
+  value grows by the order total
+  (`ExportedProjectService.attachOrder(projectId, order, tx)`). The licence
+  renewal action (BE-3-4 contracts) prefills the renewal SPH with the
+  contract's project. `project.projects.order_id` stays the order that
+  created the project.
+- **Stages and closing by kind.** `installation`: the stages and the
+  closing evidence of today (function test, training, signed BAST).
+  `goods`: stages `preparation` → `delivery` → `handover` →
+  `warranty`; closing needs a signed BAST only (`REQUIRED_EVIDENCE`
+  becomes a map per kind). Moving a goods project to `installation`,
+  `testing` or `training` is refused (`project.stageNotForKind`, en/id).
+  The kind can be changed with `project:update` while the project is in
+  `preparation`.
 - `POST /projects` goes (no aliases; nothing is deployed). `PATCH
   /projects/:id` keeps editing PIC, site and dates; PIC stays required for
   closing the project, not for creating it.
-- **Cancelling an order** cancels its project in the same transaction when
-  the project is still in `preparation` with no evidence, task, BAST,
-  warranty, licence, cost or ticket; otherwise the order cancel is refused
-  with `sale.orderHasProjectWork` (en/id), replacing
-  `SalesOrderHasProjectError`.
+- **Cancelling an order** that created its project cancels the project in
+  the same transaction when the project is still in `preparation` with no
+  evidence, task, BAST, warranty, licence, cost, ticket or other order;
+  otherwise the order cancel is refused with `sale.orderHasProjectWork`
+  (en/id), replacing `SalesOrderHasProjectError`. Cancelling a renewal or
+  add-on order only lowers the project's contract value by its total.
 - **Sales summary.** `GET /projects/:id/sales-summary` (guard
   `project:read`; money fields `null` without `invoice:read`): lead (id,
-  code), quotation (id, code, revision, status), order (id, code, status),
+  code), **every order of the project** (the creating order first, then
+  renewals and add-ons by date), each with its quotation (id, code, revision,
+  status) and order (id, code, status, total),
   invoices (id, number, date, due date, total, paid, outstanding, status),
   down payments and receipts (id, number, date, amount), delivery notes (id,
   number, date, warehouse name, status), returns (id, number, date, status),
@@ -759,9 +787,12 @@ What should you do:
   delivery-note detail responses carry `project: { id, code, stage } |
   null`, through `ProjectLookupService`.
 - Seeders: every seeded sales order gets its project (idempotent).
-- Tests: order create makes exactly one project (also on retry), cancel
-  rules, summary permissions (money hidden without `invoice:read`), no
-  project for a failed order. Re-run `bun docs/architecture/gen-role-permission.ts`.
+- Tests: order create makes exactly one project (also on retry); an order
+  of a quotation that names a project joins it and creates none; a project
+  of another customer is refused; cancel rules for the creating and the
+  joining order; goods stages and closing with a BAST only; summary
+  permissions (money hidden without `invoice:read`); no project for a
+  failed order. Re-run `bun docs/architecture/gen-role-permission.ts`.
 
 What shouln't you do:
 
@@ -780,7 +811,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
+| Project kind on SPH/order/project, goods stages and closing | one kind; closing always needs test, training, BAST | not started |
 | Project created with the order (same transaction) | `POST /projects` by hand | not started |
+| Renewal/add-on order joins its project (`projectId` on the SPH) | one project per order only | not started |
 | Order cancel rules with the project | cancel refused while a live project exists | not started |
 | `GET /projects/:id/sales-summary` | not present | not started |
 | `project` on quotation/order/invoice/delivery responses, ticket `projectId` filter | not present | not started |

@@ -4636,3 +4636,24 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   → Total setelah diskon → PPN → Total jumlah + terbilang. Spec: WA-10-2,
   BE-12-1, DB-11-1.
 - Cek: pemeriksa anchor `docs/adjustment/spec/*.md` → 0 tautan rusak.
+
+## 2026-12-07 - Keputusan lanjutan proyek per SO (jenis, waktu, perpanjangan, PIC)
+
+Diputuskan Dafrin 07/12 setelah PR #299 dan #300 masuk `main`:
+
+- **Dua jenis proyek: Barang dan Instalasi.** Jenis dipilih di SPH, terbawa
+  ke SO dan proyek. Barang: tahap persiapan → pengiriman → serah terima →
+  garansi; ditutup cukup dengan BAST yang ditandatangani. Instalasi: tahap
+  dan bukti penutupan seperti sekarang (uji fungsi, pelatihan, BAST).
+- **Proyek dibuat saat SO dibuat**, dalam transaksi yang sama. SPH yang
+  kalah tidak menghasilkan proyek.
+- **SO perpanjangan atau tambahan masuk ke proyek asal.** SPH boleh menunjuk
+  proyek pelanggan yang sudah ada; SO-nya tidak membuat proyek baru, nilai
+  kontrak proyek bertambah. Aksi perpanjangan lisensi mengisi proyek
+  kontraknya ke SPH perpanjangan.
+- **PIC awal = pemilik lead** (bila punya hak kelola proyek), selain itu
+  kosong dengan tanda "PIC belum ditentukan"; PIC wajib sebelum proyek
+  ditutup.
+- Spec diperbarui: BE-3-6, WA-3-2, WA-10-3; item baru DB-3-6
+  (`project_kind` di proyek, SPH, SO; `project_id` di SPH dan SO). Cek
+  anchor `docs/adjustment/spec/*.md` → 0 tautan rusak.
