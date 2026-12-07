@@ -218,6 +218,19 @@ const integrations: Record<keyof typeof en, string> = {
 	'mcp.toggleTool': 'Ubah {{name}}',
 	'mcp.toolOn': 'Tool dinyalakan',
 	'mcp.toolOff': 'Tool dimatikan',
+	'mcp.moduleName.Sales': 'Penjualan',
+	'mcp.moduleName.Customer': 'Pelanggan',
+	'mcp.moduleName.Product': 'Produk',
+	'mcp.moduleName.Automation': 'Event bisnis',
+	'mcp.anyStaff': 'Semua staf (hasil mengikuti akses)',
+	'mcp.search': 'Cari tool',
+	'mcp.allModules': 'Semua modul',
+	'mcp.allKinds': 'Semua jenis',
+	'mcp.allStates': 'Nyala dan mati',
+	'mcp.stateOn': 'Nyala',
+	'mcp.stateOff': 'Mati',
+	'mcp.noTools': 'Tidak ada tool yang cocok dengan filter.',
+	'mcp.toolsCount': '{{enabled}} dari {{total}} menyala.',
 };
 
 export default integrations;

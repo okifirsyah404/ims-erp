@@ -189,3 +189,4 @@ curl -s "${H[@]}" -X POST http://localhost:3011/mcp -d '{"jsonrpc":"2.0","id":3,
 
 | ID | Langkah | Temuan | Perbaikan | Status |
 |---|---|---|---|---|
+| INT-F1 | 12 | Tabel tool di /integrations/mcp: kolom Modul lebih besar dari kolom lain dan berisi tag Inggris mentah (Sales, Customer, Automation); izin kosong hanya "—"; 17 baris tanpa pencarian atau filter | Nama modul diterjemahkan (Penjualan, Pelanggan, Produk, Event bisnis) dengan ukuran teks sama; izin kosong ditulis "Semua staf (hasil mengikuti akses)"; kotak cari + filter Modul, Jenis (baca/tulis), Nyala/mati; jumlah tool menyala ditampilkan; empty state bila filter tidak cocok | ✅ diperbaiki 07/12, uji ulang langkah 12 |

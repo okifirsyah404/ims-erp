@@ -216,6 +216,19 @@ const integrations = {
 	'mcp.toggleTool': 'Switch {{name}}',
 	'mcp.toolOn': 'Tool turned on',
 	'mcp.toolOff': 'Tool turned off',
+	'mcp.moduleName.Sales': 'Sales',
+	'mcp.moduleName.Customer': 'Customers',
+	'mcp.moduleName.Product': 'Products',
+	'mcp.moduleName.Automation': 'Business events',
+	'mcp.anyStaff': 'Any staff member (results follow access)',
+	'mcp.search': 'Search tools',
+	'mcp.allModules': 'All modules',
+	'mcp.allKinds': 'All kinds',
+	'mcp.allStates': 'On and off',
+	'mcp.stateOn': 'On',
+	'mcp.stateOff': 'Off',
+	'mcp.noTools': 'No tools match the filters.',
+	'mcp.toolsCount': '{{enabled}} of {{total}} on.',
 } as const;
 
 export default integrations;

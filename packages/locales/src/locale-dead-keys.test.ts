@@ -255,6 +255,8 @@ const DYNAMIC_PREFIXES = [
 	'integrations:catalog.outOfStock.',
 	// ADR-0034 (WA-4-4): topic names and groups, delivery states, email hints.
 	'integrations:topic.',
+	// INT-F1: MCP module names by OpenAPI tag.
+	'integrations:mcp.moduleName.',
 	'integrations:topicGroup.',
 	'integrations:deliveries.state.',
 	'integrations:customerEmails.hint.',
