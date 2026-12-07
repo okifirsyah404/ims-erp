@@ -12,6 +12,25 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - PR #300 checks: web-admin Docker build and GitGuardian
+
+Two required checks failed on PR #300; no feature or schema change.
+
+- **Docker Build Web Admin:** `bun install --frozen-lockfile` failed because
+  `apps/web-admin/Dockerfile` did not copy the new `@ims-erp/map` workspace
+  (`packages/map`). Added its manifest to the deps stage and its sources to
+  the build stage. `docker build -f apps/web-admin/Dockerfile .` → success
+  (local, image removed afterwards).
+- **GitGuardian:** "Generic Password" in
+  `apps/backend/test/unit/customer.service.test.ts` — the `defaultPassword`
+  fixture (`username + 12345678`), a test value that already exists on
+  `main`, flagged again because commit 5e4be556 moved it. The expected value
+  is now built from its parts. `bun test test/unit/customer.service.test.ts`
+  → 27 pass, 0 fail. The incident on the old commit still has to be marked
+  as a false positive in the GitGuardian dashboard (the check scans every
+  commit of the PR).
+- `docs/database/` reviewed and unchanged.
+
 ## 2026-12-07 - Synced with main (merge of `origin/main` at 610c05c2)
 
 Merged the 7 main commits (HR UI/UX ERP-0277..0300, integrations ERP-0301)
