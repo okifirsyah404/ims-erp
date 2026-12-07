@@ -5,23 +5,26 @@
   rencana `rencana-gudang-inventaris.md` fase W5 (bagian 2 dan 4 di W4,
   ERP-0288)
 - Penulis kode: AI · Branch: `fix/adjustment-warehouse-inventory`
-- Lingkungan: lokal (web-admin :5173, backend :3001)
-- Penguji: -
-- Tanggal uji: -
+- Lingkungan: lokal, kode worktree branch ini (web-admin :5175, backend
+  :3021) pada DB sekali pakai `ims_erp_w5_uat` (migrate + seed dari branch
+  ini; DB dev `ims_erp_main` belum punya migrasi ERP-0290+)
+- Penguji: AI (browser OpenCode), login admin aplikasi oleh owner
+- Tanggal uji: 2026-12-07
 
 ## Ringkasan
 | Langkah | Status |
 |---|---|
-| 1 | ⬜ Belum diuji |
-| 2 | ⬜ Belum diuji |
-| 3 | ⬜ Belum diuji |
-| 4 | ⬜ Belum diuji |
-| 5 | ⬜ Belum diuji |
-| 6 | ⬜ Belum diuji |
-| 7 | ⬜ Belum diuji |
+| 1 | ✅ Valid (setelah ERP-0289-F2, F4) |
+| 2 | ⬜ Belum diuji (butuh akun tanpa `product:read_cost`) |
+| 3 | ✅ Valid |
+| 4 | ✅ Valid (data dan kolom; interaksi filter/urut/paginasi tidak dicoba) |
+| 5 | ✅ Valid (data dan kolom; interaksi tidak dicoba) |
+| 6 | ✅ Valid |
+| 7 | ⬜ Sebagian: tabel rak dan tombol `+` terlihat; dialog tidak dibuka |
 | 8 | ⬜ Belum diuji |
 
-**Hasil akhir:** belum diuji. UAT browser menunggu login admin.
+**Hasil akhir:** sebagian. Langkah 1, 3–6 Valid; 7 sebagian; 2 dan 8 belum
+diuji. Temuan F1–F4 sudah diperbaiki dan diuji ulang di browser.
 
 **Cek awal:** backend: `GET /products` dan `GET /inventory/components` tidak
 lagi menerima `warehouseId` dan tidak lagi mengirim `quantityOnHand`
@@ -34,18 +37,23 @@ dihapus.
 
 ### 1. Kartu statistik
 **Menu:** Inventaris → Gudang → buka satu gudang (admin aplikasi)
-**Harus terlihat:** tanpa judul seksi, kartu: Unit produk, Unit komponen,
-Bahan, Peralatan, Penyimpanan (angka sama dengan kolom di daftar gudang),
-lalu kartu **Nilai barang**: total Rupiah dan tiga baris (Unit produk, Unit
-komponen, Bahan) dalam format `Rp`.
+**Harus terlihat:** tanpa judul seksi, baris pertama kartu jumlah: Unit
+produk, Unit komponen, Bahan, Peralatan, Penyimpanan (angka sama dengan
+kartu di daftar gudang). Baris kedua kartu nilai (ERP-0289-F4): **Nilai
+total**, Nilai produk, Nilai komponen, Nilai bahan, Nilai aset & peralatan,
+format `Rp` tanpa ",00" untuk rupiah bulat, tidak terpotong. Nilai total =
+produk + komponen + bahan + aset & peralatan (nilai buku).
 
-- [ ] ✅ Valid  - [ ] ❌ Tidak valid
+- [x] ✅ Valid  - [ ] ❌ Tidak valid
+
+Bukti: GLOBAL-MAIN total Rp 7.650.000 = 3.600.000 + 300.000 + 3.750.000 + 0;
+WH-MAIN total Rp 17.150.000 = aset & peralatan Rp 17.150.000.
 
 ### 2. Nilai barang tanpa izin biaya
 **Menu:** login sebagai pengguna dengan `stock:read` tetapi tanpa
 `product:read_cost` → detail gudang
-**Harus terlihat:** kartu Nilai barang **tidak** tampil (bukan kartu kosong
-atau nol); kartu lainnya tetap.
+**Harus terlihat:** baris kartu nilai **tidak** tampil (bukan kartu kosong
+atau nol); kartu jumlah tetap.
 
 - [ ] ✅ Valid  - [ ] ❌ Tidak valid
 
@@ -55,7 +63,7 @@ atau nol); kartu lainnya tetap.
 tab selebar halaman dengan ikon: Unit produk (kotak), Unit komponen (chip),
 Bahan (lapisan), Penyimpanan (arsip). Tidak ada tab Nilai atau Organisasi.
 
-- [ ] ✅ Valid  - [ ] ❌ Tidak valid
+- [x] ✅ Valid  - [ ] ❌ Tidak valid
 
 ### 4. Tab Unit produk
 **Klik:** tab **Unit produk**
@@ -65,13 +73,13 @@ garansi pemasok, biaya unit (dengan izin biaya). Tidak ada kolom/filter
 gudang. Status default "Di stok"; filter kategori dan rak, pencarian,
 urutan dan paginasi bekerja. Gudang tanpa unit: kotak kosong.
 
-- [ ] ✅ Valid  - [ ] ❌ Tidak valid
+- [x] ✅ Valid  - [ ] ❌ Tidak valid
 
 ### 5. Tab Unit komponen
 **Klik:** tab **Unit komponen**
 **Harus terlihat:** sama seperti langkah 4 untuk unit komponen gudang ini.
 
-- [ ] ✅ Valid  - [ ] ❌ Tidak valid
+- [x] ✅ Valid  - [ ] ❌ Tidak valid
 
 ### 6. Tab Bahan
 **Klik:** tab **Bahan**
@@ -79,7 +87,7 @@ urutan dan paginasi bekerja. Gudang tanpa unit: kotak kosong.
 tangan, dipesan, rusak, tersedia, satuan; biaya rata-rata dan nilai total
 dengan izin biaya. Tidak ada kolom/filter gudang.
 
-- [ ] ✅ Valid  - [ ] ❌ Tidak valid
+- [x] ✅ Valid  - [ ] ❌ Tidak valid
 
 ### 7. Tab Penyimpanan
 **Klik:** tab **Penyimpanan** → **Tambah penyimpanan**
@@ -99,4 +107,22 @@ dari `stock.productUnits`).
 
 ## Temuan
 
-Belum ada (`ERP-0289-F<n>` dicatat di sini bila langkah gagal).
+- **ERP-0289-F1** (daftar gudang, di luar langkah): label jumlah di kartu
+  daftar gudang saling tumpang-tindih (5 kolom dalam kartu sempit; makin parah
+  dengan label "Product units"). Perbaikan: satu baris label–angka per jumlah
+  (`warehouse-list.tsx`), skeleton menyesuaikan. Diuji ulang: rapi.
+- **ERP-0289-F2** (langkah 1): total nilai barang terpotong ("Rp 7.650.00(")
+  di kartu selebar satu kolom. Perbaikan: kartu nilai sendiri per jenis, rupiah
+  bulat tanpa ",00", angka boleh turun baris. Diuji ulang: utuh.
+- **ERP-0289-F3** (di luar langkah): breadcrumb detail gudang
+  "Warehouses › Warehouses". Perbaikan: `breadcrumb.warehouseDetail`
+  ("Detail"/"Rincian"). Diuji ulang: "Home › Warehouses › Detail".
+- **ERP-0289-F4** (permintaan owner saat uji, 2026-12-07): nilai barang
+  dipecah menjadi kartu Nilai total, Nilai produk, Nilai komponen, Nilai bahan
+  dan Nilai aset & peralatan. Backend: `GET /stock/valuation` per gudang
+  menambah `assets` dan `assetsValue` (nilai buku `inventory.items` semua
+  jenis di gudang itu; tidak masuk `totalValue`/`grandTotal` karena aset
+  tetap bukan persediaan). Diuji ulang: kartu tampil, WH-MAIN Rp 17.150.000.
+- Catatan: kartu jumlah "Peralatan" masih hanya menghitung jenis
+  `equipment`, sedangkan nilai aset & peralatan mencakup semua jenis item.
+  Pada data seed keduanya sama.

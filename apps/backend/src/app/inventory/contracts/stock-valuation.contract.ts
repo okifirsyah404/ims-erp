@@ -42,7 +42,12 @@ export type TStockValuationWarehouse = {
 	materialsValue: number;
 	productUnitsValue: number;
 	componentUnitsValue: number;
+	/** Materials plus product and component units: the inventory held here. */
 	totalValue: number;
+	/** Live assets and equipment (`inventory.items`, any kind) located here. */
+	assets: number;
+	/** Their book value. Fixed assets, not inventory: kept out of `totalValue`. */
+	assetsValue: number;
 };
 
 /** Persistence port for the inventory value view (read-only). */

@@ -1,10 +1,10 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
-import { stocks } from '@drizzle/schemas/inventory.schema';
+import { items, stocks } from '@drizzle/schemas/inventory.schema';
 import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import { EXPORTED_WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
 import type { ExportedWarehouseService } from '@app/warehouse/services/exported-warehouse.service';
-import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { COMPONENT_UNIT_REPOSITORY_TOKEN } from '../constants/di';
@@ -21,7 +21,9 @@ import type {
  * ERP-0297): the rows are material balances from `stocks` at their
  * moving-average cost, filtered, ordered and paged in SQL; the per-warehouse
  * totals add the `in_stock` product and component units at each unit's own
- * cost (specific identification, ERP-0295).
+ * cost (specific identification, ERP-0295), and carry the assets and
+ * equipment located in the warehouse at book value apart from the inventory
+ * total (ERP-0289).
  *
  * @remarks
  * The catalog labels and the warehouse estate are other modules since
@@ -92,7 +94,7 @@ export class StockValuationRepository implements IStockValuationRepository {
 
 	async byWarehouse(warehouseId?: string): Promise<TStockValuationWarehouse[]> {
 		const scope = warehouseId ? [warehouseId] : undefined;
-		const [materialRows, productUnits, componentUnits] = await Promise.all([
+		const [materialRows, productUnits, componentUnits, assetRows] = await Promise.all([
 			this.database
 				.select({
 					warehouseId: stocks.warehouseId,
@@ -104,6 +106,24 @@ export class StockValuationRepository implements IStockValuationRepository {
 				.groupBy(stocks.warehouseId),
 			this.products.unitValueByWarehouse(scope),
 			this.componentUnits.unitValueByWarehouse(scope),
+			// Assets and equipment of any kind located in the warehouse, at book
+			// value. A disposed or lost item has no warehouse, so the warehouse
+			// filter already leaves it out.
+			this.database
+				.select({
+					warehouseId: items.warehouseId,
+					assets: count(),
+					value: sql<string>`coalesce(sum(${items.bookValue}), 0)`,
+				})
+				.from(items)
+				.where(
+					and(
+						isNotNull(items.warehouseId),
+						isNull(items.deletedAt),
+						warehouseId ? eq(items.warehouseId, warehouseId) : undefined,
+					),
+				)
+				.groupBy(items.warehouseId),
 		]);
 
 		type TEntry = Omit<TStockValuationWarehouse, 'warehouseId' | 'code' | 'name' | 'totalValue'>;
@@ -111,7 +131,16 @@ export class StockValuationRepository implements IStockValuationRepository {
 		const entry = (id: string): TEntry => {
 			let found = grouped.get(id);
 			if (!found) {
-				found = { balances: 0, productUnits: 0, componentUnits: 0, materialsValue: 0, productUnitsValue: 0, componentUnitsValue: 0 };
+				found = {
+					balances: 0,
+					productUnits: 0,
+					componentUnits: 0,
+					materialsValue: 0,
+					productUnitsValue: 0,
+					componentUnitsValue: 0,
+					assets: 0,
+					assetsValue: 0,
+				};
 				grouped.set(id, found);
 			}
 			return found;
@@ -131,6 +160,12 @@ export class StockValuationRepository implements IStockValuationRepository {
 			const target = entry(row.warehouseId);
 			target.componentUnits = row.units;
 			target.componentUnitsValue = row.value;
+		}
+		for (const row of assetRows) {
+			if (!row.warehouseId) continue;
+			const target = entry(row.warehouseId);
+			target.assets = row.assets;
+			target.assetsValue = Number(row.value);
 		}
 
 		const warehouses = await this.warehouses.findByWarehouseIds([...grouped.keys()]);

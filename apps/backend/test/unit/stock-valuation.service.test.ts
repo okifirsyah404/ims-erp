@@ -9,7 +9,7 @@ import type { TStockValuationQuery } from '../../src/app/inventory/contracts/sto
 import { StockValuationRepository } from '../../src/app/inventory/repositories/stock-valuation.repository';
 import { StockValuationService } from '../../src/app/inventory/services/stock-valuation.service';
 
-const warehouse = (warehouseId: string, code: string, values: { materials: number; products: number; components: number }) => ({
+const warehouse = (warehouseId: string, code: string, values: { materials: number; products: number; components: number; assets?: number }) => ({
 	warehouseId,
 	code,
 	name: code,
@@ -20,6 +20,8 @@ const warehouse = (warehouseId: string, code: string, values: { materials: numbe
 	productUnitsValue: values.products,
 	componentUnitsValue: values.components,
 	totalValue: values.materials + values.products + values.components,
+	assets: values.assets ? 1 : 0,
+	assetsValue: values.assets ?? 0,
 });
 
 describe('stock valuation service', () => {
@@ -50,7 +52,7 @@ describe('stock valuation service', () => {
 			async byWarehouse(warehouseId?: string) {
 				seen.push(warehouseId);
 				return [
-					warehouse('w1', 'WH1', { materials: 70_000, products: 1_000_000, components: 250_000 }),
+					warehouse('w1', 'WH1', { materials: 70_000, products: 1_000_000, components: 250_000, assets: 900_000 }),
 					warehouse('w2', 'WH2', { materials: 30_001, products: 0, components: 5 }),
 				];
 			},
@@ -60,30 +62,40 @@ describe('stock valuation service', () => {
 		expect(result.materialsValue).toBe(100_001);
 		expect(result.productUnitsValue).toBe(1_000_000);
 		expect(result.componentUnitsValue).toBe(250_005);
+		// Assets and equipment are fixed assets: summed apart, never in the inventory total.
 		expect(result.grandTotal).toBe(1_350_006);
+		expect(result.assetsValue).toBe(900_000);
 		expect(result.warehouses).toHaveLength(2);
 		expect(seen).toEqual(['w1', 'w1']);
 	});
 });
 
-/** A Drizzle stand-in whose `select().from().where().groupBy()` chain resolves to `rows`. */
-function groupedDatabase(rows: unknown[]): BunSQLDatabase {
-	const chain = {
-		from: () => chain,
-		where: () => chain,
-		groupBy: async () => rows,
-	};
-	return { select: () => chain } as unknown as BunSQLDatabase;
+/**
+ * A Drizzle stand-in: the n-th `select().from().where().groupBy()` chain
+ * resolves to the n-th row set (material balances first, then assets).
+ */
+function groupedDatabase(...sets: unknown[][]): BunSQLDatabase {
+	let call = 0;
+	return {
+		select: () => {
+			const rows = sets[call++] ?? [];
+			const chain = { from: () => chain, where: () => chain, groupBy: async () => rows };
+			return chain;
+		},
+	} as unknown as BunSQLDatabase;
 }
 
 describe('stock valuation repository: per-warehouse split', () => {
-	test('merges material balances with in_stock product and component units at their own cost', async () => {
+	test('merges material balances with in_stock units at their own cost and assets at book value', async () => {
 		const unitScopes: Array<string[] | undefined> = [];
 		const repository = new StockValuationRepository(
 			groupedDatabase([
 				{ warehouseId: 'w1', balances: 3, value: '70000' },
 				// A balance without a warehouse is not a warehouse total.
 				{ warehouseId: null, balances: 1, value: '5' },
+			], [
+				// Book value of the assets located in w1; kept out of totalValue.
+				{ warehouseId: 'w1', assets: 2, value: '900000' },
 			]),
 			{
 				productsById: async () => new Map(),
@@ -123,6 +135,8 @@ describe('stock valuation repository: per-warehouse split', () => {
 				productUnitsValue: 1_000_000,
 				componentUnitsValue: 0,
 				totalValue: 1_070_000,
+				assets: 2,
+				assetsValue: 900_000,
 			},
 			{
 				warehouseId: 'w2',
@@ -135,6 +149,8 @@ describe('stock valuation repository: per-warehouse split', () => {
 				productUnitsValue: 400_000,
 				componentUnitsValue: 80_000,
 				totalValue: 480_000,
+				assets: 0,
+				assetsValue: 0,
 			},
 		]);
 	});

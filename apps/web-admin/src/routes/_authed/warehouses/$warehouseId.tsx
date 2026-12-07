@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { createFileRoute, useParams } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -49,6 +49,10 @@ function WarehouseDetail() {
 	const { warehouseId } = useParams({ from: Route.id });
 	const { isAppAdmin } = useWarehouseAccess();
 	const [editOpen, setEditOpen] = useState(false);
+	// The goods value needs both grants (BE-8-2); without them no card at all.
+	const canReadStock = usePermission('stock.read');
+	const canSeeCost = usePermission('product.read_cost');
+	const showGoodsValue = canReadStock && canSeeCost;
 	const { data: warehouse, isPending, isError, error } = useQuery(
 		warehouseQueryOptions(warehouseId),
 	);
@@ -56,7 +60,7 @@ function WarehouseDetail() {
 	if (isPending) {
 		return (
 			<WarehouseAccessGate>
-				<WarehouseDetailSkeleton showAdminParts={isAppAdmin} />
+				<WarehouseDetailSkeleton showAdminParts={isAppAdmin} showGoodsValue={showGoodsValue} />
 			</WarehouseAccessGate>
 		);
 	}
@@ -114,21 +118,16 @@ function WarehouseDetail() {
 					</div>
 				</div>
 
-				{/* Section 1: goods and goods value (no section title) ------- */}
-				<div className='grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6'>
-					{stats.map(([label, value]) => (
-						<Card key={label}>
-							<CardHeader>
-								<CardTitle className='text-sm font-medium text-muted-foreground'>
-									{label}
-								</CardTitle>
-							</CardHeader>
-							<CardContent>
+				{/* Section 1: goods counts, then goods value (no section title) -- */}
+				<div className='flex flex-col gap-4'>
+					<div className={STAT_GRID}>
+						{stats.map(([label, value]) => (
+							<StatCard key={label} label={label}>
 								<p className='text-2xl font-bold tabular-nums'>{value}</p>
-							</CardContent>
-						</Card>
-					))}
-					<GoodsValueCard warehouseId={warehouseId} />
+							</StatCard>
+						))}
+					</div>
+					{showGoodsValue ? <GoodsValueCards warehouseId={warehouseId} /> : null}
 				</div>
 
 				{/* Section 2: address (title inside the card) ---------------- */}
@@ -212,61 +211,63 @@ function WarehouseDetail() {
 	);
 }
 
-/**
- * The goods value stat card: the warehouse total at cost with its product
- * unit, component unit and material lines (BE-8-2).
- *
- * @remarks
- * Reads `warehouses[0]` of `GET /stock/valuation?warehouseId=`. Rendered only
- * with `stock.read` and `product.read_cost`; without them, or while the row is
- * missing, there is no card at all rather than an empty or zero one.
- */
-function GoodsValueCard({ warehouseId }: { warehouseId: string }) {
-	const { t } = useTranslation(['warehouse']);
-	const canRead = usePermission('stock.read');
-	const canSeeCost = usePermission('product.read_cost');
-	const enabled = canRead && canSeeCost;
-	const { data, isPending } = useQuery({
-		...stockValuationQueryOptions({ warehouseId, page: 1, limit: 1 }),
-		enabled,
-	});
-	if (!enabled) return null;
-	if (isPending) {
-		return (
-			<Card>
-				<CardHeader>
-					<Skeleton className='h-3 w-20' />
-				</CardHeader>
-				<CardContent>
-					<Skeleton className='h-7 w-28' />
-				</CardContent>
-			</Card>
-		);
-	}
-	const row = data?.warehouses[0];
-	if (!row) return null;
-	const lines: Array<[string, number]> = [
-		[t('warehouse:warehouses.productUnits'), row.productUnitsValue],
-		[t('warehouse:warehouses.componentUnits'), row.componentUnitsValue],
-		[t('warehouse:warehouses.materials'), row.materialsValue],
-	];
+/** The five-track grid of the section 1 stat cards. */
+const STAT_GRID = 'grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5';
+
+/** One section 1 stat card: a muted title over its value. */
+function StatCard({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle className='text-sm font-medium text-muted-foreground'>
-					{t('warehouse:warehouses.goodsValue')}
-				</CardTitle>
+				<CardTitle className='text-sm font-medium text-muted-foreground'>{label}</CardTitle>
 			</CardHeader>
-			<CardContent className='flex flex-col gap-1'>
-				<p className='text-xl font-bold tabular-nums'>{formatIdr(row.totalValue)}</p>
-				{lines.map(([label, value]) => (
-					<p key={label} className='flex flex-wrap justify-between gap-x-2 text-xs text-muted-foreground'>
-						<span>{label}</span>
-						<span className='tabular-nums'>{formatIdr(value)}</span>
-					</p>
-				))}
-			</CardContent>
+			<CardContent>{children}</CardContent>
 		</Card>
+	);
+}
+
+/**
+ * The goods value cards (BE-8-2): total, products, components, materials and
+ * assets & equipment, one card each.
+ *
+ * @remarks
+ * Reads `warehouses[0]` of `GET /stock/valuation?warehouseId=`. The caller
+ * renders them only with `stock.read` and `product.read_cost`. Units are at
+ * their own cost, materials at moving-average cost, assets and equipment at
+ * book value; the total adds the assets to the inventory `totalValue`. A
+ * warehouse holding nothing has no valuation row and shows zeros.
+ */
+function GoodsValueCards({ warehouseId }: { warehouseId: string }) {
+	const { t } = useTranslation(['warehouse']);
+	const { data, isPending } = useQuery(
+		stockValuationQueryOptions({ warehouseId, page: 1, limit: 1 }),
+	);
+	const row = data?.warehouses[0];
+	const assetsValue = row?.assetsValue ?? 0;
+	const cards: Array<[string, number]> = [
+		[t('warehouse:warehouses.totalValue'), (row?.totalValue ?? 0) + assetsValue],
+		[t('warehouse:warehouses.productsValue'), row?.productUnitsValue ?? 0],
+		[t('warehouse:warehouses.componentsValue'), row?.componentUnitsValue ?? 0],
+		[t('warehouse:warehouses.materialsValue'), row?.materialsValue ?? 0],
+		[t('warehouse:warehouses.assetsValue'), assetsValue],
+	];
+	return (
+		<div className={STAT_GRID}>
+			{cards.map(([label, value], index) => (
+				<StatCard key={label} label={label}>
+					{isPending ? (
+						<Skeleton className='h-7 w-28' />
+					) : (
+						// Whole rupiah without ",00"; long totals wrap instead of being cut.
+						<p
+							className={`text-lg font-bold tabular-nums break-words xl:text-xl ${index === 0 ? 'text-primary' : ''}`}
+						>
+							{formatIdr(value, { fraction: 'auto' })}
+						</p>
+					)}
+				</StatCard>
+			))}
+		</div>
 	);
 }
 
@@ -426,11 +427,18 @@ function StorageTab({
 }
 
 /**
- * Loading state shaped like the page: header, stat cards, the address card
+ * Loading state shaped like the page: header, count cards (and value cards
+ * with the cost grants), the address card
  * with its map block, the tab bar with table rows and, for an application
  * admin, the persons-in-charge table.
  */
-function WarehouseDetailSkeleton({ showAdminParts }: { showAdminParts: boolean }) {
+function WarehouseDetailSkeleton({
+	showAdminParts,
+	showGoodsValue,
+}: {
+	showAdminParts: boolean;
+	showGoodsValue: boolean;
+}) {
 	return (
 		<div className='flex flex-col gap-6' aria-busy='true'>
 			<div className='flex flex-wrap items-start justify-between gap-4'>
@@ -440,8 +448,8 @@ function WarehouseDetailSkeleton({ showAdminParts }: { showAdminParts: boolean }
 				</div>
 				<Skeleton className='h-9 w-20' />
 			</div>
-			<div className='grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6'>
-				{Array.from({ length: 6 }, (_, index) => (
+			<div className={STAT_GRID}>
+				{Array.from({ length: showGoodsValue ? 10 : 5 }, (_, index) => (
 					<Card key={index}>
 						<CardHeader>
 							<Skeleton className='h-3 w-16' />

@@ -2115,13 +2115,16 @@ What should you do:
   - counts from `GET /warehouses/:id`: product units and component units
     (units `in_stock`), materials (with a quantity), equipments, storages
     ([BE-8-2](backend-adjustment.md#be-8-2-warehouse-units-and-goods-value));
-  - **goods value**: the warehouse's `totalValue`, with
-    `productUnitsValue`, `componentUnitsValue` and `materialsValue` as its
-    lines, from `warehouses[0]` of
-    `stockValuationQueryOptions({ warehouseId, page: 1, limit: 1 })`, money
-    through `formatIdr`. Shown only with `stock.read` and
-    `product.read_cost`; without them the card is not rendered (no empty
-    or zero card).
+  - **goods value** (owner, 2026-12-07: one card per value, second row):
+    Total value, Product value, Component value, Material value and Assets
+    & equipment value, from `warehouses[0]` of
+    `stockValuationQueryOptions({ warehouseId, page: 1, limit: 1 })`
+    (`productUnitsValue`, `componentUnitsValue`, `materialsValue`,
+    `assetsValue` = book value of the `inventory.items` located there; total
+    = `totalValue` + `assetsValue`), money through `formatIdr` without
+    ",00" on whole rupiah. Shown only with `stock.read` and
+    `product.read_cost`; without them the value row is not rendered (no
+    empty or zero card).
 - **Section 2, warehouse address** (no section title): one `Card` whose
   `CardHeader` holds the title `warehouse:warehouseForm.address` and an
   edit icon action (`Pencil`, `Tooltip`) that opens the edit dialog.

@@ -44,6 +44,8 @@ export const stockValuationWarehouseSchema = z
 		productUnitsValue: docMoney('`in_stock` product units at their own cost in IDR minor units'),
 		componentUnitsValue: docMoney('`in_stock` component units at their own cost in IDR minor units'),
 		totalValue: docMoney('Value held in the warehouse (the three values summed) in IDR minor units'),
+		assets: z.number().int().describe('Number of live assets and equipment (`inventory.items`, any kind) located in the warehouse'),
+		assetsValue: docMoney('Book value of those assets and equipment in IDR minor units; fixed assets, so not part of `totalValue`'),
 	})
 	.describe('Value of the stock held in one warehouse, split by catalog')
 	.meta({ id: 'StockValuationWarehouse' });
@@ -58,5 +60,6 @@ export const stockValuationSchema = z
 		productUnitsValue: docMoney('Sum of the warehouse product unit values in IDR minor units'),
 		componentUnitsValue: docMoney('Sum of the warehouse component unit values in IDR minor units'),
 		grandTotal: docMoney('Sum of the warehouse totals in IDR minor units'),
+		assetsValue: docMoney('Sum of the warehouse asset and equipment book values in IDR minor units; not part of `grandTotal`'),
 	})
 	.describe('Inventory value: a page of balances plus the totals');

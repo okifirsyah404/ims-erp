@@ -149,6 +149,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'breadcrumb.whatsappChat': 'Percakapan',
 	'breadcrumb.leadDetail': 'Rincian',
 	'breadcrumb.customerDetail': 'Rincian',
+	'breadcrumb.warehouseDetail': 'Rincian',
 	'item.postingRules': 'Aturan Posting',
 	'item.costCenters': 'Pusat Biaya',
 	'item.taxPph21': 'Tabel PPh 21',

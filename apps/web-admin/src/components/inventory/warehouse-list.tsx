@@ -571,11 +571,11 @@ function WarehouseCard({
 					<Skeleton className='h-4 w-1/3' />
 				</CardHeader>
 				<CardContent>
-					<div className='grid grid-cols-5 gap-2'>
+					<div className='flex flex-col gap-1.5'>
 						{Array.from({ length: 5 }, (_, index) => (
-							<div key={index} className='flex flex-col gap-1'>
-								<Skeleton className='mx-auto h-4 w-6' />
-								<Skeleton className='mx-auto h-3 w-12' />
+							<div key={index} className='flex justify-between gap-2'>
+								<Skeleton className='h-4 w-24' />
+								<Skeleton className='h-4 w-6' />
 							</div>
 						))}
 					</div>
@@ -693,19 +693,15 @@ function WarehouseCard({
 					</CardAction>
 				</CardHeader>
 				<CardContent>
-					<div
-						className='grid gap-2 text-center text-sm'
-						style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}
-					>
+					{/* One label/value row per count: five columns do not fit a card. */}
+					<dl className='flex flex-col gap-1 text-sm'>
 						{stats.map(([label, value]) => (
-							<div key={label} className='flex flex-col'>
-								<span className='font-semibold text-foreground tabular-nums'>
-									{value}
-								</span>
-								<span className='text-xs text-muted-foreground'>{label}</span>
+							<div key={label} className='flex items-baseline justify-between gap-2'>
+								<dt className='truncate text-muted-foreground'>{label}</dt>
+								<dd className='font-semibold text-foreground tabular-nums'>{value}</dd>
 							</div>
 						))}
-					</div>
+					</dl>
 				</CardContent>
 			</Card>
 		</Link>

@@ -41,7 +41,12 @@ export type TStockValuationWarehouse = {
 	materialsValue: number;
 	productUnitsValue: number;
 	componentUnitsValue: number;
+	/** Materials plus product and component units (inventory). */
 	totalValue: number;
+	/** Live assets and equipment located here. */
+	assets: number;
+	/** Their book value; not part of `totalValue`. */
+	assetsValue: number;
 };
 
 export type TStockValuation = {
@@ -52,6 +57,8 @@ export type TStockValuation = {
 	productUnitsValue: number;
 	componentUnitsValue: number;
 	grandTotal: number;
+	/** Book value of the assets and equipment; not part of `grandTotal`. */
+	assetsValue: number;
 };
 
 export function stockValuationQueryOptions(params: { page?: number; limit?: number; warehouseId?: string; search?: string }) {

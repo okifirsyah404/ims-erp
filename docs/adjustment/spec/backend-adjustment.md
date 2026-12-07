@@ -1311,7 +1311,11 @@ What should you do:
   `ExportedProductService.unitValueByWarehouse(warehouseIds)` and the
   inventory component-unit repository; split the response into
   `productUnitsValue`, `componentUnitsValue` and `materialsValue`. Money
-  through `@ims-erp/common/money`.
+  through `@ims-erp/common/money`. Each warehouse also carries `assets` and
+  `assetsValue` (book value of the live `inventory.items` located there, any
+  kind; ERP-0289, owner 2026-12-07), and the response an overall
+  `assetsValue`; assets are fixed assets, so they stay out of `totalValue`
+  and `grandTotal`.
 - **Warehouse counts.** `GET /warehouses/:id` returns `productUnits` and
   `componentUnits` (units `in_stock`) and `materials` (materials with a
   quantity above 0), through the product and inventory exported contracts;

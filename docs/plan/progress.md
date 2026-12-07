@@ -12,6 +12,47 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0289 browser check, fixes and owner change (value cards with assets)
+
+Browser check of W5 with the OpenCode in-app browser, owner logged in as an
+app admin.
+
+- **Environment.** The servers already on :5173/:3001 belong to the main
+  checkout (another branch), and :3011 to another harness, so this worktree
+  ran its own: backend :3021 (`APP_PORT`, `APP_URL`, `INVESTOR_WEB_URL=
+  http://localhost:5175` to trust the origin), web-admin :5175
+  (`VITE_API_URL`). `.env`/`cors.json` copied from the main checkout
+  (gitignored, values not printed). The dev DB `ims_erp_main` lacks the
+  ERP-0290+ migrations (`product.product_units` missing → `GET /warehouses`
+  500), so a throwaway DB `ims_erp_w5_uat` was created, `drizzle:migrate` +
+  `drizzle:seed` applied (both OK); `ims_erp_main` was not touched.
+- **Findings, fixed and re-checked in the browser:** F1 warehouse list card
+  counts overlapped (five columns in a narrow card) → one label/value row per
+  count; F2 the goods value total was cut off → see F4; F3 detail breadcrumb
+  read "Warehouses › Warehouses" → `breadcrumb.warehouseDetail` (en/id).
+- **F4, owner request:** the goods value becomes a second row of five cards:
+  total, product, component, material and assets & equipment value. Backend
+  `GET /stock/valuation` adds per warehouse `assets` + `assetsValue` (count
+  and book value of live `inventory.items` of any kind located there) and an
+  overall `assetsValue`; kept out of `totalValue`/`grandTotal` (fixed assets
+  are not inventory, so the dashboard and Inventory Value meaning is
+  unchanged). Web total = `totalValue + assetsValue`; rupiah via
+  `formatIdr(value, { fraction: 'auto' })`. Specs WA-7-2 and BE-8-2 updated.
+  Verified: GLOBAL-MAIN Rp 7.650.000 = 3.600.000 + 300.000 + 3.750.000 + 0;
+  WH-MAIN Rp 17.150.000 from one equipment item.
+- **UAT** `uat/ERP-0289-warehouse-goods.md`: steps 1, 3–6 Valid, 7 partial
+  (storage dialog not opened), 2 (no read_cost account) and 8 (list state)
+  not run. Note: the "Equipments" count still counts `item_kind = equipment`
+  only, while the asset value covers every item kind.
+- **Gates:** backend tsc clean + 2381 pass (`stock-valuation.service.test.ts`
+  extended: assets row, kept out of totals), web-admin tsc clean + 325 pass,
+  locales 114 pass, lint 0 errors, `validate-dbml.ts` OK, role-permission
+  regenerated with no change (983 routes). `docs/database/` reviewed and
+  unchanged (no schema change).
+
+**Next task:** unchanged: I9 (ERP-0298), then I10–I13; merge `origin/main`
+and renumber the colliding ERP IDs before the PR.
+
 ## 2026-12-07 - ERP-0289: warehouse detail goods, goods value and unit tabs (Phase 1 W5)
 
 Fifth phase of stream W (WA-7-2 sections 1 and 3, BE-8-2). The interrupted W5

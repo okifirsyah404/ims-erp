@@ -17,8 +17,10 @@ export type TStockValuation = TPaginationResult<TStockValuationRow> & {
 	productUnitsValue: number;
 	/** `in_stock` component units at their own cost, IDR minor units. */
 	componentUnitsValue: number;
-	/** Value of everything in the filter, IDR minor units. */
+	/** Value of the inventory in the filter, IDR minor units. */
 	grandTotal: number;
+	/** Book value of the assets and equipment in the filter; not in `grandTotal`. */
+	assetsValue: number;
 };
 
 /**
@@ -47,6 +49,7 @@ export class StockValuationService {
 			productUnitsValue: sum((warehouse) => warehouse.productUnitsValue),
 			componentUnitsValue: sum((warehouse) => warehouse.componentUnitsValue),
 			grandTotal: sum((warehouse) => warehouse.totalValue),
+			assetsValue: sum((warehouse) => warehouse.assetsValue),
 		};
 	}
 }
