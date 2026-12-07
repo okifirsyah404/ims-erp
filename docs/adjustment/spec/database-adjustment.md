@@ -34,6 +34,7 @@ several schemas go in `DB-1 General`, unless one schema clearly owns them.
 | DB-3-3 | [Project sites and attendance radius](#db-3-3-project-sites-and-attendance-radius) | many sites per project, radius per project (default 50 m) with an optional override per site, in metres, `site_id` on site attendance | [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance) | not started |
 | DB-3-4 | [Licence contract project link](#db-3-4-licence-contract-project-link) | `project_id` on `project.license_contracts`, backfilled from `order_id` | [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project) | not started |
 | DB-3-5 | [Project installation period](#db-3-5-project-installation-period) | `installation_started_at` / `installation_finished_at` on `project.projects` and `product.product_units` | [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project) | not started |
+| DB-3-6 | [Project kind and the project of an order](#db-3-6-project-kind-and-the-project-of-an-order) | `project_kind` (goods/installation) on projects, quotations, orders; `project_id` on quotations and orders | [BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order) | not started |
 | **DB-4** | **[Customer](#db-4-customer)** | | | |
 | DB-4-1 | [Customer company image](#db-4-1-customer-company-image) | `image_object_key` on `customer.companies` | [BE-4-1](backend-adjustment.md#be-4-1-crm-customers) | not started |
 | **DB-5** | **[Automation](#db-5-automation)** | | | |
@@ -588,6 +589,59 @@ What is possible blocker:
 | --- | --- | --- |
 | `installation_started_at`, `installation_finished_at` on `project.projects` | no installation period on the project | not started |
 | The same columns on `product.product_units` | added with the check (ERP-0315); filled by the backend in BE-3-5 | implemented (ERP-0315) |
+
+### DB-3-6 Project kind and the project of an order
+
+Decision: owner (Dafrin), 2026-12-07: every sale is a project, goods as well
+as services. Follow-up decisions the same day: two project kinds,
+**goods** and **installation**, chosen on the SPH; the project is created
+when the sales order is created; a renewal or add-on order joins its
+existing project; the first PIC is the lead owner, else empty.
+
+Adjustment:
+
+- A project is either **goods** or **installation**; the kind is chosen on
+  the SPH and carried to the order and the project. A project can have
+  several orders (the one that created it, plus renewals and add-ons)
+  ([backend BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order)).
+
+What should you do:
+
+- `project.projects`: add `project_kind text not null default
+  'installation'`, check `project_kind IN ('goods', 'installation')`.
+- `sale.quotations` and `sale.orders`: add `project_kind text not null
+  default 'installation'` with the same check, and `project_id uuid`
+  (nullable) with the note "Logical reference to project.projects.id.
+  Cross-module FK intentionally omitted. Validated through the Project
+  module contract. On a quotation: the existing project a renewal or add-on
+  joins. On an order: the project it belongs to (created with it, or
+  joined)." Index `project_id` on both.
+- Backfill: every existing order with a live project gets that
+  `project_id`; kinds stay `installation`. Nothing is deployed; seeders
+  set both and seed one goods project and one renewal order on an existing
+  project.
+- `docs.dbml` first, Drizzle (project and sale schemas), one append-only
+  migration per schema, `gen-logical-references.ts`, `validate-dbml.ts`
+  (`OK`).
+
+What shouln't you do:
+
+- Do not drop `project.projects.order_id`: it keeps the order that created
+  the project (one live project per creating order).
+- Do not add a cross-schema foreign key or `NOT NULL` on `project_id`
+  (ADR-0014).
+- Do not store project stages per kind in a table; the vocabulary is code.
+
+What is possible blocker:
+
+- None.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `project_kind` on projects, quotations, orders | not present | not started |
+| `project_id` on quotations and orders | project points at one order only | not started |
 
 ## DB-4 Customer
 

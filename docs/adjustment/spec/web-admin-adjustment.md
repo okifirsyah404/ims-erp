@@ -1292,7 +1292,9 @@ Backend: [BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order)
 
 Decision: owner (Dafrin), 2026-12-07: **every sale is a project**, goods as
 well as services; a project is created for every sales order, and the
-project detail is the one place that shows the deal's documents.
+project detail is the one place that shows the deal's documents. Follow-up
+decisions the same day: project kind **goods** or **installation**;
+renewals and add-ons join their project; first PIC = lead owner, else empty.
 
 Adjustment:
 
@@ -1309,8 +1311,10 @@ What should you do:
   `PageSection` with title "Sales" / "Penjualan"), from
   `GET /projects/:id/sales-summary`
   ([BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order)):
-  - a document chain card: lead → SPH (code, revision, status) → sales
-    order (code, status), each a link to its detail page;
+  - a document chain card: lead, then **every order of the project** (the
+    creating order first, then renewals and add-ons) with its SPH (code,
+    revision, status) and order (code, status, total), each a link to its
+    detail page;
   - a money card: contract value, invoiced, paid, outstanding (all through
     `formatIdr`; only with `invoice.read`), with a progress bar
     invoiced/contract value;
@@ -1326,10 +1330,15 @@ What should you do:
 - **Tickets card**: the project's service tickets (code, type, reported at,
   status, assignee) from `GET /tickets?projectId=`, with the existing
   create-ticket dialog (`components/projects/ticket-create-dialog.tsx`).
-- **Info card**: the SPH code becomes a link; add the lead link; show
-  "PIC not set yet" with an assign action when the project was created
-  without a person in charge
+- **Info card**: the SPH code becomes a link; add the lead link; show the
+  **kind** badge (Goods / Barang, Installation / Instalasi; editable in the
+  edit dialog while in `preparation`); show "PIC not set yet" with an
+  assign action when the project was created without a person in charge
   ([BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order)).
+- **Stages by kind**: the stage bar and the stage select show only the
+  stages of the kind (goods: preparation, delivery, handover, warranty);
+  the evidence card and the close check ask only for what the kind needs
+  (goods: signed BAST).
 - Section order on the page: info, stages, Sales, Warranty & licences,
   Tickets, tasks, evidence, hand-over documents, costs, meal allowance.
 - Labels in `en` and `id`.
@@ -1355,6 +1364,7 @@ What is possible blocker:
 | Sales section (chain, money, invoices, payments, deliveries, returns) | only the SO code (link) and the SPH code (text) | not started |
 | Tickets card | not on the project | not started |
 | SPH and lead links, "PIC not set yet" | SPH as text, PIC required on create | not started |
+| Kind badge, stages and close check by kind, every order in the chain | one kind, one order | not started |
 
 ### WA-4 Automation
 
@@ -3203,14 +3213,24 @@ Decision: owner (Dafrin), 2026-12-07: every sales order has its project
 
 Adjustment:
 
-- Creating a sales order creates its project; nobody has to remember it.
+- The SPH says whether the deal is **goods** or **installation**, and may
+  name an existing project of the customer (a renewal or an add-on).
+- Creating a sales order creates its project, or joins the named project;
+  nobody has to remember it.
 - Every sales document shows the project it belongs to.
 
 What should you do:
 
+- **SPH form**: a required "Project kind" choice (Goods / Barang,
+  Installation / Instalasi; default Installation) with a hint on what each
+  means for the project, and an optional "Existing project" combobox (the
+  customer's live projects, code and title; empty = a new project). The
+  licence renewal action opens the SPH with the contract's project filled.
+  The SPH detail and print show the kind; the print does not show the
+  project code.
 - **Sales order create** (from an SPH): after the order is created, the
-  success toast says "Order and project ‹code› created" and offers "Open
-  project".
+  success toast says "Order and project ‹code› created" (or "Order added to
+  project ‹code›" when it joined one) and offers "Open project".
 - **Project badge** on the SPH (when won), order, invoice and delivery note
   detail headers: project code and stage, linking to
   `/projects/$projectId`.
@@ -3232,5 +3252,6 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Project created with the order; create-project button removed | project created by hand from the order | not started |
+| Project kind and optional existing project on the SPH form | not present | not started |
+| Project created with the order (or joined); create-project button removed | project created by hand from the order | not started |
 | Project badge on SPH, order, invoice, delivery note | order shows its project only by search | not started |
