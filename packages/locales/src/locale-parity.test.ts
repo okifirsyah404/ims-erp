@@ -234,6 +234,11 @@ describe('locale values', () => {
 			// Project terms used verbatim in Indonesian.
 			// Integration terms used verbatim in Indonesian (M04).
 			'integrations:webhooks.url',
+			'nav:item.mcp',
+			'integrations:mcp.title',
+			'integrations:mcp.serverTitle',
+			'integrations:mcp.tool',
+			'integrations:apiDocs.parameters',
 			'integrations:deliveries.webhook',
 			'integrations:deliveries.status',
 			'integrations:deliveries.payloadTitle',

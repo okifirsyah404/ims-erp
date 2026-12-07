@@ -88,7 +88,9 @@ import { Route as AuthedHrScheduleIndexRouteImport } from './routes/_authed/hr/s
 import { Route as AuthedHrSiteVisitsIndexRouteImport } from './routes/_authed/hr/site-visits/index'
 import { Route as AuthedHrTasksIndexRouteImport } from './routes/_authed/hr/tasks/index'
 import { Route as AuthedHrWorkReportsIndexRouteImport } from './routes/_authed/hr/work-reports/index'
+import { Route as AuthedIntegrationsApiDocsIndexRouteImport } from './routes/_authed/integrations/api-docs/index'
 import { Route as AuthedIntegrationsApiKeysIndexRouteImport } from './routes/_authed/integrations/api-keys/index'
+import { Route as AuthedIntegrationsMcpIndexRouteImport } from './routes/_authed/integrations/mcp/index'
 import { Route as AuthedIntegrationsWebhooksIndexRouteImport } from './routes/_authed/integrations/webhooks/index'
 import { Route as AuthedInventoryComponentsIndexRouteImport } from './routes/_authed/inventory/components/index'
 import { Route as AuthedInventoryMaterialsIndexRouteImport } from './routes/_authed/inventory/materials/index'
@@ -613,10 +615,22 @@ const AuthedHrWorkReportsIndexRoute =
     path: '/hr/work-reports/',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedIntegrationsApiDocsIndexRoute =
+  AuthedIntegrationsApiDocsIndexRouteImport.update({
+    id: '/integrations/api-docs/',
+    path: '/integrations/api-docs/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedIntegrationsApiKeysIndexRoute =
   AuthedIntegrationsApiKeysIndexRouteImport.update({
     id: '/integrations/api-keys/',
     path: '/integrations/api-keys/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedIntegrationsMcpIndexRoute =
+  AuthedIntegrationsMcpIndexRouteImport.update({
+    id: '/integrations/mcp/',
+    path: '/integrations/mcp/',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedIntegrationsWebhooksIndexRoute =
@@ -1259,7 +1273,9 @@ export interface FileRoutesByFullPath {
   '/hr/site-visits/': typeof AuthedHrSiteVisitsIndexRoute
   '/hr/tasks/': typeof AuthedHrTasksIndexRoute
   '/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
+  '/integrations/api-docs/': typeof AuthedIntegrationsApiDocsIndexRoute
   '/integrations/api-keys/': typeof AuthedIntegrationsApiKeysIndexRoute
+  '/integrations/mcp/': typeof AuthedIntegrationsMcpIndexRoute
   '/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
   '/inventory/components/': typeof AuthedInventoryComponentsIndexRoute
   '/inventory/materials/': typeof AuthedInventoryMaterialsIndexRoute
@@ -1432,7 +1448,9 @@ export interface FileRoutesByTo {
   '/hr/site-visits': typeof AuthedHrSiteVisitsIndexRoute
   '/hr/tasks': typeof AuthedHrTasksIndexRoute
   '/hr/work-reports': typeof AuthedHrWorkReportsIndexRoute
+  '/integrations/api-docs': typeof AuthedIntegrationsApiDocsIndexRoute
   '/integrations/api-keys': typeof AuthedIntegrationsApiKeysIndexRoute
+  '/integrations/mcp': typeof AuthedIntegrationsMcpIndexRoute
   '/integrations/webhooks': typeof AuthedIntegrationsWebhooksIndexRoute
   '/inventory/components': typeof AuthedInventoryComponentsIndexRoute
   '/inventory/materials': typeof AuthedInventoryMaterialsIndexRoute
@@ -1607,7 +1625,9 @@ export interface FileRoutesById {
   '/_authed/hr/site-visits/': typeof AuthedHrSiteVisitsIndexRoute
   '/_authed/hr/tasks/': typeof AuthedHrTasksIndexRoute
   '/_authed/hr/work-reports/': typeof AuthedHrWorkReportsIndexRoute
+  '/_authed/integrations/api-docs/': typeof AuthedIntegrationsApiDocsIndexRoute
   '/_authed/integrations/api-keys/': typeof AuthedIntegrationsApiKeysIndexRoute
+  '/_authed/integrations/mcp/': typeof AuthedIntegrationsMcpIndexRoute
   '/_authed/integrations/webhooks/': typeof AuthedIntegrationsWebhooksIndexRoute
   '/_authed/inventory/components/': typeof AuthedInventoryComponentsIndexRoute
   '/_authed/inventory/materials/': typeof AuthedInventoryMaterialsIndexRoute
@@ -1782,7 +1802,9 @@ export interface FileRouteTypes {
     | '/hr/site-visits/'
     | '/hr/tasks/'
     | '/hr/work-reports/'
+    | '/integrations/api-docs/'
     | '/integrations/api-keys/'
+    | '/integrations/mcp/'
     | '/integrations/webhooks/'
     | '/inventory/components/'
     | '/inventory/materials/'
@@ -1955,7 +1977,9 @@ export interface FileRouteTypes {
     | '/hr/site-visits'
     | '/hr/tasks'
     | '/hr/work-reports'
+    | '/integrations/api-docs'
     | '/integrations/api-keys'
+    | '/integrations/mcp'
     | '/integrations/webhooks'
     | '/inventory/components'
     | '/inventory/materials'
@@ -2129,7 +2153,9 @@ export interface FileRouteTypes {
     | '/_authed/hr/site-visits/'
     | '/_authed/hr/tasks/'
     | '/_authed/hr/work-reports/'
+    | '/_authed/integrations/api-docs/'
     | '/_authed/integrations/api-keys/'
+    | '/_authed/integrations/mcp/'
     | '/_authed/integrations/webhooks/'
     | '/_authed/inventory/components/'
     | '/_authed/inventory/materials/'
@@ -2782,11 +2808,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedHrWorkReportsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/integrations/api-docs/': {
+      id: '/_authed/integrations/api-docs/'
+      path: '/integrations/api-docs'
+      fullPath: '/integrations/api-docs/'
+      preLoaderRoute: typeof AuthedIntegrationsApiDocsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/integrations/api-keys/': {
       id: '/_authed/integrations/api-keys/'
       path: '/integrations/api-keys'
       fullPath: '/integrations/api-keys/'
       preLoaderRoute: typeof AuthedIntegrationsApiKeysIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/integrations/mcp/': {
+      id: '/_authed/integrations/mcp/'
+      path: '/integrations/mcp'
+      fullPath: '/integrations/mcp/'
+      preLoaderRoute: typeof AuthedIntegrationsMcpIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/integrations/webhooks/': {
@@ -3542,7 +3582,9 @@ interface AuthedRouteChildren {
   AuthedHrSiteVisitsIndexRoute: typeof AuthedHrSiteVisitsIndexRoute
   AuthedHrTasksIndexRoute: typeof AuthedHrTasksIndexRoute
   AuthedHrWorkReportsIndexRoute: typeof AuthedHrWorkReportsIndexRoute
+  AuthedIntegrationsApiDocsIndexRoute: typeof AuthedIntegrationsApiDocsIndexRoute
   AuthedIntegrationsApiKeysIndexRoute: typeof AuthedIntegrationsApiKeysIndexRoute
+  AuthedIntegrationsMcpIndexRoute: typeof AuthedIntegrationsMcpIndexRoute
   AuthedIntegrationsWebhooksIndexRoute: typeof AuthedIntegrationsWebhooksIndexRoute
   AuthedInventoryComponentsIndexRoute: typeof AuthedInventoryComponentsIndexRoute
   AuthedInventoryMaterialsIndexRoute: typeof AuthedInventoryMaterialsIndexRoute
@@ -3707,7 +3749,9 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedHrSiteVisitsIndexRoute: AuthedHrSiteVisitsIndexRoute,
   AuthedHrTasksIndexRoute: AuthedHrTasksIndexRoute,
   AuthedHrWorkReportsIndexRoute: AuthedHrWorkReportsIndexRoute,
+  AuthedIntegrationsApiDocsIndexRoute: AuthedIntegrationsApiDocsIndexRoute,
   AuthedIntegrationsApiKeysIndexRoute: AuthedIntegrationsApiKeysIndexRoute,
+  AuthedIntegrationsMcpIndexRoute: AuthedIntegrationsMcpIndexRoute,
   AuthedIntegrationsWebhooksIndexRoute: AuthedIntegrationsWebhooksIndexRoute,
   AuthedInventoryComponentsIndexRoute: AuthedInventoryComponentsIndexRoute,
   AuthedInventoryMaterialsIndexRoute: AuthedInventoryMaterialsIndexRoute,

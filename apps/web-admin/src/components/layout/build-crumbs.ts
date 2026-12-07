@@ -102,6 +102,8 @@ const LABELS: Record<string, NavKey> = {
 	'/sales/invoices': 'item.invoices',
 	'/warranties': 'item.warranty',
 	'/subscription': 'item.subscription',
+	'/integrations/api-docs': 'item.apiDocs',
+	'/integrations/mcp': 'item.mcp',
 	'/integrations/webhooks': 'item.webhooks',
 	'/integrations/api-keys': 'item.apiKeys',
 	'/subscription/applications': 'item.licenseApplications',

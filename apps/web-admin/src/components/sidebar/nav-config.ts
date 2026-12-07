@@ -35,6 +35,8 @@ import {
 	Wallet,
 	Warehouse,
 	Webhook,
+	BookOpen,
+	Bot,
 } from 'lucide-react';
 
 import type { SidebarItem } from './sidebar-item';
@@ -670,10 +672,23 @@ export const navSections: {
 		],
 	},
 
-	// M04 — Integrations.
+	// M04 — Integrations (ADR-0034): API Docs, MCP, Webhooks, API Keys.
 	{
 		labelKey: 'section.integrations',
 		items: [
+			{
+				titleKey: 'item.apiDocs',
+				url: '/integrations/api-docs',
+				icon: BookOpen,
+				// WA-4-2: every staff member reads the exposed API.
+				internalRole: true,
+			},
+			{
+				titleKey: 'item.mcp',
+				url: '/integrations/mcp',
+				icon: Bot,
+				permission: 'integration.manage',
+			},
 			{
 				titleKey: 'item.webhooks',
 				url: '/integrations/webhooks',
