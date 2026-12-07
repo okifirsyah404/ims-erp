@@ -136,6 +136,16 @@ config and audit column, BE-5-3, WA-4-1, Side Nav API Keys move).
   website keys still created by script; exposed operations have schemas but
   no hand-written examples; the invoice customer email has no PDF link.
   Next: browser UAT `docs/adjustment/5-pengerjaan/uat/INT.md`, then one PR.
+- UAT environment (2026-12-07): web-admin :5174 (`VITE_API_URL=http://localhost:3011`),
+  backend :3011 on `ims_erp_int_throwaway` with Redis :16380, `WEBHOOK_SECRET_KEY`
+  and local targets allowed, receiver :3902, Mailpit :8025; smoke-checked
+  (products, listings, keys, webhooks, notifications, MCP, API docs, feed all
+  200). The dev database `ims_erp_main` got the five INT migrations applied
+  (`drizzle:migrate`, OK) but is not used for UAT: it already carries the
+  stashed warehouse migrations (`erp0276`, `product_models`) that this branch
+  does not have; its full seed fails on `product.products` for that reason.
+  Note for the stashed warehouse work: `ims_erp_main` no longer has
+  `automation.outbox_messages` or the WhatsApp tables.
 
 ## 2026-12-07 - Remaining UI/UX plan in one branch (ERP-0281..ERP-0300)
 
