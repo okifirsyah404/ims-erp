@@ -58,12 +58,14 @@ export function WarehouseAddressCard({
 			</CardHeader>
 			<CardContent>
 				{address ? (
-					<div className='grid gap-6 md:grid-cols-2'>
+					// The address lines, then the map at the full card width.
+					<div className='flex flex-col gap-6'>
 						<AddressLines address={address} />
 						{address.latitude !== null && address.longitude !== null ? (
 							<AddressMapView
 								latitude={Number(address.latitude)}
 								longitude={Number(address.longitude)}
+								height='22rem'
 							/>
 						) : (
 							<EmptyState

@@ -720,8 +720,12 @@ What should you do:
   and [web-customer-portal](web-customer-portal-adjustment.md#wcp-2-addresses-from-the-new-address-shape).
   Move `components/inventory/location-cascade.tsx` (and its
   `searchable-select`) into that package so all three apps use one combobox.
+- **Layout** (owner, 2026-12-07): the fields first, then the map at the full
+  width of its container (also inside dialogs), never beside the fields.
 - **One state.** The picker owns `{ addressLine, villageId, latitude,
   longitude }` and reports it through `onChange`; the form stores only these.
+  Typed latitude/longitude keep their text until both are numbers; only then
+  do they set the point.
   District, regency and province stay presentation state, as today.
 - **Sync rules.**
   - *Combobox → map:* choosing a province, regency, district or village flies
@@ -2132,7 +2136,8 @@ What should you do:
   - the complete address: label, street, RT/RW, village, district, regency,
     province and postal code; the region names come from
     `villageChainQueryOptions(address.villageId)` in `lib/location-api.ts`;
-  - a read-only map of the point (the read-only mode of the shared map from
+  - below the lines, a read-only map of the point at the full card width
+    (owner, 2026-12-07; the read-only mode of the shared map from
     [Address forms](#address-forms)) when `latitude`/`longitude` are set,
     otherwise a small `Empty` ("no map point yet") with the edit action;
   - no address at all: today's `EmptyState` (`MapPin`) with an "Add

@@ -123,6 +123,17 @@ dari `stock.productUnits`).
   menambah `assets` dan `assetsValue` (nilai buku `inventory.items` semua
   jenis di gudang itu; tidak masuk `totalValue`/`grandTotal` karena aset
   tetap bukan persediaan). Diuji ulang: kartu tampil, WH-MAIN Rp 17.150.000.
+- **ERP-0289-F5** (permintaan owner, 2026-12-07): peta harus selebar penuh,
+  di kartu alamat detail gudang dan di dalam dialog. Perbaikan: pemilih
+  alamat `@ims-erp/map` menumpuk field lalu peta selebar wadah; kartu alamat
+  menampilkan baris alamat lalu peta selebar kartu (tinggi 22rem). Diuji ulang:
+  peta dialog 734px dari konten 736px; peta kartu 759px dalam kartu 793px.
+- **ERP-0289-F6** (ditemukan saat uji F5): latitude/longitude tidak bisa
+  diketik; mengisi latitude saat longitude kosong mengosongkan keduanya, jadi
+  titik hanya bisa dipasang lewat klik peta. Perbaikan: teks input disimpan
+  sendiri, titik ditetapkan saat kedua angka valid, klik/geser peta menulis
+  ulang teksnya. Diuji ulang: ketik 3.0712 / 97.4471 → pin muncul, simpan,
+  peta read-only tampil dengan pin.
 - Catatan: kartu jumlah "Peralatan" masih hanya menghitung jenis
   `equipment`, sedangkan nilai aset & peralatan mencakup semua jenis item.
   Pada data seed keduanya sama.

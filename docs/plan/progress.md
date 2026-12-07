@@ -12,6 +12,25 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0289: full-width address maps and typed coordinates
+
+- **Owner request (F5):** the map is full width on the warehouse detail and
+  inside the dialog. `@ims-erp/map` `AddressLocationPicker` stacks the fields
+  and then the map (was two columns); `AddressLocationField` skeleton follows;
+  `WarehouseAddressCard` shows the address lines, then the read-only map at
+  card width (22rem); detail skeleton follows. Only the warehouse forms use the
+  picker today. Spec "Address forms" and WA-7-2 section 2 updated.
+- **Bug found while testing (F6):** typing a latitude while the longitude was
+  empty cleared both, so a point could only be set by clicking the map. The
+  picker now keeps each input's text and sets the point once both are numbers;
+  a map click or drag rewrites the texts.
+- **Browser (throwaway DB `ims_erp_w5_uat`):** dialog map 734px of 736px
+  content; typed 3.0712 / 97.4471 → pin, saved (PUT 200 with the point), card
+  map 759px in a 793px card with the pin.
+- **Gates:** `packages/map` tsc clean, lint 0 warnings; web-admin tsc clean +
+  325 pass; `bun run lint` 8/8 tasks, 0 errors. No backend or schema change;
+  `docs/database/` unchanged.
+
 ## 2026-12-07 - ERP-0289 browser check, fixes and owner change (value cards with assets)
 
 Browser check of W5 with the OpenCode in-app browser, owner logged in as an

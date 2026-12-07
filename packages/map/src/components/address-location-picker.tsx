@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import L from "leaflet"
 import {
   MapContainer,
@@ -20,6 +20,30 @@ export type TAddressLocationValue = {
   villageId: string | null
   latitude: number | null
   longitude: number | null
+}
+
+/** Input text of a coordinate: empty when there is no point. */
+function coordinateText(coordinate: number | null): string {
+  return coordinate === null ? "" : String(coordinate)
+}
+
+/** A typed coordinate, or `null` while the text is empty or not a number. */
+function parseCoordinate(text: string): number | null {
+  if (text.trim() === "") return null
+  const parsed = Number(text)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+/** The point two coordinate texts describe: both numbers, or no point. */
+function pointOf(
+  latitudeText: string,
+  longitudeText: string
+): { latitude: number | null; longitude: number | null } {
+  const latitude = parseCoordinate(latitudeText)
+  const longitude = parseCoordinate(longitudeText)
+  return latitude === null || longitude === null
+    ? { latitude: null, longitude: null }
+    : { latitude, longitude }
 }
 
 /** User-visible text, resolved by the caller from its i18n bundle. */
@@ -106,7 +130,7 @@ export function AddressLocationPicker({
   value: TAddressLocationValue
   onChange: (next: TAddressLocationValue) => void
   labels: TAddressLocationPickerLabels
-  /** Region combobox (province → village) rendered beside the map. */
+  /** Region combobox (province → village) rendered above the map. */
   children?: ReactNode
   disabled?: boolean
   className?: string
@@ -125,23 +149,35 @@ export function AddressLocationPicker({
     onChange({ ...value, latitude, longitude })
   }
 
-  function setCoordinate(
-    axis: "latitude" | "longitude",
-    raw: string
-  ) {
-    if (raw.trim() === "") {
-      setPoint(null, null)
-      return
-    }
-    const parsed = Number(raw)
-    if (!Number.isFinite(parsed)) return
-    const nextLatitude = axis === "latitude" ? parsed : value.latitude
-    const nextLongitude = axis === "longitude" ? parsed : value.longitude
-    setPoint(nextLatitude, nextLongitude)
+  // The two inputs keep their own text: typing the latitude while the
+  // longitude is still empty must not wipe it (the point is a pair). A map
+  // click or drag rewrites both texts from the new point.
+  const [latitudeText, setLatitudeText] = useState(coordinateText(value.latitude))
+  const [longitudeText, setLongitudeText] = useState(coordinateText(value.longitude))
+  const typedPoint = pointOf(latitudeText, longitudeText)
+  const pointChangedElsewhere =
+    typedPoint.latitude !== value.latitude || typedPoint.longitude !== value.longitude
+  useEffect(() => {
+    if (!pointChangedElsewhere) return
+    setLatitudeText(coordinateText(value.latitude))
+    setLongitudeText(coordinateText(value.longitude))
+    // Only the stored point decides; the texts are compared, not tracked.
+  }, [value.latitude, value.longitude])
+
+  function setCoordinate(axis: "latitude" | "longitude", raw: string) {
+    const latitude = axis === "latitude" ? raw : latitudeText
+    const longitude = axis === "longitude" ? raw : longitudeText
+    if (axis === "latitude") setLatitudeText(raw)
+    else setLongitudeText(raw)
+    // A point only when both texts are numbers; otherwise no point yet.
+    const next = pointOf(latitude, longitude)
+    setPoint(next.latitude, next.longitude)
   }
 
   return (
-    <div className={cn("grid gap-4 sm:grid-cols-2", className)}>
+    // Fields first, then the map at the full width of its container (owner,
+    // 2026-12-07): a half-width map is too small to place a pin in a dialog.
+    <div className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-4">
         <Field>
           <FieldLabel htmlFor="address-line">{labels.addressLine}</FieldLabel>
@@ -170,7 +206,7 @@ export function AddressLocationPicker({
               step="any"
               min={-90}
               max={90}
-              value={value.latitude ?? ""}
+              value={latitudeText}
               disabled={disabled}
               onChange={(event) => setCoordinate("latitude", event.target.value)}
             />
@@ -186,7 +222,7 @@ export function AddressLocationPicker({
               step="any"
               min={-180}
               max={180}
-              value={value.longitude ?? ""}
+              value={longitudeText}
               disabled={disabled}
               onChange={(event) =>
                 setCoordinate("longitude", event.target.value)

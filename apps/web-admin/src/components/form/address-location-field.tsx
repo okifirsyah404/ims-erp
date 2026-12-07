@@ -16,7 +16,7 @@ const AddressLocationPicker = lazy(() =>
  * from the `common` bundle.
  *
  * @remarks
- * `children` is the region combobox rendered beside the map. The point is
+ * `children` is the region combobox rendered above the full-width map. The point is
  * optional; the owning form decides whether its address needs one.
  */
 export function AddressLocationField({
@@ -34,12 +34,10 @@ export function AddressLocationField({
 	return (
 		<Suspense
 			fallback={
-				<div className='grid gap-4 sm:grid-cols-2' aria-busy='true'>
-					<div className='flex flex-col gap-3'>
-						<Skeleton className='h-9 w-full' />
-						<Skeleton className='h-9 w-full' />
-						<Skeleton className='h-9 w-full' />
-					</div>
+				<div className='flex flex-col gap-4' aria-busy='true'>
+					<Skeleton className='h-9 w-full' />
+					<Skeleton className='h-9 w-full' />
+					<Skeleton className='h-9 w-full' />
 					<Skeleton className='h-80 w-full' />
 				</div>
 			}

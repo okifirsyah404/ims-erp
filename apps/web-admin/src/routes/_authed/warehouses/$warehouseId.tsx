@@ -464,13 +464,13 @@ function WarehouseDetailSkeleton({
 				<CardHeader>
 					<Skeleton className='h-5 w-32' />
 				</CardHeader>
-				<CardContent className='grid gap-6 md:grid-cols-2'>
+				<CardContent className='flex flex-col gap-6'>
 					<div className='flex flex-col gap-2'>
 						{Array.from({ length: 8 }, (_, index) => (
 							<Skeleton key={index} className='h-4 w-full max-w-sm' />
 						))}
 					</div>
-					<Skeleton className='h-64 w-full rounded-lg' />
+					<Skeleton className='h-88 w-full rounded-lg' />
 				</CardContent>
 			</Card>
 			<div className='flex flex-col gap-4'>
