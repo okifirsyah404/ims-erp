@@ -208,6 +208,12 @@ export const quotations = saleSchema.table(
 		/** OC4: why the VAT rate differs from the tax master's; null when it does not. */
 		vatRateReason: varchar('vat_rate_reason', { length: 500 }),
 		subtotal: bigint('subtotal', { mode: 'number' }).notNull().default(0),
+		/** DB-11-1 (ERP-0329): net discount on the sub total, basis points (500 = 5%). */
+		netDiscountRateBps: integer('net_discount_rate_bps').notNull().default(0),
+		/** DB-11-1: subtotal x rate, half-even to the sen (IDR minor units). */
+		netDiscountAmount: bigint('net_discount_amount', { mode: 'number' })
+			.notNull()
+			.default(0),
 		discountTotal: bigint('discount_total', { mode: 'number' })
 			.notNull()
 			.default(0),
@@ -264,8 +270,38 @@ export const quotations = saleSchema.table(
 			sql`vat_rate_bps >= 0 AND vat_rate_bps <= 10000`,
 		),
 		check(
+			'quotations_net_discount_rate_check',
+			sql`net_discount_rate_bps >= 0 AND net_discount_rate_bps <= 10000`,
+		),
+		check(
 			'quotations_amounts_check',
 			sql`subtotal >= 0 AND discount_total >= 0 AND tax_total >= 0 AND grand_total >= 0`,
+		),
+		check('quotations_net_discount_amount_check', sql`net_discount_amount >= 0`),
+	],
+);
+
+/**
+ * DB-11-1 (ERP-0329): titled group of quotation lines. Section totals are
+ * computed from the lines, never stored.
+ */
+export const quotationSections = saleSchema.table(
+	'quotation_sections',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		quotationId: uuid('quotation_id')
+			.notNull()
+			.references(() => quotations.id, { onDelete: 'cascade' }),
+		title: varchar('title', { length: 200 }).notNull().default(''),
+		sortOrder: integer('sort_order').notNull().default(0),
+		...timestamps,
+	},
+	(table) => [
+		index('quotation_sections_quotation_sort_idx').on(
+			table.quotationId,
+			table.sortOrder,
 		),
 	],
 );
@@ -279,6 +315,10 @@ export const quotationItems = saleSchema.table(
 		quotationId: uuid('quotation_id')
 			.notNull()
 			.references(() => quotations.id, { onDelete: 'cascade' }),
+		/** DB-11-1 (ERP-0329): the section of the same quotation the line is grouped in. */
+		sectionId: uuid('section_id')
+			.notNull()
+			.references(() => quotationSections.id, { onDelete: 'cascade' }),
 		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
@@ -286,6 +326,8 @@ export const quotationItems = saleSchema.table(
 		sku: varchar('sku', { length: 64 }),
 		name: text('name').notNull(),
 		specification: text('specification'),
+		/** DB-11-1: detail column of the SPH line. */
+		note: varchar('note', { length: 200 }),
 		imageObjectKey: text('image_object_key'),
 		unit: varchar('unit', { length: 32 }).notNull(),
 		quantity: numeric('quantity', { precision: 18, scale: 3 })
@@ -307,6 +349,7 @@ export const quotationItems = saleSchema.table(
 			table.quotationId,
 			table.sortOrder,
 		),
+		index('quotation_items_section_id_idx').on(table.sectionId),
 		check(
 			'quotation_items_amounts_check',
 			sql`quantity > 0 AND unit_price >= 0 AND discount_amount >= 0 AND line_total >= 0`,
@@ -445,6 +488,10 @@ export const orderItems = saleSchema.table(
 		sku: varchar('sku', { length: 64 }),
 		name: text('name').notNull(),
 		specification: text('specification'),
+		/** DB-11-1 (ERP-0329): title of the SPH section the line came from. */
+		sectionTitle: varchar('section_title', { length: 200 }),
+		/** DB-11-1: detail/note copied from the SPH line. */
+		note: varchar('note', { length: 200 }),
 		unit: varchar('unit', { length: 32 }).notNull(),
 		quantity: numeric('quantity', { precision: 18, scale: 3 })
 			.notNull()
@@ -982,6 +1029,8 @@ export const saleCodeNumberings = createCodeNumberingTable(saleSchema);
 
 export type TQuotationSelect = typeof quotations.$inferSelect;
 export type TQuotationInsert = typeof quotations.$inferInsert;
+export type TQuotationSectionSelect = typeof quotationSections.$inferSelect;
+export type TQuotationSectionInsert = typeof quotationSections.$inferInsert;
 export type TQuotationItemSelect = typeof quotationItems.$inferSelect;
 export type TQuotationItemInsert = typeof quotationItems.$inferInsert;
 export type TQuotationStatusHistorySelect =

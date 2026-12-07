@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import type {
 	QuotationStatus,
 	TQuotationItemSelect,
+	TQuotationSectionSelect,
 	TQuotationSelect,
 	TOrderItemSelect,
 	TOrderSelect,
@@ -168,8 +169,11 @@ beforeEach(() => {
 			findById: async (id: string) => quotations.get(id) ?? null,
 			findItems: async () =>
 				[
-					{ id: 'qi-1', itemId: 'it-1', sku: 'SG-01', name: 'Swing gate', specification: null, unit: 'set', quantity: '2', unitPrice: 50_000_000, discountAmount: 0, lineTotal: 100_000_000 },
+					{ id: 'qi-1', sectionId: 'qs-1', itemId: 'it-1', sku: 'SG-01', name: 'Swing gate', specification: null, note: 'optional', unit: 'set', quantity: '2', unitPrice: 50_000_000, discountAmount: 0, lineTotal: 100_000_000 },
 				] as TQuotationItemSelect[],
+			// DB-11-1: the order line keeps the title of its SPH section.
+			findSections: async () =>
+				[{ id: 'qs-1', quotationId: Q, title: 'POS MASUK', sortOrder: 0 }] as TQuotationSectionSelect[],
 		},
 		{ next: async () => '0001/SO/IMS/XI/26' },
 		{ getUser: async (id: string) => ({ id, name: `User ${id}` }) as never },
@@ -267,7 +271,10 @@ describe('creating an order from an SPH', () => {
 			paymentTerms: 'DP 50% - 50% BAST',
 		});
 		expect(order.paymentSchedule).toHaveLength(2);
-		expect(await orders.findItems(order.id)).toMatchObject([{ quotationItemId: 'qi-1', sku: 'SG-01', quantity: '2' }]);
+		// DB-11-1 (ERP-0329): each line carries its SPH section title and note.
+		expect(await orders.findItems(order.id)).toMatchObject([
+			{ quotationItemId: 'qi-1', sku: 'SG-01', quantity: '2', sectionTitle: 'POS MASUK', note: 'optional' },
+		]);
 		expect(quotations.get(Q)!.status).toBe('won');
 		// ADR-0034 Q33: the Deal is published after the commit.
 		expect(published).toEqual([

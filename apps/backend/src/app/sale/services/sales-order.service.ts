@@ -80,7 +80,7 @@ export class SalesOrderService {
 		@inject(SALES_ORDER_REPOSITORY_TOKEN)
 		private readonly orders: ISalesOrderRepository,
 		@inject(QUOTATION_REPOSITORY_TOKEN)
-		private readonly quotations: Pick<IQuotationRepository, 'findById' | 'findItems'>,
+		private readonly quotations: Pick<IQuotationRepository, 'findById' | 'findItems' | 'findSections'>,
 		@inject(SALE_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<SaleNumberingService, 'next'>,
 		@inject(USER_SERVICE_TOKEN)
@@ -167,7 +167,12 @@ export class SalesOrderService {
 		if (quotation.status !== 'approved' && quotation.status !== 'sent') {
 			throw new SalesOrderQuotationNotReadyError();
 		}
-		const lines = await this.quotations.findItems(quotation.id);
+		const [lines, sections] = await Promise.all([
+			this.quotations.findItems(quotation.id),
+			this.quotations.findSections(quotation.id),
+		]);
+		// DB-11-1: each order line keeps the title of its SPH section, so its print can group the same way.
+		const sectionTitles = new Map(sections.map((section) => [section.id, section.title]));
 		const orderDate = body.orderDate ?? businessDateOf();
 		// P7-5 (T-1): number, order and registry entry commit together (no gap).
 		try {
@@ -209,6 +214,8 @@ export class SalesOrderService {
 						sku: line.sku,
 						name: line.name,
 						specification: line.specification,
+						sectionTitle: sectionTitles.get(line.sectionId) ?? null,
+						note: line.note,
 						unit: line.unit,
 						quantity: line.quantity,
 						unitPrice: line.unitPrice,

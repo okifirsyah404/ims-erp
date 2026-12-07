@@ -4708,3 +4708,14 @@ baris harga 0 dicetak kosong.
   menjadi "SO ‹kode› dibatalkan: ‹alasan›".
 - Dua commit spec yang tertinggal dari squash PR #302 (ganti nama jenis +
   UI/UX, label cetak SPH) dibawa di branch ini.
+
+## 2026-12-08 - ERP-0329 format SPH: kode selesai, UAT Valid
+
+- Branch `feat/erp-0329-sph-format`. Database (DB-11-1), backend (BE-12-1)
+  dan web-admin (WA-10-2) selesai: SPH punya bagian berjudul dengan total
+  per bagian, kolom detail per baris, diskon net persen dari sub jumlah,
+  urutan rekap dan cetak sesuai contoh; revisi dan SO membawa bagian dan
+  detail.
+- UAT browser `5-pengerjaan/uat/ERP-0329.md`: 8 langkah Valid. Temuan
+  ERP-0329-F1 (pratinjau cetak lebih sempit dari A4, kolom bertumpuk) dan
+  ERP-0329-F2 (judul bagian terpotong di form) sudah diperbaiki.
