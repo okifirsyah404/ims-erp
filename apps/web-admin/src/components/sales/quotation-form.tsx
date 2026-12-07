@@ -8,8 +8,11 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { Field, FieldDescription, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { CustomerCombobox } from '@/components/crm/customer-combobox';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
+import { focusControl } from '@/lib/form-validation';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	InputGroup,
@@ -26,7 +29,7 @@ import {
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { Search } from 'lucide-react';
 import { EmptyState } from '@/components/empty-state';
-import { customerQueryOptions, customersQueryOptions } from '@/lib/customer-api';
+import { customerQueryOptions } from '@/lib/customer-api';
 import { formatIdr, minorToRupiah, rupiahToMinor, todayBusinessDate } from '@/lib/format';
 import { ITEM_UNIT_LABELS, listProducts, type TItemUnitLabel, type TProduct, type TProductKind } from '@/lib/inventory-api';
 import {
@@ -78,6 +81,11 @@ const newKey = () => crypto.randomUUID();
  * Create/edit form for a quotation (SPH). Money is typed in rupiah and sent
  * in minor units; the totals shown are a preview — the server recomputes
  * them from the lines.
+ *
+ * P7-6 form pattern (U-7a, F6/F7): Save is never disabled for empty fields;
+ * a submit checks the form, lists the problems on top, shows each under its
+ * field and moves the cursor to the first one. A server refusal arrives as
+ * `formMessage` and stays on the form.
  */
 export function QuotationForm({
 	quotation,
@@ -86,6 +94,7 @@ export function QuotationForm({
 	initialTicket,
 	defaultTerms,
 	submitting,
+	formMessage = null,
 	onSubmit,
 	onCancel,
 }: {
@@ -96,12 +105,13 @@ export function QuotationForm({
 	initialTicket?: { id: string; title: string; lineName: string; unitPriceMinor: number };
 	defaultTerms: string | null;
 	submitting: boolean;
+	/** The last server refusal, shown at the top of the form. */
+	formMessage?: string | null;
 	onSubmit: (input: TQuotationInput & { leadId?: string | null }) => void;
 	onCancel: () => void;
 }) {
 	const { t } = useTranslation(['sales', 'common']);
 	const [customerId, setCustomerId] = useState(quotation?.customerId ?? initialCustomerId ?? '');
-	const [customerSearch, setCustomerSearch] = useState('');
 	const [title, setTitle] = useState(quotation?.title ?? initialTicket?.title ?? '');
 	const [heading, setHeading] = useState(quotation?.heading ?? '');
 	const [attention, setAttention] = useState(quotation?.attention ?? '');
@@ -111,7 +121,7 @@ export function QuotationForm({
 	);
 	// Follows the quotation date until the user picks a date themselves.
 	const [validUntilTouched, setValidUntilTouched] = useState(!!quotation?.validUntil);
-	const [validUntilMissing, setValidUntilMissing] = useState(false);
+	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [paymentTerms, setPaymentTerms] = useState(quotation?.paymentTerms ?? '');
 	const [guarantee, setGuarantee] = useState(quotation?.guarantee ?? '');
 	const [vatEnabled, setVatEnabled] = useState(quotation?.vatEnabled ?? true);
@@ -161,12 +171,8 @@ export function QuotationForm({
 		})),
 	);
 	const [itemSearch, setItemSearch] = useState('');
-	const deferredCustomerSearch = useDeferredValue(customerSearch.trim());
 	const deferredItemSearch = useDeferredValue(itemSearch.trim());
 
-	const customers = useQuery(
-		customersQueryOptions({ status: 'active', search: deferredCustomerSearch || undefined, limit: 20 }),
-	);
 	const customer = useQuery({ ...customerQueryOptions(customerId), enabled: customerId !== '' });
 	const items = useQuery({
 		queryKey: ['inventory', 'items', 'quotation-picker', deferredItemSearch] as const,
@@ -174,9 +180,7 @@ export function QuotationForm({
 		enabled: deferredItemSearch !== '',
 	});
 
-	const customerOptions = customers.data?.data ?? [];
 	const chosen = customer.data;
-	const pickedInList = customerOptions.some((row) => row.id === customerId);
 
 	const masterVat = useQuery(vatRateQueryOptions(quotationDate));
 	const masterPercent = masterVat.data ? String(masterVat.data.rateBps / 100) : '';
@@ -225,6 +229,41 @@ export function QuotationForm({
 		setItemSearch('');
 	}
 
+	/** The form's own checks, in field order (the first one gets the cursor). */
+	function validate(): Record<string, string> {
+		const next: Record<string, string> = {};
+		const required = (label: string) => t('common:formError.required', { label });
+		if (!customerId) next['quotation-customer'] = required(t('sales:quotation.customer'));
+		if (!title.trim()) next['quotation-title'] = required(t('sales:quotation.title'));
+		if (!quotationDate) next['quotation-date'] = required(t('sales:quotation.date'));
+		if (!validUntil) next['quotation-valid-until'] = required(t('sales:quotation.validUntil'));
+		else if (quotationDate && validUntil < quotationDate) {
+			next['quotation-valid-until'] = t('common:formError.dateOrder', { label: t('sales:quotation.validUntil'), other: t('sales:quotation.date') });
+		}
+		lines.forEach((line, index) => {
+			const of = (label: string) => `${label} (${t('sales:form.lineNumber', { number: index + 1 })})`;
+			if (!line.name.trim()) next[`line-name-${line.key}`] = required(of(t('sales:line.name')));
+			if (!(Number(line.quantity) > 0)) {
+				next[`line-qty-${line.key}`] = line.quantity.trim()
+					? t('common:formError.min', { label: of(t('sales:line.quantity')), min: '0.001' })
+					: required(of(t('sales:line.quantity')));
+			}
+			if (line.unitPrice === '') next[`line-price-${line.key}`] = required(of(t('sales:line.unitPrice')));
+		});
+		if (lines.length === 0) next['quotation-item-search'] = t('sales:form.noLines');
+		if (vatDiffers && !vatReason.trim()) next['quotation-vat-reason'] = required(t('sales:quotation.vatReason'));
+		schedule.forEach((term, index) => {
+			if (!term.label.trim()) next[`schedule-label-${term.key}`] = required(`${t('sales:form.scheduleLabel')} ${index + 1}`);
+			if (!(Number(term.percent) > 0)) next[`schedule-percent-${term.key}`] = required(`${t('sales:form.schedulePercent')} ${index + 1}`);
+		});
+		if (!scheduleValid && schedule.length > 0 && schedule.every((term) => Number(term.percent) > 0)) {
+			next[`schedule-percent-${schedule[0]!.key}`] = t('sales:form.scheduleSum', { percent: scheduleTotal / 100 });
+		}
+		return next;
+	}
+
+	const summary: TSummaryItem[] = Object.entries(errors).map(([id, text]) => ({ id, text }));
+
 	function addCustomLine() {
 		setLines((current) => [
 			...current,
@@ -234,14 +273,14 @@ export function QuotationForm({
 
 	return (
 		<form
+			noValidate
 			className='flex flex-col gap-6'
 			onSubmit={(event) => {
 				event.preventDefault();
-				// FU3: the valid-until date is required.
-				if (!validUntil) {
-					setValidUntilMissing(true);
-					return;
-				}
+				const found = validate();
+				setErrors(found);
+				const first = Object.keys(found)[0];
+				if (first) return focusControl(first);
 				onSubmit({
 					customerId,
 					// The billed company is the chosen person's (a contact of it), if any.
@@ -267,53 +306,27 @@ export function QuotationForm({
 				});
 			}}
 		>
+			<RequiredLegend />
+			<FormErrorSummary items={summary} formMessage={formMessage} />
 			<Card>
 				<CardHeader>
 					<CardTitle>{t('sales:form.customer')}</CardTitle>
 				</CardHeader>
 				<CardContent>
 					<FieldGroup className='grid gap-4 sm:grid-cols-2'>
-						<Field>
-							<FieldLabel htmlFor='quotation-customer-search'>{t('sales:form.customerSearch')}</FieldLabel>
-							<InputGroup>
-								<InputGroupAddon align='inline-start'>
-									<Search aria-hidden='true' />
-								</InputGroupAddon>
-								<InputGroupInput
-									id='quotation-customer-search'
-									type='search'
-									value={customerSearch}
-									onChange={(e) => setCustomerSearch(e.target.value)}
-									placeholder={t('sales:form.customerSearchHint')}
-								/>
-							</InputGroup>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='quotation-customer'>{t('sales:quotation.customer')}</FieldLabel>
-							<Select
+						<Field data-invalid={errors['quotation-customer'] ? true : undefined}>
+							<FieldLabel htmlFor='quotation-customer' required>
+								{t('sales:quotation.customer')}
+							</FieldLabel>
+							<CustomerCombobox
+								id='quotation-customer'
 								required
-								value={customerId === '' ? 'none' : customerId}
-								onValueChange={(value: string | null) => {
-									setCustomerId(value == null || value === 'none' ? '' : value);
-								}}
-							>
-								<SelectTrigger id='quotation-customer' className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value='none'>{t('sales:form.pickCustomer')}</SelectItem>
-									{!pickedInList && chosen && (
-										<SelectItem value={chosen.id}>
-											{chosen.code} — {chosen.name}
-										</SelectItem>
-									)}
-									{customerOptions.map((row) => (
-										<SelectItem key={row.id} value={row.id}>
-											{row.code} — {row.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
+								invalid={Boolean(errors['quotation-customer'])}
+								value={customerId}
+								onChange={setCustomerId}
+								placeholder={t('sales:form.customerSearchHint')}
+							/>
+							{errors['quotation-customer'] && <FieldError>{errors['quotation-customer']}</FieldError>}
 						</Field>
 						<Field>
 							<FieldLabel htmlFor='quotation-attention' optional>{t('sales:quotation.attention')}</FieldLabel>
@@ -334,15 +347,18 @@ export function QuotationForm({
 				</CardHeader>
 				<CardContent>
 					<FieldGroup className='grid gap-4 sm:grid-cols-2'>
-						<Field className='sm:col-span-2'>
-							<FieldLabel htmlFor='quotation-title'>{t('sales:quotation.title')}</FieldLabel>
+						<Field className='sm:col-span-2' data-invalid={errors['quotation-title'] ? true : undefined}>
+							<FieldLabel htmlFor='quotation-title' required>
+								{t('sales:quotation.title')}
+							</FieldLabel>
 							<Input
 								id='quotation-title'
-								required
 								maxLength={200}
+								aria-invalid={errors['quotation-title'] ? true : undefined}
 								value={title}
 								onChange={(e) => setTitle(e.target.value)}
 							/>
+							{errors['quotation-title'] && <FieldError>{errors['quotation-title']}</FieldError>}
 						</Field>
 						<Field className='sm:col-span-2'>
 							<FieldLabel htmlFor='quotation-heading' optional>{t('sales:quotation.heading')}</FieldLabel>
@@ -355,8 +371,10 @@ export function QuotationForm({
 							/>
 							<FieldDescription>{t('sales:form.headingHint')}</FieldDescription>
 						</Field>
-						<Field>
-							<FieldLabel htmlFor='quotation-date'>{t('sales:quotation.date')}</FieldLabel>
+						<Field data-invalid={errors['quotation-date'] ? true : undefined}>
+							<FieldLabel htmlFor='quotation-date' required>
+								{t('sales:quotation.date')}
+							</FieldLabel>
 							<DatePicker
 								id='quotation-date'
 								required
@@ -366,8 +384,9 @@ export function QuotationForm({
 									if (value && (!validUntilTouched || validUntil < value)) setValidUntil(addDays(value, DEFAULT_VALIDITY_DAYS));
 								}}
 							/>
+							{errors['quotation-date'] && <FieldError>{errors['quotation-date']}</FieldError>}
 						</Field>
-						<Field>
+						<Field data-invalid={errors['quotation-valid-until'] ? true : undefined}>
 							<FieldLabel htmlFor='quotation-valid-until' required>{t('sales:quotation.validUntil')}</FieldLabel>
 							<DatePicker
 								id='quotation-valid-until'
@@ -377,15 +396,13 @@ export function QuotationForm({
 								onChange={(value) => {
 									setValidUntil(value);
 									setValidUntilTouched(true);
-									if (value) setValidUntilMissing(false);
 								}}
 							/>
-							{validUntilMissing && !validUntil ? (
-								<p role='alert' className='text-destructive text-sm'>
-									{t('sales:form.validUntilRequired')}
-								</p>
-							) : null}
-							<FieldDescription>{t('sales:form.validUntilHint')}</FieldDescription>
+							{errors['quotation-valid-until'] ? (
+								<FieldError>{errors['quotation-valid-until']}</FieldError>
+							) : (
+								<FieldDescription>{t('sales:form.validUntilHint')}</FieldDescription>
+							)}
 						</Field>
 						<Field>
 							<FieldLabel htmlFor='quotation-guarantee' optional>{t('sales:quotation.guarantee')}</FieldLabel>
@@ -415,7 +432,7 @@ export function QuotationForm({
 					<CardTitle>{t('sales:form.lines')}</CardTitle>
 				</CardHeader>
 				<CardContent className='flex flex-col gap-4'>
-					{lines.length === 0 && <p className='text-sm text-muted-foreground'>{t('sales:form.noLines')}</p>}
+					{lines.length === 0 && !errors['quotation-item-search'] && <p className='text-sm text-muted-foreground'>{t('sales:form.noLines')}</p>}
 					{lines.map((line, index) => (
 						<div key={line.key} className='grid gap-3 rounded-md border p-3 sm:grid-cols-6'>
 							<div className='flex items-center justify-between sm:col-span-6'>
@@ -432,15 +449,18 @@ export function QuotationForm({
 									{t('sales:form.removeLine')}
 								</Button>
 							</div>
-							<Field className='sm:col-span-6'>
-								<FieldLabel htmlFor={`line-name-${line.key}`}>{t('sales:line.name')}</FieldLabel>
+							<Field className='sm:col-span-6' data-invalid={errors[`line-name-${line.key}`] ? true : undefined}>
+								<FieldLabel htmlFor={`line-name-${line.key}`} required>
+									{t('sales:line.name')}
+								</FieldLabel>
 								<Input
 									id={`line-name-${line.key}`}
-									required
 									maxLength={300}
+									aria-invalid={errors[`line-name-${line.key}`] ? true : undefined}
 									value={line.name}
 									onChange={(e) => patchLine(line.key, { name: e.target.value })}
 								/>
+								{errors[`line-name-${line.key}`] && <FieldError>{errors[`line-name-${line.key}`]}</FieldError>}
 							</Field>
 							<Field className='sm:col-span-6'>
 								<FieldLabel htmlFor={`line-spec-${line.key}`} optional>{t('sales:line.specification')}</FieldLabel>
@@ -452,21 +472,26 @@ export function QuotationForm({
 									onChange={(e) => patchLine(line.key, { specification: e.target.value })}
 								/>
 							</Field>
-							<Field>
-								<FieldLabel htmlFor={`line-qty-${line.key}`}>{t('sales:line.quantity')}</FieldLabel>
+							<Field data-invalid={errors[`line-qty-${line.key}`] ? true : undefined}>
+								<FieldLabel htmlFor={`line-qty-${line.key}`} required>
+									{t('sales:line.quantity')}
+								</FieldLabel>
 								<Input
 									id={`line-qty-${line.key}`}
 									type='number'
-									required
+									aria-invalid={errors[`line-qty-${line.key}`] ? true : undefined}
 									min='0.001'
 									step='0.001'
 									inputMode='decimal'
 									value={line.quantity}
 									onChange={(e) => patchLine(line.key, { quantity: e.target.value })}
 								/>
+								{errors[`line-qty-${line.key}`] && <FieldError>{errors[`line-qty-${line.key}`]}</FieldError>}
 							</Field>
 							<Field>
-								<FieldLabel htmlFor={`line-unit-${line.key}`}>{t('sales:line.unit')}</FieldLabel>
+								<FieldLabel htmlFor={`line-unit-${line.key}`} required>
+									{t('sales:line.unit')}
+								</FieldLabel>
 								<Select
 									value={line.unit}
 									onValueChange={(value: string | null) => patchLine(line.key, { unit: value as TItemUnitLabel })}
@@ -483,14 +508,17 @@ export function QuotationForm({
 									</SelectContent>
 								</Select>
 							</Field>
-							<Field className='sm:col-span-2'>
-								<FieldLabel htmlFor={`line-price-${line.key}`}>{t('sales:line.unitPrice')}</FieldLabel>
+							<Field className='sm:col-span-2' data-invalid={errors[`line-price-${line.key}`] ? true : undefined}>
+								<FieldLabel htmlFor={`line-price-${line.key}`} required>
+									{t('sales:line.unitPrice')}
+								</FieldLabel>
 								<MoneyInput
 									id={`line-price-${line.key}`}
-									required
+									aria-invalid={errors[`line-price-${line.key}`] ? true : undefined}
 									value={line.unitPrice}
 									onValueChange={(value) => patchLine(line.key, { unitPrice: value })}
 								/>
+								{errors[`line-price-${line.key}`] && <FieldError>{errors[`line-price-${line.key}`]}</FieldError>}
 							</Field>
 							<Field>
 								<FieldLabel htmlFor={`line-discount-${line.key}`} optional>
@@ -543,7 +571,10 @@ export function QuotationForm({
 						</div>
 					))}
 
-					<div className='flex flex-col gap-2 rounded-md border border-dashed p-3'>
+					<div
+						className='flex flex-col gap-2 rounded-md border border-dashed p-3'
+						data-invalid={errors['quotation-item-search'] ? true : undefined}
+					>
 						<FieldLabel htmlFor='quotation-item-search'>{t('sales:form.addItem')}</FieldLabel>
 						<InputGroup>
 							<InputGroupAddon align='inline-start'>
@@ -554,9 +585,11 @@ export function QuotationForm({
 								type='search'
 								value={itemSearch}
 								placeholder={t('sales:form.itemSearchHint')}
+								aria-invalid={errors['quotation-item-search'] ? true : undefined}
 								onChange={(e) => setItemSearch(e.target.value)}
 							/>
 						</InputGroup>
+						{errors['quotation-item-search'] && <FieldError>{errors['quotation-item-search']}</FieldError>}
 						{deferredItemSearch !== '' && (
 							<ul className='flex max-h-56 flex-col overflow-y-auto rounded-md border'>
 								{(items.data?.data ?? []).map((item) => (
@@ -627,26 +660,34 @@ export function QuotationForm({
 							</Field>
 						)}
 						{vatDiffers && (
-							<Field>
-								<FieldLabel htmlFor='quotation-vat-reason' required>{t('sales:quotation.vatReason')}</FieldLabel>
+							<Field data-invalid={errors['quotation-vat-reason'] ? true : undefined}>
+								<FieldLabel htmlFor='quotation-vat-reason' required>
+									{t('sales:quotation.vatReason')}
+								</FieldLabel>
 								<Textarea
 									id='quotation-vat-reason'
-									required
 									maxLength={500}
+									aria-invalid={errors['quotation-vat-reason'] ? true : undefined}
 									value={vatReason}
 									onChange={(e) => setVatReason(e.target.value)}
 								/>
-								<FieldDescription>{t('sales:quotation.vatReasonHint')}</FieldDescription>
+								{errors['quotation-vat-reason'] ? (
+									<FieldError>{errors['quotation-vat-reason']}</FieldError>
+								) : (
+									<FieldDescription>{t('sales:quotation.vatReasonHint')}</FieldDescription>
+								)}
 							</Field>
 						)}
 						<div className='flex flex-col gap-2'>
 							<span className='text-sm font-medium'>{t('sales:quotation.schedule')}</span>
 							{schedule.map((term) => (
-								<div key={term.key} className='flex gap-2'>
+								<div key={term.key} className='flex flex-col gap-1'>
+								<div className='flex gap-2'>
 									<Input
+										id={`schedule-label-${term.key}`}
 										aria-label={t('sales:form.scheduleLabel')}
 										placeholder={t('sales:form.scheduleLabel')}
-										required
+										aria-invalid={errors[`schedule-label-${term.key}`] ? true : undefined}
 										maxLength={60}
 										value={term.label}
 										onChange={(e) =>
@@ -656,10 +697,11 @@ export function QuotationForm({
 										}
 									/>
 									<Input
+										id={`schedule-percent-${term.key}`}
 										aria-label={t('sales:form.schedulePercent')}
 										type='number'
 										className='w-28'
-										required
+										aria-invalid={errors[`schedule-percent-${term.key}`] ? true : undefined}
 										min='0.01'
 										max='100'
 										step='0.01'
@@ -679,6 +721,9 @@ export function QuotationForm({
 									>
 										{t('sales:form.removeLine')}
 									</Button>
+								</div>
+								{errors[`schedule-label-${term.key}`] && <FieldError>{errors[`schedule-label-${term.key}`]}</FieldError>}
+								{errors[`schedule-percent-${term.key}`] && <FieldError>{errors[`schedule-percent-${term.key}`]}</FieldError>}
 								</div>
 							))}
 							{schedule.length < 6 && (
@@ -753,8 +798,8 @@ export function QuotationForm({
 					<Button type='button' variant='outline' onClick={onCancel}>
 						{t('common:action.cancel')}
 					</Button>
-					<Button type='submit' disabled={submitting || lines.length === 0 || !customerId || !scheduleValid}>
-						{t('common:action.save')}
+					<Button type='submit' disabled={submitting}>
+						{submitting ? t('common:action.saving') : t('common:action.save')}
 					</Button>
 				</CardFooter>
 			</Card>
@@ -786,6 +831,7 @@ export function QuotationCreateDialog({
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const [submitting, setSubmitting] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const profile = useQuery(companyProfileQueryOptions());
 	const ticket = useQuery({ ...ticketQueryOptions(ticketId ?? ''), enabled: Boolean(ticketId) });
 	const source = ticketId ? ticket.data : undefined;
@@ -816,9 +862,11 @@ export function QuotationCreateDialog({
 				}
 				defaultTerms={profile.data?.defaultQuotationTerms ?? null}
 				submitting={submitting}
+				formMessage={formMessage}
 				onCancel={() => onOpenChange(false)}
 				onSubmit={async (input) => {
 					setSubmitting(true);
+					setFormMessage(null);
 					try {
 						const created = await createQuotation(input);
 						await queryClient.invalidateQueries({ queryKey: ['sales', 'quotations'] });
@@ -829,7 +877,7 @@ export function QuotationCreateDialog({
 							params: { quotationId: created.id },
 						});
 					} catch (cause) {
-						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+						setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 					} finally {
 						setSubmitting(false);
 					}

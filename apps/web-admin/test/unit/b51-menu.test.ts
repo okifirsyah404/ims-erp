@@ -53,13 +53,17 @@ describe('B-51 menu clean-up', () => {
 		}
 	});
 
-	test('B51-3 and B51-6: document settings and API keys are owner-only', () => {
+	test('B51-3: document settings are owner-only', () => {
 		const owner = menuOf(['owner'], { isOwner: true }).keys;
 		expect(owner).toContain('item.documentSettings');
-		expect(owner).toContain('item.apiKeys');
 		for (const role of ['sales', 'finance', 'warehouse'] as const) {
 			expect(menuOf([role]).keys).not.toContain('item.documentSettings');
-			expect(menuOf([role]).keys).not.toContain('item.apiKeys');
+		}
+	});
+
+	test('WA-4-1 (ADR-0034, replaces B51-6): every staff member reaches API Keys', () => {
+		for (const role of ['owner', 'sales', 'finance', 'warehouse'] as const) {
+			expect(menuOf([role], { isOwner: role === 'owner' }).keys).toContain('item.apiKeys');
 		}
 	});
 
@@ -84,15 +88,23 @@ describe('B-51 menu clean-up', () => {
 
 	test('menu sizes per role match the reviewed table (2.2b)', () => {
 		// The table counts the Warehouses entry, which a warehouse PIC gets (ADR-0017).
-		// WA-8-8 / WA-8-9 (ERP-0322): receive and issue left the menu for dialogs on the Stock page (20 -> 18).
+		// U-25 (RU-21): the three signature leaves became one Signatures entry (-2 each).
+		// ERP-0301 (ADR-0034): WhatsApp AI (Conversations, FAQ) removed: sales,
+		// customer service and marketing -2 each; Website Catalog moved into the
+		// product detail (WA-5-2): sales and marketing -1 more. API Keys moved to
+		// Integrations for every staff member (WA-4-1): +1 for every role. Webhooks
+		// need integration:manage (WA-4-4): marketing -1. API Docs is open to every
+		// staff member (WA-4-2): +1 for every role; MCP is integration:manage only.
+		// WA-8-8 / WA-8-9 (ERP-0322): receive and issue left the menu for dialogs
+		// on the Stock page (-2 for the warehouse role).
 		expect(menuOf(['warehouse'], { isPic: true }).keys).toHaveLength(18);
 		expect(menuOf(['operations_manager']).keys).toHaveLength(25);
-		expect(menuOf(['sales']).keys).toHaveLength(22);
+		expect(menuOf(['sales']).keys).toHaveLength(19);
 		expect(menuOf(['purchasing']).keys).toHaveLength(20);
 		expect(menuOf(['project_manager']).keys).toHaveLength(19);
-		expect(menuOf(['customer_service']).keys).toHaveLength(15);
+		expect(menuOf(['customer_service']).keys).toHaveLength(13);
 		expect(menuOf(['hr']).keys).toHaveLength(15);
-		expect(menuOf(['marketing']).keys).toHaveLength(14);
+		expect(menuOf(['marketing']).keys).toHaveLength(10);
 		expect(menuOf(['finance']).keys).toHaveLength(62);
 		expect(menuOf(['freelancer']).keys).toHaveLength(9);
 	});

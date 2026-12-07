@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MapPin, UserRound } from 'lucide-react';
 
+import { useConfirm } from '@/components/confirm-dialog';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 
@@ -18,8 +19,10 @@ import {
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
-import { Field, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { Field, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { acceptOrFocus, causeMessage, EMAIL_RE, phoneInvalid, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -69,10 +72,12 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
 /** Add-address dialog; only the village is stored, the server derives the rest. */
 function CompanyAddressDialog({
 	submitting,
+	formMessage,
 	onClose,
 	onSave,
 }: {
 	submitting: boolean;
+	formMessage: string | null;
 	onClose: () => void;
 	onSave: (values: TSupplierCompanyAddressInput) => void;
 }) {
@@ -85,13 +90,19 @@ function CompanyAddressDialog({
 	const [postalCode, setPostalCode] = useState('');
 	const [isDefault, setIsDefault] = useState(false);
 	const [location, setLocation] = useState<TLocationSelection>(EMPTY_LOCATION_SELECTION);
+	const [errors, setErrors] = useState<TFormErrors>({});
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogContent className='sm:max-w-xl'>
 				<form
+					noValidate
 					onSubmit={(event) => {
 						event.preventDefault();
+						const found: TFormErrors = {};
+						if (!addressLine.trim())
+							found['supplier-address-line'] = t('common:formError.required', { label: t('procurement:supplier.addressLine') });
+						if (!acceptOrFocus(found, setErrors)) return;
 						onSave({
 							tags: isDefault ? [tag, 'default'] : [tag],
 							label: label.trim() || null,
@@ -107,9 +118,11 @@ function CompanyAddressDialog({
 						<DialogTitle>{t('procurement:suppliers.addAddress')}</DialogTitle>
 					</DialogHeader>
 					<FieldGroup className='py-4'>
+						<RequiredLegend />
+						<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
 						<div className='grid gap-4 sm:grid-cols-2'>
 							<Field>
-								<FieldLabel htmlFor='supplier-address-kind'>{t('procurement:supplier.addressKind')}</FieldLabel>
+								<FieldLabel htmlFor='supplier-address-kind' required>{t('procurement:supplier.addressKind')}</FieldLabel>
 								<Select value={tag} onValueChange={(value: string | null) => setTag(value ?? 'office')}>
 									<SelectTrigger id='supplier-address-kind' className='w-full'>
 										<SelectValue />
@@ -136,16 +149,19 @@ function CompanyAddressDialog({
 								<Input id='supplier-address-phone' type='tel' maxLength={30} value={contactPhone} onChange={(event) => setContactPhone(event.target.value)} />
 							</Field>
 						</div>
-						<Field>
-							<FieldLabel htmlFor='supplier-address-line'>{t('procurement:supplier.addressLine')}</FieldLabel>
+						<Field data-invalid={errors['supplier-address-line'] ? true : undefined}>
+							<FieldLabel htmlFor='supplier-address-line' required>
+								{t('procurement:supplier.addressLine')}
+							</FieldLabel>
 							<Textarea
 								id='supplier-address-line'
-								required
 								rows={2}
 								maxLength={500}
+								aria-invalid={errors['supplier-address-line'] ? true : undefined}
 								value={addressLine}
 								onChange={(event) => setAddressLine(event.target.value)}
 							/>
+							{errors['supplier-address-line'] && <FieldError>{errors['supplier-address-line']}</FieldError>}
 						</Field>
 						<LocationCascade value={location} initialVillageId={null} onChange={setLocation} />
 						<Field className='sm:max-w-48'>
@@ -169,7 +185,7 @@ function CompanyAddressDialog({
 							{t('common:action.cancel')}
 						</Button>
 						<Button type='submit' disabled={submitting}>
-							{t('common:action.save')}
+							{submitting ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>
 				</form>
@@ -180,10 +196,12 @@ function CompanyAddressDialog({
 
 function PersonDialog({
 	submitting,
+	formMessage,
 	onClose,
 	onSave,
 }: {
 	submitting: boolean;
+	formMessage: string | null;
 	onClose: () => void;
 	onSave: (input: { name: string; title: string | null; phone: string | null; email: string | null; isPrimary: boolean }) => void;
 }) {
@@ -193,12 +211,20 @@ function PersonDialog({
 	const [phone, setPhone] = useState('');
 	const [email, setEmail] = useState('');
 	const [isPrimary, setIsPrimary] = useState(false);
+	const [errors, setErrors] = useState<TFormErrors>({});
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogContent className='sm:max-w-lg'>
 				<form
+					noValidate
 					onSubmit={(event) => {
 						event.preventDefault();
+						const found: TFormErrors = {};
+						if (!name.trim()) found['person-name'] = t('common:formError.required', { label: t('procurement:supplier.picName') });
+						if (phoneInvalid('person-phone')) found['person-phone'] = t('common:formError.invalidFormat', { label: t('procurement:supplier.picPhone') });
+						if (email.trim() && !EMAIL_RE.test(email.trim()))
+							found['person-email'] = t('common:formError.invalidFormatExample', { label: t('procurement:supplier.picEmail'), example: 'nama@perusahaan.co.id' });
+						if (!acceptOrFocus(found, setErrors)) return;
 						onSave({
 							name: name.trim(),
 							title: title.trim() || null,
@@ -212,21 +238,43 @@ function PersonDialog({
 						<DialogTitle>{t('procurement:suppliers.addPerson')}</DialogTitle>
 					</DialogHeader>
 					<FieldGroup className='grid gap-4 py-4 sm:grid-cols-2'>
-						<Field className='sm:col-span-2'>
-							<FieldLabel htmlFor='person-name'>{t('procurement:supplier.picName')}</FieldLabel>
-							<Input id='person-name' required maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />
+						<div className='flex flex-col gap-3 sm:col-span-2'>
+							<RequiredLegend />
+							<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+						</div>
+						<Field className='sm:col-span-2' data-invalid={errors['person-name'] ? true : undefined}>
+							<FieldLabel htmlFor='person-name' required>
+								{t('procurement:supplier.picName')}
+							</FieldLabel>
+							<Input
+								id='person-name'
+								maxLength={200}
+								aria-invalid={errors['person-name'] ? true : undefined}
+								value={name}
+								onChange={(event) => setName(event.target.value)}
+							/>
+							{errors['person-name'] && <FieldError>{errors['person-name']}</FieldError>}
 						</Field>
-						<Field>
+						<Field className='sm:col-span-2'>
 							<FieldLabel htmlFor='person-title' optional>{t('procurement:supplier.picTitle')}</FieldLabel>
 							<Input id='person-title' maxLength={100} value={title} onChange={(event) => setTitle(event.target.value)} />
 						</Field>
-						<Field>
+						{/* Full width: the country picker and the number need the room (F77). */}
+						<Field className='sm:col-span-2' data-invalid={errors['person-phone'] ? true : undefined}>
 							<FieldLabel htmlFor='person-phone' optional>{t('procurement:supplier.picPhone')}</FieldLabel>
 							<CountryPhoneField id='person-phone' required={false} onChange={setPhone} />
+							{errors['person-phone'] && <FieldError>{errors['person-phone']}</FieldError>}
 						</Field>
-						<Field className='sm:col-span-2'>
+						<Field className='sm:col-span-2' data-invalid={errors['person-email'] ? true : undefined}>
 							<FieldLabel htmlFor='person-email' optional>{t('procurement:supplier.picEmail')}</FieldLabel>
-							<Input id='person-email' type='email' value={email} onChange={(event) => setEmail(event.target.value)} />
+							<Input
+								id='person-email'
+								type='email'
+								aria-invalid={errors['person-email'] ? true : undefined}
+								value={email}
+								onChange={(event) => setEmail(event.target.value)}
+							/>
+							{errors['person-email'] && <FieldError>{errors['person-email']}</FieldError>}
 						</Field>
 						<Field orientation='horizontal' className='sm:col-span-2'>
 							<Checkbox id='person-primary' checked={isPrimary} onCheckedChange={(checked) => setIsPrimary(checked === true)} />
@@ -237,8 +285,8 @@ function PersonDialog({
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={submitting || name.trim() === ''}>
-							{t('common:action.save')}
+						<Button type='submit' disabled={submitting}>
+							{submitting ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>
 				</form>
@@ -258,10 +306,16 @@ function SupplierDetailPage() {
 	const [addingPerson, setAddingPerson] = useState(false);
 	const [addingAddress, setAddingAddress] = useState(false);
 	const [busy, setBusy] = useState(false);
+	const [formError, setFormError] = useState<string | null>(null);
+	const confirm = useConfirm();
 	const { data, isPending, isError, error } = useQuery(supplierCompanyQueryOptions(supplierId));
 
+	const dialogOpen = editing || addingPerson || addingAddress;
+
+	/** Runs a write; a refusal stays on the open form (P7-6), else it is a toast. */
 	async function run(action: () => Promise<unknown>, message: string) {
 		setBusy(true);
+		setFormError(null);
 		try {
 			await action();
 			await queryClient.invalidateQueries({ queryKey: ['procurement', 'suppliers'] });
@@ -270,7 +324,8 @@ function SupplierDetailPage() {
 			setAddingPerson(false);
 			setAddingAddress(false);
 		} catch (cause) {
-			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+			if (dialogOpen) setFormError(causeMessage(cause, t('common:error.failed')));
+			else toast.error(causeMessage(cause, t('common:error.failed')));
 		} finally {
 			setBusy(false);
 		}
@@ -302,12 +357,22 @@ function SupplierDetailPage() {
 						<Button
 							variant='outline'
 							disabled={busy}
-							onClick={() =>
+							onClick={async () => {
+								if (
+									data.status === 'active' &&
+									!(await confirm({
+										title: t('procurement:suppliers.deactivateConfirmTitle', { name: data.name }),
+										description: t('procurement:suppliers.deactivateConfirmBody'),
+										confirmLabel: t('procurement:suppliers.deactivate'),
+										destructive: true,
+									}))
+								)
+									return;
 								void run(
 									() => setSupplierCompanyActive(supplierId, data.status !== 'active'),
 									data.status === 'active' ? t('procurement:suppliers.deactivated') : t('procurement:suppliers.activated'),
-								)
-							}
+								);
+							}}
 						>
 							{data.status === 'active' ? t('procurement:suppliers.deactivate') : t('procurement:suppliers.activate')}
 						</Button>
@@ -432,7 +497,11 @@ function SupplierDetailPage() {
 					supplier={data}
 					canSeeBank={canSeeBank}
 					submitting={busy}
-					onClose={() => setEditing(false)}
+					formMessage={formError}
+					onClose={() => {
+						setEditing(false);
+						setFormError(null);
+					}}
 					onSave={(input, address) =>
 						void run(async () => {
 							await updateSupplierCompany(supplierId, input);
@@ -449,7 +518,11 @@ function SupplierDetailPage() {
 			{addingAddress && (
 				<CompanyAddressDialog
 					submitting={busy}
-					onClose={() => setAddingAddress(false)}
+					formMessage={formError}
+					onClose={() => {
+						setAddingAddress(false);
+						setFormError(null);
+					}}
 					onSave={(values) =>
 						void run(() => createSupplierCompanyAddress(supplierId, values), t('procurement:suppliers.addressSaved'))
 					}
@@ -458,7 +531,11 @@ function SupplierDetailPage() {
 			{addingPerson && (
 				<PersonDialog
 					submitting={busy}
-					onClose={() => setAddingPerson(false)}
+					formMessage={formError}
+					onClose={() => {
+						setAddingPerson(false);
+						setFormError(null);
+					}}
 					onSave={(input) =>
 						void run(() => createSupplierPerson({ ...input, companyId: supplierId }), t('procurement:suppliers.personSaved'))
 					}

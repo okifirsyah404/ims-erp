@@ -46,27 +46,27 @@ refs` (its ref count also includes inline refs).
 | 3 | Company | `company` | 4 | 0 |
 | 4 | Customer | `customer` | 4 | 2 |
 | 5 | Supplier | `supplier` | 4 | 1 |
-| 6 | Product | `product` | 9 | 7 |
+| 6 | Product | `product` | 8 | 5 |
 | 7 | Warehouse | `warehouse` | 7 | 4 |
-| 8 | Inventory | `inventory` | 29 | 26 |
+| 8 | Inventory | `inventory` | 28 | 26 |
 | 9 | Sale | `sale` | 20 | 22 |
 | 10 | Procurement | `procurement` | 12 | 13 |
-| 11 | Finance | `finance` | 37 | 34 |
+| 11 | Finance | `finance` | 37 | 37 |
 | 12 | Tax | `tax` | 9 | 4 |
 | 13 | Payment | `payment` | 5 | 2 |
 | 14 | Project | `project` | 29 | 22 |
 | 15 | Ticket | `ticket` | 6 | 4 |
-| 16 | Human Resource | `human_resource` | 16 | 16 |
+| 16 | Human Resource | `human_resource` | 17 | 17 |
 | 17 | Document | `document` | 12 | 10 |
 | 18 | Notification | `notification` | 2 | 1 |
 | 19 | Audit | `audit` | 1 | 0 |
-| 20 | Automation | `automation` | 4 | 2 |
+| 20 | Automation | `automation` | 5 | 2 |
 | 21 | Investor | `investor` | 10 | 11 |
-| | **Total** | **21 schemas** | **236** | **193** |
+| | **Total** | **21 schemas** | **236** | **195** |
 
 The `webhook` module (ADR-0024 Q38) has **no schema and no tables**: it owns
-the inbound provider HTTP edge and hands every call to `payment` or
-`automation` through their exported webhook services.
+the inbound provider HTTP edge and hands every call to `payment` through its
+exported webhook service (the WhatsApp provider was removed by ADR-0034).
 
 Table and `Ref:` counts are re-derived from `docs.dbml` on every validation run
 (`validate-dbml.ts`), and the cross-module references are in
@@ -539,9 +539,15 @@ no central code-number module.
 
 ### 20. Automation - `automation`
 
-- **Owns** the n8n outbox (`outbox_messages`), `faq_entries`,
-  `whatsapp_conversations`, `whatsapp_messages`. Company-wide (ADR-0012).
-- **Contract**: `ExportedWhatsappWebhookService` for the `webhook` module.
+- **Owns** `events` (the business event log, was `outbox_messages`),
+  `webhooks` and `webhook_deliveries` (ADR-0034, DB-5-2), `settings` (customer
+  email and MCP switches) and `mcp_tools` (DB-5-3). Company-wide
+  (ADR-0012). The WhatsApp assistant tables and its webhook contract were
+  removed by DB-5-1 and BE-5-1.
+- **Contract**: `EventService.publish(topic, aggregate, payload, { dedupeKey })`
+  for every publishing module; who may read a topic is `TOPIC_PERMISSIONS`.
+  `webhooks.created_by` is a logical reference to `auth.users.id`, checked
+  through the authorization layer before every delivery.
 
 ### 21. Investor - `investor` (new, ADR-0033, M11-4)
 

@@ -86,6 +86,16 @@ export class ExportedCustomerService {
 		return page.data.map((person) => ({ id: person.id, code: person.code, name: person.name }));
 	}
 
+	/**
+	 * Code and name of live people by id, in one query (U-3: lists that show
+	 * a name instead of an id). A deleted or unknown id is absent from the map.
+	 */
+	async labelsByIds(ids: string[]): Promise<Map<string, { code: string; name: string }>> {
+		const unique = [...new Set(ids)];
+		const people = unique.length > 0 ? await this.people.findByIds(unique) : [];
+		return new Map(people.map((person) => [person.id, { code: person.code, name: person.name }]));
+	}
+
 	/** An active company, or `null` — for documents naming the entity. */
 	async getActiveCompany(id: string): Promise<TCustomerCompanySelect | null> {
 		const company = await this.companies.findById(id);

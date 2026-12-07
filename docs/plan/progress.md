@@ -12,6 +12,45 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - Synced with main (merge of `origin/main` at 610c05c2)
+
+Merged the 7 main commits (HR UI/UX ERP-0277..0300, integrations ERP-0301)
+into the warehouse/inventory branch after the renumbering below.
+
+- **Conflicts:** 42 files. Whole-file conflicts from CRLF/LF were re-merged on
+  normalized text; the rest resolved by hand. Rules: the branch's data model
+  wins (shared `location.addresses` shape with `tags`/`isDefault`, catalogs and
+  units per kind, `itemType`/`itemId` lines, no warehouse organization links,
+  warehouse create/edit dialogs instead of pages, unit stock tabs); main's UI
+  patterns are kept and applied on top (P7-6 `FormDialog`/`RequiredLegend`/
+  `FormErrorSummary` validation, `formatDate`/`formatDateTime`,
+  `fetchOrNetworkError`, Indonesian seed copy). Deleted by the branch and kept
+  deleted: `warehouse-form.tsx`, `warehouse-managers-tab.tsx`,
+  `warehouse-organizations-tab.tsx`, `warehouses/$warehouseId.edit.tsx`.
+- **Follow-ups made in the merge:** main's validation in the PO, PR and
+  delivery-note forms reads `itemId`; the adjustment form validation skips unit
+  lines and counts a unit change as filled; the create-warehouse dialog shows
+  the field summary and the server message on the form; date cells of the unit
+  table, material balances and persons in charge use the shared formatters;
+  test `u7a-forms` uses `tags`; test `u7b-inventory-forms` F60 now covers the
+  create dialog; dead key `product:items.serialNumberHint` removed; inventory
+  seeder names follow main's Indonesian names.
+- **Schema:** 236 tables (base 229, main +2, branch +5), 195 refs; main's 7
+  migrations sit between the branch's by timestamp, `drizzle-kit check`
+  "Everything's fine", `generate --explain` plans no SQL.
+  `module-ownership.md` counts recomputed from `docs.dbml` (product 8/5,
+  inventory 28/26, finance 37/37, human_resource 17/17, automation 5/2,
+  investor 10/11; the branch's product/inventory rows had drifted);
+  `logical-references.md`, `role-permission.md` (997 routes) and
+  `routeTree.gen.ts` regenerated; `validate-dbml.ts` takes main's array check.
+- **Gates:** `bun install` (MCP SDK from main); root `bun run lint` 8/8 (0
+  errors), `bun run typecheck` 8/8, `bun run test` 9/9 (backend 2435,
+  web-admin 379, locales 114, web-customer-portal 70, web-landing 25,
+  web-employee 22, web-investor 18, react-email 6); `validate-dbml.ts` OK;
+  throwaway DB `ims_erp_merge_check`: migrate OK, seed twice OK (dropped
+  afterwards). The second seed inserts 2 rows of main's "Work report demo";
+  not changed here.
+
 ## 2026-12-07 - Branch ERP IDs renumbered before syncing with main (ERP-0302..ERP-0327)
 
 `origin/main` used ERP-0277..ERP-0301 for other work (HR UI/UX, integrations,
@@ -1047,6 +1086,360 @@ backend, permission or seeder change.
   `bunx tsc -p tsconfig.app.json --noEmit` in `apps/web-admin` clean;
   `bun run lint` in both workspaces 0 errors (pre-existing warnings only).
 - UAT browser deferred until the first dialog uses it (WA-7-1).
+## 2026-12-07 - INT integrations started (ERP-0301)
+
+Branch `feat/erp-0301-integrations-api-webhook-mcp` from `origin/main`
+(`a9c259a3`, PR #295 merged). ERP-0301 checked free on main and open PRs
+(only dependabot #277 open; highest number on main ERP-0300). Dafrin owns the
+whole integrations adjustment (ADR-0034; spec DB-5, BE-5, BE-6-1, WA-4, Side
+Nav Integrations, WA-5-2 Website Listing) and decided: webhook secrets use the
+payment AES-256-GCM helper with a new `WEBHOOK_SECRET_KEY`; the Website
+Catalog page goes in this task; one PR after UAT, one local commit per step.
+B-46 (n8n and WhatsApp for real) is dropped, superseded by this task.
+Task entry `peta-kode-dafrin.md` INT, UAT `uat/INT.md` (12 steps).
+
+**Stage 1 done (local commits, not pushed):** remove WhatsApp and n8n (BE-5-1,
+DB-5-1, Side Nav, WA-5-2 Website Listing).
+
+- `/webhooks/whatsapp` removed (webhook module: xendit, singapay only).
+- WhatsApp assistant, FAQ, WAHA/OpenAI-compatible adapters, inbound queue and
+  worker, contracts, errors, tokens and `api` locale keys deleted; also
+  `LeadService.captureFromChat` and `ProductListingService.matchProducts`
+  (assistant-only).
+- web-admin: `/integrations/whatsapp-ai*` pages, `whatsapp-api.ts`, nav,
+  crumbs, locale keys deleted. `b51-menu.test.ts` sizes: sales 20 → 17,
+  customer service 13 → 11, marketing 12 → 9 (WhatsApp AI and Website Catalog).
+- `whatsapp:*` permissions removed from the catalog and the sales, customer
+  service and marketing grants; `bun docs/architecture/gen-role-permission.ts`
+  → 943 routes.
+- n8n adapter, outbox delivery queue/worker, manual send route and web action,
+  `whatsapp.handoff` topic, `N8N_*`/`WAHA_*`/`AI_*` config and env names
+  removed. Events are recorded and listed only until BE-5-2.
+- DB-5-1: `docs.dbml` first, then Drizzle: `automation.faq_entries`,
+  `whatsapp_conversations`, `whatsapp_messages` dropped; `whatsapp` removed from
+  the notification channel vocabulary (rows moved to `in_app` before the new
+  checks). Migration `20261206210047_int_drop_whatsapp_assistant` (generated,
+  hand-edited for the data move, inspected). `gen-logical-references.ts` →
+  246 refs; `validate-dbml.ts` → OK, 227 tables, 0 drift.
+  `module-ownership.md`, `integrity-and-consistency.md`, `data-dictionary.md`
+  updated.
+- Throwaway check: database `ims_erp_int_throwaway` on the dev Postgres
+  container plus a throwaway Redis on :16380 (the dev Redis is never flushed):
+  `drizzle:migrate` → all migrations applied; `drizzle:seed` twice → second
+  run inserted 0 rows.
+- Website Catalog page replaced by a Website Listing card on the product
+  detail (`components/inventory/product-website-listing.tsx`);
+  `/product-listings` unchanged.
+- Checks per commit (pre-commit hook: `bun run lint`, `bun run test`,
+  `bun run build`, `graphify update .`) all green; `bunx tsc --noEmit`
+  (backend) and `bunx tsc -p tsconfig.app.json --noEmit` (web-admin,
+  web-employee) clean.
+- Docs: spec status rows (DB-5-1, BE-5-1, Side Nav, WA-5-2), AGENTS.md table
+  count and webhook module text, M04/N8 design and UAT docs marked superseded
+  by ADR-0034.
+
+**Stage 2 done (local commits, not pushed):** personal API keys (DB-5-3 key
+config and audit column, BE-5-3, WA-4-1, Side Nav API Keys move).
+
+- DB: `audit.audit_logs.api_key_id` (+ index), `docs.dbml` first; migration
+  `20261206220138_int_audit_api_key_id` applied to the throwaway database
+  (`drizzle:migrate` OK, seed OK). `validate-dbml.ts` → OK.
+- Request context (`src/http/request-context.ts`, AsyncLocalStorage opened
+  in a synchronous `onRequest` in `createApp()`; probe showed concurrent
+  requests stay isolated); `AuditService` copies the key id onto every entry.
+- Better Auth config `personal` (`epk_`, user-owned, 120/min, expiry bounds
+  0..36,500 days). `integration:manage` added to the catalog (owner).
+- `erpGuard`: `Bearer epk_…` path (live creator row and web-admin gate,
+  roles ∩ scope, 401 invalid, 429 rate limited, `erp.apiKeyId`);
+  `session: 'required'` refuses keys on invitations, user/member
+  administration, organization update/delete and key management.
+- `user` module: `/integrations/api-keys` (list, scope options, create
+  personal, revoke) reading `auth.apikeys`; `project` module: licence key
+  issue/revoke moved to `/integrations/api-keys/licensing`
+  (`integration:manage`); the per-application list route is gone.
+- web-admin: `/integrations/api-keys` page (one table, create dialog with
+  scope/context/expiry, show-once dialog); leaf moved to Integrations for every
+  staff member; `/subscription/api-keys` deleted; `b51-menu.test.ts` +1 per
+  role; B51-6 (keys owner-only) superseded by WA-4-1.
+- Fix found by a live boot: reading `auth.api` at module load in the key
+  path threw "Cannot access auth before initialization"; now lazy.
+- Live checks on the throwaway database: Better Auth create/verify/revoke of
+  a personal key (scope round-trip, null and 3-year expiry, licensing config
+  refuses a personal key); backend started on :3901 against it: invoices
+  200 in scope, quotations 403 out of scope, key management 403, /users/me
+  401, unknown key 401.
+- Tests: `personal-api-key.guard.test.ts` (7), `api-key.service.test.ts`,
+  `audit-writer.test.ts` (+2), `license-api.service.test.ts` updated; backend
+  2332+ pass, web-admin 377, locales 114; typecheck backend and web-admin
+  clean; `gen-role-permission.ts` → 945 routes.
+- Open: the scope checklist is not grouped by module (no permission labels);
+  website keys are still created by `scripts/create-website-api-key.ts`.
+
+**Stages 3-5 done (local commits, not pushed).**
+
+- Stage 3 (DB-5-2, BE-5-2): `automation.events` replaces the outbox (two
+  migrations: create + copy, then drop, avoiding drizzle-kit's interactive
+  rename prompt), `automation.webhooks`, `automation.webhook_deliveries`;
+  `EventService` for every publisher; topic permission map; quotation
+  submitted/approved/won/lost; `/automation/webhooks/*`; delivery worker
+  (HMAC-SHA256 of timestamp.body, 10 s, 8 attempts ≈ 24 h, SSRF guard,
+  creator re-check); `GET /events`; daily 90-day retention. AES helper moved
+  to `src/shared/crypto`. `validate-dbml.ts` now counts array dimensions.
+- Stage 4 (DB-5-3 settings, BE-6-1, WA-4-4): `automation.settings`,
+  `automation.mcp_tools`; `EventNotificationService` (in-app
+  `automation.business_event` + email to owners/permission holders; customer
+  email for quotation sent/invoice issued/receipt recorded behind switches);
+  `/integrations/notifications`; Webhooks page with three cards.
+- Stage 5 (BE-5-4, WA-4-2, WA-4-3): `routeDoc({ exposed })`, 17 exposed
+  operations, `/integrations/api-docs/openapi.json`, `/mcp` (MCP SDK 1.32.2,
+  stateless), `/integrations/mcp*`; an API key cannot revise an approved or
+  sent quotation; API Docs and MCP pages; Integrations nav = API Docs, MCP,
+  Webhooks, API Keys.
+- Live checks on the throwaway database (`ims_erp_int_throwaway`, Redis
+  :16380, backend :3901 with `WEBHOOK_SECRET_KEY` and
+  `WEBHOOK_ALLOW_PRIVATE_TARGETS=true`, local receiver :3902): webhook
+  registered (secret once), test event and quotation.submitted/approved
+  delivered with valid signatures; feed cursor; filtered document 17
+  operations; MCP off → 503, on → initialize/tools/list/tools/call OK, a
+  session without key → 401. Migrations applied, seed twice (second run 0).
+- Checks: every commit passed the pre-commit hook (lint, test, build,
+  graphify); backend typecheck clean, backend tests 2370+, web-admin 377,
+  locales 114; `validate-dbml.ts` OK (231 tables, 190 refs);
+  `gen-role-permission.ts` → 961 routes.
+- Open (recorded in the spec): scope checklist not grouped by module;
+  website keys still created by script; exposed operations have schemas but
+  no hand-written examples; the invoice customer email has no PDF link.
+  Next: browser UAT `docs/adjustment/5-pengerjaan/uat/INT.md`, then one PR.
+- UAT environment (2026-12-07): web-admin :5174 (`VITE_API_URL=http://localhost:3011`),
+  backend :3011 on `ims_erp_int_throwaway` with Redis :16380, `WEBHOOK_SECRET_KEY`
+  and local targets allowed, receiver :3902, Mailpit :8025; smoke-checked
+  (products, listings, keys, webhooks, notifications, MCP, API docs, feed all
+  200). The dev database `ims_erp_main` got the five INT migrations applied
+  (`drizzle:migrate`, OK) but is not used for UAT: it already carries the
+  stashed warehouse migrations (`erp0276`, `product_models`) that this branch
+  does not have; its full seed fails on `product.products` for that reason.
+  Note for the stashed warehouse work: `ims_erp_main` no longer has
+  `automation.outbox_messages` or the WhatsApp tables.
+- Side Nav Human Resource grouping (Dafrin request, logged as INT-F4):
+  `nav-config.ts` keeps Employees and HR Tasks as leaves and adds the
+  toggle-only groups `item.hrScheduleAttendance` (CalendarCheck: schedule,
+  attendance, site visits, leave, overtime, work reports) and `item.hrPayroll`
+  (Wallet: payroll, freelance pay); child URLs and permissions unchanged, no
+  permission on the groups. `sidebar-section.tsx` opens the group holding the
+  current route. New keys in `en`/`id` `nav.ts`. Checks: `bunx tsc -p
+  tsconfig.app.json --noEmit` clean; web-admin `bun test` 377 pass (B-51 menu
+  sizes unchanged); `packages/locales` `bun test` 114 pass; browser at :5174
+  `/hr/schedule` shows the Schedule & Attendance group open, Payroll closed.
+  No backend, route or role-grant change (`docs/database/` and
+  `role-permission.md` unchanged).
+
+## 2026-12-07 - Remaining UI/UX plan in one branch (ERP-0281..ERP-0300)
+
+Branch `feat/erp-0281-uiux-sisa` from `main` (`0a2c0cb2`, PR #293 merged), rebased
+2026-12-07 onto `974977de` after PR #294 (U-16) was merged.
+Dafrin asked for every remaining U task at once (one branch, one UAT, one PR).
+ERP-0281..ERP-0300 checked free on main, every branch, open PRs and the stash.
+Not included: U-1 (waits for the stashed warehouse work), U-6 (Oki). Rebase
+conflicts with U-16: `hr/schedule/index.tsx` keeps U-16's search
+(`filterScheduleRows`, so U-10's own search box was dropped);
+`role-permission.md` regenerated (955 routes); plan docs keep both entries.
+
+- HR: U-17 attendance (ERP-0281), U-19 site visits (ERP-0282), U-20 leave with
+  attachments through the document module (ERP-0283), U-21 overtime times,
+  half-hour rounding, employee rate and estimate (ERP-0284, migration
+  `20261206112640_u21_overtime_times_and_rate`), U-22 work reports (ERP-0285),
+  U-23 itemised payroll (ERP-0286, migration
+  `20261206115121_u23_salary_record_items`), U-24 freelance pay (ERP-0287).
+  Both migrations generated after editing `docs.dbml` and applied to the dev DB.
+- Cross-module: U-2 (ERP-0288), U-3 (ERP-0289), U-4 (ERP-0290), U-5 (ERP-0291),
+  U-8 (ERP-0292), U-9 (ERP-0293), U-25 (ERP-0294), U-11 (ERP-0295),
+  U-12 (ERP-0296), U-13 (ERP-0297).
+- Forms and layouts: U-7a/b/c/e/g (ERP-0298), U-7f (ERP-0299), U-10 (ERP-0300).
+  U-7f/U-10 were written by an interrupted agent, stashed during the first UAT,
+  restored, completed (10 missing finance keys added, 5 dead keys removed,
+  `finance:reports.group.` added to `DYNAMIC_PREFIXES`) and reviewed by a
+  separate agent. Fixes: schedule search split on whitespace (was `/s+/`),
+  report tabs `keepMounted`, inactive employee shown on old expense claims,
+  bill from a fully billed PO refused, executed-payment reversal label,
+  reconciliation item error cleared on switch, cash/bank type locked on edit.
+- Commands (2026-12-07): `bun docs/database/validate-dbml.ts` OK;
+  `bun docs/architecture/gen-role-permission.ts` no change; `apps/backend`
+  `bunx tsc --noEmit` 0 errors, `bun test` 2337 pass 0 fail; `apps/web-admin`
+  `bunx tsc -p tsconfig.app.json --noEmit` 0 errors, `bun test` 375 pass 0 fail;
+  `packages/locales` `bun test` 114 pass; `apps/web-employee` `bun test` 22 pass;
+  root `bun run lint` and `bun run typecheck` 7/7 tasks successful.
+- `docs/database/`: updated for the two migrations (overtime columns, salary
+  record items); no other structural change.
+- UAT `docs/adjustment/5-pengerjaan/uat/UIUX-sisa.md`: groups A-D all Valid
+  (manual test by Dafrin, 2026-12-06/07), no open finding.
+- Open: ERP-0296 seeder run-twice check on a throwaway DB (the full seeder
+  flushes the shared Redis); "related party" column on Files (U-25); finance
+  sidebar trimming moved to step 10 (Dafrin, 2026-12-07).
+
+**Next task:** merge PR #295; then U-1 after the warehouse stash, then the
+step 10 menus (finance sidebar, 62 menus).
+
+## 2026-12-06 - U-16 work schedule (ERP-0280)
+
+Branch `feat/erp-0280-u16-jadwal-kerja` from `main` (`0a2c0cb2`, PR #293
+merged). Decisions RU-10 (a), RU-11 (a); findings UIUX-3 D15-D18, S10. ERP-0280
+checked free on main, every branch, open PRs and `stash@{0}`.
+
+- **Backend:** `POST /human-resources/schedules/bulk-delete` (`schedule:delete`):
+  `employeeIds` (1-500, each visible to the caller, any employment status),
+  `from`/`to` (at most 62 days, like the fill), `dryRun` (count only). The
+  soft delete (`ScheduleRepository.softDeleteBetween`) and the audit entry
+  `schedule.bulk_deleted` (target `schedule`, id `<from>..<to>`, meta from, to,
+  employeeIds, removed) share one transaction; a delete that finds no cell
+  writes no entry. The fill already took several employees (`employeeIds`).
+- **Audit vocabulary:** `schedule.bulk_deleted` added to `AUDIT_ACTIONS` and
+  `schedule` to `TAuditTargetType` (application-guarded, no migration);
+  `docs/database/docs.dbml` notes updated; labels in `admin` en + id.
+  `bun docs/database/gen-logical-references.ts` (only an EOL change, reverted)
+  and `bun docs/database/validate-dbml.ts` OK.
+- **web-admin:** `EmployeeMultiCombobox` (chips, name/code search);
+  `/hr/schedule` gets a search box, row checkboxes with select-all, "Hapus
+  jadwal (n)" opening `BulkDeleteDialog` (names, range defaulting to the week
+  shown, live count via `dryRun`, confirmation), "Isi dari pola" with several
+  employees preset from the ticked rows, the weekly pattern as a table, cell
+  dialog `sm:max-w-xl` and fill dialog `sm:max-w-3xl`, "Label shift
+  (opsional)" with a placeholder and hint. `lib/hr-records-api.ts`
+  `bulkDeleteSchedules`.
+- API smoke as `hr_seed` (week 2026-12-07): fill 7, dry run 7, delete 7, audit
+  row `schedule.bulk_deleted|schedule|2026-12-07..2026-12-13|7`; a 71-day range
+  422. A first-try row with removed 0 stays in the dev audit log (written before
+  the "no entry when nothing deleted" rule).
+- Checks: `cd apps/backend && bunx tsc --noEmit -p .` exit 0; `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0; `bun run lint` 7/7 tasks, 0 errors; `bun run test` exit 0 (backend 2326, web-admin 335, locales 114, other workspaces pass).
+- `bun docs/architecture/gen-role-permission.ts`: 950 routes (+1).
+- Out of scope: field/freelance marker and the day-off cell colour (S10) go
+  with U-10.
+
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/U-16.md`: run manually by Dafrin,
+  6/6 Valid, no findings (2026-12-06).
+
+**Next task:** merge the U-16 PR. Next UI/UX task per the plan: U-17
+(attendance).
+
+## 2026-12-06 - U-15 HR tasks page (ERP-0279)
+
+Branch `feat/erp-0279-u15-tugas-sdm` from `main` (`7e2bd4ef`, PR #292 merged).
+Decisions RU-3, RU-8, RU-9; findings UIUX-3 D8-D13, S15. ERP-0279 checked free
+on main, every branch, open PRs and `stash@{0}`. Oki's task module move
+(ADR-0035, BE-7-1 / WA-6-1, API `/tasks`) is "not started" in
+`docs/adjustment/spec/` and has no branch, so U-15 keeps
+`/human-resources/employee-tasks` and every call stays in
+`lib/hr-records-api.ts` (the move only swaps those helpers).
+
+- `components/hr/task-form-dialog.tsx` (new): `TaskFormDialog`, `sm:max-w-3xl`,
+  two columns (large title + 8-row details with a character count | employee
+  picker + app date picker), P7-6 pattern (`*`, Save never disabled, worded
+  errors and summary, server error kept on the form), "Simpan" button, optional
+  preset employee. `/hr/tasks` drops its inline dialog and uses it.
+- `components/hr/employee-tasks-card.tsx` (new), mounted by
+  `employee-records.tsx` with `task.read`: open / overdue / done counts, open
+  tasks by due date (overdue red), latest done, "Tambah tugas untuk karyawan
+  ini" (`task.create`) with the employee preset. `tasksQueryOptions` takes
+  `limit`.
+- `database/seeders/seed/hr-tasks.seeder.ts` (new, registered after the
+  schedules): 8 fixed demo tasks over the first active office employees by
+  code, idempotent per (employee, title), dates relative to the run day.
+  Only this seeder was run against the dev DB (the full seeder flushes the
+  shared Redis): first run created 8, second run skipped (0).
+- Locales en + id: `hr:tasks.title` "Tasks"/"Tugas" (S15) and the dialog/card
+  keys.
+- Checks: `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0; `cd apps/backend && bunx tsc --noEmit -p .` exit 0; `bun run lint` 7/7 tasks, 0 errors; `bun run test` exit 0 (backend 2322, web-admin 334, locales 114, other workspaces pass); `bun docs/database/validate-dbml.ts` OK.
+- Tests: `apps/web-admin/test/unit/u15-hr-tasks.test.ts` (2),
+  `apps/backend/test/unit/u15-hr-tasks-seed.test.ts` (2).
+- No backend route, schema or migration change; `docs/database/` reviewed and
+  unchanged; `role-permission.md` not regenerated (no route change).
+
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/U-15.md`: run manually by Dafrin, 6/6 Valid, no findings (2026-12-06).
+
+**Next task:** merge the U-15 PR. Next UI/UX
+task per the plan: U-16 (work schedule).
+
+## 2026-12-06 - U-14 employee page (ERP-0278)
+
+Branch `feat/erp-0278-u14-halaman-karyawan` from `main` (`6738f561`, PR #291
+merged). Second task of the UI/UX fix plan (decisions RU-3, RU-6 (a), RU-7;
+findings UIUX-3 D1-D7, S2-S4). ERP-0278 checked free on main, every branch,
+open PRs and `stash@{0}`.
+
+- **Export HTTP 500 (D6):** `dayOf` (`src/shared/export/list-export.ts`) called
+  `.slice()` on the `Date` the employee DTO carries until JSON serialisation
+  (`value.slice is not a function`). It now takes a `Date` or a string and
+  reads the Jakarta date (a plain `YYYY-MM-DD` stays as is). Verified with
+  `hr_seed`: `GET /human-resources/employees/export` 500 → 200, a valid .xlsx.
+- **Archive/restore (RU-7):** list query `archived=yes|no` (default `no`);
+  `POST /human-resources/employees/:id/restore` (`employee:archive`, same scope
+  rule as the archive, 409 `hr.employeeRestoreConflict` when a live employee
+  now holds the code or the login: the partial unique indexes skip archived
+  rows). API smoke: restore 200, again 404, re-archive 200.
+- **Personal data (RU-6 a):** `PATCH /users/me/personal` (session guard; gender,
+  birth date/place, marital status). Found while testing: `GET /users/me` is
+  cached 5 minutes and `UserPersonalFieldsAdapter.update` wrote the table
+  directly, so a personal-data change (HR or self) stayed invisible until the
+  cache expired; the adapter and the new service method now write through
+  `UserRepository.update`, which drops the cache.
+- **web-admin:** shared `components/admin/role-checkboxes.tsx` (also used by the
+  `/admin/users` role dialog); new-employee dialog with role checkboxes, no
+  default role, at least one required, `*`, worded errors and summary, Save
+  never disabled, "Undang & buat"; edit form in a 2x2 layout (Identity |
+  Personal data, Employment | Tax & BPJS) plus a Roles card whose checkboxes
+  save with Save (member endpoint, only when changed), buttons bottom right;
+  `/accounts` personal data card (`?section=personal`); employee list Detail
+  action, name link, Archive filter with Restore (confirmed), Level and Created
+  columns removed (S4); bank dialog `sm:max-w-xl` (D7).
+- Dafrin's decision (2026-12-06): the "outsourced" (alih daya) employment type is hidden from the new-employee dialog, the edit form and the list filter (`SELECTABLE_EMPLOYMENT_TYPES` / `employmentTypeOptions` in `lib/hr-api.ts`); the API, schema and import still accept it, and an employee who already has it keeps the option. Reason: unused, and payroll would include such workers although a vendor pays them.
+- Locales en + id (hr, account, api); removed unused `hr:form.role`,
+  `form.roleHint`, `form.editRoles`, `form.rolesSaved`, `list.created`.
+- Checks: `cd apps/backend && bunx tsc --noEmit -p .` exit 0; `cd apps/web-admin
+  && bunx tsc -p tsconfig.app.json --noEmit` exit 0; `bun run lint` 7/7 tasks,
+  0 errors; `bun run test`: backend first run 2319 pass / 1 fail (OpenAPI
+  coverage: the bodiless restore route was missing from the HR `noBody` list,
+  added), rerun `cd apps/backend && bun test` 2320 pass, 0 fail; web-admin 331
+  pass; locales 114 pass; other workspaces pass.
+- `bun docs/architecture/gen-role-permission.ts`: 949 routes (+2).
+  `docs/database/` reviewed and unchanged (no table, column or status change);
+  `bun docs/database/validate-dbml.ts` OK.
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/U-14.md` (8 steps) waits for
+  Dafrin's manual test. Out of scope: breadcrumb with the employee code (U-1),
+  date format (U-10), wording (U-9).
+
+**Next task:** Dafrin runs the U-14 UAT; then push and open the PR. Next UI/UX
+task per the plan: U-15 (HR tasks).
+
+## 2026-12-06 - U-18 searchable employee picker (ERP-0277)
+
+Branch `feat/erp-0277-u18-pemilih-karyawan` from `main` (`800c8d31`, PR #286
+merged). First task of the UI/UX fix plan (`docs/adjustment/4-rencana-kerja/rencana-perbaikan-uiux.md`,
+RU-1/RU-2). ERP-0275 and ERP-0276 belong to the warehouse/inventory work
+stashed on `feat/warehouse-inventory-adjustment` (`stash@{0}`, kept intact at
+Dafrin's request before switching branches).
+
+- `components/hr/employee-combobox.tsx` (new): `EmployeeCombobox` on the shared
+  `Combobox`, same props as the old select (id value, `''` when empty,
+  `allowAll` for filters with a clear button); `matchesEmployee` matches every
+  typed word against name or employee code. Reads
+  `/human-resources/active-employees` (`employee:read`, every active employee)
+  and filters in the browser.
+- Replaced `components/hr/employee-select.tsx` (deleted) in
+  `components/hr/attendance-list.tsx` and `routes/_authed/hr/{leave,overtime,payroll,schedule,tasks}/index.tsx`;
+  the site-visit page's own employee dropdown (`employeesQueryOptions`, limit
+  100) also uses it.
+- Locales `hr:pick.employeeSearch` / `hr:pick.employeeEmpty` (en + id);
+  `hr:pick.employee` removed (no longer used).
+- Checks: `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` exit 0;
+  `bun test test/unit/employee-combobox.test.ts` 4 pass; `bun run --cwd
+  apps/web-admin test` 327 pass, 0 fail; `bun run --cwd packages/locales test`
+  114 pass; `bun run lint` 7/7 tasks, web-admin 0 errors.
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/U-18.md`: run manually by Dafrin,
+  5/5 Valid, no findings (2026-12-06).
+- `docs/database/` reviewed and unchanged; `role-permission.md` not regenerated
+  (no backend route change).
+
+**Next task:** merge the U-18 PR; next UI/UX tasks per the plan (U-14
+employee page, U-15 tasks; U-1 after the warehouse work lands on main).
 
 ## 2026-12-06 - Adjustment spec: product/component models and units, unit detail pages (docs only)
 

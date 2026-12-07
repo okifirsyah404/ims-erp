@@ -11,7 +11,7 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatIdr, formatNumber } from '@/lib/format';
 import { goodsReceiptQueryOptions, type TGoodsReceiptItem } from '@/lib/goods-receipt-api';
 import { usePermission } from '@/lib/use-permission';
 import { PurchaseReturnCreateDialog } from '@/components/procurement/purchase-return-form';
@@ -67,7 +67,7 @@ function ReceiptItemsTable({
 				id: 'quantity',
 				header: t('procurement:receipt.quantity'),
 				meta: { align: 'right' },
-				cell: ({ row }) => `${Number(row.original.quantity).toLocaleString(language)} ${row.original.unit}`,
+				cell: ({ row }) => `${formatNumber(row.original.quantity, language)} ${row.original.unit}`,
 			},
 			...costColumn,
 			{

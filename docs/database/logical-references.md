@@ -64,10 +64,10 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 248 |
-| Distinct targets | 31 |
+| Logical reference columns | 249 |
+| Distinct targets | 32 |
 | Cross-module `Ref:` declarations | 0 |
-| Intra-module `Ref:` declarations | 194 |
+| Intra-module `Ref:` declarations | 195 |
 
 Counts are re-derived on every run of `validate-dbml.ts`, which parses
 `docs.dbml` with `@dbml/core` and fails the run if a `Ref:` crosses a module
@@ -78,7 +78,7 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | Target | Owner | Referring columns |
 |---|---|---|
 | `auth.organizations.id` | Identity | 67 |
-| `auth.users.id` | Identity | 38 |
+| `auth.users.id` | Identity | 39 |
 | `customer.customers.id` | Customer | 15 |
 | `project.projects.id` | Project | 14 |
 | `human_resource.employees.id` | Human Resource | 11 |
@@ -97,19 +97,20 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 | `finance.cash_bank_accounts.id` | Finance | 2 |
 | `inventory.items.id` | Inventory | 2 |
 | `procurement.purchase_orders.id` | Procurement | 2 |
-| `project.leads.id` | Project | 2 |
 | `sale.orders.id` | Sale | 2 |
 | `tax.taxes.id` | Tax | 2 |
 | `ticket.tickets.id` | Ticket | 2 |
+| `auth.apikeys.id` | Identity | 1 |
 | `company.letterheads.id` | Company | 1 |
 | `finance.cash_bank_transactions.id` | Finance | 1 |
 | `finance.payment_terms.id` | Finance | 1 |
+| `project.leads.id` | Project | 1 |
 | `project.tasks.id` | Project | 1 |
 | `project.warranties.id` | Project | 1 |
 | `sale.invoice_items.id` | Sale | 1 |
 | `supplier.suppliers.id` | Supplier | 1 |
 
-## The 31 targets in full
+## The 32 targets in full
 
 ### `auth.organizations.id` - owner Identity, 67 referring columns
 
@@ -181,9 +182,10 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `tax.withholding_tax_records`  ->  `organization_id`
 - `ticket.ticket_templates`  ->  `organization_id`
 
-### `auth.users.id` - owner Identity, 38 referring columns
+### `auth.users.id` - owner Identity, 39 referring columns
 
 - `audit.audit_logs`  ->  `actor_user_id`
+- `automation.webhooks`  ->  `created_by`
 - `company.letterheads`  ->  `updated_by`
 - `company.profiles`  ->  `updated_by`
 - `company.settings`  ->  `updated_by`
@@ -404,11 +406,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `finance.supplier_bills`  ->  `purchase_order_id`
 - `inventory.items`  ->  `purchase_order_id`
 
-### `project.leads.id` - owner Project, 2 referring columns
-
-- `automation.whatsapp_conversations`  ->  `lead_id`
-- `sale.quotations`  ->  `lead_id`
-
 ### `sale.orders.id` - owner Sale, 2 referring columns
 
 - `project.license_contracts`  ->  `order_id`
@@ -424,6 +421,10 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `sale.invoices`  ->  `ticket_id`
 - `sale.quotations`  ->  `ticket_id`
 
+### `auth.apikeys.id` - owner Identity, 1 referring column
+
+- `audit.audit_logs`  ->  `api_key_id`
+
 ### `company.letterheads.id` - owner Company, 1 referring column
 
 - `procurement.purchase_orders`  ->  `letterhead_id`
@@ -435,6 +436,10 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 ### `finance.payment_terms.id` - owner Finance, 1 referring column
 
 - `sale.invoices`  ->  `payment_term_id`
+
+### `project.leads.id` - owner Project, 1 referring column
+
+- `sale.quotations`  ->  `lead_id`
 
 ### `project.tasks.id` - owner Project, 1 referring column
 

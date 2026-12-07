@@ -86,7 +86,7 @@ import {
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { usePermission } from '@/lib/use-permission';
 import { useIsAppAdmin } from '@/lib/use-is-app-admin';
-import { humanizeIdentifier } from '@/lib/format';
+import { formatDate, humanizeIdentifier } from '@/lib/format';
 import { BASE_MEMBER_ROLE, erpRoleLabel, hasRole, parseRoleList } from '@ims-erp/common';
 
 /** Sort fields the users table header exposes. */
@@ -139,7 +139,7 @@ function UsersPage() {
 	const search = Route.useSearch();
 	const navigate = Route.useNavigate();
 	const queryClient = useQueryClient();
-	const { t } = useTranslation(['admin', 'common', 'nav']);
+	const { t, i18n } = useTranslation(['admin', 'common', 'nav']);
 
 	const canUpdate = usePermission(ADMIN_PERMISSIONS.updateMembers);
 	const canDelete = usePermission(ADMIN_PERMISSIONS.deleteMembers);
@@ -224,7 +224,6 @@ function UsersPage() {
 				queryClient.invalidateQueries({ queryKey: ['erp-has-permission'] }),
 			]);
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	// Invitations here are application-wide: the panel's endpoints are
@@ -264,7 +263,7 @@ function UsersPage() {
 				meta: { cellClassName: 'text-xs text-muted-foreground' },
 				cell: ({ row }) =>
 					row.original.createdAt
-						? new Date(row.original.createdAt).toLocaleDateString()
+						? formatDate(row.original.createdAt, i18n.language)
 						: '—',
 			},
 			{
@@ -274,7 +273,7 @@ function UsersPage() {
 				// Pending users never claimed their invitation - no join date yet.
 				cell: ({ row }) =>
 					row.original.joinedAt
-						? new Date(row.original.joinedAt).toLocaleDateString()
+						? formatDate(row.original.joinedAt, i18n.language)
 						: '—',
 			},
 			{
@@ -296,7 +295,7 @@ function UsersPage() {
 			},
 		],
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[t, busy, canUpdate, canDelete, search.sortBy, search.sortDir],
+		[i18n.language, t, busy, canUpdate, canDelete, search.sortBy, search.sortDir],
 	);
 	if (!organizationId) {
 		return (
@@ -464,7 +463,10 @@ function UsersPage() {
 				<UserRolesDialog
 					open
 					onOpenChange={(open) => {
-						if (!open) setRolesUser(null);
+						if (!open) {
+							saveRoles.reset();
+							setRolesUser(null);
+						}
 					}}
 					userName={rolesUser.name || rolesUser.email}
 					organizationId={organizationId}
@@ -473,6 +475,7 @@ function UsersPage() {
 						(role) => role !== BASE_MEMBER_ROLE,
 					)}
 					saving={saveRoles.isPending}
+					formMessage={saveRoles.error?.message}
 					onSave={(roles) =>
 						saveRoles.mutate({ userId: rolesUser.id, roles })
 					}

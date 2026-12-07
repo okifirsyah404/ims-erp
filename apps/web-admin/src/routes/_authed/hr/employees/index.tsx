@@ -27,6 +27,8 @@ export type TEmployeesSearch = {
 	maritalStatus?: TMaritalStatus;
 	scope?: 'organization' | 'company';
 	login?: 'yes' | 'no';
+	/** U-14 (RU-7): the archived employees instead of the live ones. */
+	archived?: 'yes';
 	sortBy?: TEmployeeSortField;
 	sortDir?: 'asc' | 'desc';
 };
@@ -48,6 +50,7 @@ export const Route = createFileRoute('/_authed/hr/employees/')({
 		maritalStatus: oneOf(search.maritalStatus, MARITAL_STATUSES),
 		scope: oneOf(search.scope, ['organization', 'company'] as const),
 		login: oneOf(search.login, ['yes', 'no'] as const),
+		archived: oneOf(search.archived, ['yes'] as const),
 		sortBy: oneOf(search.sortBy, EMPLOYEE_SORT_FIELDS),
 		sortDir: oneOf(search.sortDir, ['asc', 'desc'] as const),
 	}),

@@ -50,6 +50,8 @@ export type TAdminAudit = {
 	/** Null for system-originated entries (ADR-0014: no actor is guaranteed). */
 	actorUserId: string | null;
 	actorEmail: string | null;
+	/** Current display name of the actor (U-3); null for system entries or a user that is gone. */
+	actorName: string | null;
 	action: string;
 	targetType: string;
 	targetId: string;
@@ -57,5 +59,7 @@ export type TAdminAudit = {
 	meta: Record<string, unknown> | null;
 	ipAddress: string | null;
 	userAgent: string | null;
+	/** Personal API key that made the change (ADR-0034); null for a session. */
+	apiKeyId: string | null;
 	createdAt: Date;
 };

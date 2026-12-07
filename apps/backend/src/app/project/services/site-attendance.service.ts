@@ -298,6 +298,19 @@ export class SiteAttendanceService {
 		};
 	}
 
+	/**
+	 * U-19: the project filter of the site-visit screen. HR reads visits with
+	 * `attendance:read` and may hold no `project:read`, so the options come
+	 * from the visits themselves: every project that has one, by code.
+	 */
+	async visitedProjects(organizationId: string): Promise<{ id: string; code: string; title: string }[]> {
+		const ids = await this.repository.visitedProjectIds(organizationId);
+		const projects = await Promise.all(ids.map((projectId) => this.projects.findById(projectId)));
+		return projects
+			.flatMap((project) => (project ? [{ id: project.id, code: project.code, title: project.title }] : []))
+			.sort((a, b) => a.code.localeCompare(b.code));
+	}
+
 	/** Everyone's visits on one project; PIC only. */
 	async listProject(
 		actor: TPortalActor,

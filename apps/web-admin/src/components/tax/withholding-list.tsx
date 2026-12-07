@@ -1,4 +1,3 @@
-import { MoneyInput } from '@/components/money-input';
 import {
 	useMutation,
 	useQuery,
@@ -9,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
-import { Input } from '@ims-erp/ui/components/input';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
@@ -24,18 +22,11 @@ import {
 	SelectValue,
 } from '@ims-erp/ui/components/select';
 import { Ban, Check, CircleCheck, Info, Pencil, ReceiptText, Plus, FileCode } from 'lucide-react';
-import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { toast } from '@/components/toast';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import {
-	formatAmount,
-	formatBusinessDate,
-	rupiahToMinor,
-	todayBusinessDate,
-} from '@/lib/format';
-import {
-	createWithholding,
 	taxTypesQueryOptions,
 	transitionWithholding,
 	WITHHOLDING_DIRECTIONS,
@@ -44,22 +35,9 @@ import {
 	type TWithholdingRecord,
 } from '@/lib/tax-api';
 import { usePermission } from '@/lib/use-permission';
-import {
-	WithholdingEditDialog,
-	WithholdingPeriodFields,
-} from '@/components/tax/withholding-edit-dialog';
-import {
-	formatWithholdingPeriod,
-	isValidPeriod,
-	periodOfDate,
-	type TPeriodValue,
-} from '@/components/tax/withholding-period';
-import {
-	EMPTY_REFERENCE,
-	WithholdingReferenceFields,
-	referencePayload,
-	type TReferenceValue,
-} from '@/components/tax/withholding-reference-fields';
+import { WithholdingCreateDialog } from '@/components/tax/withholding-create-dialog';
+import { WithholdingEditDialog } from '@/components/tax/withholding-edit-dialog';
+import { formatWithholdingPeriod } from '@/components/tax/withholding-period';
 
 /** The route API for `/finance/tax/withholding` (validated search params). */
 
@@ -97,9 +75,9 @@ function HintedHeader({ label, hint }: { label: string; hint: string }) {
  * the customer and slip number, and offer neither Coretax nor "paid".
  *
  * @remarks
- * M10-3 (OC3): the form sends a transaction date (default today, Asia/Jakarta)
- * and a bupot period that follows the date until the user corrects it, so a
- * row entered here reaches the Coretax export of its month.
+ * U-10 D6/D1: title, description and the primary "New withholding" button on
+ * top, the direction filter below; the create form is a labelled dialog
+ * ({@link WithholdingCreateDialog}) that keeps the M10-3 date/period rules.
  */
 export function WithholdingList() {
 	const { t, i18n } = useTranslation(['tax', 'common']);
@@ -107,15 +85,7 @@ export function WithholdingList() {
 	const canUpdate = usePermission('tax.update');
 	const canVerify = usePermission('tax.verify');
 
-	const [code, setCode] = useState('');
-	const [taxTypeId, setTaxTypeId] = useState('');
-	const [counterparty, setCounterparty] = useState('');
-	const [baseAmount, setBaseAmount] = useState('');
-	const [taxAmount, setTaxAmount] = useState('');
-	const [transactionDate, setTransactionDate] = useState(todayBusinessDate);
-	const [period, setPeriod] = useState<TPeriodValue>(() => periodOfDate(todayBusinessDate()));
-	const [periodFollowsDate, setPeriodFollowsDate] = useState(true);
-	const [reference, setReference] = useState<TReferenceValue>(EMPTY_REFERENCE);
+	const [creating, setCreating] = useState(false);
 	const [editing, setEditing] = useState<TWithholdingRecord | null>(null);
 	const [coretaxRecord, setCoretaxRecord] = useState<TWithholdingRecord | null>(null);
 
@@ -129,34 +99,6 @@ export function WithholdingList() {
 
 	const invalidate = () =>
 		queryClient.invalidateQueries({ queryKey: ['tax-withholding'] });
-
-	const create = useMutation({
-		mutationFn: () =>
-			createWithholding({
-				code,
-				taxTypeId,
-				counterpartyType: counterparty || null,
-				baseAmount: rupiahToMinor(baseAmount),
-				taxAmount: rupiahToMinor(taxAmount),
-				transactionDate,
-				periodYear: Number(period.year),
-				periodMonth: Number(period.month),
-				...referencePayload(reference),
-			}),
-		onSuccess: async () => {
-			toast.success(t('tax:withholding.created'));
-			setCode('');
-			setCounterparty('');
-			setBaseAmount('');
-			setTaxAmount('');
-			setReference(EMPTY_REFERENCE);
-			// The date is kept for the next entry; the period follows it again.
-			setPeriod(periodOfDate(transactionDate));
-			setPeriodFollowsDate(true);
-			await invalidate();
-		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
-	});
 
 	const transition = useMutation({
 		mutationFn: (row: { id: string; to: string }) =>
@@ -340,110 +282,20 @@ export function WithholdingList() {
 	}
 
 	return (
-		<div className='space-y-4'>
-			<div>
-				<h1 className='text-xl font-semibold'>{t('tax:withholding.title')}</h1>
-				<p className='text-sm text-muted-foreground'>
-					{t('tax:withholding.description')}
-				</p>
-				<p className='text-sm text-muted-foreground'>
-					{t('tax:withholding.directionHelp')}
-				</p>
-			</div>
-			<CoretaxDownloads />
-			{coretaxRecord ? <CoretaxDialog record={coretaxRecord} onClose={() => setCoretaxRecord(null)} /> : null}
-
-			{canUpdate ? (
-				<div className='flex flex-wrap items-center gap-2'>
-					<Input
-						className='w-36'
-						placeholder={t('tax:withholding.code')}
-						value={code}
-						onChange={(event) => setCode(event.target.value)}
-					/>
-					<Select
-						value={taxTypeId === '' ? 'none' : taxTypeId}
-						onValueChange={(value: string | null) => setTaxTypeId(value == null || value === 'none' ? '' : value)}
-					>
-						<SelectTrigger aria-label={t('tax:records.taxType')}>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value='none'>{t('tax:records.taxType')}</SelectItem>
-							{(types.data?.data ?? [])
-								.filter((row) => row.isActive)
-								.map((row) => (
-									<SelectItem key={row.id} value={row.id}>
-										{row.code} — {row.name}
-									</SelectItem>
-								))}
-						</SelectContent>
-					</Select>
-					<Input
-						className='w-56'
-						placeholder={t('tax:withholding.counterparty')}
-						value={counterparty}
-						onChange={(event) => setCounterparty(event.target.value)}
-					/>
-					<MoneyInput
-						className='w-40'
-						placeholder={t('tax:withholding.baseAmount')}
-						value={baseAmount}
-						onValueChange={setBaseAmount}
-					/>
-					<MoneyInput
-						className='w-40'
-						placeholder={t('tax:withholding.taxAmount')}
-						value={taxAmount}
-						onValueChange={setTaxAmount}
-					/>
-					<DatePicker
-						className='w-40'
-						aria-label={t('tax:withholding.transactionDate')}
-						value={transactionDate}
-						required
-						onChange={(next) => {
-							setTransactionDate(next);
-							if (periodFollowsDate && next !== '') setPeriod(periodOfDate(next));
-						}}
-					/>
-					<WithholdingPeriodFields
-						idPrefix='withholding-new-period'
-						value={period}
-						onChange={(next) => {
-							setPeriod(next);
-							setPeriodFollowsDate(false);
-						}}
-					/>
-					<WithholdingReferenceFields
-						idPrefix='withholding-new-reference'
-						value={reference}
-						onChange={setReference}
-					/>
-					<Button
-						disabled={
-							!code ||
-							!taxTypeId ||
-							!baseAmount ||
-							!taxAmount ||
-							!transactionDate ||
-							!isValidPeriod(period) ||
-							create.isPending
-						}
-						onClick={() => void create.mutateAsync()}
-					>
-						<Plus className='size-4' data-icon='inline-start' />
-						{create.isPending
-							? t('tax:withholding.creating')
-							: t('tax:withholding.create')}
-					</Button>
-					<p className='basis-full text-xs text-muted-foreground'>
-						{t('tax:withholding.transactionDateHint')} {t('tax:withholding.periodHint')}{' '}
-						{t('tax:withholding.referenceHint')}
-					</p>
+		<div className='flex flex-col gap-6'>
+			<div className='flex flex-wrap items-start justify-between gap-2'>
+				<div>
+					<h1 className='text-2xl font-bold'>{t('tax:withholding.title')}</h1>
+					<p className='text-sm text-muted-foreground'>{t('tax:withholding.description')}</p>
+					<p className='text-sm text-muted-foreground'>{t('tax:withholding.directionHelp')}</p>
 				</div>
-			) : null}
-
+				{canUpdate ? (
+					<Button onClick={() => setCreating(true)}>
+						<Plus data-icon='inline-start' />
+						{t('tax:withholding.create')}
+					</Button>
+				) : null}
+			</div>
 			<div className='flex flex-wrap items-center gap-2'>
 				<Select
 					value={direction}
@@ -473,6 +325,9 @@ export function WithholdingList() {
 				</p>
 			</div>
 
+			<CoretaxDownloads />
+			{coretaxRecord ? <CoretaxDialog record={coretaxRecord} onClose={() => setCoretaxRecord(null)} /> : null}
+
 			<DataTableCard>
 				{!isPending && (!data || data.data.length === 0) ? (
 					<EmptyState
@@ -497,6 +352,8 @@ export function WithholdingList() {
 					</>
 				)}
 			</DataTableCard>
+
+			{creating ? <WithholdingCreateDialog types={types.data?.data ?? []} onClose={() => setCreating(false)} /> : null}
 
 			{editing ? (
 				<WithholdingEditDialog

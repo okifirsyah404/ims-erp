@@ -6,12 +6,15 @@ import { Card, CardContent, CardFooter } from '@ims-erp/ui/components/card';
 import {
 	Field,
 	FieldDescription,
+	FieldError,
 	FieldGroup,
 	FieldLegend,
 	FieldSeparator,
 	FieldSet,
 } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { acceptOrFocus, EMAIL_RE, isWebUrl, phoneInvalid, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { Input } from '@ims-erp/ui/components/input';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import type { TCompanyProfile, TCompanyProfileInput } from '@/lib/company-api';
@@ -41,17 +44,29 @@ type TTextKey =
  *
  * `readOnly` renders the same fields disabled for members without
  * `company:update`.
+ *
+ * P7-6 pattern (U-7g): legal name and document code carry `*` and are
+ * checked on submit with the e-mail, website and phone formats (no browser
+ * tooltips), errors are worded under each field and summed up at the top,
+ * a refused save stays on the form (`formMessage`), and Cancel discards the
+ * changes (`onCancel`).
  */
 export function CompanyProfileForm({
 	profile,
 	readOnly,
 	submitting,
+	formMessage,
 	onSubmit,
+	onCancel,
 }: {
 	profile: TCompanyProfile | null;
 	readOnly: boolean;
 	submitting: boolean;
+	/** The last refused save, shown at the top of the form. */
+	formMessage?: string | null;
 	onSubmit: (input: TCompanyProfileInput) => void;
+	/** Discards the changes (the page re-mounts the form from the profile). */
+	onCancel?: () => void;
 }) {
 	const { t } = useTranslation(['settings', 'common']);
 	const [values, setValues] = useState<Record<TTextKey, string>>(() => ({
@@ -67,6 +82,29 @@ export function CompanyProfileForm({
 		website: profile?.website ?? '',
 	}));
 
+	const [errors, setErrors] = useState<TFormErrors>({});
+
+	function validate(): TFormErrors {
+		const required = (label: string) => t('common:formError.required', { label });
+		const email = values.email.trim();
+		const website = values.website.trim();
+		return {
+			'company-legalName': values.legalName.trim() ? undefined : required(t('settings:companyProfile.legalName')),
+			'company-documentCode': values.documentCode.trim() ? undefined : required(t('settings:companyProfile.documentCode')),
+			'company-phone': phoneInvalid('company-phone')
+				? t('common:formError.invalidFormat', { label: t('settings:companyProfile.phone') })
+				: undefined,
+			'company-email':
+				email && !EMAIL_RE.test(email)
+					? t('common:formError.invalidFormatExample', { label: t('settings:companyProfile.email'), example: 'info@perusahaan.co.id' })
+					: undefined,
+			'company-website':
+				website && !isWebUrl(website)
+					? t('common:formError.invalidFormatExample', { label: t('settings:companyProfile.website'), example: 'https://perusahaan.co.id' })
+					: undefined,
+		};
+	}
+
 	const set = (key: TTextKey) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
 		setValues((current) => ({ ...current, [key]: event.target.value }));
 
@@ -75,10 +113,11 @@ export function CompanyProfileForm({
 		label: string,
 		props: React.ComponentProps<typeof Input> & { hint?: string } = {},
 	) {
-		const { hint, ...input } = props;
+		const { hint, required, ...input } = props;
+		const error = errors[`company-${key}`];
 		return (
-			<Field>
-				<FieldLabel htmlFor={`company-${key}`} optional={!input.required && !readOnly}>
+			<Field data-invalid={error ? true : undefined}>
+				<FieldLabel htmlFor={`company-${key}`} required={Boolean(required) && !readOnly} optional={!required && !readOnly}>
 					{label}
 				</FieldLabel>
 				{key === 'phone' ? (
@@ -96,10 +135,12 @@ export function CompanyProfileForm({
 						value={values[key]}
 						onChange={set(key)}
 						disabled={readOnly}
+						aria-invalid={error ? true : undefined}
 						{...input}
 					/>
 				)}
 				{hint && <FieldDescription>{hint}</FieldDescription>}
+				{error && <FieldError>{error}</FieldError>}
 			</Field>
 		);
 	}
@@ -112,6 +153,7 @@ export function CompanyProfileForm({
 
 	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		if (!acceptOrFocus(validate(), setErrors)) return;
 		onSubmit({
 			legalName: values.legalName.trim(),
 			documentCode: values.documentCode.trim().toUpperCase(),
@@ -134,9 +176,15 @@ export function CompanyProfileForm({
 	);
 
 	return (
-		<form onSubmit={handleSubmit}>
+		<form noValidate onSubmit={handleSubmit}>
 			<Card>
 				<CardContent className='flex flex-col gap-6'>
+					{!readOnly && (
+						<div className='flex flex-col gap-3'>
+							<RequiredLegend />
+							<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+						</div>
+					)}
 					{section(
 						t('settings:companyProfile.section.identity'),
 						<>
@@ -168,7 +216,7 @@ export function CompanyProfileForm({
 						t('settings:companyProfile.section.contact'),
 						<>
 							<Field>
-								<FieldLabel htmlFor='company-addressLine'>
+								<FieldLabel htmlFor='company-addressLine' optional={!readOnly}>
 									{t('settings:companyProfile.addressLine')}
 								</FieldLabel>
 								<Textarea
@@ -205,7 +253,12 @@ export function CompanyProfileForm({
 					)}
 				</CardContent>
 				{!readOnly && (
-					<CardFooter className='justify-end'>
+					<CardFooter className='justify-end gap-2'>
+						{onCancel && (
+							<Button type='button' variant='outline' disabled={submitting} onClick={onCancel}>
+								{t('common:action.cancel')}
+							</Button>
+						)}
 						<Button type='submit' disabled={submitting}>
 							{submitting ? t('common:action.saving') : t('common:action.save')}
 						</Button>

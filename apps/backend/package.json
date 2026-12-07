@@ -29,6 +29,7 @@
 		"@ims-erp/common": "workspace:*",
 		"@ims-erp/locales": "workspace:*",
 		"@ims-erp/react-email": "workspace:*",
+		"@modelcontextprotocol/sdk": "^1.32.2",
 		"better-auth": "^1.7.29",
 		"bullmq": "^6.7.10",
 		"dotenv": "^18.0.10",

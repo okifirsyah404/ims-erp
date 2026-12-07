@@ -6,6 +6,7 @@ import type {
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { organizationHeaders as organizationOnlyHeaders } from './organization-store';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * Organization header plus `Accept-Language`, so tax errors (for example an
@@ -29,7 +30,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			...organizationHeaders(),
@@ -419,7 +420,7 @@ export function pph21TablesQueryOptions(date?: string) {
 export async function importTerRates(file: File): Promise<TTerImportResult> {
 	const form = new FormData();
 	form.append('file', file);
-	const response = await fetch(`${API_URL}/taxes/pph21/ter-rates/import`, {
+	const response = await fetchOrNetworkError(`${API_URL}/taxes/pph21/ter-rates/import`, {
 		method: 'POST',
 		credentials: 'include',
 		headers: { ...organizationHeaders() },

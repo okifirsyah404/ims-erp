@@ -66,6 +66,14 @@ export type TWorkReportPeriod = {
 };
 
 /** Per employee in the HR recap: what was filed and which days are missing. */
+/** U-22: the average of the four scores of a review, one decimal; null without a full score. */
+export function averageScore(review: { scoreAttendance: number | null; scoreTimeliness: number | null; scoreQuality: number | null; scoreCompleteness: number | null } | undefined): number | null {
+	if (!review) return null;
+	const scores = [review.scoreAttendance, review.scoreTimeliness, review.scoreQuality, review.scoreCompleteness];
+	if (scores.some((score) => score === null)) return null;
+	return Math.round((scores.reduce((sum, score) => sum! + score!, 0)! / scores.length) * 10) / 10;
+}
+
 export type TWorkReportRecapRow = {
 	employeeId: string;
 	employeeCode: string;
@@ -75,6 +83,10 @@ export type TWorkReportRecapRow = {
 	filed: number;
 	late: number;
 	missingDates: string[];
+	/** U-22: the working days of the period so far (the "y" of "filed x of y"). */
+	workingDays: number;
+	/** U-22: the average of the four scores of the latest review, one decimal; null when never scored. */
+	lastScore: number | null;
 };
 
 /**
@@ -289,10 +301,13 @@ export class WorkReportService {
 	/** Who filed and who did not, per visible active employee (LK-3: missed days are recorded). */
 	async recap(scope: THrScope, from: string, to: string, today = businessDateOf()): Promise<TWorkReportRecapRow[]> {
 		const people = (await this.people.listVisible(scope)).filter((employee) => employee.employmentStatus === 'active');
-		const [reports, attendance] = await Promise.all([
+		const [reports, attendance, reviews] = await Promise.all([
 			this.repository.listBetween(people.map((employee) => employee.id), from, to),
 			this.attendance.listBetween(from, to),
+			this.repository.latestReviews ? this.repository.latestReviews(people.map((employee) => employee.id)) : Promise.resolve([]),
 		]);
+		const lastReview = new Map<string, (typeof reviews)[number]>();
+		for (const review of reviews) if (!lastReview.has(review.employeeId)) lastReview.set(review.employeeId, review);
 		const days = workingDays(from, to, today);
 		return people.map((employee) => {
 			const own = reports.filter((report) => report.employeeId === employee.id);
@@ -307,6 +322,8 @@ export class WorkReportService {
 				filed: own.length,
 				late: own.filter((report) => report.isLate).length,
 				missingDates: days.filter((day) => !filed.has(day) && !leaveDays.has(day)),
+				workingDays: days.filter((day) => !leaveDays.has(day)).length,
+				lastScore: averageScore(lastReview.get(employee.id)),
 			};
 		});
 	}

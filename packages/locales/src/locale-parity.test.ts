@@ -62,6 +62,9 @@ describe('locale values', () => {
 		const ALLOWED_IDENTICAL = new Set([
 			// The product name is a brand, not copy (employee portal).
 			'employee:appName',
+			// U-7g (F104): payment gateway brands are not translated.
+			'settings:paymentGateways.providerName.xendit',
+			'settings:paymentGateways.providerName.singapay',
 			// A phone number example has no language (P7-6, lead form help).
 			'crm:lead.phoneExample',
 			// Acronyms and loanwords that are the same in Indonesian.
@@ -230,11 +233,19 @@ describe('locale values', () => {
 			'sales:sj.serials',
 			// Project terms used verbatim in Indonesian.
 			// Integration terms used verbatim in Indonesian (M04).
-			'integrations:outbox.event',
-			'integrations:whatsapp.title',
-			'integrations:whatsapp.state',
-			'integrations:whatsapp.author.admin',
-			'integrations:faq.state',
+			'integrations:webhooks.url',
+			'nav:item.mcp',
+			'integrations:mcp.title',
+			'integrations:mcp.serverTitle',
+			'integrations:mcp.tool',
+			'integrations:apiDocs.parameters',
+			'integrations:deliveries.webhook',
+			'integrations:deliveries.status',
+			'integrations:deliveries.payloadTitle',
+			'integrations:topicGroup.lead',
+			'integrations:apiKeys.typeLabel.website',
+			'integrations:apiKeys.contextLabel.mcp',
+			'integrations:apiKeys.status',
 			// License terms used verbatim in Indonesian (M03).
 			'licensing:field.salesOrder',
 			'licensing:field.status',

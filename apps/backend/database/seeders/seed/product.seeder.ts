@@ -44,8 +44,8 @@ export const WEBSITE_CATEGORIES = [
 
 /** Internal categories for the dev inventory seed (tools, cable stock). */
 export const DEV_INTERNAL_CATEGORIES = [
-	{ slug: 'tools', name: 'Tools and instruments', shortName: 'Tools' },
-	{ slug: 'cabling', name: 'Cabling and materials', shortName: 'Cabling' },
+	{ slug: 'tools', name: 'Perkakas dan alat ukur', shortName: 'Perkakas' },
+	{ slug: 'cabling', name: 'Kabel dan bahan', shortName: 'Kabel' },
 ] as const;
 
 /** One seeded product model plus the units to register (ADR-0036: products are always units). */
@@ -74,7 +74,7 @@ const SEED_PRODUCTS: readonly TSeedProduct[] = [
 	{
 		code: 'PRD-00001',
 		sku: 'CTRL-DOOR-01',
-		name: 'Door access controller',
+		name: 'Kontroler akses pintu',
 		categorySlug: 'access-controllers',
 		unitLabel: 'pcs',
 		sellingPrice: rupiah(2_500_000),

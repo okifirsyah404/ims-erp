@@ -12,6 +12,7 @@ import Elysia from 'elysia';
 import { ProjectCodeNumberingController } from './controllers/code-numbering.controller';
 import { LeadController } from './controllers/lead.controller';
 import { LicenseApiController } from './controllers/license-api.controller';
+import { LicenseApiKeyController } from './controllers/license-api-key.controller';
 import { LicensingController } from './controllers/licensing.controller';
 import { ProjectController } from './controllers/project.controller';
 import { PortalProjectController } from './controllers/portal-project.controller';
@@ -57,6 +58,8 @@ export function projectModule() {
 		.use(LicensingController.plugin())
 		// Machine API of installed applications.
 		.use(LicenseApiController.plugin())
+		// ADR-0034 (WA-4-1): licence machine keys in the single keys table.
+		.use(LicenseApiKeyController.plugin())
 		// Server-to-server website API: API-key guard, no session.
 		.use(PublicWebsiteController.plugin());
 }

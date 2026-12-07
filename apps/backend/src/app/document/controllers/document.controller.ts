@@ -105,14 +105,24 @@ export class DocumentController {
 				detail: routeDoc({
 					summary: 'List documents',
 					description:
-						'The document registry, newest first, filtered by search (code or title), status, code type and organization. Each row carries the preview of its newest live file (a short-lived inline URL); listing never writes an access-trail row.',
+						'The document registry, newest first, filtered by search (code or title), status, code type, organization, owning module(s) and issue-date range. Each row carries the preview of its newest live file (a short-lived inline URL) and its signature progress (recorded signatures, pending requests); listing never writes an access-trail row.',
 					permission: ['document:read'],
 					query: documentListQuerySchema,
 					response: documentListRowSchema,
 					paginated: true,
 				}),
 			})
-			// Templates first: a static path must win over `/:id`.
+			// Static paths first: they must win over `/:id`.
+			.get('/types', async () => ok(await service.listTypes()), {
+				erp: { permission: ['document:read'] },
+				detail: routeDoc({
+					summary: 'List document types in use',
+					description:
+						'Distinct `documentType` values of the live registry rows, sorted, for the type filter of the Files page (U-25). Labels are resolved by the client.',
+					permission: ['document:read'],
+					response: z.array(z.string().describe('A document type, e.g. `quotation`, `payslip`')),
+				}),
+			})
 			.get(
 				'/templates',
 				async ({ query }) => ok(await service.listTemplates(query.organizationId ?? null)),

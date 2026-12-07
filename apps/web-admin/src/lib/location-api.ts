@@ -3,6 +3,7 @@ import type {
 	TApiResponse,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the location reference endpoints (`/locations`).
@@ -65,7 +66,7 @@ export type TLocationQuery = {
 };
 
 async function request<T>(path: string): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 	});
 	const envelope = (await response.json()) as TApiResponse<T>;

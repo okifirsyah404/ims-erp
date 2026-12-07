@@ -29,6 +29,11 @@ export type TAttendanceListRow = TAttendanceView & {
 export type TAttendanceDayRow = {
 	employee: TPersonRef;
 	record: TAttendanceView | null;
+	/**
+	 * U-17 (RU-12): a field or freelance employee records attendance by site
+	 * check-in, so the day sheet marks the row instead of filling it twice.
+	 */
+	siteCheckIn: boolean;
 };
 
 export type TAttendanceMonthRow = {
@@ -163,6 +168,7 @@ export class AttendanceService {
 				return {
 					employee: personOf(employee),
 					record: record ? view(record) : null,
+					siteCheckIn: employee.placement === 'field' || employee.employmentType === 'freelance',
 				};
 			});
 	}
@@ -257,6 +263,8 @@ export class AttendanceService {
 			else if (validDate && !worksOn(employee, date)) errors.push({ row, code: 'employeeInactive', value: code });
 			if (!validDate) errors.push({ row, code: 'dateInvalid', value: date });
 			if (!status) errors.push({ row, code: 'statusInvalid', value: rawStatus });
+			// U-17 (RU-12): leave days come only from the Leave menu.
+			else if (status === 'leave') errors.push({ row, code: 'statusLeave', value: rawStatus });
 			if (!timeOk(checkIn) || !timeOk(checkOut) || (checkIn && checkOut && checkOut < checkIn)) {
 				errors.push({ row, code: 'timeInvalid', value: `${checkIn}-${checkOut}` });
 			}

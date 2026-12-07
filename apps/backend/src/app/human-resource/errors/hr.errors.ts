@@ -30,6 +30,16 @@ export class EmployeeEmailTakenError extends AppError {
 }
 
 /** The invitation part of the employee creation failed. */
+/**
+ * U-14: an archived employee cannot come back because a live employee now
+ * holds its code (in the same organization) or its login.
+ */
+export class EmployeeRestoreConflictError extends AppError {
+	constructor() {
+		super(409, 'hr.employeeRestoreConflict', 'A live employee already uses this code or login');
+	}
+}
+
 export class EmployeeInviteError extends AppError {
 	constructor(message: string) {
 		super(422, 'hr.employeeInvite', message);
@@ -83,13 +93,20 @@ export class EmployeeStateError extends AppError {
 
 /** A leave request does not fit (dates, quota, overlap, type). */
 export class LeaveInvalidError extends AppError {
-	constructor(kind: 'dates' | 'noWorkingDays' | 'typeInactive' | 'overlap' | 'quota', params?: Record<string, string | number>) {
+	constructor(
+		kind: 'dates' | 'noWorkingDays' | 'typeInactive' | 'overlap' | 'quota' | 'attachmentRequired' | 'cancelReasonRequired',
+		params?: Record<string, string | number>,
+	) {
 		const messages = {
 			dates: 'The end date is before the start date',
 			noWorkingDays: 'The range has no working day (Sundays are not counted)',
 			typeInactive: 'This leave type is not active',
 			overlap: 'The employee already has leave in these dates',
 			quota: 'Not enough leave left this year',
+			// U-20 (RU-14): a sick leave carries the doctor's letter.
+			attachmentRequired: 'A sick leave needs the doctor\'s letter attached (photo or PDF)',
+			// U-20 (D34): cancelling an approved leave says why.
+			cancelReasonRequired: 'Cancelling an approved leave needs a reason',
 		};
 		super(kind === 'overlap' ? 409 : 422, `hr.leave.${kind}` as const, messages[kind], params);
 	}

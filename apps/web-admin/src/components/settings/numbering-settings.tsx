@@ -13,7 +13,10 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { focusControl } from '@/lib/form-validation';
 import { Input } from '@ims-erp/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ims-erp/ui/components/native-select';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
@@ -43,6 +46,23 @@ import {
 /** Waits this long after the last keystroke before asking for a preview. */
 const PREVIEW_DELAY_MS = 400;
 
+/** Pattern parts the dialog offers as buttons (F103), in the order shown. */
+const PATTERN_TOKENS = ['{SEQ:4}', '{TYPE}', '{COMPANY}', '{MM}', '{MM_ROMAN}', '{YY}', '{YYYY}'] as const;
+/** Only purchase order numbers know a supplier (K6). */
+const PURCHASE_ORDER_TOKENS = ['{SUPPLIER}', '{CATEGORY}'] as const;
+type TPatternToken = (typeof PATTERN_TOKENS)[number] | (typeof PURCHASE_ORDER_TOKENS)[number];
+const TOKEN_LABEL_KEY = {
+	'{SEQ:4}': 'numbering.token.seq',
+	'{TYPE}': 'numbering.token.type',
+	'{COMPANY}': 'numbering.token.company',
+	'{MM}': 'numbering.token.month',
+	'{MM_ROMAN}': 'numbering.token.monthRoman',
+	'{YY}': 'numbering.token.year2',
+	'{YYYY}': 'numbering.token.year4',
+	'{SUPPLIER}': 'numbering.token.supplier',
+	'{CATEGORY}': 'numbering.token.category',
+} as const satisfies Record<TPatternToken, string>;
+
 /**
  * One card per `<schema>.code_numberings`: every series of that module with
  * its next number. `canEdit` adds the "Change" action.
@@ -63,17 +83,20 @@ export function NumberingSectionCard({
 	const settings = useQuery(codeNumberingQueryOptions(section));
 	const [editing, setEditing] = useState<TCodeNumberSetting | null>(null);
 	const [submitting, setSubmitting] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	async function handleSave(input: TCodeNumberInput) {
 		if (!editing) return;
 		setSubmitting(true);
+		setFormMessage(null);
 		try {
 			await saveCodeNumber(section, editing.codeType, input);
 			await queryClient.invalidateQueries({ queryKey: codeNumberingQueryKey(section) });
 			toast.success(t('settings:numbering.saved'));
 			setEditing(null);
 		} catch (cause) {
-			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+			// Kept on the dialog (P7-6).
+			setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 		} finally {
 			setSubmitting(false);
 		}
@@ -102,7 +125,11 @@ export function NumberingSectionCard({
 					section={section}
 					setting={editing}
 					submitting={submitting}
-					onClose={() => setEditing(null)}
+					formMessage={formMessage}
+					onClose={() => {
+						setFormMessage(null);
+						setEditing(null);
+					}}
 					onSave={(input) => void handleSave(input)}
 				/>
 			)}
@@ -240,17 +267,27 @@ function tooLongMessage(
 /**
  * Edits the pattern and reset policy of one series, with a live preview
  * rendered (and validated) by the owning module's API.
+ *
+ * @remarks
+ * P7-6 pattern (U-7g, F103): the pattern is required and checked on submit
+ * (Save is never disabled; an invalid or too-long pattern is worded under
+ * the field and the cursor goes there), buttons insert each part with a
+ * plain name instead of asking for the technical tokens, and a refused save
+ * stays on the dialog (`formMessage`).
  */
 export function NumberingDialog({
 	section,
 	setting,
 	submitting,
+	formMessage,
 	onClose,
 	onSave,
 }: {
 	section: TCodeNumberingSection;
 	setting: TCodeNumberSetting;
 	submitting: boolean;
+	/** The last refused save, shown at the top of the dialog. */
+	formMessage?: string | null;
 	onClose: () => void;
 	onSave: (input: TCodeNumberInput) => void;
 }) {
@@ -258,6 +295,9 @@ export function NumberingDialog({
 	const [pattern, setPattern] = useState(setting.pattern);
 	const [resetPolicy, setResetPolicy] = useState<TResetPolicy>(setting.resetPolicy);
 	const [debounced, setDebounced] = useState({ pattern, resetPolicy });
+	const [patternError, setPatternError] = useState<string | null>(null);
+	const tokens: readonly TPatternToken[] =
+		setting.codeType === 'purchase_order' ? [...PATTERN_TOKENS, ...PURCHASE_ORDER_TOKENS] : PATTERN_TOKENS;
 
 	useEffect(() => {
 		const timer = setTimeout(() => setDebounced({ pattern, resetPolicy }), PREVIEW_DELAY_MS);
@@ -277,8 +317,22 @@ export function NumberingDialog({
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogContent className='sm:max-w-lg'>
 				<form
+					noValidate
+					className='flex flex-col gap-4'
 					onSubmit={(event) => {
 						event.preventDefault();
+						const next = !pattern.trim()
+							? t('common:formError.required', { label: t('settings:numbering.pattern') })
+							: tooLong && setting.maxLength !== null
+								? tooLongMessage((key, options) => t(`settings:${key}`, options), setting, setting.maxLength)
+								: preview.isError
+									? preview.error.message
+									: null;
+						setPatternError(next);
+						if (next) {
+							focusControl('numbering-pattern');
+							return;
+						}
 						onSave({ pattern: pattern.trim(), resetPolicy });
 					}}
 				>
@@ -286,24 +340,49 @@ export function NumberingDialog({
 						<DialogTitle>{t('settings:numbering.editTitle', { type: typeLabel })}</DialogTitle>
 						<DialogDescription>{t('settings:numbering.description')}</DialogDescription>
 					</DialogHeader>
-					<FieldGroup className='py-4'>
-						<Field data-invalid={preview.isError || undefined}>
-							<FieldLabel htmlFor='numbering-pattern'>{t('settings:numbering.pattern')}</FieldLabel>
+					<RequiredLegend />
+					<FormErrorSummary items={[]} formMessage={formMessage} />
+					<FieldGroup>
+						<Field data-invalid={preview.isError || patternError ? true : undefined}>
+							<FieldLabel htmlFor='numbering-pattern' required>
+								{t('settings:numbering.pattern')}
+							</FieldLabel>
 							<Input
 								id='numbering-pattern'
 								type='text'
 								className='font-mono'
-								required
 								maxLength={100}
 								value={pattern}
 								onChange={(event) => setPattern(event.target.value)}
-								aria-invalid={preview.isError}
+								aria-invalid={preview.isError || Boolean(patternError)}
 							/>
+							<div className='flex flex-wrap items-center gap-1.5' role='group' aria-label={t('settings:numbering.insertToken')}>
+								<span className='text-xs text-muted-foreground'>{t('settings:numbering.insertToken')}:</span>
+								{tokens.map((token) => (
+									<Button
+										key={token}
+										type='button'
+										size='sm'
+										variant='outline'
+										className='h-7 px-2 text-xs'
+										title={token}
+										onClick={() => setPattern((current) => `${current}${token}`)}
+									>
+										{t(`settings:${TOKEN_LABEL_KEY[token]}`)}
+									</Button>
+								))}
+							</div>
 							<FieldDescription>{t('settings:numbering.tokensHelp')}</FieldDescription>
-							{preview.isError && <FieldError>{preview.error.message}</FieldError>}
+							{patternError ? (
+								<FieldError>{patternError}</FieldError>
+							) : (
+								preview.isError && <FieldError>{preview.error.message}</FieldError>
+							)}
 						</Field>
 						<Field>
-							<FieldLabel htmlFor='numbering-reset'>{t('settings:numbering.resetPolicy')}</FieldLabel>
+							<FieldLabel htmlFor='numbering-reset' required>
+								{t('settings:numbering.resetPolicy')}
+							</FieldLabel>
 							<NativeSelect
 								id='numbering-reset'
 								className='w-full'
@@ -328,7 +407,7 @@ export function NumberingDialog({
 								</div>
 							)}
 						</div>
-						{tooLong && setting.maxLength !== null && (
+						{tooLong && setting.maxLength !== null && !patternError && (
 							<p className='text-sm text-destructive' role='alert'>
 								{tooLongMessage((key, options) => t(`settings:${key}`, options), setting, setting.maxLength)}
 							</p>
@@ -338,7 +417,7 @@ export function NumberingDialog({
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={submitting || preview.isError || tooLong}>
+						<Button type='submit' disabled={submitting}>
 							{submitting ? t('common:action.saving') : t('common:action.save')}
 						</Button>
 					</DialogFooter>

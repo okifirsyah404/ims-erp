@@ -3,6 +3,7 @@ import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { Plus, UserMinus, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/format';
 
 import { Avatar, AvatarFallback } from '@ims-erp/ui/components/avatar';
 import { Button } from '@ims-erp/ui/components/button';
@@ -44,7 +45,7 @@ import { SearchableSelect, type TSearchableOption } from './searchable-select';
  * picker searches **all** accounts: a PIC needs no organization membership.
  */
 export function WarehouseManagersSection({ warehouseId }: { warehouseId: string }) {
-	const { t } = useTranslation(['warehouse', 'common']);
+	const { t, i18n } = useTranslation(['warehouse', 'common']);
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
 	const [assignOpen, setAssignOpen] = useState(false);
@@ -77,7 +78,7 @@ export function WarehouseManagersSection({ warehouseId }: { warehouseId: string 
 					<DataTableColumnHeader column={column} title={t('warehouse:warehouses.managerAssignedAt')} />
 				),
 				meta: { cellClassName: 'text-muted-foreground' },
-				cell: ({ row }) => new Date(row.original.assignedAt).toLocaleDateString(),
+				cell: ({ row }) => formatDate(row.original.assignedAt, i18n.language),
 			},
 			{
 				id: 'actions',
@@ -109,7 +110,7 @@ export function WarehouseManagersSection({ warehouseId }: { warehouseId: string 
 				),
 			},
 		],
-		[confirm, t, unassign],
+		[confirm, i18n.language, t, unassign],
 	);
 
 	const rows = managers.data ?? [];

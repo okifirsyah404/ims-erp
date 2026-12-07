@@ -29,12 +29,21 @@ import { PaginationControls } from '@/components/pagination/pagination-controls'
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { Skeleton } from '@ims-erp/ui/components/skeleton';
 import { toast } from '@/components/toast';
+import { AssetCombobox, type TAssetPick } from '@/components/assets/asset-combobox';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { OptionCombobox } from '@/components/form/option-combobox';
 import {
 	addToolSetItem,
+	assetsQueryOptions,
 	createToolSet,
+	removeToolSetItem,
+	toolSetDetailQueryOptions,
 	toolSetsQueryOptions,
 	type TToolSet,
 } from '@/lib/asset-api';
+import { focusControl } from '@/lib/form-validation';
 import { usePermission } from '@/lib/use-permission';
 
 /** The route API for `/assets/tool-sets` (validated search params). */
@@ -160,51 +169,73 @@ export function AssetToolSetList() {
 	);
 }
 
-/** Creates a tool set (TST-KIT code minted server-side). */
+/**
+ * Creates a tool set (TST-KIT code minted server-side). P7-6 pattern (U-7e,
+ * F71): a labelled, required name checked on submit (the button is never
+ * disabled for an empty name), Save as the action, and a refused save kept
+ * on the dialog.
+ */
 function CreateToolSetDialog({ onClose }: { onClose: () => void }) {
-	const { t } = useTranslation('assets');
+	const { t } = useTranslation(['assets', 'common']);
 	const queryClient = useQueryClient();
 	const [name, setName] = useState('');
+	const [nameError, setNameError] = useState<string | null>(null);
 
 	const create = useMutation({
-		mutationFn: () => createToolSet({ name }),
+		mutationFn: () => createToolSet({ name: name.trim() }),
 		onSuccess: async () => {
-			toast.success(t('toolSets.created'));
-			setName('');
+			toast.success(t('assets:toolSets.created'));
 			onClose();
 			await queryClient.invalidateQueries({ queryKey: ['asset-tool-sets'] });
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{t('toolSets.new')}</DialogTitle>
-				</DialogHeader>
-				<Input
-					placeholder={t('toolSets.name')}
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-				/>
-				<DialogFooter>
-					<Button variant='outline' onClick={onClose}>
-						{t('form.cancel')}
-					</Button>
-					<Button
-						disabled={!name || create.isPending}
-						onClick={() => void create.mutateAsync()}
-					>
-						{t('toolSets.new')}
-					</Button>
-				</DialogFooter>
+				<form
+					noValidate
+					className='flex flex-col gap-4'
+					onSubmit={(event) => {
+						event.preventDefault();
+						if (!name.trim()) {
+							setNameError(t('common:formError.required', { label: t('assets:toolSets.name') }));
+							focusControl('tool-set-name');
+							return;
+						}
+						setNameError(null);
+						create.mutate();
+					}}
+				>
+					<DialogHeader>
+						<DialogTitle>{t('assets:toolSets.new')}</DialogTitle>
+					</DialogHeader>
+					<RequiredLegend />
+					<FormErrorSummary items={[]} formMessage={create.error?.message} />
+					<FormField id='tool-set-name' label={t('assets:toolSets.name')} required error={nameError}>
+						<Input
+							id='tool-set-name'
+							maxLength={200}
+							aria-invalid={Boolean(nameError)}
+							value={name}
+							onChange={(event) => setName(event.target.value)}
+						/>
+					</FormField>
+					<DialogFooter>
+						<Button type='button' variant='outline' onClick={onClose}>
+							{t('common:action.cancel')}
+						</Button>
+						<Button type='submit' disabled={create.isPending}>
+							{create.isPending ? t('common:action.saving') : t('common:action.save')}
+						</Button>
+					</DialogFooter>
+				</form>
 			</DialogContent>
 		</Dialog>
 	);
 }
 
-/** Adds an asset (by id) to a tool set. */
+/** Adds a registered asset (searchable picker, U-7e) to a tool set. */
 function AddToolSetItemDialog({
 	toolSet,
 	onClose,
@@ -212,50 +243,70 @@ function AddToolSetItemDialog({
 	toolSet: TToolSet;
 	onClose: () => void;
 }) {
-	const { t } = useTranslation('assets');
+	const { t } = useTranslation(['assets', 'common']);
 	const queryClient = useQueryClient();
-	const [assetId, setAssetId] = useState('');
+	const [asset, setAsset] = useState<TAssetPick | null>(null);
+	const [assetError, setAssetError] = useState<string | null>(null);
 
 	const add = useMutation({
-		mutationFn: () => addToolSetItem(toolSet.id, assetId),
+		mutationFn: (assetId: string) => addToolSetItem(toolSet.id, assetId),
 		onSuccess: async () => {
-			toast.success(t('toolSets.itemAdded'));
-			setAssetId('');
+			toast.success(t('assets:toolSets.itemAdded'));
 			onClose();
 			await queryClient.invalidateQueries({ queryKey: ['asset-tool-sets'] });
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{t('toolSets.addItem')}</DialogTitle>
-					<DialogDescription>{toolSet.name}</DialogDescription>
-				</DialogHeader>
-				<Input
-					placeholder={t('toolSets.assetId')}
-					value={assetId}
-					onChange={(event) => setAssetId(event.target.value)}
-				/>
-				<DialogFooter>
-					<Button variant='outline' onClick={onClose}>
-						{t('form.cancel')}
-					</Button>
-					<Button
-						disabled={!assetId || add.isPending}
-						onClick={() => void add.mutateAsync()}
-					>
-						{t('toolSets.addItem')}
-					</Button>
-				</DialogFooter>
+				<form
+					noValidate
+					className='flex flex-col gap-4'
+					onSubmit={(event) => {
+						event.preventDefault();
+						if (!asset) {
+							setAssetError(t('common:formError.required', { label: t('assets:toolSets.asset') }));
+							focusControl('tool-set-asset');
+							return;
+						}
+						setAssetError(null);
+						add.mutate(asset.id);
+					}}
+				>
+					<DialogHeader>
+						<DialogTitle>{t('assets:toolSets.addItem')}</DialogTitle>
+						<DialogDescription>{toolSet.name}</DialogDescription>
+					</DialogHeader>
+					<RequiredLegend />
+					<FormErrorSummary items={[]} formMessage={add.error?.message} />
+					<FormField id='tool-set-asset' label={t('assets:toolSets.asset')} required error={assetError}>
+						<AssetCombobox
+							id='tool-set-asset'
+							placeholder={t('assets:toolSets.pickAsset')}
+							invalid={Boolean(assetError)}
+							value={asset}
+							onChange={setAsset}
+						/>
+					</FormField>
+					<DialogFooter>
+						<Button type='button' variant='outline' onClick={onClose}>
+							{t('common:action.cancel')}
+						</Button>
+						<Button type='submit' disabled={add.isPending}>
+							{t('assets:toolSets.add')}
+						</Button>
+					</DialogFooter>
+				</form>
 			</DialogContent>
 		</Dialog>
 	);
 }
 
-/** Removes an item (by item id) from a tool set. */
+/**
+ * Removes an item from a tool set: the user picks one of the set's items by
+ * name instead of typing a row id (U-7e, F71).
+ */
 function RemoveToolSetItemDialog({
 	toolSet,
 	onClose,
@@ -263,46 +314,75 @@ function RemoveToolSetItemDialog({
 	toolSet: TToolSet;
 	onClose: () => void;
 }) {
-	const { t } = useTranslation('assets');
+	const { t } = useTranslation(['assets', 'common']);
 	const queryClient = useQueryClient();
-	const [itemId, setItemId] = useState('');
+	const detail = useQuery(toolSetDetailQueryOptions(toolSet.id));
+	const assets = useQuery(assetsQueryOptions({ page: 1, limit: 100 }));
+	const [rowId, setRowId] = useState('');
+	const [rowError, setRowError] = useState<string | null>(null);
+	const names = new Map((assets.data?.data ?? []).map((asset) => [asset.id, `${asset.code} - ${asset.name}`]));
+	const options = (detail.data?.items ?? []).map((item, index) => ({
+		id: item.id,
+		label: names.get(item.itemId) ?? t('assets:toolSets.itemNumber', { number: index + 1 }),
+	}));
 
 	const remove = useMutation({
-		mutationFn: async () => {
-			const { removeToolSetItem } = await import('@/lib/asset-api');
-			return removeToolSetItem(toolSet.id, itemId);
-		},
+		mutationFn: () => removeToolSetItem(toolSet.id, rowId),
 		onSuccess: async () => {
-			toast.success(t('toolSets.itemRemoved'));
-			setItemId('');
+			toast.success(t('assets:toolSets.itemRemoved'));
 			onClose();
 			await queryClient.invalidateQueries({ queryKey: ['asset-tool-sets'] });
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{t('toolSets.removeItem')}</DialogTitle>
-				</DialogHeader>
-				<Input
-					placeholder='item id'
-					value={itemId}
-					onChange={(event) => setItemId(event.target.value)}
-				/>
-				<DialogFooter>
-					<Button variant='outline' onClick={onClose}>
-						{t('form.cancel')}
-					</Button>
-					<Button
-						disabled={!itemId || remove.isPending}
-						onClick={() => void remove.mutateAsync()}
+				<form
+					noValidate
+					className='flex flex-col gap-4'
+					onSubmit={(event) => {
+						event.preventDefault();
+						if (!rowId) {
+							setRowError(t('common:formError.required', { label: t('assets:toolSets.item') }));
+							focusControl('tool-set-item');
+							return;
+						}
+						setRowError(null);
+						remove.mutate();
+					}}
+				>
+					<DialogHeader>
+						<DialogTitle>{t('assets:toolSets.removeItemTitle')}</DialogTitle>
+						<DialogDescription>{toolSet.name}</DialogDescription>
+					</DialogHeader>
+					<RequiredLegend />
+					<FormErrorSummary items={[]} formMessage={remove.error?.message} />
+					<FormField
+						id='tool-set-item'
+						label={t('assets:toolSets.item')}
+						required
+						description={detail.data && options.length === 0 ? t('assets:toolSets.noItems') : undefined}
+						error={rowError}
 					>
-						{t('toolSets.removeItem')}
-					</Button>
-				</DialogFooter>
+						<OptionCombobox
+							id='tool-set-item'
+							placeholder={t('assets:toolSets.pickItem')}
+							invalid={Boolean(rowError)}
+							options={options}
+							value={rowId}
+							onChange={setRowId}
+						/>
+					</FormField>
+					<DialogFooter>
+						<Button type='button' variant='outline' onClick={onClose}>
+							{t('common:action.cancel')}
+						</Button>
+						<Button type='submit' variant='destructive' disabled={remove.isPending}>
+							{t('assets:toolSets.removeItem')}
+						</Button>
+					</DialogFooter>
+				</form>
 			</DialogContent>
 		</Dialog>
 	);

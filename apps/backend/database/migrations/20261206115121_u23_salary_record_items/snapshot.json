@@ -1,0 +1,346 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5e5ecf73-ee26-4c67-808f-ba19825ec95f",
+  "prevIds": [
+    "5bceec2c-eb7c-4067-b9f9-032be963814d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "employee_salary_record_items"
+      ],
+      "writes": [
+        "s|tbl|human_resource.employee_salary_record_items",
+        "n|tbl|human_resource.employee_salary_record_items",
+        "e|tbl|human_resource.employee_salary_record_items",
+        "n|rel|human_resource.employee_salary_record_items",
+        "n|type|human_resource.employee_salary_record_items",
+        "n|rel|human_resource.employee_salary_record_items_pkey"
+      ],
+      "reads": [
+        "n|sch|human_resource"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "human_resource",
+        "employee_salary_record_items",
+        "employee_salary_record_items_record_idx"
+      ],
+      "writes": [
+        "s|idx|human_resource.employee_salary_record_items_record_idx",
+        "n|idx|human_resource.employee_salary_record_items_record_idx",
+        "e|idx|human_resource.employee_salary_record_items_record_idx",
+        "n|rel|human_resource.employee_salary_record_items_record_idx"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_record_items",
+        "n|sch|human_resource",
+        "n|col|human_resource.employee_salary_record_items.salary_record_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "human_resource",
+        "employee_salary_record_items"
+      ],
+      "writes": [
+        "s|fk|human_resource.employee_salary_record_items.employee_salary_record_items_MA2zwyr6VQrK_fkey",
+        "n|fk|human_resource.employee_salary_record_items.employee_salary_record_items_MA2zwyr6VQrK_fkey",
+        "e|fk|human_resource.employee_salary_record_items.employee_salary_record_items_MA2zwyr6VQrK_fkey",
+        "n|con|human_resource.employee_salary_record_items.employee_salary_record_items_MA2zwyr6VQrK_fkey"
+      ],
+      "reads": [
+        "n|tbl|human_resource.employee_salary_record_items",
+        "n|sch|human_resource",
+        "n|tbl|human_resource.employee_salary_records",
+        "n|sch|human_resource",
+        "n|col|human_resource.employee_salary_record_items.salary_record_id",
+        "n|col|human_resource.employee_salary_records.id",
+        "e|uniqueness|human_resource.employee_salary_records.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "name": "employee_salary_record_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "salary_record_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "category",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "employee_salary_record_items_record_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "salary_record_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "employee_salary_record_items_MA2zwyr6VQrK_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "salary_record_id"
+        ],
+        "schemaTo": "human_resource",
+        "tableTo": "employee_salary_records",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "employee_salary_record_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "employee_salary_record_items_kind_check",
+        "value": "kind IN ('allowance', 'deduction')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "employee_salary_record_items_category_check",
+        "value": "(kind = 'allowance' AND category IN ('transport', 'meal', 'position', 'other')) OR (kind = 'deduction' AND category IN ('cash_advance', 'fine', 'loan', 'uniform_tools', 'other'))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "human_resource",
+        "table": "employee_salary_record_items",
+        "name": "employee_salary_record_items_amount_check",
+        "value": "amount > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

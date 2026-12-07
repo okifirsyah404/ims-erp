@@ -4313,3 +4313,305 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   diterapkan ke database lokal; seed dua kali (run kedua 0 baris).
 - UAT browser `5-pengerjaan/uat/WA-2.md` **belum dijalankan**; status tetap
   implemented, belum verified.
+
+## 2026-12-04 - Daftar menu per peran keadaan sekarang
+
+- Dafrin: menu membingungkan (contoh: `bella_seed` berperan Keuangan tetapi
+  melihat hampir semua). Disusun `3-rancangan/menu-per-peran-sekarang.md`
+  langsung dari kode (sesudah B-51): akun uji per orang dan per peran, jumlah
+  menu, menu dan alamat halaman per peran.
+- Keuangan 62 menu: 33 pekerjaannya, 4 dokumen umum, 25 hanya untuk membaca
+  dokumen modul lain. Pemangkasan menunggu langkah 10 dan Side Nav spec Oki.
+- Usulan (belum diputuskan): uji UI/UX per peran sebelum menu langkah 10
+  dikodekan. B-22 ditahan dulu (Dafrin: fokus ke menu).
+
+## 2026-12-05 - Alur gudang ditahan, lanjut uji UI/UX
+
+- **Alur gudang ditahan (Dafrin):** tim Aqim baru menjelaskan alur sampai
+  PO; SO, kuitansi, Bukti Penerimaan Barang, retur, dan pencatatan stok
+  (siapa menerima barang, siapa menyiapkan kiriman, apakah ada petugas gudang)
+  belum dijelaskan. Pilihan pencatatan gudang (A admin kantor mencatat,
+  B disederhanakan, C hanya hitung berkala) dan pertanyaan untuk Aqim
+  menunggu penjelasan itu. Halaman cetak B-37 tetap ada.
+- **Lanjut ke uji UI/UX** halaman dan form per peran
+  (`3-rancangan/menu-per-peran-sekarang.md` bagian 1b), supaya menu dan form
+  yang membingungkan terdata sebelum menu langkah 10 dikodekan.
+
+## 2026-12-05 - Sapuan UI/UX web-admin (UIUX-1)
+
+- Sesuai keputusan Dafrin (semua peran, AI menyapu, Dafrin menilai): 256
+  halaman dibuka dengan enam akun per orang, ditambah form tambahnya;
+  tangkapan layar Aqim ditinjau satu per satu. Hasil di
+  `5-pengerjaan/uat/UIUX-1.md`: 10 pola (data teknis tampil, breadcrumb
+  Inggris, judul beda dengan menu, istilah Inggris, format tanggal/angka,
+  tanda wajib, header, ikon tanpa label, isian ganda, kartu memotong teks),
+  19 temuan tingkat Tinggi (3 dicek ulang dari gambar), 3 temuan per peran.
+- Tidak ada halaman galat atau tertolak hak akses. Menunggu penilaian Dafrin
+  sebelum perbaikan dijadikan tugas.
+
+## 2026-12-05 - Keputusan lanjutan UIUX-1
+
+- Sumber teks Inggris dipisahkan (istilah di terjemahan, teks yang tidak
+  diterjemahkan, data contoh seeder).
+- Tahap 2 (UIUX-2) sapuan khusus form: semua form termasuk ubah dan dialog
+  halaman detail, simpan kosong untuk melihat pesan galat, rincian isian per
+  form. Permintaan yang mengubah data diblokir selama sapuan.
+- Halaman login web-admin, portal karyawan, investor, dan pelanggan perlu
+  dirancang ulang supaya mudah dibedakan (Dafrin).
+
+## 2026-12-05 - Sapuan form dan halaman login (UIUX-2)
+
+- 167 tindakan dicoba dengan akun Aqim, 105 form tercatat (daftar dan 19
+  halaman detail), simpan kosong dicoba; semua permintaan yang mengubah data
+  diblokir di browser (55 tertahan, data dev dicek tidak berubah). Hasil di
+  `5-pengerjaan/uat/UIUX-2.md`.
+- Temuan utama: 11 tindakan tanpa konfirmasi (nonaktifkan pelanggan/
+  pemasok/akun, tutup periode/PPN, setujui PR, batalkan cuti, hapus tugas,
+  perpanjang lisensi, arsip bulanan, kirim webhook, ajukan/batalkan
+  penyesuaian stok); ±55 form menonaktifkan Simpan tanpa penjelasan; tanda
+  wajib hampir tidak dipakai; validasi tooltip browser; uang diisi sebagai
+  teks. Halaman login web-admin dan portal karyawan persis sama dengan gambar
+  rusak; portal pelanggan berbahasa Inggris.
+- Menunggu penilaian Dafrin.
+
+## 2026-12-05 - Daftar perbaikan dari sapuan UI/UX
+
+- Dafrin: sapuan tidak diulang dulu; hasil sapuan di-push dan dibuatkan
+  daftar perbaikan. Disusun `5-pengerjaan/uat/UIUX-perbaikan.md`: kelompok A
+  (salah tindak/salah baca data: konfirmasi, nama bukan ID, kunci teknis,
+  tombol untuk yang berhak), B (pola form baku), C (breadcrumb, judul,
+  istilah, format), D (tata letak), E (login), F (belum tercakup), G (diubah
+  spec Oki, tidak dirapikan sekarang).
+- Sapuan dijalankan sebelum #287/#288; butir yang mungkin sudah beres
+  ditandai "cek ulang". Branch PR #286 disamakan dengan `main` (sesudah #289).
+
+## 2026-12-05 - Rencana pengerjaan perbaikan UI/UX (usulan)
+
+- Disusun `4-rencana-kerja/rencana-perbaikan-uiux.md`: 13 tugas (U-1 breadcrumb,
+  U-2 konfirmasi, U-3 nama bukan ID, U-4 kunci teknis, U-5 tombol sesuai hak +
+  galat jaringan, U-6 periksa Utang/tarif pajak, U-7a–g form baku per modul,
+  U-8 format tanggal/angka, U-9 glosarium dan judul, U-10 tata letak, U-11
+  login, U-12 data seeder, U-13 sapuan pelengkap) dalam 4 fase, dengan
+  berkas, pemilik modul, test, dan UAT.
+- Dasarnya memakai komponen yang sudah ada (FormField, FormErrorSummary,
+  FormDialog dari P7-6, useConfirm, MoneyInput, formatBusinessDate) dan aturan
+  All User Interface yang sudah masuk #287. Menunggu keputusan RU-1–RU-5.
+
+## 2026-12-05 - RU-1: perbaikan UI/UX dikerjakan Dafrin semua
+
+- Keputusan Dafrin: tugas U-1 sampai U-13 dikerjakan Dafrin semua, termasuk
+  layar modul Oki; Oki dikabari dan meninjau perubahan di modulnya. RU-2
+  sampai RU-5 masih menunggu.
+- Dafrin meminta pengecekan UI/UX khusus peran SDM (UIUX-3).
+
+## 2026-12-05 - Pengecekan UI/UX peran SDM (UIUX-3)
+
+- Akun `hr_seed`, kode `main` terbaru (sesudah #287/#288; migrasi erp0271 dan
+  erp0274 diterapkan ke DB dev). 15 halaman dan 11 tindakan; 3 permintaan
+  pengubah data diblokir. Hasil `5-pengerjaan/uat/UIUX-3-SDM.md` (18 temuan)
+  dan bagian H di `UIUX-perbaikan.md`.
+- Terpenting: dasbor SDM kosong; form Karyawan baru berperan bawaan Manajer
+  Operasional; batalkan cuti yang disetujui tanpa konfirmasi. Breadcrumb SDM
+  sudah Indonesia setelah #287, grup Dokumen masih "Documents".
+
+## 2026-12-06 - Temuan Dafrin di Data karyawan (U-14)
+
+- Uji manual Dafrin di halaman Karyawan: peran harus bisa ganda (kotak
+  centang); form Ubah terlalu banyak ruang kosong; tabel perlu tombol Detail;
+  data diri (jenis kelamin, tempat/tanggal lahir, status pernikahan) tampil di
+  detail tetapi tidak ada di form tambah/ubah maupun `/accounts`; arsip tidak
+  punya tampilan; Ekspor tidak berfungsi (dicek: galat 500); dialog Tambah
+  rekening terlalu kecil.
+- Dicatat di `UIUX-3-SDM.md` (D1–D7) dan sebagai tugas **U-14** di
+  `rencana-perbaikan-uiux.md` dengan prompt AI. Keputusan terbuka: RU-6
+  (tempat simpan data diri; usulan tetap di akun login) dan RU-7 (arsip:
+  filter Diarsipkan + Pulihkan).
+
+## 2026-12-06 - RU-6 dan RU-7 diputuskan (U-14)
+
+- RU-6: data diri tetap di akun login; diisi di form Ubah karyawan bila sudah
+  punya login dan di `/accounts` oleh pemiliknya; form tambah tidak memuatnya.
+  Tanpa perubahan skema.
+- RU-7: karyawan yang diarsipkan tampil lewat filter "Diarsipkan" dengan
+  tombol Pulihkan; konfirmasi sebelum mengarsipkan.
+- U-14 siap dikerjakan setelah Dafrin memberi lampu hijau.
+
+## 2026-12-06 - RU-2 sampai RU-5 diterima; temuan Tugas (U-15)
+
+- Dafrin menerima usulan RU-2 sampai RU-5 (urutan fase, tombol Simpan tidak
+  dinonaktifkan, daftar istilah dokumen sendiri, login sebagai prototipe
+  halaman). **Semua dicatat dulu; implementasi menunggu instruksi Dafrin.**
+- Halaman Tugas SDM: dibuat 9 tugas contoh lewat API di DB dev (`hr_seed`).
+  Temuan Dafrin: tambah tugas lewat dialog merepotkan (minta halaman baru),
+  pilih karyawan dengan kotak pilihan bisa dicari, isian judul/rincian
+  terlalu kecil, tenggat bawaan browser, daftar tugas per karyawan belum
+  ditentukan. Dicatat di `UIUX-3-SDM.md` D8–D13 dan tugas **U-15**.
+- Terbuka: RU-8 (halaman baru bertentangan dengan aturan All User Interface
+  spec Oki dan WA-6-1; usulan dialog lebar atau pengecualian tercatat) dan
+  RU-9 (usulan bagian Tugas di detail karyawan).
+
+## 2026-12-06 - RU-8 dan RU-9 diputuskan; filter karyawan bisa diketik
+
+- RU-8: tambah tugas tetap dialog, dibuat lebar dua kolom dengan kotak
+  pilihan karyawan yang bisa diketik (tanpa rute `/new`, sesuai aturan All
+  User Interface).
+- RU-9: bagian "Tugas" di detail karyawan + tombol tambah tugas untuk
+  karyawan itu.
+- Tambahan Dafrin: filter Karyawan di daftar Tugas sulit dipakai bila lebih
+  dari 10 karyawan; filter dan pilihan karyawan di halaman SDM memakai kotak
+  pilihan yang bisa diketik, tabel tetap dipakai (U-15 butir 7, UIUX-3 D14).
+
+## 2026-12-06 - Temuan Jadwal kerja (U-16)
+
+- Temuan Dafrin: hapus jadwal satu per satu merepotkan (perlu pilih banyak dan
+  hapus sekaligus); Isi dari pola perlu kotak pilihan karyawan yang bisa
+  diketik; arti kolom "Nama shift" tidak jelas; dialog terlalu kecil.
+- Dicek di kode: hapus hanya per sel; "Nama shift" = label bebas opsional di
+  bawah jam (tidak dipakai hitungan); dialog memakai lebar bawaan. Dicatat di
+  `UIUX-3-SDM.md` D15–D18 dan tugas **U-16** (butuh rute backend hapus banyak).
+- Terbuka: RU-10 (usulan centang baris + hapus per rentang tanggal) dan RU-11
+  (usulan tetap isian bebas, diberi label dan contoh).
+
+## 2026-12-06 - RU-10/RU-11 diterima; Absensi (U-17)
+
+- RU-10 (a) centang baris + hapus per rentang dan RU-11 (a) label shift dengan contoh diterima.
+- Absensi: tampilan dinilai cukup; hanya filter karyawan perlu kotak pilihan yang bisa diketik (U-17). Pertanyaan Dafrin apakah SDM perlu mengisi absensi termasuk Cuti dijawab dengan usulan RU-12: SDM tetap bisa mengisi sebagai koreksi/cadangan, tetapi status Cuti hanya lewat menu Cuti.
+
+## 2026-12-06 - RU-12 diterima; Kunjungan lokasi (U-18, U-19)
+
+- RU-12 diterima: SDM tetap bisa mengisi absensi (koreksi/cadangan), status
+  Cuti hanya lewat menu Cuti.
+- Kunjungan lokasi: data contoh 3 check-in hari ini (Fahri, Ade, Bilal) dibuat
+  lewat API portal karyawan. Filter proyek kosong bukan karena tidak ada
+  proyek, tetapi karena SDM tidak punya `project:read` sehingga `GET /projects`
+  ditolak 403. Pemilih karyawan kebanyakan bukan kotak pilihan yang bisa
+  diketik karena komponen bersamanya (`EmployeeSelect`) dropdown biasa;
+  dicatat sebagai **U-18** (komponen bersama) dan **U-19** (halaman Kunjungan
+  lokasi), `UIUX-3-SDM.md` D21–D27.
+
+## 2026-12-06 - U-18/U-19 disetujui; temuan Cuti (U-20)
+
+- Usulan U-18 (kotak pilihan karyawan bersama) dan U-19 (Kunjungan lokasi) disetujui Dafrin.
+- Cuti: tidak ada pencarian nama; aksi jangan titik tiga (tampilkan ikon); Catat cuti dengan kotak pilihan karyawan, jenis cuti radio button, dialog lebar. Usulan tambahan: sisa kuota di tiap radio, jumlah hari dan peringatan kuota/bentrok, kolom Periode, konfirmasi + alasan saat membatalkan cuti disetujui, lampiran (menyusul). Dicatat sebagai U-20 (UIUX-3 D28–D35). Terbuka: RU-13 (aturan ikon maks. 4, bersinggungan dengan spec Oki) dan RU-14 (lampiran).
+
+## 2026-12-06 - RU-13/RU-14 diputuskan; Lembur (U-21)
+
+- RU-13: aksi baris maks. 4 ikon (aturan umum, dikabarkan ke Oki). RU-14: surat dokter wajib untuk cuti Sakit, tidak ditunda; opsional untuk jenis lain.
+- Lembur: sekarang jam desimal per pengajuan; tarif sudah dinamis untuk seluruh perusahaan (tarif tetap per jam atau rumus PP 35/2021) di Pengaturan › Penggajian, belum per karyawan. Usulan RU-15 (jam mulai–selesai, durasi otomatis, pembulatan per 30 menit) dan RU-16 (tarif per karyawan opsional). Dicatat sebagai U-21 (UIUX-3 D36–D39).
+
+## 2026-12-06 - RU-15/RU-16 diterima; Laporan kerja (U-22)
+
+- RU-15 (jam mulai–selesai, pembulatan per 30 menit) dan RU-16 (tarif lembur
+  per karyawan opsional) diterima.
+- Laporan kerja dicek atas permintaan Dafrin: rincian laporan terbuka di bawah
+  tabel 46 baris dan tidak terlihat, ikon aksi berupa tautan keluar, deretan
+  tanggal merah di setiap baris, tanpa ringkasan/pencarian/filter, dua
+  pengatur periode, penilaian dropdown 1–5 tanpa label. Dirancang ulang
+  sebagai U-22 (UIUX-3 D40–D48); terbuka RU-17 (usulan rincian di halaman
+  `/hr/work-reports/$employeeId`).
+
+## 2026-12-06 - RU-17 diputuskan; Penggajian (U-23) dan Rekap upah freelance (U-24)
+
+- RU-17: rincian laporan kerja di halaman sendiri.
+- Penggajian: dialog Tambah baris sempit dan pilih karyawan perlu kotak
+  pilihan bisa diketik (Dafrin). Dijawab: Catatan tercetak di slip gaji;
+  Potongan lain satu angka (contoh kasbon, denda, pinjaman, ganti rugi alat),
+  banyak potongan harus dijumlah manual. Usulan RU-18: potongan dan tunjangan
+  sebagai baris rincian yang tercetak di slip (tabel baru). Saran tampilan:
+  urutan langkah bulan, kartu ringkasan, kolom dikelompokkan. Dicatat U-23.
+- Rekap upah freelance: usulan RU-19 halaman rincian per freelance (hari,
+  alasan sah/tidak, borongan, riwayat pembayaran). Dicatat U-24.
+
+## 2026-12-06 - RU-18 dan RU-19 diputuskan
+
+- RU-18: potongan dan tunjangan gaji sebagai baris rincian (jenis, keterangan, nilai) yang tercetak di slip; butuh tabel rincian baru di modul `human_resource` (Gate 1–2 saat dikerjakan).
+- RU-19: rekap upah freelance dengan halaman rincian per freelance (hari, alasan sah/tidak, borongan, riwayat pembayaran).
+- Semua keputusan RU-1 sampai RU-19 sudah diambil; tugas U-1 sampai U-24 tercatat dan menunggu instruksi eksekusi Dafrin. Halaman SDM selesai dicek; berikutnya grup Dokumen (Berkas, Tanda tangan).
+
+## 2026-12-06 - Rekomendasi Berkas dan Tanda tangan (U-25)
+
+- Atas permintaan Dafrin, rekomendasi tata letak grup Dokumen: Berkas dari
+  kartu besar menjadi tabel dengan jenis berlabel, pihak terkait, tanggal,
+  status, jumlah tanda tangan, filter, tab kategori, dan panel pratinjau
+  (RU-20); tiga menu Tanda tangan digabung jadi satu menu bertab (Menunggu
+  saya, Saya minta, Semua tanda tangan), gambar tanda tangan pindah ke Akun
+  saya, minta tanda tangan juga dari aksi baris Berkas (RU-21). Dicatat
+  sebagai U-25, menunggu keputusan RU-20 dan RU-21.
+
+## 2026-12-06 - RU-20 dan RU-21 diputuskan, pratinjau wajib
+
+- RU-20 (Berkas jadi tabel) dan RU-21 (Tanda tangan satu menu bertab)
+  disetujui Dafrin, dengan tambahan: **pratinjau dokumen wajib ada**: panel
+  pratinjau di Berkas, pratinjau di dialog Tanda tangani (dibaca sebelum
+  menandatangani), di dialog Minta tanda tangan, dan dari baris tab Saya
+  minta/Semua tanda tangan (U-25 butir 2a).
+- Semua keputusan RU-1 sampai RU-21 sudah diambil; tugas U-1 sampai U-25
+  tercatat dan menunggu instruksi eksekusi Dafrin.
+
+## 2026-12-06 - Eksekusi dimulai: U-18 (ERP-0277)
+
+- PR #286 di-merge. Pekerjaan gudang/inventaris yang belum di-commit di
+  `feat/warehouse-inventory-adjustment` disimpan utuh di `stash@{0}` atas
+  permintaan Dafrin sebelum pindah branch.
+- U-18 dikerjakan: `EmployeeCombobox` (cari nama atau kode) menggantikan
+  pemilih karyawan lama di Absensi, Cuti, Lembur, Penggajian, Jadwal, Tugas,
+  dan filter Kunjungan lokasi (sebelumnya maks. 100 karyawan). Cek otomatis
+  lulus; UAT browser menunggu database dev menyala.
+- UAT U-18 diuji manual Dafrin: Valid semua (5/5), tanpa temuan.
+
+## 2026-12-06 - U-14 halaman Karyawan (ERP-0278)
+
+- U-18 di-merge (#291). U-14 dikerjakan di
+  `feat/erp-0278-u14-halaman-karyawan`: peran organisasi jadi kotak centang
+  tanpa peran bawaan (form tambah dan form ubah), data diri bisa diisi di form
+  ubah (bila sudah punya login) dan di kartu "Data diri" pada `/accounts`, aksi
+  Detail di tabel, filter Arsip dengan tombol Pulihkan, form ubah disusun ulang,
+  dialog rekening dilebarkan, kolom Tingkat dan Dibuat dibuang.
+- Galat 500 ekspor karyawan ternyata dari kolom Tanggal masuk (objek tanggal
+  diperlakukan sebagai teks); sudah diperbaiki. Ditemukan juga cache profil 5
+  menit yang membuat perubahan data diri tidak langsung terlihat; diperbaiki.
+- Cek otomatis lulus (tsc, lint, test backend 2320, web-admin 331, locale
+  114). UAT browser [`uat/U-14.md`](5-pengerjaan/uat/U-14.md) menunggu uji
+  manual Dafrin.
+- Dafrin 06/12: tipe kepegawaian **Alih daya disembunyikan** dari form dan
+  filter karyawan (tidak dipakai; bila dipakai akan ikut penggajian padahal
+  digaji vendor). Data dan API tetap menerima nilai itu. UAT U-14 langkah 9.
+
+## 2026-12-06 - U-15 halaman Tugas SDM (ERP-0279)
+
+- U-14 di-merge (#292). U-15 dikerjakan di `feat/erp-0279-u15-tugas-sdm`:
+  dialog tugas lebar dua kolom (judul dan rincian besar di kiri, karyawan dan
+  tenggat di kanan), kartu "Tugas" di detail karyawan dengan tombol "Tambah
+  tugas untuk karyawan ini", judul halaman "Tugas", dan 8 tugas contoh di
+  seeder (dijalankan dua kali: 8 lalu 0).
+- API tugas belum dipindah ke `/tasks` (spec Oki BE-7-1 belum dimulai);
+  panggilannya tetap di satu helper sehingga perpindahan nanti hanya mengganti
+  helper itu. UAT [`uat/U-15.md`](5-pengerjaan/uat/U-15.md) menunggu uji
+  manual Dafrin.
+- UAT U-15 diuji manual Dafrin: Valid semua (6/6), tanpa temuan.
+
+## 2026-12-06 - U-16 Jadwal kerja SDM (ERP-0280)
+
+- U-15 di-merge (#293). U-16 dikerjakan di `feat/erp-0280-u16-jadwal-kerja`:
+  kotak cari di atas tabel jadwal, centang baris karyawan + tombol "Hapus
+  jadwal" dengan rentang tanggal (bawaan minggu yang tampil), jumlah jadwal
+  yang akan dihapus, konfirmasi, dan tercatat di Log Audit; Isi dari pola bisa
+  untuk beberapa karyawan (terisi dari yang dicentang); "Nama shift" menjadi
+  "Label shift (opsional)" dengan contoh; dialog dilebarkan.
+- UAT [`uat/U-16.md`](5-pengerjaan/uat/U-16.md) menunggu uji manual Dafrin.
+- UAT U-16 diuji manual Dafrin: Valid semua (6/6), tanpa temuan.
+
+## 2026-12-07 - Sisa rencana UI/UX dalam satu cabang (ERP-0281 s.d. ERP-0300)
+
+- Atas permintaan Dafrin ("semua sekaligus"), semua tugas U yang tersisa
+  dikerjakan di `feat/erp-0281-uiux-sisa`: SDM (U-17, U-19 s.d. U-24), lintas
+  modul (U-2 s.d. U-5, U-8, U-9, U-25), login (U-11), seeder (U-12), sapuan
+  (U-13), form baku semua modul (U-7a/b/c/e/g, U-7f) dan tata letak (U-10).
+- U-7f/U-10 sempat disimpan di stash saat uji pertama, lalu diselesaikan dan
+  diperiksa ulang; tujuh perbaikan dari pemeriksaan itu ikut masuk.
+- UAT [`uat/UIUX-sisa.md`](5-pengerjaan/uat/UIUX-sisa.md) diuji manual Dafrin:
+  kelompok A s.d. D Valid semua.
+- Diputuskan Dafrin 07/12: sidebar Keuangan (62 menu, 25 hanya baca) tidak
+  diubah di cabang ini; dirapikan di langkah 10 bersama spec Side Nav Oki.
+- Belum: U-1 (menunggu stash gudang), U-6 (Oki), uji seeder dua kali (U-12),
+  kolom "Pihak terkait" di Berkas.

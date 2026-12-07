@@ -8,7 +8,7 @@ import { FakePaymentGateway } from '../adapters/fake-payment-gateway';
 import { SingapayPaymentGateway } from '../adapters/singapay-payment-gateway';
 import { XenditPaymentGateway } from '../adapters/xendit-payment-gateway';
 import { GatewayNotFoundError, GatewaySecretKeyMissingError } from '../errors/payment-gateway.errors';
-import { last4, openSecret, paymentSecretKey, sealSecret } from '../utils/secret-cipher';
+import { last4, openSecret, paymentSecretKey, sealSecret } from '@shared/crypto/secret-cipher';
 
 /** A gateway as the API shows it: never the ciphertext, never the plaintext. */
 export type TGatewayView = Omit<

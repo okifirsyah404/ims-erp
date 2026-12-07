@@ -50,7 +50,7 @@ let overtime: TOvertimeRequestSelect[];
 let attendance: TAttendanceSelect[];
 let salaries: TEmployeeSalaryRecordSelect[];
 /** Salary periods in force per employee (ERP-0119), as `SalaryPeriodService.amountsFor` returns them. */
-let agreed: Map<string, { baseSalary: number; allowances: number }>;
+let agreed: Map<string, { baseSalary: number; allowances: number; overtimeHourlyRate?: number | null }>;
 /** Payslip PDF jobs queued on approval (ERP-0122). */
 let payslipJobs: string[];
 
@@ -96,6 +96,26 @@ const inScope = (scoped: THrScope) => (row: { employeeId: string }) => {
 	const employee = staff.find((item) => item.id === row.employeeId);
 	return !!employee && visible(employee, scoped);
 };
+
+/** U-20: an in-memory document module for leave attachments. */
+let leaveDocuments: { id: string; sourceId: string; status: string; files: { id: string; fileName: string }[] }[] = [];
+const fakeDocuments = {
+	listBySource: async (_module: string, _type: string, sourceId: string) => leaveDocuments.filter((row) => row.sourceId === sourceId) as never,
+	createDraft: async (input: { sourceId: string }) => {
+		const row = { id: crypto.randomUUID(), sourceId: input.sourceId, status: 'draft', files: [] };
+		leaveDocuments.push(row);
+		return row as never;
+	},
+	uploadFile: async (id: string, body: unknown) => {
+		const file = (body as { file: File }).file;
+		const row = leaveDocuments.find((item) => item.id === id)!;
+		const stored = { id: crypto.randomUUID(), fileName: file.name };
+		row.files.push(stored);
+		return stored as never;
+	},
+	downloadFile: async (_id: string, fileId: string) => ({ url: `https://files.test/${fileId}`, fileName: 'surat.pdf', mimeType: 'application/pdf' }),
+};
+const letter = () => new File([new Uint8Array([37, 80, 68, 70])], 'surat-dokter.pdf', { type: 'application/pdf' });
 
 function leaveService() {
 	return new LeaveService(
@@ -165,6 +185,9 @@ function leaveService() {
 		},
 		people(),
 		{ run: (work) => work({} as never) },
+		undefined,
+		undefined,
+		fakeDocuments,
 	);
 }
 
@@ -200,9 +223,16 @@ function attendanceService() {
 	);
 }
 
+/** U-23: item lines per record, by the fake salary repository. */
+let salaryItems: { recordId: string; kind: 'allowance' | 'deduction'; category: string; description: string | null; amount: number }[] = [];
+
 function salaryService(attendancePays?: Map<string, TAttendancePay>) {
 	return new SalaryService(
 		{
+			listItems: async (ids) => salaryItems.filter((item) => ids.includes(item.recordId)).map((item, position) => ({ ...item, id: `${item.recordId}-${position}`, salaryRecordId: item.recordId, position }) as never),
+			replaceItems: async (recordId, items) => {
+				salaryItems = [...salaryItems.filter((item) => item.recordId !== recordId), ...items.map((item) => ({ ...item, recordId }))];
+			},
 			listPeriod: async (period, scoped) => salaries.filter((row) => row.period === period).filter(inScope(scoped)),
 			findById: async (id) => salaries.find((row) => row.id === id) ?? null,
 			upsertDraft: async (data) => {
@@ -233,7 +263,7 @@ function salaryService(attendancePays?: Map<string, TAttendancePay>) {
 		people(),
 		leaveService(),
 		{ run: (work) => work({} as never) },
-		{ amountsFor: async () => agreed },
+		{ amountsFor: async () => new Map([...agreed].map(([id, row]) => [id, { overtimeHourlyRate: null, ...row }])) },
 		{ enqueue: async (recordId) => void payslipJobs.push(recordId) },
 		undefined,
 		undefined,
@@ -380,9 +410,41 @@ describe('employee scope', () => {
 	});
 });
 
+describe('U-23 itemised salary lines (RU-18)', () => {
+	test('lines add to the fixed allowances and the other deductions, replace the old lines and come back on the month', async () => {
+		salaryItems = [];
+		const body = salaryBodySchema.parse({
+			period: '2026-11',
+			employeeId: E1,
+			baseSalary: 5_000_000_00,
+			allowances: 200_000_00,
+			items: [
+				{ kind: 'allowance', category: 'transport', description: 'Transport proyek', amount: 150_000_00 },
+				{ kind: 'deduction', category: 'cash_advance', description: 'Kasbon 2 dari 5', amount: 300_000_00 },
+				{ kind: 'deduction', category: 'fine', amount: 50_000_00 },
+			],
+		});
+		const saved = await salaryService().save(scope, 'hr', body);
+		expect([saved.allowances, saved.deductions]).toEqual([350_000_00, 350_000_00]);
+		const month = await salaryService().period(scope, '2026-11');
+		expect(month.rows[0]!.items.map((item) => [item.kind, item.category, item.amount])).toEqual([
+			['allowance', 'transport', 150_000_00],
+			['deduction', 'cash_advance', 300_000_00],
+			['deduction', 'fine', 50_000_00],
+		]);
+		await salaryService().save(scope, 'hr', salaryBodySchema.parse({ period: '2026-11', employeeId: E1, baseSalary: 5_000_000_00, items: [] }));
+		expect((await salaryService().period(scope, '2026-11')).rows[0]!.items).toEqual([]);
+	});
+
+	test('a category must belong to its kind', () => {
+		expect(salaryBodySchema.safeParse({ period: '2026-11', employeeId: E1, baseSalary: 1, items: [{ kind: 'allowance', category: 'fine', amount: 1 }] }).success).toBe(false);
+		expect(salaryBodySchema.safeParse({ period: '2026-11', employeeId: E1, baseSalary: 1, items: [{ kind: 'deduction', category: 'loan', amount: 0 }] }).success).toBe(false);
+	});
+});
+
 describe('leave', () => {
-	const record = (extra: Record<string, unknown>) =>
-		leaveService().createLeave(scope, 'hr', leaveBodySchema.parse({ employeeId: E1, leaveTypeId: ANNUAL, startDate: '2026-11-09', endDate: '2026-11-13', ...extra }));
+	const record = (extra: Record<string, unknown>, file?: File) =>
+		leaveService().createLeave(scope, 'hr', leaveBodySchema.parse({ employeeId: E1, leaveTypeId: ANNUAL, startDate: '2026-11-09', endDate: '2026-11-13', ...extra }), file);
 
 	test('quota counts approved and pending days; overlap is refused', async () => {
 		const first = await record({});
@@ -391,7 +453,7 @@ describe('leave', () => {
 		await record({ startDate: '2026-12-01', endDate: '2026-12-05' }); // 5 more, 2 left
 		await expect(record({ startDate: '2026-12-14', endDate: '2026-12-16' })).rejects.toMatchObject({ key: 'hr.leave.quota', params: { remaining: 2, requested: 3 } });
 		// Sick leave has no quota.
-		expect((await record({ leaveTypeId: SICK, startDate: '2026-12-21', endDate: '2026-12-26' })).days).toBe(6);
+		expect((await record({ leaveTypeId: SICK, startDate: '2026-12-21', endDate: '2026-12-26' }, letter())).days).toBe(6);
 		const [balance] = await leaveService().balances(scope, E1, 2026);
 		expect(balance).toMatchObject({ approved: 0, pending: 10, remaining: 2 });
 	});
@@ -415,9 +477,33 @@ describe('leave', () => {
 			{ organizationId: OTHER_ORG, all: false },
 			'hr',
 			leaveBodySchema.parse({ employeeId: E3, leaveTypeId: SICK, startDate: '2026-11-09', endDate: '2026-11-09' }),
+			letter(),
 		);
 		await expect(leaveService().approveLeave(scope, 'owner', leave.id, null)).rejects.toBeInstanceOf(HrNotFoundError);
 		expect((await leaveService().listLeave(scope, { page: 1, limit: 20, sort: 'createdAt', order: 'desc' })).data).toHaveLength(0);
+	});
+
+	test('U-20 (RU-14): a sick leave needs the doctor\'s letter, kept in the document module and listed on the request', async () => {
+		leaveDocuments = [];
+		await expect(record({ leaveTypeId: SICK, startDate: '2026-11-10', endDate: '2026-11-10' })).rejects.toMatchObject({ key: 'hr.leave.attachmentRequired' });
+		const sick = await record({ leaveTypeId: SICK, startDate: '2026-11-10', endDate: '2026-11-10' }, letter());
+		expect(sick.attachments).toEqual([{ documentId: leaveDocuments[0]!.id, fileId: leaveDocuments[0]!.files[0]!.id, fileName: 'surat-dokter.pdf' }]);
+		// A second file joins the same document; the link comes from the document module.
+		const more = await leaveService().addAttachment(scope, 'hr', sick.id, letter());
+		expect(more.attachments).toHaveLength(2);
+		expect(leaveDocuments).toHaveLength(1);
+		expect((await leaveService().attachmentLink(scope, 'hr', sick.id, more.attachments[1]!.fileId)).url).toContain(more.attachments[1]!.fileId);
+		await expect(leaveService().attachmentLink(scope, 'hr', sick.id, crypto.randomUUID())).rejects.toBeInstanceOf(HrNotFoundError);
+		// Other types may go without a file.
+		expect((await record({ startDate: '2026-11-16', endDate: '2026-11-16' })).attachments).toEqual([]);
+	});
+
+	test('U-20 (D34): HR cancelling an approved leave gives a reason; the employee portal path does not need one', async () => {
+		const leave = await record({ startDate: '2026-11-09', endDate: '2026-11-09' });
+		await leaveService().approveLeave(scope, 'owner', leave.id, null);
+		await expect(leaveService().cancelLeave(scope, 'hr', leave.id, null, { requireReason: true })).rejects.toMatchObject({ key: 'hr.leave.cancelReasonRequired' });
+		await expect(leaveService().cancelLeave(scope, 'hr', leave.id, '  ', { requireReason: true })).rejects.toMatchObject({ key: 'hr.leave.cancelReasonRequired' });
+		expect((await leaveService().cancelLeave(scope, 'hr', leave.id, null)).status).toBe('cancelled');
 	});
 
 	test('a weekend-only range has no working day', async () => {
@@ -472,6 +558,18 @@ describe('attendance', () => {
 			['present', 'import'],
 			['sick', 'import'],
 		]);
+	});
+
+	test('U-17 (RU-12): leave is never entered by hand or imported; field and freelance rows are marked', async () => {
+		expect(attendanceRecordSchema.safeParse({ employeeId: E1, date: '2026-11-02', status: 'leave', checkIn: null, checkOut: null }).success).toBe(false);
+		expect(attendanceRecordSchema.safeParse({ employeeId: E1, date: '2026-11-02', status: 'sick', checkIn: null, checkOut: null }).success).toBe(true);
+		const file = csv('absen.csv', 'kode;tanggal;status;masuk;pulang;catatan\nEMP-0001;2026-11-02;cuti;;;\n');
+		const result = await attendanceService().import(scope, 'hr', file);
+		expect(result).toEqual({ imported: 0, errors: [{ row: 2, code: 'statusLeave', value: 'cuti' }] });
+		staff[0] = { ...staff[0]!, placement: 'field' } as typeof staff[number];
+		const sheet = await attendanceService().day(scope, '2026-11-02');
+		expect(sheet.find((row) => row.employee.id === E1)?.siteCheckIn).toBe(true);
+		expect(sheet.find((row) => row.employee.id === E2)?.siteCheckIn).toBe(false);
 	});
 
 	test('a code used in two visible organizations is reported, not guessed', async () => {

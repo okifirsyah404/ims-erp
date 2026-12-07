@@ -8,6 +8,7 @@ import type { TCompanyProfile } from './company-api';
 import { currentLanguage } from '@/i18n';
 import { minorToRupiah, rupiahToMinor } from './format';
 import { organizationHeaders as organizationOnlyHeaders } from './organization-store';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * Organization header plus `Accept-Language`, so finance errors (for example
@@ -46,7 +47,7 @@ async function request<T>(
 	path: string,
 	init?: RequestInit,
 ): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			...organizationHeaders(),
@@ -1080,6 +1081,9 @@ export type TAgingResponse = {
 	buckets: readonly TAgingBucket[];
 	rows: Array<{
 		customerId?: string | null;
+		/** Customer code and name (U-3); null without a customer or when it is deleted. */
+		customerCode?: string | null;
+		customerName?: string | null;
 		supplierCompanyId?: string | null;
 		buckets: Record<TAgingBucket, number>;
 		total: number;
@@ -1747,7 +1751,7 @@ export function openingSubledgerQueryOptions() {
 export async function importOpeningSubledger(ledger: TSubledger, asOfDate: string, file: File): Promise<TOpeningSubledgerImportResult> {
 	const form = new FormData();
 	form.append('file', file);
-	const response = await fetch(`${API_URL}/finance/ledger/opening-balances/subledger/import?ledger=${ledger}&asOfDate=${asOfDate}`, {
+	const response = await fetchOrNetworkError(`${API_URL}/finance/ledger/opening-balances/subledger/import?ledger=${ledger}&asOfDate=${asOfDate}`, {
 		method: 'POST',
 		credentials: 'include',
 		headers: { ...organizationHeaders() },
@@ -1798,7 +1802,7 @@ export async function importBankStatement(
 ): Promise<{ imported: number; skipped: number; errors: { row: number; code: string; value: string }[] }> {
 	const form = new FormData();
 	form.append('file', file);
-	const response = await fetch(`${API_URL}/finance/reconciliations/${reconciliationId}/statement`, {
+	const response = await fetchOrNetworkError(`${API_URL}/finance/reconciliations/${reconciliationId}/statement`, {
 		method: 'POST',
 		credentials: 'include',
 		headers: { ...organizationHeaders() },

@@ -4,8 +4,21 @@ import type auth from '../en/auth';
 const auth_: Record<keyof typeof auth, string> = {
 	'login.title': 'Selamat datang kembali',
 	'login.subtitle': 'Masuk ke akun {{app}} Anda',
-	'login.identifier': 'Email atau username',
-	'login.identifierPlaceholder': 'm@example.com atau johndoe',
+	'login.identifier': 'Nama pengguna atau email',
+	'login.identifierPlaceholder': 'Nama pengguna atau email kantor, mis. budi.santoso',
+	// U-11: investor masuk dengan email pribadi, bukan email kantor.
+	'login.identifierPlaceholderInvestor': 'Nama pengguna atau email, mis. budi@gmail.com',
+	'login.passwordPlaceholder': 'Kata sandi Anda',
+	'login.showPassword': 'Tampilkan kata sandi',
+	'login.hidePassword': 'Sembunyikan kata sandi',
+	// U-11 (E1): identitas per aplikasi di halaman masuk dan tautan antaraplikasi.
+	'login.otherApps': 'Salah aplikasi? Masuk ke:',
+	'brand.admin.name': 'Admin ERP',
+	'brand.admin.audience': 'Untuk staf kantor: penjualan, pembelian, gudang, keuangan, dan SDM.',
+	'brand.employee.name': 'Portal Karyawan',
+	'brand.employee.audience': 'Untuk teknisi dan karyawan lapangan: absensi, tugas, laporan kerja, cuti, dan slip gaji.',
+	'brand.investor.name': 'Portal Investor',
+	'brand.investor.audience': 'Untuk investor: modal, bagi hasil, laporan, dan pengajuan dana.',
 	// Still used by the forgot-password form (email-only flow).
 	'login.email': 'Email',
 	'login.emailPlaceholder': 'm@example.com',

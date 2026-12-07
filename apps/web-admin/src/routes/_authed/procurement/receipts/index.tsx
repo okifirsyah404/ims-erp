@@ -17,7 +17,7 @@ import {
 } from '@ims-erp/ui/components/input-group';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { formatBusinessDate } from '@/lib/format';
-import { goodsReceiptsQueryOptions, type TGoodsReceipt } from '@/lib/goods-receipt-api';
+import { goodsReceiptsQueryOptions, receivingWarehousesQueryOptions, type TGoodsReceipt } from '@/lib/goods-receipt-api';
 import { usePermission } from '@/lib/use-permission';
 import { GoodsReceiptCreateDialog } from '@/components/procurement/goods-receipt-create-dialog';
 import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
@@ -57,6 +57,14 @@ function GoodsReceiptListPage() {
 		}),
 	);
 
+	// U-10 D8: the list carries only the warehouse id; name it from the
+	// receiving warehouses (an archived one shows "—").
+	const warehouses = useQuery(receivingWarehousesQueryOptions());
+	const warehouseNames = useMemo(
+		() => new Map((warehouses.data ?? []).map((warehouse) => [warehouse.id, warehouse.name])),
+		[warehouses.data],
+	);
+
 	const columns = useMemo<ColumnDef<DataTableFeatures, TGoodsReceipt, CellData>[]>(
 		() => [
 			{
@@ -85,12 +93,17 @@ function GoodsReceiptListPage() {
 				cell: ({ row }) => formatBusinessDate(row.original.receiptDate, i18n.language),
 			},
 			{
+				id: 'warehouse',
+				header: t('procurement:receipt.warehouse'),
+				cell: ({ row }) => (row.original.warehouseId ? (warehouseNames.get(row.original.warehouseId) ?? '—') : '—'),
+			},
+			{
 				id: 'supplierDeliveryRef',
 				header: t('procurement:receipt.supplierDeliveryRef'),
 				cell: ({ row }) => row.original.supplierDeliveryRef ?? '—',
 			},
 		],
-		[t, i18n.language, sort],
+		[t, i18n.language, sort, warehouseNames],
 	);
 
 	return (

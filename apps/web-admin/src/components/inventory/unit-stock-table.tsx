@@ -15,7 +15,7 @@ import { ServerSortHeader, type TServerSort } from '@/components/data-table/serv
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { ItemThumb } from '@/components/item-thumb';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
-import { formatIdr } from '@/lib/format';
+import { formatDate, formatIdr } from '@/lib/format';
 import { SERIAL_STATUSES } from '@/lib/inventory-api';
 import { catalogCategoriesQueryOptions } from '@/lib/item-category-api';
 import { useListState } from '@/lib/list-state-store';
@@ -57,7 +57,7 @@ export function UnitStockTable({
 	/** List state key in the shared store. */
 	listKey: string;
 }) {
-	const { t } = useTranslation(['inventory', 'product', 'common']);
+	const { t, i18n } = useTranslation(['inventory', 'product', 'common']);
 	const navigate = useNavigate();
 	const canSeeCost = usePermission('product.read_cost');
 	const list = useListState(listKey, { sort: 'serialNumber', order: 'asc', filters: { status: 'in_stock' } });
@@ -151,13 +151,14 @@ export function UnitStockTable({
 				id: 'acquiredOn',
 				header: sortHeader(t('inventory:stockUnits.acquiredOn'), 'acquiredOn'),
 				meta: { cellClassName: 'text-xs' },
-				cell: ({ row }) => row.original.acquiredOn ?? '—',
+				cell: ({ row }) => (row.original.acquiredOn ? formatDate(row.original.acquiredOn, i18n.language) : '—'),
 			},
 			{
 				id: 'warranty',
 				header: t('inventory:stockUnits.warrantyEnd'),
 				meta: { cellClassName: 'text-xs' },
-				cell: ({ row }) => row.original.supplierWarrantyExpiresOn ?? '—',
+				cell: ({ row }) =>
+					row.original.supplierWarrantyExpiresOn ? formatDate(row.original.supplierWarrantyExpiresOn, i18n.language) : '—',
 			},
 			...(canSeeCost
 				? [
@@ -171,7 +172,7 @@ export function UnitStockTable({
 				: []),
 		],
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- sortHeader closes over the sort state listed here
-		[t, kind, warehouseId, canSeeCost, sort.key, sort.order],
+		[t, i18n.language, kind, warehouseId, canSeeCost, sort.key, sort.order],
 	);
 
 	const rows = data?.data ?? [];

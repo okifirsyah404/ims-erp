@@ -44,6 +44,7 @@ import {
 	DEFERRED_REVENUE_SERVICE_TOKEN,
 	RECEIVABLE_ADJUSTMENT_SERVICE_TOKEN,
 	RECEIVABLE_EXPORT_SERVICE_TOKEN,
+	RECEIVABLE_AGING_SERVICE_TOKEN,
 	FINANCIAL_REPORT_EXPORT_SERVICE_TOKEN,
 	GATEWAY_SETTLEMENT_SERVICE_TOKEN,
 	TAX_LEDGER_SERVICE_TOKEN,
@@ -113,6 +114,7 @@ import { DeferredRevenueRepository } from './repositories/deferred-revenue.repos
 import { DeferredRevenueService } from './services/deferred-revenue.service';
 import { ReceivableAdjustmentService } from './services/receivable-adjustment.service';
 import { ReceivableExportService } from './services/receivable-export.service';
+import { ReceivableAgingService } from './services/receivable-aging.service';
 import { FinancialReportExportService } from './services/financial-report-export.service';
 import { GatewaySettlementService } from './services/gateway-settlement.service';
 import { PayrollLedgerService } from './services/payroll-ledger.service';
@@ -249,6 +251,7 @@ export function registerFinance(container: DependencyContainer): void {
 	container.register(DEFERRED_REVENUE_PORT_TOKEN, { useClass: DeferredRevenueService });
 	container.register(RECEIVABLE_ADJUSTMENT_SERVICE_TOKEN, { useClass: ReceivableAdjustmentService });
 	container.register(RECEIVABLE_EXPORT_SERVICE_TOKEN, { useClass: ReceivableExportService });
+	container.register(RECEIVABLE_AGING_SERVICE_TOKEN, { useClass: ReceivableAgingService });
 	container.register(FINANCIAL_REPORT_EXPORT_SERVICE_TOKEN, { useClass: FinancialReportExportService });
 	container.register(GATEWAY_SETTLEMENT_SERVICE_TOKEN, { useClass: GatewaySettlementService });
 	container.register(TAX_LEDGER_SERVICE_TOKEN, { useClass: TaxLedgerService });

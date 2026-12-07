@@ -12,6 +12,7 @@ import { MonthPicker } from '@ims-erp/ui/components/month-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { TimePicker } from '@ims-erp/ui/components/time-picker';
 import { DataTable } from '@/components/data-table/data-table';
+import { EmployeeCombobox } from '@/components/hr/employee-combobox';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { AttendanceList } from '@/components/hr/attendance-list';
@@ -20,6 +21,7 @@ import { toast } from '@/components/toast';
 import { todayBusinessDate } from '@/lib/format';
 import {
 	ATTENDANCE_STATUSES,
+	MANUAL_ATTENDANCE_STATUSES,
 	attendanceDayQueryOptions,
 	attendanceMonthQueryOptions,
 	importAttendance,
@@ -48,7 +50,7 @@ function AttendancePage() {
 	const [importing, setImporting] = useState(false);
 
 	return (
-		<div className='flex flex-col gap-6 p-6'>
+		<div className='flex flex-col gap-6'>
 			<div className='flex flex-wrap items-start justify-between gap-2'>
 				<div>
 					<h1 className='text-2xl font-bold'>{t('hr:attendance.title')}</h1>
@@ -118,6 +120,18 @@ function DaySheet({ date, rows, canRecord }: { date: string; rows: TAttendanceDa
 		),
 	);
 	const [busy, setBusy] = useState(false);
+	// U-10 D9: find an employee and look at office or field/freelance staff apart.
+	const [query, setQuery] = useState('');
+	const [group, setGroup] = useState<'all' | 'office' | 'field'>('all');
+	const shown = useMemo(() => {
+		const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+		return rows.filter((row) => {
+			if (group === 'office' && row.siteCheckIn) return false;
+			if (group === 'field' && !row.siteCheckIn) return false;
+			const haystack = `${row.employee.fullName} ${row.employee.employeeCode}`.toLowerCase();
+			return words.every((word) => haystack.includes(word));
+		});
+	}, [rows, query, group]);
 
 	if (rows.length === 0) {
 		return (
@@ -140,6 +154,12 @@ function DaySheet({ date, rows, canRecord }: { date: string; rows: TAttendanceDa
 				<>
 					<div className='font-medium'>{row.original.employee.fullName}</div>
 					<div className='text-xs text-muted-foreground'>{row.original.employee.employeeCode}</div>
+					{/* U-17 (RU-12): attendance comes from site check-in; do not fill it twice. */}
+					{row.original.siteCheckIn && (
+						<Badge variant='outline' className='mt-1' title={t('hr:attendance.siteCheckInHint')}>
+							{t('hr:attendance.siteCheckIn')}
+						</Badge>
+					)}
 				</>
 			),
 		},
@@ -166,7 +186,7 @@ function DaySheet({ date, rows, canRecord }: { date: string; rows: TAttendanceDa
 							<SelectItem value='none' disabled>
 								{t('hr:attendance.notRecorded')}
 							</SelectItem>
-							{ATTENDANCE_STATUSES.map((status) => (
+							{MANUAL_ATTENDANCE_STATUSES.map((status) => (
 								<SelectItem key={status} value={status}>
 									{t(`hr:status.${status}`)}
 								</SelectItem>
@@ -227,39 +247,65 @@ function DaySheet({ date, rows, canRecord }: { date: string; rows: TAttendanceDa
 		},
 	];
 
+	const actions = (
+		<>
+			<Button
+				variant='outline'
+				onClick={() => {
+					// Only the rows on screen: a filtered sheet marks just that group.
+					for (const row of shown) if (editable(row) && !draft[row.employee.id]) change(row.employee.id, { status: 'present' });
+				}}
+			>
+				{t('hr:attendance.allPresent')}
+			</Button>
+			<Button
+				disabled={busy || Object.keys(draft).length === 0}
+				onClick={async () => {
+					setBusy(true);
+					try {
+						const entries = Object.values(draft).filter((entry): entry is TAttendanceEntry => !!entry);
+						const result = await saveAttendanceDay(date, entries);
+						await queryClient.invalidateQueries({ queryKey: ['hr', 'attendance'] });
+						toast.success(t('hr:attendance.saved', { saved: result.saved, skipped: result.skipped }));
+					} catch (cause) {
+						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+					} finally {
+						setBusy(false);
+					}
+				}}
+			>
+				{t('hr:attendance.save')}
+			</Button>
+		</>
+	);
+
 	return (
 		<>
-			<DataTable columns={columns} data={rows} getRowId={(row) => row.employee.id} />
-			{canRecord && (
-				<div className='flex flex-wrap justify-end gap-2'>
-					<Button
-						variant='outline'
-						onClick={() => {
-							for (const row of rows) if (editable(row) && !draft[row.employee.id]) change(row.employee.id, { status: 'present' });
-						}}
-					>
-						{t('hr:attendance.allPresent')}
-					</Button>
-					<Button
-						disabled={busy || Object.keys(draft).length === 0}
-						onClick={async () => {
-							setBusy(true);
-							try {
-								const entries = Object.values(draft).filter((entry): entry is TAttendanceEntry => !!entry);
-								const result = await saveAttendanceDay(date, entries);
-								await queryClient.invalidateQueries({ queryKey: ['hr', 'attendance'] });
-								toast.success(t('hr:attendance.saved', { saved: result.saved, skipped: result.skipped }));
-							} catch (cause) {
-								toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
-							} finally {
-								setBusy(false);
-							}
-						}}
-					>
-						{t('hr:attendance.save')}
-					</Button>
+			{/* U-10 D9: search, group filter and the save actions above the sheet. */}
+			<div className='flex flex-wrap items-center gap-2'>
+				<Input
+					type='search'
+					className='h-9 w-64'
+					aria-label={t('hr:attendance.search')}
+					placeholder={t('hr:attendance.search')}
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+				/>
+				<div className='inline-flex rounded-md border p-0.5'>
+					{(['all', 'office', 'field'] as const).map((value) => (
+						<Button key={value} size='sm' variant={group === value ? 'default' : 'ghost'} onClick={() => setGroup(value)}>
+							{t(value === 'all' ? 'hr:attendance.groupAll' : value === 'office' ? 'hr:attendance.groupOffice' : 'hr:attendance.groupField')}
+						</Button>
+					))}
 				</div>
-			)}
+				{canRecord && <div className='ml-auto flex flex-wrap gap-2'>{actions}</div>}
+			</div>
+			<DataTable
+				columns={columns}
+				data={shown}
+				getRowId={(row) => row.employee.id}
+				empty={<EmptyState size='sm' title={t('hr:attendance.noMatch')} />}
+			/>
 		</>
 	);
 }
@@ -267,6 +313,9 @@ function DaySheet({ date, rows, canRecord }: { date: string; rows: TAttendanceDa
 function MonthView({ period }: { period: string }) {
 	const { t } = useTranslation(['hr', 'common']);
 	const { data, isPending, isError, error } = useQuery(attendanceMonthQueryOptions(period));
+	/** U-17: narrows the recap to one employee (searchable, like every HR picker). */
+	const [employeeId, setEmployeeId] = useState('');
+	const rows = useMemo(() => (employeeId ? (data ?? []).filter((row) => row.employee.id === employeeId) : (data ?? [])), [data, employeeId]);
 	const columns = useMemo<ColumnDef<DataTableFeatures, TAttendanceMonthRow, CellData>[]>(
 		() => [
 			{
@@ -291,11 +340,14 @@ function MonthView({ period }: { period: string }) {
 		[t],
 	);
 	return (
-		<DataTableCard title={t('hr:attendance.month')}>
+		<DataTableCard
+			title={t('hr:attendance.month')}
+			action={<EmployeeCombobox className='w-64' value={employeeId} allowAll={t('hr:field.employee')} onChange={setEmployeeId} />}
+		>
 			{isError ? (
 				<ErrorState error={error} />
 			) : (
-				<DataTable columns={columns} data={data ?? []} getRowId={(row) => row.employee.id} loading={isPending} sortable />
+				<DataTable columns={columns} data={rows} getRowId={(row) => row.employee.id} loading={isPending} sortable />
 			)}
 		</DataTableCard>
 	);

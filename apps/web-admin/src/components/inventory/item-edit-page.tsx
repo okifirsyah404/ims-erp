@@ -33,6 +33,7 @@ export function ItemEditPage({ kind, itemId }: { kind: TProductKind; itemId: str
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const [submitting, setSubmitting] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	const { data: item, isPending, isError, error: loadError } = useQuery(productQueryOptions(itemId));
 
@@ -42,6 +43,7 @@ export function ItemEditPage({ kind, itemId }: { kind: TProductKind; itemId: str
 		composition: TCompositionDraft[] | null,
 	) {
 		setSubmitting(true);
+		setFormMessage(null);
 		try {
 			await updateProduct(itemId, input as TProductUpdateInput, kind);
 			// A failed composition save must not lose the saved edit either.
@@ -71,7 +73,7 @@ export function ItemEditPage({ kind, itemId }: { kind: TProductKind; itemId: str
 			]);
 			void navigate(itemDetailLink(kind, itemId));
 		} catch (error) {
-			toast.error(
+			setFormMessage(
 				error instanceof Error ? error.message : t('common:error.failed'),
 			);
 		} finally {
@@ -100,6 +102,7 @@ export function ItemEditPage({ kind, itemId }: { kind: TProductKind; itemId: str
 			<ItemForm
 				item={item}
 				submitting={submitting}
+				formMessage={formMessage}
 				onSubmit={(input, imageFiles, composition) => void handleSubmit(input, imageFiles, composition)}
 				onCancel={() => void navigate(itemDetailLink(kind, itemId))}
 			/>

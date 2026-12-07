@@ -66,5 +66,8 @@ export interface ISiteAttendanceRepository {
 		projectId: string,
 		query: TSiteAttendanceListQuery,
 	): Promise<TPaginationResult<TSiteAttendanceSelect>>;
+
+	/** U-19: the projects of the organization that have at least one live visit. */
+	visitedProjectIds(organizationId: string): Promise<string[]>;
 }
 

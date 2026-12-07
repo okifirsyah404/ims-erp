@@ -157,6 +157,9 @@ export type TAdjustmentLineUnit = {
 	componentUnitId: string | null;
 };
 
+/** One row of the adjustment list: the document plus the requester's display name. */
+export type TAdjustmentListItem = TStockAdjustmentSelect & { requestedByName: string | null };
+
 /** Names for the product and person ids a document carries. */
 export type TAdjustmentNames = {
 	/** Product name and SKU by product id; unknown ids are absent. */
@@ -238,11 +241,25 @@ export class AdjustmentService {
 		>,
 	) {}
 
-	/** Fetches one page of adjustment documents. */
-	paginate(
+	/**
+	 * Fetches one page of adjustment documents, each with the requester's
+	 * display name read through the `user` module contract (U-3); `null` when
+	 * there is no requester or the user is gone.
+	 */
+	async paginate(
 		request: TAdjustmentPaginationRequest,
-	): Promise<TPaginationResult<TStockAdjustmentSelect>> {
-		return this.adjustmentRepository.paginate(request);
+	): Promise<TPaginationResult<TAdjustmentListItem>> {
+		const page = await this.adjustmentRepository.paginate(request);
+		const people = await this.users.summaries(
+			page.data.map((row) => row.requestedBy).filter((value): value is string => !!value),
+		);
+		return {
+			...page,
+			data: page.data.map((row) => ({
+				...row,
+				requestedByName: row.requestedBy ? (people.get(row.requestedBy)?.name ?? null) : null,
+			})),
+		};
 	}
 
 	/**

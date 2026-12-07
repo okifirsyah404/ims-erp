@@ -215,6 +215,7 @@ function ReadyCard() {
 										await confirm({
 											title: t('finance:investor.projectFunds.createConfirm', { project: row.original.projectCode }),
 											description: t('finance:investor.projectFunds.createEffect'),
+											confirmLabel: t('finance:investor.projectFunds.create'),
 										})
 									) {
 										create.mutate(row.original.agreementId);
@@ -335,6 +336,7 @@ function SettlementsCard() {
 										await confirm({
 											title: t('finance:investor.projectFunds.approveConfirm', { code: row.original.code }),
 											description: t('finance:investor.projectFunds.approveEffect', { amount: formatIdr(row.original.totalAmount) }),
+											confirmLabel: t('finance:investor.projectFunds.approve'),
 										})
 									) {
 										approve.mutate(row.original.id);

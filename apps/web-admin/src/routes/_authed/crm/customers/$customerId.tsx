@@ -18,6 +18,7 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { AddressFormDialog, type TAddressFormValues } from '@/components/crm/address-form-dialog';
 import { CompanyFormDialog } from '@/components/crm/company-form-dialog';
+import { useConfirm } from '@/components/confirm-dialog';
 import { CustomerCredentialsDialog } from '@/components/crm/customer-credentials-dialog';
 import { CustomerHistory } from '@/components/crm/customer-history';
 import { CustomerAvatar, CustomerFormDialog } from '@/components/crm/customer-form-dialog';
@@ -183,6 +184,7 @@ function PersonDetail() {
 	const [adding, setAdding] = useState(false);
 	const [removing, setRemoving] = useState<TAddress | null>(null);
 	const { run, submitting } = useRunner();
+	const confirm = useConfirm();
 
 	if (isPending) return <PageSkeleton />;
 	if (isError) return <ErrorState error={error} bordered />;
@@ -216,12 +218,22 @@ function PersonDetail() {
 						<Button
 							variant='outline'
 							disabled={submitting}
-							onClick={() =>
+							onClick={async () => {
+								if (
+									active &&
+									!(await confirm({
+										title: t('crm:customers.deactivateConfirmTitle', { name: customer.name }),
+										description: t('crm:customers.deactivateConfirmBody'),
+										confirmLabel: t('crm:customers.deactivate'),
+										destructive: true,
+									}))
+								)
+									return;
 								void run(
 									() => setCustomerActive(customer.id, !active),
 									active ? t('crm:customers.deactivated') : t('crm:customers.activated'),
-								)
-							}
+								);
+							}}
 						>
 							{active ? t('crm:customers.deactivate') : t('crm:customers.activate')}
 						</Button>
@@ -334,6 +346,7 @@ function CompanyDetail() {
 	const [removing, setRemoving] = useState<TAddress | null>(null);
 	const { run, submitting } = useRunner();
 	const contact = useCustomerSave();
+	const confirm = useConfirm();
 
 	if (isPending) return <PageSkeleton />;
 	if (isError) return <ErrorState error={error} bordered />;
@@ -365,12 +378,22 @@ function CompanyDetail() {
 						<Button
 							variant='outline'
 							disabled={submitting}
-							onClick={() =>
+							onClick={async () => {
+								if (
+									active &&
+									!(await confirm({
+										title: t('crm:customers.deactivateConfirmTitle', { name: company.name }),
+										description: t('crm:customers.deactivateConfirmBody'),
+										confirmLabel: t('crm:customers.deactivate'),
+										destructive: true,
+									}))
+								)
+									return;
 								void run(
 									() => setCompanyActive(company.id, !active),
 									active ? t('crm:customers.deactivated') : t('crm:customers.activated'),
-								)
-							}
+								);
+							}}
 						>
 							{active ? t('crm:customers.deactivate') : t('crm:customers.activate')}
 						</Button>

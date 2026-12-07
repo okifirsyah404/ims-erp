@@ -164,6 +164,13 @@ describe('formatIdr (rupiah on screen)', () => {
 		expect(formatIdr(250_000_000, { fraction: 'none' })).toBe(nbsp('Rp 2.500.000'));
 	});
 
+	test('fraction sen: no ",00" for whole rupiah, both digits when sen are present (U-8)', () => {
+		expect(formatIdr(250_000_000, { fraction: 'sen' })).toBe(nbsp('Rp 2.500.000'));
+		expect(formatIdr(150_000_050, { fraction: 'sen', prefix: 'space' })).toBe('Rp 1.500.000,50');
+		expect(formatIdr(-150_000, { fraction: 'sen' })).toBe(nbsp('-Rp 1.500'));
+		expect(formatIdr(123_456_789, { fraction: 'sen', prefix: 'none' })).toBe('1.234.567,89');
+	});
+
 	test('number only, and the English quotation grouping', () => {
 		expect(formatIdr(123_456_789, { fraction: 'auto', prefix: 'none' })).toBe('1.234.567,89');
 		expect(formatIdr(123_456_789, { fraction: 'auto', prefix: 'none', locale: 'en-US' })).toBe('1,234,567.89');

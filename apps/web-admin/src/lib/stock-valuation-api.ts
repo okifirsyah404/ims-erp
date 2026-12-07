@@ -2,6 +2,7 @@ import type { TApiResponse, TPaginationMeta } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { organizationHeaders } from './organization-store';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the inventory value view (`/stock/valuation`, ADR-0011
@@ -69,7 +70,7 @@ export function stockValuationQueryOptions(params: { page?: number; limit?: numb
 			for (const [key, value] of Object.entries(params)) {
 				if (value !== undefined && value !== '') search.set(key, String(value));
 			}
-			const response = await fetch(`${API_URL}/stock/valuation${search.size ? `?${search}` : ''}`, {
+			const response = await fetchOrNetworkError(`${API_URL}/stock/valuation${search.size ? `?${search}` : ''}`, {
 				credentials: 'include',
 				headers: { ...organizationHeaders(), 'Accept-Language': currentLanguage() },
 			});

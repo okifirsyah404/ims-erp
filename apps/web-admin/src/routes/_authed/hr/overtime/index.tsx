@@ -6,33 +6,27 @@ import type { CellData, ColumnDef } from '@tanstack/react-table';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
-import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
-import { Input } from '@ims-erp/ui/components/input';
+import { Plus } from 'lucide-react';
 import { MonthPicker } from '@ims-erp/ui/components/month-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
-import { Textarea } from '@ims-erp/ui/components/textarea';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { ServerSortHeader, type TServerSort } from '@/components/data-table/server-sort-header';
-import { EmployeeSelect } from '@/components/hr/employee-select';
+import { EmployeeCombobox } from '@/components/hr/employee-combobox';
+import { OvertimeDialog } from '@/components/hr/overtime-dialog';
 import { RequestActions } from '@/components/hr/request-actions';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { toast } from '@/components/toast';
 import { authClient } from '@/lib/auth-client';
 import { formatBusinessDate, todayBusinessDate } from '@/lib/format';
 import {
-	createOvertime,
 	decideOvertime,
 	overtimeQueryOptions,
 	REQUEST_STATUS_VARIANT,
 	REQUEST_STATUSES,
 	type TOvertime,
 	type TRequestStatus,
-	updateOvertime,
 } from '@/lib/hr-records-api';
 import { usePermission } from '@/lib/use-permission';
 import { EmptyState, ErrorState } from '@/components/empty-state';
@@ -57,6 +51,7 @@ function OvertimePage() {
 	const [sort, setSort] = useState<TServerSort<TOvertimeSort>>({ key: 'createdAt', order: 'desc' });
 	const [status, setStatus] = useState<TRequestStatus | ''>('');
 	const [period, setPeriod] = useState(todayBusinessDate().slice(0, 7));
+	const [employeeFilter, setEmployeeFilter] = useState('');
 	const onSort = (next: TServerSort<TOvertimeSort>) => {
 		setSort(next);
 		setPage(1);
@@ -69,27 +64,15 @@ function OvertimePage() {
 			page,
 			status: status || undefined,
 			period: period || undefined,
+			employeeId: employeeFilter || undefined,
 			sort: sort.key,
 			order: sort.order,
 		}),
 	);
-	const [recording, setRecording] = useState(false);
-	/** The record being edited; `null` while the dialog records a new one. */
-	const [editing, setEditing] = useState<TOvertime | null>(null);
-	const [employeeId, setEmployeeId] = useState('');
-	const [workDate, setWorkDate] = useState(todayBusinessDate());
-	const [hours, setHours] = useState('1');
-	const [reason, setReason] = useState('');
+	/** U-21: the overtime dialog: `null` closed, `'new'` recording, a row while editing it. */
+	const [dialog, setDialog] = useState<TOvertime | 'new' | null>(null);
 	const [busy, setBusy] = useState(false);
-
-	const openEdit = useCallback((row: TOvertime) => {
-		setEditing(row);
-		setEmployeeId(row.employeeId);
-		setWorkDate(row.workDate);
-		setHours(String(Number(row.hours)));
-		setReason(row.reason ?? '');
-		setRecording(true);
-	}, []);
+	const openEdit = useCallback((row: TOvertime) => setDialog(row), []);
 
 	const run = useCallback(
 		async (work: () => Promise<unknown>, done: string) => {
@@ -106,7 +89,7 @@ function OvertimePage() {
 				setBusy(false);
 			}
 		},
-		[queryClient, t, sort],
+		[queryClient, t],
 	);
 
 	const userId = session?.user.id;
@@ -132,7 +115,20 @@ function OvertimePage() {
 				id: 'hours',
 				header: sortHeader(t('hr:overtime.hours'), 'hours'),
 				meta: { align: 'right', cellClassName: 'tabular-nums' },
-				cell: ({ row }) => Number(row.original.hours),
+				// U-21: the duration, with the times when they were recorded.
+				cell: ({ row }) => {
+					const total = Math.round(Number(row.original.hours) * 60);
+					return (
+						<>
+							<div>{t('hr:overtime.durationShort', { hours: Math.floor(total / 60), minutes: total % 60 })}</div>
+							{row.original.startTime && row.original.endTime && (
+								<div className='text-xs text-muted-foreground'>
+									{row.original.startTime}–{row.original.endTime}
+								</div>
+							)}
+						</>
+					);
+				},
 			},
 			{
 				id: 'reason',
@@ -175,20 +171,15 @@ function OvertimePage() {
 	);
 
 	return (
-		<div className='flex flex-col gap-6 p-6'>
+		<div className='flex flex-col gap-6'>
 			<div className='flex flex-wrap items-start justify-between gap-2'>
 				<div>
 					<h1 className='text-2xl font-bold'>{t('hr:overtime.title')}</h1>
 					<p className='text-sm text-muted-foreground'>{t('hr:overtime.description')}</p>
 				</div>
 				{canCreate && (
-					<Button
-						onClick={() => {
-							setEditing(null);
-							setReason('');
-							setRecording(true);
-						}}
-					>
+					<Button onClick={() => setDialog('new')}>
+						<Plus className='size-4' data-icon='inline-start' />
 						{t('hr:overtime.new')}
 					</Button>
 				)}
@@ -213,6 +204,15 @@ function OvertimePage() {
 						))}
 					</SelectContent>
 				</Select>
+				<EmployeeCombobox
+					className='w-64'
+					value={employeeFilter}
+					allowAll={t('hr:field.employee')}
+					onChange={(value) => {
+						setEmployeeFilter(value);
+						setPage(1);
+					}}
+				/>
 				<MonthPicker
 					className='w-44'
 					aria-label={t('hr:attendance.period')}
@@ -237,67 +237,7 @@ function OvertimePage() {
 					</>
 				)}
 			</DataTableCard>
-			<Dialog open={recording} onOpenChange={setRecording}>
-				<DialogContent>
-					<form
-						onSubmit={async (event) => {
-							event.preventDefault();
-							const input = { employeeId, workDate, hours: Number(hours), reason: reason.trim() || null };
-							const done = await run(
-								() => (editing ? updateOvertime(editing.id, input) : createOvertime(input)),
-								editing ? t('hr:request.updated') : t('hr:overtime.created'),
-							);
-							if (done) {
-								setRecording(false);
-								setEditing(null);
-								setReason('');
-							}
-						}}
-					>
-						<DialogHeader>
-							<DialogTitle>{editing ? t('hr:overtime.edit') : t('hr:overtime.new')}</DialogTitle>
-						</DialogHeader>
-						<FieldGroup className='py-4'>
-							<Field>
-								<FieldLabel htmlFor='overtime-employee'>{t('hr:field.employee')}</FieldLabel>
-								<EmployeeSelect id='overtime-employee' required value={employeeId} onChange={setEmployeeId} />
-							</Field>
-							<div className='grid gap-4 sm:grid-cols-2'>
-								<Field>
-									<FieldLabel htmlFor='overtime-date'>{t('hr:field.date')}</FieldLabel>
-									<DatePicker id='overtime-date' required value={workDate} onChange={setWorkDate} />
-								</Field>
-								<Field>
-									<FieldLabel htmlFor='overtime-hours'>{t('hr:overtime.hours')}</FieldLabel>
-									<Input
-										id='overtime-hours'
-										type='number'
-										min='0.25'
-										max='24'
-										step='0.25'
-										inputMode='decimal'
-										required
-										value={hours}
-										onChange={(event) => setHours(event.target.value)}
-									/>
-								</Field>
-							</div>
-							<Field>
-								<FieldLabel htmlFor='overtime-reason' optional>{t('hr:field.reason')}</FieldLabel>
-								<Textarea id='overtime-reason' rows={2} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} />
-							</Field>
-						</FieldGroup>
-						<DialogFooter>
-							<Button type='button' variant='outline' onClick={() => setRecording(false)}>
-								{t('common:action.cancel')}
-							</Button>
-							<Button type='submit' disabled={busy || !employeeId || !(Number(hours) > 0)}>
-								{editing ? t('common:action.save') : t('hr:overtime.new')}
-							</Button>
-						</DialogFooter>
-					</form>
-				</DialogContent>
-			</Dialog>
+			{dialog !== null && <OvertimeDialog overtime={dialog === 'new' ? null : dialog} onClose={() => setDialog(null)} />}
 		</div>
 	);
 }

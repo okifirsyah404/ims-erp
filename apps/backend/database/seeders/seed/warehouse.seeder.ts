@@ -63,7 +63,7 @@ export async function seedWarehouse(input: {
 
 		code: 'GLOBAL-MAIN',
 
-		name: 'Global warehouse',
+		name: 'Gudang utama',
 
 		isDefault: true,
 
@@ -75,7 +75,7 @@ export async function seedWarehouse(input: {
 
 		code: 'WH-MAIN',
 
-		name: 'Main warehouse',
+		name: 'Gudang kantor',
 
 		isDefault: false,
 
@@ -84,11 +84,11 @@ export async function seedWarehouse(input: {
 	});
 
 
-	await ensureStorage(globalWarehouse, 'A1', 'Shelf A1');
+	await ensureStorage(globalWarehouse, 'A1', 'Rak A1');
 
-	await ensureStorage(globalWarehouse, 'A2', 'Shelf A2');
+	await ensureStorage(globalWarehouse, 'A2', 'Rak A2');
 
-	await ensureStorage(orgWarehouse, 'B1', 'Shelf B1');
+	await ensureStorage(orgWarehouse, 'B1', 'Rak B1');
 
 
 

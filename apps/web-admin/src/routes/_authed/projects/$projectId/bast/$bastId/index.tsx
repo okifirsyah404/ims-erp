@@ -21,6 +21,7 @@ function EditBastPage() {
 	const queryClient = useQueryClient();
 	const bast = useQuery(bastQueryOptions(projectId, bastId));
 	const [busy, setBusy] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	return (
 		<div className='flex flex-col gap-6'>
@@ -32,16 +33,18 @@ function EditBastPage() {
 					initial={bast.data}
 					submitLabel={t('projects:detail.save')}
 					busy={busy}
+					formMessage={formMessage}
 					onCancel={() => void navigate({ to: '/projects/$projectId', params: { projectId } })}
 					onSubmit={async (input) => {
 						setBusy(true);
+						setFormMessage(null);
 						try {
 							await updateBast(projectId, bastId, input);
 							await queryClient.invalidateQueries({ queryKey: ['projects'] });
 							toast.success(t('projects:bast.saved'));
 							void navigate({ to: '/projects/$projectId/bast/$bastId/print', params: { projectId, bastId } });
 						} catch (cause) {
-							toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+							setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 						} finally {
 							setBusy(false);
 						}

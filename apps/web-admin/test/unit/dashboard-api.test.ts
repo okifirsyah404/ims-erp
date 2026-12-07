@@ -131,8 +131,9 @@ describe('formatIdr', () => {
 	});
 
 	test('formats zero and negative values', () => {
-		expect(formatIdr(0)).toBe('Rp\u00A00,00');
-		expect(formatIdr(-150000)).toBe('-Rp\u00A01.500,00');
+		expect(formatIdr(0)).toBe('Rp\u00A00');
+		expect(formatIdr(-150000)).toBe('-Rp\u00A01.500');
+		expect(formatIdr(-150050)).toBe('-Rp\u00A01.500,50');
 	});
 });
 

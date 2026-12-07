@@ -3,6 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { encodeImage } from './image-file';
 import { queryClient } from './query-client';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * Shape of `GET /users/me`'s `data` (the user module's self profile).
@@ -24,12 +25,17 @@ export type TSelfUser = {
 	username: string | null;
 	displayUsername: string | null;
 	bio: string | null;
+	/** Personal data kept on the login (ERP-0034), edited on `/accounts` since U-14. */
+	gender?: string | null;
+	birthDate?: string | null;
+	birthPlace?: string | null;
+	maritalStatus?: string | null;
 };
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 async function fetchSelfUser(): Promise<TSelfUser> {
-	const response = await fetch(`${API_URL}/users/me`, {
+	const response = await fetchOrNetworkError(`${API_URL}/users/me`, {
 		credentials: 'include',
 	});
 	const envelope = (await response.json()) as TApiResponse<TSelfUser>;
@@ -49,7 +55,7 @@ export async function updateSelfUser(input: {
 	username?: string;
 	bio?: string;
 }): Promise<void> {
-	const response = await fetch(`${API_URL}/users/me`, {
+	const response = await fetchOrNetworkError(`${API_URL}/users/me`, {
 		method: 'PATCH',
 		credentials: 'include',
 		headers: { 'Content-Type': 'application/json' },
@@ -60,6 +66,28 @@ export async function updateSelfUser(input: {
 		throw new Error(
 			envelope.errors?.[0]?.message ?? envelope.message ?? 'Update failed',
 		);
+	}
+}
+
+/**
+ * Self-service personal data (`PATCH /users/me/personal`, U-14): gender,
+ * birth place and date, marital status. `null` clears a field.
+ */
+export async function updateSelfPersonal(input: {
+	gender: string | null;
+	birthPlace: string | null;
+	birthDate: string | null;
+	maritalStatus: string | null;
+}): Promise<void> {
+	const response = await fetchOrNetworkError(`${API_URL}/users/me/personal`, {
+		method: 'PATCH',
+		credentials: 'include',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(input),
+	});
+	if (!response.ok) {
+		const envelope = (await response.json()) as TApiResponse<null>;
+		throw new Error(envelope.errors?.[0]?.message ?? envelope.message ?? 'Update failed');
 	}
 }
 
@@ -76,7 +104,7 @@ export async function uploadSelfAvatar(file: File): Promise<TSelfUser> {
 	const encoded = await encodeImage(file, { maxSize: 512 });
 	const form = new FormData();
 	form.append('file', encoded.blob, `avatar.${encoded.extension}`);
-	const response = await fetch(`${API_URL}/users/me/avatar`, {
+	const response = await fetchOrNetworkError(`${API_URL}/users/me/avatar`, {
 		method: 'POST',
 		credentials: 'include',
 		body: form,

@@ -7,6 +7,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
+import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import { FieldGroup } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Textarea } from '@ims-erp/ui/components/textarea';
@@ -85,8 +86,18 @@ const lineVat = (base: number, vatEnabled: boolean) => (vatEnabled ? Math.round(
  *   the VAT from the lines (11% when ticked).
  * - FU9: the due date is required (default 30 days); the server refuses to
  *   issue an invoice without one.
+ * - U-7a (F15): the due date uses the app date picker; Cancel sits left of
+ *   the save button.
  */
-export function InvoiceForm({ initial, onCreated }: { initial?: TInvoiceFormInitial; onCreated: (invoice: TInvoice) => void }) {
+export function InvoiceForm({
+	initial,
+	onCreated,
+	onCancel,
+}: {
+	initial?: TInvoiceFormInitial;
+	onCreated: (invoice: TInvoice) => void;
+	onCancel?: () => void;
+}) {
 	const { t } = useTranslation(['sales', 'finance', 'common']);
 	const issueText = useIssueText();
 	const queryClient = useQueryClient();
@@ -274,13 +285,12 @@ export function InvoiceForm({ initial, onCreated }: { initial?: TInvoiceFormInit
 								description={t('sales:freeInvoice.dueDateHelp')}
 								error={errorOf('dueDate')}
 							>
-								<Input
+								<DatePicker
 									id={CONTROL_IDS.dueDate}
-									type='date'
+									required
 									min={todayBusinessDate()}
 									value={dueDate}
-									aria-invalid={Boolean(errorOf('dueDate')) || undefined}
-									onChange={(event) => setDueDate(event.target.value)}
+									onChange={setDueDate}
 								/>
 							</FormField>
 						</div>
@@ -422,7 +432,12 @@ export function InvoiceForm({ initial, onCreated }: { initial?: TInvoiceFormInit
 							<Textarea id={CONTROL_IDS.notes} rows={2} maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
 						</FormField>
 						<p className='text-sm text-muted-foreground'>{t('sales:freeInvoice.draftHint')}</p>
-						<div className='flex justify-end'>
+						<div className='flex justify-end gap-2'>
+							{onCancel && (
+								<Button type='button' variant='outline' onClick={onCancel}>
+									{t('common:action.cancel')}
+								</Button>
+							)}
 							<Button type='submit' disabled={mutation.isPending}>
 								{mutation.isPending ? t('common:action.saving') : t('sales:freeInvoice.submit')}
 							</Button>
@@ -480,6 +495,7 @@ export function InvoiceCreateDialog({
 		>
 			<InvoiceForm
 				initial={initial}
+				onCancel={() => onOpenChange(false)}
 				onCreated={(invoice) => {
 					toast.success(t('sales:freeInvoice.created', { code: invoice.code ?? '' }));
 					onOpenChange(false);

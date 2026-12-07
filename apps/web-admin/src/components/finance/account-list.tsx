@@ -116,7 +116,6 @@ export function AccountList() {
 			setCreating(false);
 			await invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	const edit = useMutation({
@@ -132,7 +131,6 @@ export function AccountList() {
 			setEditing(null);
 			await invalidate();
 		},
-		onError: (mutationError: Error) => toast.error(mutationError.message),
 	});
 
 	const toggleActive = useMutation({
@@ -239,7 +237,22 @@ export function AccountList() {
 									: t('finance:accounts.activate'),
 								icon: row.original.isActive ? Pause : Play,
 								hidden: !canUpdate,
-								onSelect: () => void toggleActive.mutateAsync(row.original),
+								onSelect: async () => {
+									// U-2: deactivating stops postings to the account, so ask first.
+									if (
+										row.original.isActive &&
+										!(await confirm({
+											title: t('finance:accounts.deactivateConfirmTitle', {
+												account: `${row.original.code} · ${row.original.name}`,
+											}),
+											description: t('finance:accounts.deactivateConfirmBody'),
+											confirmLabel: t('finance:accounts.deactivate'),
+											destructive: true,
+										}))
+									)
+										return;
+									void toggleActive.mutateAsync(row.original);
+								},
 							},
 							{
 								key: 'archive',
@@ -371,8 +384,12 @@ export function AccountList() {
 				<AccountFormDialog
 					account={null}
 					submitting={create.isPending}
-					onClose={() => setCreating(false)}
-					onSave={(values) => void create.mutateAsync(values)}
+					formMessage={create.error?.message ?? null}
+					onClose={() => {
+						setCreating(false);
+						create.reset();
+					}}
+					onSave={(values) => create.mutate(values)}
 				/>
 			) : null}
 
@@ -380,8 +397,12 @@ export function AccountList() {
 				<AccountFormDialog
 					account={editing}
 					submitting={edit.isPending}
-					onClose={() => setEditing(null)}
-					onSave={(values) => void edit.mutateAsync(values)}
+					formMessage={edit.error?.message ?? null}
+					onClose={() => {
+						setEditing(null);
+						edit.reset();
+					}}
+					onSave={(values) => edit.mutate(values)}
 				/>
 			) : null}
 		</div>

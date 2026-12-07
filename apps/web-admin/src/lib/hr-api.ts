@@ -5,6 +5,7 @@ import type {
 	TPaginationResult,
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the HR employee endpoints (`/human-resources/employees*`).
@@ -31,6 +32,19 @@ export const EMPLOYMENT_TYPES = [
 	'freelance',
 ] as const;
 export type TEmploymentType = (typeof EMPLOYMENT_TYPES)[number];
+
+/**
+ * The employment types offered in forms and filters (U-14, Dafrin 06/12):
+ * "outsourced" (alih daya) is hidden because the company does not use it.
+ * The API still accepts it and an existing outsourced employee still shows
+ * its label; the edit form keeps it offered only for such an employee.
+ */
+export const SELECTABLE_EMPLOYMENT_TYPES = EMPLOYMENT_TYPES.filter((type) => type !== 'outsourced');
+
+/** The types offered for an employee whose current type is `current`. */
+export function employmentTypeOptions(current?: TEmploymentType): readonly TEmploymentType[] {
+	return current === 'outsourced' ? EMPLOYMENT_TYPES : SELECTABLE_EMPLOYMENT_TYPES;
+}
 
 /** B-45 (KL-1): office or field. */
 export const PLACEMENTS = ['office', 'field'] as const;
@@ -104,7 +118,7 @@ export type TEmployeeAccount = {
 
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers:
 			init?.body != null ? { 'Content-Type': 'application/json' } : undefined,
@@ -158,6 +172,8 @@ export type TEmployeeListParams = {
 	maritalStatus?: TMaritalStatus;
 	/** `yes`: has a login account; `no`: none. */
 	login?: 'yes' | 'no';
+	/** U-14: `yes` lists the archived employees. */
+	archived?: 'yes' | 'no';
 	sortBy?: TEmployeeSortField;
 	sortDir?: 'asc' | 'desc';
 };
@@ -174,7 +190,7 @@ export function employeesQueryOptions(params: TEmployeeListParams) {
 		page: String(params.page),
 		limit: String(params.limit),
 	});
-	for (const key of ['search', 'status', 'scope', 'employmentType', 'workType', 'gender', 'maritalStatus', 'login', 'sortBy', 'sortDir'] as const) {
+	for (const key of ['search', 'status', 'scope', 'employmentType', 'workType', 'gender', 'maritalStatus', 'login', 'archived', 'sortBy', 'sortDir'] as const) {
 		const value = params[key];
 		if (value) search.set(key, value);
 	}
@@ -249,6 +265,11 @@ export function updateEmployee(id: string, input: Record<string, unknown>) {
 
 export function archiveEmployee(id: string) {
 	return sendData<{ archived: boolean }>(`/human-resources/employees/${id}`, 'DELETE');
+}
+
+/** U-14 (RU-7): brings an archived employee back to the lists. */
+export function restoreEmployee(id: string) {
+	return sendData<TEmployee>(`/human-resources/employees/${id}/restore`, 'POST');
 }
 
 /** PTKP statuses (ERP-0138); an employee without one is taxed as TK/0. */

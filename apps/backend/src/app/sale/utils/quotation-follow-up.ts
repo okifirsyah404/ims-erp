@@ -33,7 +33,7 @@ export function quotationFollowUpStages(sentDate: string, validUntil: string | n
 	return stages;
 }
 
-/** The `quotation.follow_up_due` event data sent to n8n. Amounts are IDR minor units. */
+/** The `quotation.follow_up_due` event data published as a business event. Amounts are IDR minor units. */
 export function quotationFollowUpEvent(
 	quotation: TQuotationSelect,
 	stage: QuotationFollowUpStage,

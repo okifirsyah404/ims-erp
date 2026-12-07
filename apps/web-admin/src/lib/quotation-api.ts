@@ -4,6 +4,7 @@ import { currentLanguage } from '@/i18n';
 import type { TCompanyProfile } from './company-api';
 import type { TItemUnitLabel, TProductKind } from './inventory-api';
 import type { TPerson } from './lead-api';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for quotations / SPH (`/sales/quotations`, ADR-0011 step 3c).
@@ -190,7 +191,7 @@ export type TQuotationListParams = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			// Server error messages come back in the UI language.

@@ -4,6 +4,7 @@ import type {
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { organizationHeaders } from './organization-store';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the three catalogs (ADR-0036, BE-9-1): product models
@@ -188,7 +189,7 @@ async function request<T>(
 	path: string,
 	init?: RequestInit,
 ): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			...organizationHeaders(),

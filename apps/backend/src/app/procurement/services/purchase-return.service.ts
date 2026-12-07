@@ -11,8 +11,8 @@ import type { StockService } from '@app/inventory/services/stock.service';
 import type { WarehouseService } from '@app/warehouse/services/warehouse.service';
 import { PROCUREMENT_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import type { ProcurementNumberingService } from './procurement-numbering.service';
-import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
-import type { OutboxService } from '@app/automation/services/outbox.service';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import type { EventService } from '@app/automation/services/event.service';
 import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
 import type { DocumentService } from '@app/document';
 import { isUniqueViolation } from '@drizzle/errors';
@@ -125,9 +125,9 @@ export class PurchaseReturnService {
 		/** ERP-0044: approved returns are recorded in the document registry. */
 		@inject(DOCUMENT_SERVICE_TOKEN)
 		private readonly documents: Pick<DocumentService, 'register' | 'voidBySource'>,
-		/** M04: every state change goes to n8n as `purchase_return.updated`. */
-		@inject(OUTBOX_SERVICE_TOKEN)
-		private readonly outbox: Pick<OutboxService, 'publish'>,
+		/** M04: every state change is published as a business event as `purchase_return.updated`. */
+		@inject(EVENT_SERVICE_TOKEN)
+		private readonly outbox: Pick<EventService, 'publish'>,
 		/** ERP-0136: shipped returns post Dr GR/IR / Cr inventory. */
 		@inject(POSTING_SERVICE_TOKEN)
 		private readonly posting?: Pick<PostingService, 'postBusinessEvent'>,

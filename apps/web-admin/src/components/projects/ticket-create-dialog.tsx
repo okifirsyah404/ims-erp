@@ -6,19 +6,31 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardFooter } from '@ims-erp/ui/components/card';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldGroup } from '@ims-erp/ui/components/field';
+import { CustomerCombobox } from '@/components/crm/customer-combobox';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { OptionCombobox } from '@/components/form/option-combobox';
+import { acceptOrFocus, causeMessage, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { toast } from '@/components/toast';
 import { FormDialog } from '@/components/form/form-dialog';
-import { customersQueryOptions } from '@/lib/customer-api';
 import { formatBusinessDate } from '@/lib/format';
 import { projectsQueryOptions } from '@/lib/project-api';
 import { checkWarranty, createTicket, STAFF_TICKET_CHANNELS, type TTicketChannel, type TWarrantyCheck } from '@/lib/service-ticket-api';
 
-/** Create-service-ticket dialog with the warranty check. */
+/**
+ * Create-service-ticket dialog with the warranty check.
+ *
+ * @remarks
+ * P7-6 pattern (U-7e, F53): customer, reporter and complaint are required
+ * and checked on submit (the button is never disabled for empty fields);
+ * customer and project are searchable pickers, and the project explains why
+ * it waits for a customer; a refused save stays on the dialog.
+ */
 export function TicketCreateDialog({
 	open,
 	onOpenChange,
@@ -29,7 +41,6 @@ export function TicketCreateDialog({
 	const { t, i18n } = useTranslation(['projects', 'common']);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
-	const customers = useQuery(customersQueryOptions({ limit: 100, status: 'active' }));
 	const projects = useQuery(projectsQueryOptions({ limit: 100 }));
 	const [customerId, setCustomerId] = useState('');
 	const [projectId, setProjectId] = useState('');
@@ -41,6 +52,8 @@ export function TicketCreateDialog({
 	const [complaint, setComplaint] = useState('');
 	const [check, setCheck] = useState<TWarrantyCheck | null>(null);
 	const [busy, setBusy] = useState(false);
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const customerProjects = (projects.data?.data ?? []).filter((project) => project.customerId === customerId);
 
 	const runCheck = async (query: { serialNumber?: string; projectId?: string }) => {
@@ -60,6 +73,15 @@ export function TicketCreateDialog({
 		}
 	};
 
+	function validate(): TFormErrors {
+		const required = (label: string) => t('common:formError.required', { label });
+		return {
+			'ticket-customer': customerId ? undefined : required(t('projects:ticket.customer')),
+			'ticket-reporter': reporterName.trim() ? undefined : required(t('projects:ticket.reporter')),
+			'ticket-complaint': complaint.trim() ? undefined : required(t('projects:ticket.complaint')),
+		};
+	}
+
 	return (
 		<FormDialog
 			open={open}
@@ -69,8 +91,11 @@ export function TicketCreateDialog({
 			className='sm:max-w-3xl'
 		>
 			<form
+				noValidate
 				onSubmit={async (event) => {
 					event.preventDefault();
+					setFormMessage(null);
+					if (!acceptOrFocus(validate(), setErrors)) return;
 					setBusy(true);
 					try {
 						const created = await createTicket({
@@ -88,17 +113,18 @@ export function TicketCreateDialog({
 						onOpenChange(false);
 						void navigate({ to: '/tickets/$ticketId', params: { ticketId: created.id } });
 					} catch (cause) {
-						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+						setFormMessage(causeMessage(cause, t('common:error.failed')));
 					} finally {
 						setBusy(false);
 					}
 				}}
 			>
 				<Card>
-					<CardContent>
+					<CardContent className='flex flex-col gap-4'>
+						<RequiredLegend />
+						<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
 						<FieldGroup className='grid gap-4 sm:grid-cols-2'>
-							<Field>
-								<FieldLabel htmlFor='ticket-serial' optional>{t('projects:ticket.serialNumber')}</FieldLabel>
+							<FormField id='ticket-serial' label={t('projects:ticket.serialNumber')} optional description={t('projects:ticket.serialHint')}>
 								<Input
 									id='ticket-serial'
 									maxLength={100}
@@ -106,8 +132,7 @@ export function TicketCreateDialog({
 									onChange={(event) => setSerialNumber(event.target.value)}
 									onBlur={() => void runCheck({ serialNumber: serialNumber.trim() || undefined, projectId: projectId || undefined })}
 								/>
-								<FieldDescription>{t('projects:ticket.serialHint')}</FieldDescription>
-							</Field>
+							</FormField>
 							<div className='flex items-end'>
 								{check && (
 									<div className='flex flex-col gap-1 text-sm' aria-live='polite'>
@@ -141,66 +166,52 @@ export function TicketCreateDialog({
 											: t('projects:ticket.paidNoWarranty')}
 								</div>
 							)}
-							<Field>
-								<FieldLabel htmlFor='ticket-customer'>{t('projects:ticket.customer')}</FieldLabel>
-								<Select
-									value={customerId || 'none'}
-									onValueChange={(value: string | null) => {
-										setCustomerId(value === null || value === 'none' ? '' : value);
+							<FormField id='ticket-customer' label={t('projects:ticket.customer')} required error={errors['ticket-customer']}>
+								<CustomerCombobox
+									id='ticket-customer'
+									placeholder={t('projects:ticket.pickCustomer')}
+									invalid={Boolean(errors['ticket-customer'])}
+									value={customerId}
+									onChange={(next) => {
+										setCustomerId(next);
 										setProjectId('');
 									}}
-								>
-									<SelectTrigger id='ticket-customer' className='w-full'>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value='none'>{t('projects:ticket.pickCustomer')}</SelectItem>
-										{(customers.data?.data ?? []).map((customer) => (
-											<SelectItem key={customer.id} value={customer.id}>
-												{customer.code} — {customer.name}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='ticket-project'>{t('projects:ticket.project')}</FieldLabel>
-								<Select
-									value={projectId || 'none'}
+								/>
+							</FormField>
+							<FormField
+								id='ticket-project'
+								label={t('projects:ticket.project')}
+								optional
+								description={customerId ? undefined : t('projects:ticket.projectHint')}
+							>
+								<OptionCombobox
+									id='ticket-project'
+									placeholder={t('projects:ticket.noProject')}
 									disabled={!customerId}
-									onValueChange={(value: string | null) => {
-										const next = value === null || value === 'none' ? '' : value;
+									options={customerProjects.map((project) => ({ id: project.id, label: `${project.code} — ${project.title}` }))}
+									value={projectId}
+									onChange={(next) => {
 										setProjectId(next);
 										void runCheck({ serialNumber: serialNumber.trim() || undefined, projectId: next || undefined });
 									}}
-								>
-									<SelectTrigger id='ticket-project' className='w-full'>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value='none'>{t('projects:ticket.noProject')}</SelectItem>
-										{customerProjects.map((project) => (
-											<SelectItem key={project.id} value={project.id}>
-												{project.code} — {project.title}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</Field>
-							<Field className='sm:col-span-2'>
-								<FieldLabel htmlFor='ticket-device' optional>{t('projects:ticket.device')}</FieldLabel>
+								/>
+							</FormField>
+							<FormField id='ticket-device' label={t('projects:ticket.device')} optional className='sm:col-span-2'>
 								<Input id='ticket-device' maxLength={300} value={deviceDescription} onChange={(event) => setDeviceDescription(event.target.value)} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='ticket-reporter'>{t('projects:ticket.reporter')}</FieldLabel>
-								<Input id='ticket-reporter' required maxLength={200} value={reporterName} onChange={(event) => setReporterName(event.target.value)} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='ticket-contact' optional>{t('projects:ticket.contact')}</FieldLabel>
+							</FormField>
+							<FormField id='ticket-reporter' label={t('projects:ticket.reporter')} required error={errors['ticket-reporter']}>
+								<Input
+									id='ticket-reporter'
+									maxLength={200}
+									aria-invalid={Boolean(errors['ticket-reporter'])}
+									value={reporterName}
+									onChange={(event) => setReporterName(event.target.value)}
+								/>
+							</FormField>
+							<FormField id='ticket-contact' label={t('projects:ticket.contact')} optional>
 								<Input id='ticket-contact' type='tel' maxLength={200} value={reporterContact} onChange={(event) => setReporterContact(event.target.value)} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='ticket-channel'>{t('projects:ticket.channel')}</FieldLabel>
+							</FormField>
+							<FormField id='ticket-channel' label={t('projects:ticket.channel')} required>
 								<Select value={channel} onValueChange={(value: string | null) => setChannel(value as TTicketChannel)}>
 									<SelectTrigger id='ticket-channel' className='w-full'>
 										<SelectValue />
@@ -213,18 +224,24 @@ export function TicketCreateDialog({
 										))}
 									</SelectContent>
 								</Select>
-							</Field>
-							<Field className='sm:col-span-2'>
-								<FieldLabel htmlFor='ticket-complaint'>{t('projects:ticket.complaint')}</FieldLabel>
-								<Textarea id='ticket-complaint' required rows={4} maxLength={4000} value={complaint} onChange={(event) => setComplaint(event.target.value)} />
-							</Field>
+							</FormField>
+							<FormField id='ticket-complaint' label={t('projects:ticket.complaint')} required className='sm:col-span-2' error={errors['ticket-complaint']}>
+								<Textarea
+									id='ticket-complaint'
+									rows={4}
+									maxLength={4000}
+									aria-invalid={Boolean(errors['ticket-complaint'])}
+									value={complaint}
+									onChange={(event) => setComplaint(event.target.value)}
+								/>
+							</FormField>
 						</FieldGroup>
 					</CardContent>
 					<CardFooter className='justify-end gap-2'>
 						<Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={busy || !customerId || !reporterName.trim() || !complaint.trim()}>
+						<Button type='submit' disabled={busy}>
 							{t('projects:tickets.submit')}
 						</Button>
 					</CardFooter>

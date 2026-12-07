@@ -70,7 +70,6 @@ describe('organization access control', () => {
 		expect(authorizeErpPermissions(['sales'], { license: ['manage_api', 'revoke', 'activate'] })).toBe(true);
 		expect(authorizeErpPermissions(['sales'], { apiKey: ['create', 'update'] })).toBe(true);
 		expect(authorizeErpPermissions(['sales'], { catalog: ['publish'] })).toBe(true);
-		expect(authorizeErpPermissions(['sales'], { whatsapp: ['reply'] })).toBe(true);
 		expect(authorizeErpPermissions(['sales'], { payment: ['execute'] })).toBe(false);
 	});
 

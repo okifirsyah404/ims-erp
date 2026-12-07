@@ -25,6 +25,7 @@ export function BastCreateDialog({
 	const queryClient = useQueryClient();
 	const draft = useQuery(bastDraftQueryOptions(projectId));
 	const [busy, setBusy] = useState(false);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	return (
 		<FormDialog
@@ -41,9 +42,11 @@ export function BastCreateDialog({
 					initial={draft.data}
 					submitLabel={t('projects:bast.issue')}
 					busy={busy}
+					formMessage={formMessage}
 					onCancel={() => onOpenChange(false)}
 					onSubmit={async (input) => {
 						setBusy(true);
+						setFormMessage(null);
 						try {
 							const created = await createBast(projectId, input);
 							await queryClient.invalidateQueries({ queryKey: ['projects'] });
@@ -51,7 +54,7 @@ export function BastCreateDialog({
 							onOpenChange(false);
 							void navigate({ to: '/projects/$projectId/bast/$bastId/print', params: { projectId, bastId: created.id } });
 						} catch (cause) {
-							toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+							setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 						} finally {
 							setBusy(false);
 						}

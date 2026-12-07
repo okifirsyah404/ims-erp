@@ -2,6 +2,7 @@ import type { TApiResponse } from '@ims-erp/common';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import type { TProductKind } from '@/lib/inventory-api';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for **product** categories (`/product-categories`,
@@ -37,7 +38,7 @@ export type TItemCategoryInput = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			// Server error messages come back in the UI language.

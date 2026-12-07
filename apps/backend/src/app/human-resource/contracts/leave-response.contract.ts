@@ -66,6 +66,9 @@ export const leaveRequestSchema = z
 			.object({ id: docId(), code: z.string(), name: z.string() })
 			.nullable()
 			.describe('Null when the leave type no longer exists'),
+		attachments: z
+			.array(z.object({ documentId: docId(), fileId: docId(), fileName: z.string() }))
+			.describe('U-20: files attached through the document module (a sick leave carries the doctor\'s letter)'),
 	})
 	.meta({ id: 'LeaveRequest' })
 	.describe('A leave request');
@@ -76,7 +79,9 @@ export const overtimeRequestSchema = z
 		id: docId('Overtime request id'),
 		employeeId: docId(),
 		workDate: docDate('Day the overtime was worked'),
-		hours: z.string().describe('Hours as a decimal string with two decimals (`1.50`); a quarter-hour step, at most 24'),
+		startTime: z.string().nullable().describe('U-21: start, `HH:MM`; null on hours-only requests'),
+		endTime: z.string().nullable().describe('U-21: end, `HH:MM`; earlier than the start means past midnight'),
+		hours: z.string().describe('Duration as a decimal string with two decimals (`2.50`), at most 24; pay counts it rounded down to the half hour'),
 		reason: z.string().nullable(),
 		...decisionFields,
 		createdAt: docTimestamp(),

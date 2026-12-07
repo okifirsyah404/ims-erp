@@ -15,8 +15,8 @@ import type {
 	TLeadSelect,
 } from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
-import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
-import type { OutboxService } from '@app/automation/services/outbox.service';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import type { EventService } from '@app/automation/services/event.service';
 import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
 import type { DocumentService } from '@app/document/services/document.service';
 import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
@@ -171,8 +171,8 @@ export class LeadService {
 		private readonly products: Pick<ExportedProductService, 'productsById' | 'productsBySku'>,
 		@inject(DOCUMENT_SERVICE_TOKEN)
 		private readonly documents: Pick<DocumentService, 'detail' | 'downloadFile'>,
-		@inject(OUTBOX_SERVICE_TOKEN)
-		private readonly outbox: Pick<OutboxService, 'publish'>,
+		@inject(EVENT_SERVICE_TOKEN)
+		private readonly outbox: Pick<EventService, 'publish'>,
 	) {}
 
 	/** The owner's contact for a reminder; `null` without an owner. */
@@ -185,7 +185,7 @@ export class LeadService {
 	/**
 	 * Daily `lead.follow_up_due` reminders (ERP-0066, weekdays): open leads
 	 * whose planned follow-up is today or past go to their owner; more than 3
-	 * days late they are published again as `overdue` (n8n adds the sales
+	 * days late they are published again as `overdue` (a consumer adds the sales
 	 * manager). Once per (lead, planned time, stage) through the outbox
 	 * dedupe key, so re-runs and a new follow-up date behave.
 	 */
@@ -356,35 +356,7 @@ export class LeadService {
 		const { assignedTo: _ignored, items: _lines, nextFollowUpAt, ...rest } = input;
 		const lead = await this.leads.create({ ...rest, nextFollowUpAt: toDate(nextFollowUpAt), ownerUserId, createdBy: ctx.actorUserId });
 		await this.items.replace(lead.id, items);
-		// n8n notifies the sales admin (M04); never fails the lead.
-		await this.outbox.publish('lead.created', { type: 'lead', id: lead.id }, leadCreatedEvent(lead));
-		return lead;
-	}
-
-	/**
-	 * A lead from a WhatsApp chat (M04, ERP-0021) — the contract the
-	 * WhatsApp inbox calls when an admin turns a chat into a lead.
-	 *
-	 * @remarks
-	 * Customer-first (DB-4): the chat must carry an email so a customer can be
-	 * found or created; without one the capture is refused.
-	 */
-	async captureFromChat(
-		actorUserId: string,
-		input: { name: string; whatsapp: string; needs: string | null; email?: string | null },
-	): Promise<TLeadSelect> {
-		if (!input.email) throw new LeadCustomerUnavailableError();
-		const customer = await this.customers.findOrCreateProspect(
-			{ name: input.name, email: input.email, phone: input.whatsapp, companyName: null },
-			actorUserId,
-		);
-		const lead = await this.leads.create({
-			customerId: customer.id,
-			source: 'whatsapp',
-			needs: input.needs ? input.needs.slice(0, 2000) : null,
-			ownerUserId: null,
-			createdBy: actorUserId,
-		});
+		// the event reaches staff and webhooks (ADR-0034); never fails the lead.
 		await this.outbox.publish('lead.created', { type: 'lead', id: lead.id }, leadCreatedEvent(lead));
 		return lead;
 	}

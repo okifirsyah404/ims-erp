@@ -74,7 +74,9 @@ export type TAuditTargetType =
 	| 'profit_sharing_period'
 	| 'profit_sharing_line'
 	| 'project_fund_settlement'
-	| 'investor_report';
+	| 'investor_report'
+	// U-16: a bulk schedule delete (target id `from..to`).
+	| 'schedule';
 
 /** One audited action (mirrors the `audit.audit_logs.action` enum). */
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -96,6 +98,11 @@ export type TAuditEntry = {
 	meta?: Record<string, unknown>;
 	/** Caller request context; extracted from the real request headers. */
 	request?: { ip?: string | null; userAgent?: string | null };
+	/**
+	 * Personal API key of the request (ADR-0034). Filled by the audit service
+	 * from the request context when the caller does not set it.
+	 */
+	apiKeyId?: string | null;
 };
 
 /**

@@ -20,6 +20,7 @@ import { z } from 'zod';
 /** Card ids on `/accounts`, in page order; also the DOM `id` of each card. */
 export const ACCOUNT_SECTIONS = [
 	'username',
+	'personal',
 	'email',
 	'connected',
 	'password',

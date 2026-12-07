@@ -50,6 +50,7 @@ export class AuditRepository implements IAuditRepository {
 			meta: entry.meta ?? null,
 			ipAddress: entry.request?.ip ?? null,
 			userAgent: entry.request?.userAgent ?? null,
+			apiKeyId: entry.apiKeyId ?? null,
 			createdAt: new Date(),
 		});
 	}

@@ -10,19 +10,17 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import {
-	Dialog,
-	DialogContent,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { DialogFooter } from '@ims-erp/ui/components/dialog';
 import { Input } from '@ims-erp/ui/components/input';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormDialog } from '@/components/form/form-dialog';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
 import { toast } from '@/components/toast';
+import { focusControl } from '@/lib/form-validation';
 import {
 	cancelDeliveryNote,
 	DELIVERY_NOTE_STATUS_VARIANT,
@@ -31,7 +29,7 @@ import {
 	shipDeliveryNote,
 	type TDeliveryNoteItem,
 } from '@/lib/delivery-note-api';
-import { formatBusinessDate, formatDateTime, formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatDateTime, formatIdr, formatNumber } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { SalesReturnCreateDialog } from '@/components/sales/sales-return-form';
 
@@ -88,7 +86,7 @@ function DeliveryItemsTable({
 				id: 'quantity',
 				header: t('sales:delivery.quantity'),
 				meta: { align: 'right' },
-				cell: ({ row }) => `${Number(row.original.quantity).toLocaleString(language)} ${row.original.unit}`,
+				cell: ({ row }) => `${formatNumber(row.original.quantity, language)} ${row.original.unit}`,
 			},
 			{
 				id: 'unitPrice',
@@ -128,6 +126,8 @@ function DeliveryNoteDetailPage() {
 	const [action, setAction] = useState<TAction>(null);
 	const [returnOpen, setReturnOpen] = useState(false);
 	const [input, setInput] = useState('');
+	const [inputError, setInputError] = useState<string | null>(null);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const { data, isPending, isError, error } = useQuery(deliveryNoteQueryOptions(deliveryNoteId));
 	const language = i18n.language === 'en' ? 'en-GB' : 'id-ID';
@@ -146,9 +146,18 @@ function DeliveryNoteDetailPage() {
 
 	const open = (next: TAction) => {
 		setInput(next === 'deliver' ? (data.recipientPic ?? '') : '');
+		setInputError(null);
+		setFormMessage(null);
 		setAction(next);
 	};
+	const inputLabel = action === 'deliver' ? t('sales:delivery.receiverName') : t('sales:delivery.cancelReason');
 	const run = async () => {
+		setFormMessage(null);
+		if (action !== 'ship' && input.trim() === '') {
+			setInputError(t('common:formError.required', { label: inputLabel }));
+			return focusControl('dn-action-input');
+		}
+		setInputError(null);
 		setBusy(true);
 		try {
 			if (action === 'ship') await shipDeliveryNote(deliveryNoteId);
@@ -160,7 +169,7 @@ function DeliveryNoteDetailPage() {
 			);
 			setAction(null);
 		} catch (cause) {
-			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+			setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 		} finally {
 			setBusy(false);
 		}
@@ -259,44 +268,53 @@ function DeliveryNoteDetailPage() {
 			</Card>
 			{data.notes && <p className='whitespace-pre-line text-sm text-muted-foreground'>{data.notes}</p>}
 
-			<Dialog open={action !== null} onOpenChange={(next) => !next && setAction(null)}>
-				<DialogContent>
+			{action !== null && (
+				<FormDialog open onOpenChange={(next) => !next && setAction(null)} title={title} className='sm:max-w-lg'>
 					<form
+						noValidate
+						className='flex flex-col gap-4 pt-2'
 						onSubmit={(event) => {
 							event.preventDefault();
 							void run();
 						}}
 					>
-						<DialogHeader>
-							<DialogTitle>{title}</DialogTitle>
-						</DialogHeader>
-						{action === 'ship' && <p className='pt-2 text-sm text-muted-foreground'>{t('sales:deliveries.shipHint')}</p>}
-						{action === 'cancel' && <p className='pt-2 text-sm text-muted-foreground'>{t('sales:deliveries.cancelHint')}</p>}
+						{action === 'ship' && <p className='text-sm text-muted-foreground'>{t('sales:deliveries.shipHint')}</p>}
+						{action === 'cancel' && <p className='text-sm text-muted-foreground'>{t('sales:deliveries.cancelHint')}</p>}
+						{action === 'deliver' && <p className='text-sm text-muted-foreground'>{t('sales:deliveries.deliverHint')}</p>}
+						{action !== 'ship' && <RequiredLegend />}
+						<FormErrorSummary items={[]} formMessage={formMessage} />
 						{action !== 'ship' && (
-							<FieldGroup className='py-4'>
-								<Field>
-									<FieldLabel htmlFor='dn-action-input'>
-										{action === 'deliver' ? t('sales:delivery.receiverName') : t('sales:delivery.cancelReason')}
-									</FieldLabel>
-									{action === 'deliver' ? (
-										<Input id='dn-action-input' required maxLength={200} value={input} onChange={(e) => setInput(e.target.value)} />
-									) : (
-										<Textarea id='dn-action-input' required maxLength={1000} value={input} onChange={(e) => setInput(e.target.value)} />
-									)}
-								</Field>
-							</FieldGroup>
+							<FormField id='dn-action-input' label={inputLabel} required error={inputError}>
+								{action === 'deliver' ? (
+									<Input
+										id='dn-action-input'
+										maxLength={200}
+										aria-invalid={Boolean(inputError)}
+										value={input}
+										onChange={(e) => setInput(e.target.value)}
+									/>
+								) : (
+									<Textarea
+										id='dn-action-input'
+										maxLength={1000}
+										aria-invalid={Boolean(inputError)}
+										value={input}
+										onChange={(e) => setInput(e.target.value)}
+									/>
+								)}
+							</FormField>
 						)}
-						<DialogFooter className={action === 'ship' ? 'pt-4' : undefined}>
+						<DialogFooter>
 							<Button type='button' variant='outline' onClick={() => setAction(null)}>
 								{t('common:action.cancel')}
 							</Button>
-							<Button type='submit' disabled={busy || (action !== 'ship' && input.trim() === '')}>
-								{title}
+							<Button type='submit' variant={action === 'cancel' ? 'destructive' : 'default'} disabled={busy}>
+								{busy ? t('common:action.saving') : title}
 							</Button>
 						</DialogFooter>
 					</form>
-				</DialogContent>
-			</Dialog>
+				</FormDialog>
+			)}
 			<SalesReturnCreateDialog
 				open={returnOpen}
 				onOpenChange={setReturnOpen}

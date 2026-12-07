@@ -69,16 +69,33 @@ export function taxTypeLockedFields(row: TTaxType | null): TTaxTypeLockedFields 
 	return { identity: true, rate: row.inUse };
 }
 
+/** A form field the dialog checks before sending. */
+export type TTaxTypeField = 'code' | 'name' | 'taxType' | 'rate' | 'effectiveFrom' | 'effectiveTo';
+
+/** Why a field blocks the save; the dialog words it with the field label. */
+export type TTaxTypeIssue = 'required' | 'invalid' | 'dateOrder';
+
+/**
+ * The problems of the form in field order (U-7f, P7-6): required fields,
+ * a rate the server accepts, an end date not before the start.
+ */
+export function taxTypeFormIssues(values: TTaxTypeFormValues): Partial<Record<TTaxTypeField, TTaxTypeIssue>> {
+	const issues: Partial<Record<TTaxTypeField, TTaxTypeIssue>> = {};
+	if (values.code.trim() === '') issues.code = 'required';
+	if (values.taxType === '') issues.taxType = 'required';
+	if (values.name.trim() === '') issues.name = 'required';
+	if (values.rate.trim() === '') issues.rate = 'required';
+	else if (!RATE_PATTERN.test(values.rate.trim())) issues.rate = 'invalid';
+	if (values.effectiveFrom === '') issues.effectiveFrom = 'required';
+	if (values.effectiveTo !== '' && values.effectiveFrom !== '' && values.effectiveTo < values.effectiveFrom) {
+		issues.effectiveTo = 'dateOrder';
+	}
+	return issues;
+}
+
 /** True when the form can be sent: required fields, a valid rate, ordered dates. */
 export function isTaxTypeFormValid(values: TTaxTypeFormValues): boolean {
-	return (
-		values.code.trim() !== '' &&
-		values.name.trim() !== '' &&
-		values.taxType !== '' &&
-		RATE_PATTERN.test(values.rate.trim()) &&
-		values.effectiveFrom !== '' &&
-		(values.effectiveTo === '' || values.effectiveTo >= values.effectiveFrom)
-	);
+	return Object.keys(taxTypeFormIssues(values)).length === 0;
 }
 
 /** Body of the create call. Assumes {@link isTaxTypeFormValid}. */

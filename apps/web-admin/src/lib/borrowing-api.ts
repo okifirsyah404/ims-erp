@@ -4,6 +4,7 @@ import type {
 } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the borrowing workflow (`/inventory/borrowing-requests` and
@@ -252,7 +253,7 @@ async function request<T>(
 	path: string,
 	init?: RequestInit,
 ): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		// `Accept-Language` so borrowing errors (for example the self-issue
 		// refusal) come back in the UI language (M06-1-F1).

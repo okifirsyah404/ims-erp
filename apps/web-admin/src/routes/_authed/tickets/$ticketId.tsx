@@ -14,8 +14,12 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldGroup } from '@ims-erp/ui/components/field';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { causeMessage } from '@/components/procurement/form-utils';
+import { focusControl } from '@/lib/form-validation';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
@@ -78,6 +82,9 @@ function TicketDetailPage() {
 	const [confirmedBy, setConfirmedBy] = useState('');
 	const [confirmChannel, setConfirmChannel] = useState<TTicketChannel>('phone');
 	const [busy, setBusy] = useState(false);
+	// P7-6 (U-7e): the resolve/close dialog words its error under the field and keeps a refusal.
+	const [fieldError, setFieldError] = useState<string | null>(null);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	if (isPending) return <PageSkeleton />;
 	if (isError) {
@@ -235,48 +242,81 @@ function TicketDetailPage() {
 
 			<TicketThread ticketId={data.id} canWrite={canUpdate} closed={data.status === 'closed'} />
 
-			<Dialog open={dialog !== null} onOpenChange={(next) => !next && setDialog(null)}>
+			<Dialog
+				open={dialog !== null}
+				onOpenChange={(next) => {
+					if (next) return;
+					setDialog(null);
+					setFieldError(null);
+					setFormMessage(null);
+				}}
+			>
 				<DialogContent>
 					<form
-						onSubmit={(event) => {
+						noValidate
+						className='flex flex-col gap-4'
+						onSubmit={async (event) => {
 							event.preventDefault();
-							if (dialog === 'resolve') {
-								void run(
-									() => resolveTicket(ticketId, { resolution: resolution.trim(), serviceCost: rupiahToMinor(cost) }),
-									t('projects:tickets.resolved'),
+							setFormMessage(null);
+							const resolving = dialog === 'resolve';
+							const id = resolving ? 'ticket-resolution' : 'ticket-confirmed-by';
+							const value = resolving ? resolution : confirmedBy;
+							if (!value.trim()) {
+								setFieldError(
+									t('common:formError.required', { label: resolving ? t('projects:ticket.resolution') : t('projects:ticket.confirmedBy') }),
 								);
-							} else {
-								void run(() => closeTicket(ticketId, { confirmedByName: confirmedBy.trim(), confirmationChannel: confirmChannel }), t('projects:tickets.closed'));
+								focusControl(id);
+								return;
+							}
+							setFieldError(null);
+							setBusy(true);
+							try {
+								if (resolving) await resolveTicket(ticketId, { resolution: resolution.trim(), serviceCost: rupiahToMinor(cost) });
+								else await closeTicket(ticketId, { confirmedByName: confirmedBy.trim(), confirmationChannel: confirmChannel });
+								await queryClient.invalidateQueries({ queryKey: ['tickets'] });
+								toast.success(resolving ? t('projects:tickets.resolved') : t('projects:tickets.closed'));
+								setDialog(null);
+							} catch (cause) {
+								setFormMessage(causeMessage(cause, t('common:error.failed')));
+							} finally {
+								setBusy(false);
 							}
 						}}
 					>
 						<DialogHeader>
 							<DialogTitle>{dialog === 'resolve' ? t('projects:tickets.resolve') : t('projects:tickets.close')}</DialogTitle>
 						</DialogHeader>
-						<FieldGroup className='py-4'>
+						<RequiredLegend />
+						<FormErrorSummary items={[]} formMessage={formMessage} />
+						<FieldGroup>
 							{dialog === 'resolve' ? (
 								<>
-									<Field>
-										<FieldLabel htmlFor='ticket-resolution'>{t('projects:ticket.resolution')}</FieldLabel>
-										<Textarea id='ticket-resolution' required maxLength={4000} value={resolution} onChange={(event) => setResolution(event.target.value)} />
-									</Field>
-									<Field>
-										<FieldLabel htmlFor='ticket-cost' optional>{t('projects:ticket.serviceCostRp')}</FieldLabel>
-										<MoneyInput id='ticket-cost'
-value={cost}
-onValueChange={setCost}
-/>
-									</Field>
+									<FormField id='ticket-resolution' label={t('projects:ticket.resolution')} required error={fieldError}>
+										<Textarea
+											id='ticket-resolution'
+											maxLength={4000}
+											aria-invalid={Boolean(fieldError)}
+											value={resolution}
+											onChange={(event) => setResolution(event.target.value)}
+										/>
+									</FormField>
+									<FormField id='ticket-cost' label={t('projects:ticket.serviceCostRp')} optional>
+										<MoneyInput id='ticket-cost' value={cost} onValueChange={setCost} />
+									</FormField>
 								</>
 							) : (
 								<>
 									<p className='text-sm text-muted-foreground'>{t('projects:tickets.closeHint')}</p>
-									<Field>
-										<FieldLabel htmlFor='ticket-confirmed-by'>{t('projects:ticket.confirmedBy')}</FieldLabel>
-										<Input id='ticket-confirmed-by' required maxLength={200} value={confirmedBy} onChange={(event) => setConfirmedBy(event.target.value)} />
-									</Field>
-									<Field>
-										<FieldLabel htmlFor='ticket-confirm-channel'>{t('projects:ticket.channel')}</FieldLabel>
+									<FormField id='ticket-confirmed-by' label={t('projects:ticket.confirmedBy')} required error={fieldError}>
+										<Input
+											id='ticket-confirmed-by'
+											maxLength={200}
+											aria-invalid={Boolean(fieldError)}
+											value={confirmedBy}
+											onChange={(event) => setConfirmedBy(event.target.value)}
+										/>
+									</FormField>
+									<FormField id='ticket-confirm-channel' label={t('projects:ticket.channel')} required>
 										<Select value={confirmChannel} onValueChange={(value: string | null) => setConfirmChannel(value as TTicketChannel)}>
 											<SelectTrigger id='ticket-confirm-channel' className='w-full'>
 												<SelectValue />
@@ -289,7 +329,7 @@ onValueChange={setCost}
 												))}
 											</SelectContent>
 										</Select>
-									</Field>
+									</FormField>
 								</>
 							)}
 						</FieldGroup>
@@ -297,7 +337,7 @@ onValueChange={setCost}
 							<Button type='button' variant='outline' onClick={() => setDialog(null)}>
 								{t('common:action.cancel')}
 							</Button>
-							<Button type='submit' disabled={busy || (dialog === 'resolve' ? !resolution.trim() : !confirmedBy.trim())}>
+							<Button type='submit' disabled={busy}>
 								{dialog === 'resolve' ? t('projects:tickets.resolve') : t('projects:tickets.close')}
 							</Button>
 						</DialogFooter>

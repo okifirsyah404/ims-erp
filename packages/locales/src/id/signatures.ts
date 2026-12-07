@@ -1,13 +1,9 @@
 /** Teks alur tanda tangan (ERP-0048 / ERP-0049). */
 const signatures = {
-	'registerTitle': 'Tanda tangan dokumen',
 	'registerDescription':
 		'Setiap tanda tangan yang tercatat pada dokumen, lengkap dengan metode dan alamat IP-nya.',
 
 	'requestTitle': 'Minta tanda tangan',
-	'requestDescription': 'Minta pengguna internal menandatangani dokumen.',
-	'newRequest': 'Permintaan baru',
-	'newRequestHint': 'Pilih dokumen, lalu orang-orang yang harus menandatanganinya.',
 	'documentPlaceholder': 'Pilih dokumen',
 	'signers': 'Penandatangan',
 	'signersPlaceholder': 'Cari anggota…',
@@ -15,7 +11,7 @@ const signatures = {
 	'note': 'Catatan',
 	'notePlaceholder': 'Pesan opsional untuk setiap penandatangan',
 	'expiresOn': 'Ditandatangani paling lambat',
-	'expiresOnHint': 'Paling cepat besok; permintaan tetap berlaku sepanjang hari itu.',
+	'expiresOnHint': 'Bawaan tiga hari kerja dari hari ini; paling cepat besok. Permintaan tetap berlaku sepanjang hari itu.',
 	'noDocumentMatch': 'Tidak ada dokumen yang cocok.',
 	'noSignerMatch': 'Tidak ada anggota yang cocok.',
 	'sendRequest': 'Kirim permintaan',
@@ -28,14 +24,13 @@ const signatures = {
 	'outgoingEmpty': 'Anda belum meminta siapa pun menandatangani.',
 	'cancelRequest': 'Batalkan',
 
-	'mineTitle': 'Tanda tangan saya',
-	'mineDescription': 'Gambar tanda tangan Anda dan permintaan yang ditujukan kepada Anda.',
 	'imageTitle': 'Gambar tanda tangan',
 	'imageHint': 'PNG atau JPG, maksimal 2 MB. Dipakai pada dokumen yang Anda tandatangani.',
 	'imageEmpty': 'Belum ada gambar tanda tangan.',
 	'uploadImage': 'Unggah gambar',
 	'replaceImage': 'Ganti gambar',
 	'removeImage': 'Hapus gambar',
+	'removeImageConfirm': 'Hapus gambar tanda tangan?',
 	'imageUploaded': 'Gambar tanda tangan tersimpan',
 	'imageRemoved': 'Gambar tanda tangan dihapus',
 
@@ -47,8 +42,6 @@ const signatures = {
 
 	'sign': 'Tanda tangani',
 	'decline': 'Tolak',
-	'signHint':
-		'Pilih cara Anda menandatangani. Mencatat tanda tangan basah atau stempel berarti Anda menandatangani salinan cetaknya.',
 	'declineTitle': 'Tolak permintaan ini',
 	'declineReason': 'Alasan',
 	'declineReasonPlaceholder': 'Beri tahu pemohon apa yang salah',
@@ -69,10 +62,10 @@ const signatures = {
 	'applyPlacement': 'Terapkan penempatan',
 	'pdfPlaced': 'PDF bertanda tangan tersimpan',
 	'noPdfOnDocument': 'Dokumen ini belum punya file PDF — unggah dulu.',
-	'imageRequired': 'Unggah gambar tanda tangan dulu (di halaman ini, di atas).',
+	'imageRequired': 'Unggah gambar tanda tangan dulu (Akun saya, "Gambar tanda tangan").',
 	'requestNotFound': 'Permintaan tanda tangan ini tidak ada.',
 	'noPermission': 'Anda tidak punya izin menandatangani.',
-	'backToMine': 'Kembali ke Tanda tangan saya',
+	'backToMine': 'Kembali ke Tanda tangan',
 	'placeAction': 'Tempel ke PDF',
 	'downloadSignedPdf': 'Unduh PDF bertanda tangan',
 
@@ -98,6 +91,26 @@ const signatures = {
 	'status.declined': 'Ditolak',
 	'status.expired': 'Kedaluwarsa',
 	'status.cancelled': 'Dibatalkan',
+
+	'title': 'Tanda tangan',
+	'description': 'Permintaan yang menunggu tanda tangan Anda, permintaan yang Anda kirim, dan log lengkap tanda tangan.',
+	'tab.waiting': 'Menunggu saya',
+	'tab.requested': 'Saya minta',
+	'tab.all': 'Semua tanda tangan',
+	'signDialogTitle': 'Tanda tangani dokumen',
+	'signDialogDescription': 'Baca dokumennya dulu, lalu pilih cara Anda menandatanganinya.',
+	'methodHint.electronic': 'Ditandatangani di sistem; gambar tanda tangan Anda lalu bisa ditempel di PDF.',
+	'methodHint.wet_ink': 'Anda menandatangani salinan cetak dengan tangan.',
+	'methodHint.stamp': 'Salinan cetak diberi stempel perusahaan.',
+	'requestDialogDescription': 'Pilih dokumen dan orang-orang yang harus menandatanganinya.',
+	'pickDocumentForPreview': 'Pilih dokumen untuk melihat pratinjaunya.',
+	'previewAction': 'Pratinjau',
+	'sentAt': 'Dikirim',
+	'dueOn': 'Tenggat',
+	'requester': 'Diminta oleh',
+	'noTabPermission': 'Anda tidak punya izin melihat tanda tangan.',
+	'imageUploadFailed': 'Gambar tidak dapat disimpan: {{message}}',
+	'imageSavedHint': 'Tersimpan. Gambar ini dipakai pada dokumen yang Anda tandatangani mulai sekarang.',
 } as const;
 
 export default signatures;

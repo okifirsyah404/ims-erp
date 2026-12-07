@@ -157,6 +157,9 @@ export const AUDIT_ACTIONS = [
 	'sales_return.approved',
 	'leave.approved',
 	'overtime.approved',
+	// --- U-16 (RU-10, ERP-0280): HR deleted the schedules of several employees
+	// over a date range at once; meta carries from, to, employeeIds, removed. ---
+	'schedule.bulk_deleted',
 	// --- M09-3 (OB7, ERP-0213): every payment transition is audited; the
 	// approval keeps the P7-1 `payment.approved` above. ---
 	'payment.created',
@@ -227,6 +230,11 @@ export const auditLogs = auditSchema.table(
 		meta: jsonb('meta').$type<Record<string, unknown>>(),
 		ipAddress: text('ip_address'),
 		userAgent: text('user_agent'),
+		/**
+		 * Logical reference to auth.apikeys.id: the personal API key that
+		 * authenticated the request (ADR-0034, DB-5-3); null for a session.
+		 */
+		apiKeyId: text('api_key_id'),
 		createdAt: unixTimestamp('created_at').notNull(),
 	},
 	(table) => [
@@ -235,6 +243,7 @@ export const auditLogs = auditSchema.table(
 		index('audit_logs_actor_user_id_idx').on(table.actorUserId),
 		index('audit_logs_action_idx').on(table.action),
 		index('audit_logs_target_idx').on(table.targetType, table.targetId),
+		index('audit_logs_api_key_id_idx').on(table.apiKeyId),
 	],
 );
 

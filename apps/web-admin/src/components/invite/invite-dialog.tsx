@@ -11,8 +11,12 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { Field, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { acceptOrFocus, EMAIL_RE, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
+import { focusControl } from '@/lib/form-validation';
 import { Input } from '@ims-erp/ui/components/input';
 import { Switch } from '@ims-erp/ui/components/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ims-erp/ui/components/tabs';
@@ -57,6 +61,11 @@ export type TInviteMode = 'admin' | 'org';
  * The dialog is UX only; the backend re-validates every row, re-checks the
  * caller's permission, and fills the single organization itself when a
  * request omits it.
+ *
+ * P7-6 pattern (U-7g, F101): the single invite marks e-mail, name and role
+ * with `*` and words a missing or wrong one under its field (summed up at the
+ * top, cursor on the first); bulk and file problems sit under their input;
+ * a refused request stays on the dialog instead of only in a toast.
  */
 export function InviteDialog({
 	mode,
@@ -82,6 +91,10 @@ export function InviteDialog({
 	const [fileRows, setFileRows] = useState<TInviteInput[] | null>(null);
 	const [fileErrors, setFileErrors] = useState<string[]>([]);
 	const [report, setReport] = useState<string[] | null>(null);
+	const [singleErrors, setSingleErrors] = useState<TFormErrors>({});
+	const [bulkError, setBulkError] = useState<string | null>(null);
+	const [fileError, setFileError] = useState<string | null>(null);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	// Rows the bulk parser rejected before sending (PH-UNDANG-F4): kept until
 	// the batch answers, so a clean server summary cannot hide them.
 	const skippedRows = useRef<string[]>([]);
@@ -147,8 +160,9 @@ export function InviteDialog({
 		onError: (error: Error) => {
 			const skipped = skippedRows.current;
 			skippedRows.current = [];
-			setReport([...skipped, error.message]);
-			toast.error(error.message);
+			setReport(skipped.length > 0 ? skipped : null);
+			// Kept on the dialog, not only in a toast that disappears (F101).
+			setFormMessage(error.message);
 		},
 	});
 
@@ -159,24 +173,27 @@ export function InviteDialog({
 		setBulk('');
 		setFileRows(null);
 		setFileErrors([]);
+		setSingleErrors({});
+		setBulkError(null);
+		setFileError(null);
+		setFormMessage(null);
 	}
 
 	function submitSingle() {
-		if (!email.trim()) {
-			toast.error(t('invite.emailRequired'));
-			return;
-		}
-		if (!name.trim()) {
+		setFormMessage(null);
+		const found: TFormErrors = {
+			'invite-email': !email.trim()
+				? t('invite.emailRequired')
+				: !EMAIL_RE.test(email.trim())
+					? t('common:formError.invalidFormatExample', { label: t('invite.email'), example: 'nama@perusahaan.co.id' })
+					: undefined,
 			// `name` is required by the backend contract (it greets the
 			// invitee and prefills their profile).
-			toast.error(t('invite.nameRequired'));
-			return;
-		}
-		// Every invitee joins the single organization, so a role is required.
-		if (effectiveRoles.length === 0) {
-			toast.error(t('invite.roleRequired'));
-			return;
-		}
+			'invite-name': name.trim() ? undefined : t('invite.nameRequired'),
+			// Every invitee joins the single organization, so a role is required.
+			'invite-roles': effectiveRoles.length > 0 ? undefined : t('invite.roleRequired'),
+		};
+		if (!acceptOrFocus(found, setSingleErrors)) return;
 		setReport(null);
 		send.mutate({
 			email: email.trim(),
@@ -245,18 +262,21 @@ export function InviteDialog({
 			employmentType,
 			formatError: formatBulkError,
 		});
+		setFormMessage(null);
 		if (error) {
-			setReport([error]);
-			toast.error(error);
+			setBulkError(error);
+			focusControl('invite-bulk');
 			return;
 		}
 		// Row-level failures are reported alongside the batch summary, so a
 		// single bad code does not discard the rows that parsed cleanly.
 		setReport(rowErrors.length > 0 ? rowErrors : null);
 		if (rows.length === 0) {
-			toast.error(rowErrors[0] ?? t('invite.rowsEmpty'));
+			setBulkError(rowErrors[0] ?? t('invite.rowsEmpty'));
+			focusControl('invite-bulk');
 			return;
 		}
+		setBulkError(null);
 		skippedRows.current = rowErrors;
 		send.mutate(rows);
 	}
@@ -334,10 +354,13 @@ export function InviteDialog({
 	}
 
 	function submitFile() {
+		setFormMessage(null);
 		if (!fileRows || fileRows.length === 0) {
-			toast.error(t('invite.fileEmpty'));
+			setFileError(t('invite.fileEmpty'));
+			focusControl('invite-file');
 			return;
 		}
+		setFileError(null);
 		setReport(null);
 		// File rows with errors are listed under the input before sending.
 		skippedRows.current = [];
@@ -353,7 +376,7 @@ export function InviteDialog({
 	 * appear, and only an owner sees `hr`. The backend enforces the same rule,
 	 * so hiding an option here is UX, not the boundary.
 	 */
-	const roleSelect = (id: string, placeholder: string) => (
+	const roleSelect = (id: string, placeholder: string, invalid = false) => (
 		<>
 			<RoleCombobox
 				id={id}
@@ -361,6 +384,7 @@ export function InviteDialog({
 				value={effectiveRoles}
 				onChange={setOrganizationRoles}
 				placeholder={placeholder}
+				invalid={invalid}
 			/>
 			<p className='text-xs text-muted-foreground'>{t('invite.roleHint')}</p>
 		</>
@@ -404,6 +428,8 @@ export function InviteDialog({
 					<p className='text-xs text-muted-foreground'>{t('invite.organizationAuto')}</p>
 				</DialogHeader>
 
+				<FormErrorSummary items={[]} formMessage={formMessage} />
+
 				{employmentSwitch}
 
 				<Tabs defaultValue='single'>
@@ -414,60 +440,72 @@ export function InviteDialog({
 					</TabsList>
 
 					<TabsContent value='single' className='pt-4'>
-						<FieldGroup>
-							<Field>
-								<FieldLabel htmlFor='invite-email'>
-									{t('invite.email')}
-								</FieldLabel>
-								<Input
-									id='invite-email'
-									type='email'
-									placeholder={t('invite.emailPlaceholder')}
-									value={email}
-									onChange={(event) => setEmail(event.target.value)}
-								/>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='invite-name'>{t('invite.name')}</FieldLabel>
-								<Input
-									id='invite-name'
-									placeholder={t('invite.namePlaceholder')}
-									value={name}
-									onChange={(event) => setName(event.target.value)}
-								/>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='invite-roles'>{t('invite.role')}</FieldLabel>
-								{roleSelect('invite-roles', t('invite.rolePlaceholder'))}
-							</Field>
-						</FieldGroup>
-						<DialogFooter className='mt-6'>
-							<Button
-								variant='outline'
-								onClick={() => onOpenChange(false)}
-								disabled={send.isPending}
-							>
-								{t('common:action.cancel')}
-							</Button>
-							<Button onClick={submitSingle} disabled={send.isPending}>
-								{t('invite.send')}
-							</Button>
-						</DialogFooter>
+						<form
+							noValidate
+							className='flex flex-col gap-4'
+							onSubmit={(event) => {
+								event.preventDefault();
+								submitSingle();
+							}}
+						>
+							<RequiredLegend />
+							<FormErrorSummary items={summaryItems(singleErrors)} />
+							<FieldGroup>
+								<FormField id='invite-email' label={t('invite.email')} required error={singleErrors['invite-email']}>
+									<Input
+										id='invite-email'
+										type='email'
+										autoComplete='off'
+										placeholder={t('invite.emailPlaceholder')}
+										aria-invalid={Boolean(singleErrors['invite-email'])}
+										value={email}
+										onChange={(event) => setEmail(event.target.value)}
+									/>
+								</FormField>
+								<FormField id='invite-name' label={t('invite.name')} required error={singleErrors['invite-name']}>
+									<Input
+										id='invite-name'
+										placeholder={t('invite.namePlaceholder')}
+										aria-invalid={Boolean(singleErrors['invite-name'])}
+										value={name}
+										onChange={(event) => setName(event.target.value)}
+									/>
+								</FormField>
+								<FormField id='invite-roles' label={t('invite.role')} required error={singleErrors['invite-roles']}>
+									{roleSelect('invite-roles', t('invite.rolePlaceholder'), Boolean(singleErrors['invite-roles']))}
+								</FormField>
+							</FieldGroup>
+							<DialogFooter className='mt-2'>
+								<Button
+									type='button'
+									variant='outline'
+									onClick={() => onOpenChange(false)}
+									disabled={send.isPending}
+								>
+									{t('common:action.cancel')}
+								</Button>
+								<Button type='submit' disabled={send.isPending}>
+									{t('invite.send')}
+								</Button>
+							</DialogFooter>
+						</form>
 					</TabsContent>
 
 					<TabsContent value='bulk' className='pt-4'>
 						<FieldGroup>
-							<Field>
-								<FieldLabel htmlFor='invite-bulk'>
+							<Field data-invalid={bulkError ? true : undefined}>
+								<FieldLabel htmlFor='invite-bulk' required>
 									{t('invite.rows', { max: BULK_INVITE_LIMIT })}
 								</FieldLabel>
 								<Textarea
 									id='invite-bulk'
 									className='min-h-40 font-mono text-xs'
 									placeholder={t('invite.rowsPlaceholder')}
+									aria-invalid={Boolean(bulkError)}
 									value={bulk}
 									onChange={(event) => setBulk(event.target.value)}
 								/>
+								{bulkError && <FieldError>{bulkError}</FieldError>}
 								<p className='text-xs text-muted-foreground'>
 									<Trans
 										t={t}
@@ -499,16 +537,18 @@ export function InviteDialog({
 
 					<TabsContent value='file' className='pt-4'>
 						<FieldGroup>
-							<Field>
-								<FieldLabel htmlFor='invite-file'>
+							<Field data-invalid={fileError ? true : undefined}>
+								<FieldLabel htmlFor='invite-file' required>
 									{t('invite.fileLabel', { max: MAX_INVITE_SHEET_ROWS })}
 								</FieldLabel>
 								<Input
 									id='invite-file'
 									type='file'
 									accept='.csv,.xlsx,.xls'
+									aria-invalid={Boolean(fileError)}
 									onChange={(event) => void handleFile(event)}
 								/>
+								{fileError && <FieldError>{fileError}</FieldError>}
 								<p className='text-xs text-muted-foreground'>
 									<Trans
 										t={t}
@@ -556,10 +596,7 @@ export function InviteDialog({
 							>
 								{t('common:action.cancel')}
 							</Button>
-							<Button
-								onClick={submitFile}
-								disabled={send.isPending || !fileRows || fileRows.length === 0}
-							>
+							<Button onClick={submitFile} disabled={send.isPending}>
 								{t('invite.sendBulk')}
 							</Button>
 						</DialogFooter>

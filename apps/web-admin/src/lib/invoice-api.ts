@@ -7,6 +7,7 @@ import { organizationHeaders } from './organization-store';
 import type { TCompanyProfile } from './company-api';
 import type { TPdfLink, TQuotationCustomerSnapshot } from './quotation-api';
 import type { TSalesOrderItem } from './sales-order-api';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for invoices and receipts (`/sales/invoices`, `/sales/receipts`, ADR-0011
@@ -139,7 +140,7 @@ export type TTermInput =
 	| { mode: 'remaining' };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			...organizationHeaders(),

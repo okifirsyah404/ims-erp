@@ -134,7 +134,7 @@ const admin_: Record<keyof typeof admin, string> = {
 		'Pakai ini bila alamat email salah. Undangan untuk {{email}} dan akunnya yang belum diklaim dihapus, dan tautannya tidak berlaku lagi.',
 
 
-	'audit.title': 'Log audit',
+	'audit.title': 'Log Audit',
 	'audit.description':
 		'Jejak hanya-tambah untuk tindakan penting di semua modul: akun dan peran, persetujuan, pembayaran, stok, aset, jurnal, dan ekspor. Terbaru lebih dulu.',
 	'audit.entries': 'Entri',
@@ -173,6 +173,9 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.meta.selfApproved': 'Disetujui oleh pembuat',
 	'audit.meta.cancelledByOwner': 'Dibatalkan oleh Pemilik',
 	'audit.meta.fromUsersPage': 'lewat halaman Pengguna',
+	'audit.meta.yes': 'Ya',
+	'audit.meta.no': 'Tidak',
+	'audit.systemActor': 'Sistem',
 	'audit.actions.invitation.sent': 'Undangan dikirim',
 	'audit.actions.invitation.resent': 'Undangan dikirim ulang',
 	'audit.actions.invitation.cancelled': 'Undangan dibatalkan',
@@ -205,6 +208,7 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.actions.borrowing.cancelled': 'Peminjaman dibatalkan',
 	'audit.actions.leave.approved': 'Cuti disetujui',
 	'audit.actions.overtime.approved': 'Lembur disetujui',
+	'audit.actions.schedule.bulk_deleted': 'Jadwal dihapus sekaligus',
 	'audit.actions.payment.created': 'Draf pembayaran dibuat',
 	'audit.actions.payment.submitted': 'Pembayaran dikirim',
 	'audit.actions.payment.executed': 'Pembayaran dijalankan',
@@ -255,6 +259,7 @@ const admin_: Record<keyof typeof admin, string> = {
 	'audit.targetType.profit_sharing_line': 'Baris bagi hasil',
 	'audit.targetType.project_fund_settlement': 'Penyelesaian dana proyek',
 	'audit.targetType.investor_report': 'Laporan investor',
+	'audit.targetType.schedule': 'Jadwal kerja',
 	'audit.actions.stock_adjustment.created': 'Penyesuaian stok dibuat',
 	'audit.actions.stock_adjustment.submitted': 'Penyesuaian stok diajukan',
 	'audit.actions.stock_adjustment.rejected': 'Penyesuaian stok ditolak',
@@ -409,6 +414,7 @@ const admin_: Record<keyof typeof admin, string> = {
 	'users.rolesDialog.rolesLocked':
 		'Peran di atas tingkat Anda tidak ditawarkan: {{roles}}. Peran itu tetap seperti sekarang kecuali dicabut oleh pemilik.',
 	'users.rolesDialog.saved': 'Peran diperbarui',
+	'users.rolesDialog.rolesRequired': 'Pilih minimal satu peran: tanpa peran pengguna tidak bisa membuka menu apa pun.',
 } as const;
 
 export default admin_;

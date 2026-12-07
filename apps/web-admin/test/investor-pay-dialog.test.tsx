@@ -103,7 +103,7 @@ describe('payout route and body', () => {
 describe('InvestorPayDialog', () => {
 	test('paying without a cash/bank account shows the error and sends nothing', async () => {
 		renderDialog();
-		await userEvent.click(await screen.findByRole('button', { name: /^Pay Rp\s10\.100\.000,00$/ }));
+		await userEvent.click(await screen.findByRole('button', { name: /^Pay Rp\s10\.100\.000$/ }));
 		expect(await screen.findByText('Cash/bank account is required.')).toBeTruthy();
 		expect(calls.some((call) => call.method === 'POST')).toBe(false);
 		cleanup();
@@ -118,7 +118,7 @@ describe('InvestorPayDialog', () => {
 		expect(screen.queryByRole('option', { name: '1-1130 — Bank Lama' })).toBeNull();
 		await userEvent.click(await screen.findByRole('option', { name: '1-1120 — Bank BCA' }));
 		await userEvent.type(document.getElementById('investor-pay-reference')!, 'TRF-778');
-		await userEvent.click(screen.getByRole('button', { name: /^Pay Rp\s10\.100\.000,00$/ }));
+		await userEvent.click(screen.getByRole('button', { name: /^Pay Rp\s10\.100\.000$/ }));
 		await waitFor(() => expect(dialog.closed()).toBe(1));
 		const post = calls.find((call) => call.method === 'POST');
 		expect(post?.path).toBe('/investors/installments/inst-1/pay');

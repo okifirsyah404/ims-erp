@@ -10,7 +10,7 @@ import {
 	generalLedgerQueryOptions,
 	trialBalanceQueryOptions,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { AccountCombobox } from './account-combobox';
 
 const formatMoney = (minor: number) => (minor === 0 ? '—' : formatAmount(minor));
@@ -94,7 +94,7 @@ function FragmentHeads({ debit, credit }: { debit: string; credit: string }) {
 
 /** General ledger of one account (ERP-0133) with a running balance. */
 export function GeneralLedgerReport({ startDate, endDate }: { startDate: string; endDate: string }) {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const [accountId, setAccountId] = useState('');
 	const { data } = useQuery({
 		...generalLedgerQueryOptions(accountId, startDate, endDate),
@@ -146,7 +146,7 @@ export function GeneralLedgerReport({ startDate, endDate }: { startDate: string;
 								</tr>
 								{data.lines.map((line, index) => (
 									<tr key={`${line.entryId}-${index}`} className='border-b last:border-0'>
-										<td className='px-2 py-1'>{line.entryDate}</td>
+										<td className='px-2 py-1 whitespace-nowrap'>{formatBusinessDate(line.entryDate, i18n.language)}</td>
 										<td className='px-2 py-1 font-mono text-xs'>{line.entryCode ?? '—'}</td>
 										<td className='max-w-72 truncate px-2 py-1'>{line.description ?? '—'}</td>
 										<td className={cell}>{formatMoney(line.debit)}</td>

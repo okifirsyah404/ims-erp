@@ -40,6 +40,7 @@ import {
 	projectOpenDealSchema,
 	projectRecordSchema,
 	projectSiteVisitAdminSchema,
+	projectSiteVisitProjectSchema,
 	projectSiteVisitSchema,
 	projectStaffSchema,
 	projectStatsSchema,
@@ -170,6 +171,17 @@ export class ProjectController {
 					}),
 				},
 			)
+			// U-19: before `/:id`, so `site-attendance` is never read as an id.
+			.get('/site-attendance/projects', async ({ erp }) => ok(await siteAttendance.visitedProjects(erp.organizationId)), {
+				erp: { permission: ['attendance:read'] },
+				detail: routeDoc({
+					summary: 'List the projects that have site visits',
+					description:
+						'U-19: the project filter of the site-visit screen: every project of the active organization with at least one site visit, by code, with only id, code and title. Rides `attendance:read` like the visit list, so HR needs no `project:read`.',
+					permission: ['attendance:read'],
+					response: projectSiteVisitProjectSchema,
+				}),
+			})
 			.get('/:id', async ({ params, erp }) => ok(await service.get(await context(erp), id(params))), {
 				erp: { permission: ['project:read'] },
 				detail: routeDoc({

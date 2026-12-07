@@ -154,6 +154,15 @@ export const NOTIFICATION_TEMPLATE_SEEDS: ReadonlyArray<{
 		bodyTemplate: 'The task {{title}} on project {{projectCode}} is due on {{dueDate}}.',
 		variables: ['title', 'projectCode', 'dueDate'],
 	},
+	{
+		// ADR-0034 (BE-6-1): lead, follow-up, licence, bill, ticket and approval notices
+		// that used to go through n8n. The client words it per topic.
+		code: 'automation.business_event',
+		name: 'Business event notice',
+		subjectTemplate: 'Update: {{reference}}',
+		bodyTemplate: 'There is an update on {{reference}} ({{topic}}).',
+		variables: ['topic', 'reference'],
+	},
 ];
 
 /**

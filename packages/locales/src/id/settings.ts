@@ -4,7 +4,7 @@ import type en from '../en/settings';
  * Indonesian company settings copy — mirrors the `en` key set exactly.
  */
 const settings: Record<keyof typeof en, string> = {
-	'companyProfile.title': 'Profil Perusahaan',
+	'companyProfile.title': 'Perusahaan',
 	'companyProfile.description':
 		'Identitas hukum dan kontak kop surat perusahaan. Satu profil untuk seluruh perusahaan.',
 	'companyProfile.saved': 'Profil perusahaan disimpan',
@@ -33,12 +33,12 @@ const settings: Record<keyof typeof en, string> = {
 	'companyProfile.image.onboarding': 'Gambar halaman login',
 	'companyProfile.imageSaved': 'Gambar disimpan',
 
-	'document.title': 'Pengaturan Dokumen',
+	'document.title': 'Dokumen',
 	'document.description': 'Nilai yang dipakai saat dokumen dicetak dan ditandatangani.',
 	'document.settingsTitle': 'Pengaturan dokumen',
-	'document.settingsDescription': 'Nilai yang dipakai modul dokumen (grup `document`).',
+	'document.settingsDescription': 'Nilai yang dipakai modul dokumen saat dokumen dicetak dan ditandatangani.',
 	'document.settingsEmpty':
-		'Belum ada pengaturan dokumen. `document.signature_request_expiry_days` ditulis oleh alur permintaan tanda tangan (ERP-0048).',
+		'Belum ada pengaturan dokumen. Pengaturan muncul di sini setelah fitur dokumen menyimpannya, misalnya berapa hari permintaan tanda tangan tetap terbuka.',
 
 	'paymentGateways.title': 'Gateway pembayaran',
 	'paymentGateways.description':
@@ -149,7 +149,7 @@ const settings: Record<keyof typeof en, string> = {
 	'numbering.type.order': 'Pesanan penjualan',
 	'numbering.type.delivery_note': 'Surat jalan',
 	'numbering.type.invoice': 'Faktur penjualan',
-	'numbering.type.receipt': 'Kwitansi',
+	'numbering.type.receipt': 'Kuitansi',
 	'numbering.type.return': 'Retur penjualan',
 	'numbering.type.purchase_request': 'Permintaan pembelian',
 	'numbering.type.purchase_order': 'Pesanan pembelian',
@@ -175,6 +175,15 @@ const settings: Record<keyof typeof en, string> = {
 	'numbering.type.ticket': 'Tiket servis',
 	'numbering.type.employee': 'Karyawan',
 	'numbering.type.document': 'Dokumen',
+	'numbering.type.expense_claim': 'Klaim biaya',
+	'numbering.type.employee_advance': 'Kasbon karyawan',
+	'numbering.type.expense_settlement': 'Pertanggungjawaban kasbon',
+	'numbering.type.investor': 'Data investor',
+	'numbering.type.agreement': 'Perjanjian investor',
+	'numbering.type.fund_transaction': 'Transaksi dana investor',
+	'numbering.type.profit_sharing_period': 'Periode bagi hasil',
+	'numbering.type.project_fund_settlement': 'Penyelesaian dana proyek',
+	'numbering.type.report': 'Laporan investor',
 
 	// Payroll settings (ERP-0120).
 	'payroll.title': 'Penggajian',
@@ -207,9 +216,9 @@ const settings: Record<keyof typeof en, string> = {
 	'payroll.overtimeEnabled': 'Bayar lembur yang disetujui',
 	'payroll.overtimeHint': 'Upah lembur dihitung dari jam lembur yang disetujui bulan itu.',
 	'payroll.overtimeRate': 'Upah lembur per jam',
-	'payroll.overtimeRateHint': 'Kosong: tarif sesuai aturan, 1/173 gaji pokok, 1,5x untuk jam pertama dan 2x jam berikutnya per hari.',
+	'payroll.overtimeRateHint': 'Tarif perusahaan. Tarif karyawan di kartu Gaji (detail karyawan) lebih diutamakan. Kosong: rumus PP 35/2021, 1/173 gaji pokok, 1,5x untuk jam pertama dan 2x jam berikutnya. Jam dibulatkan ke bawah per 30 menit.',
 	'payroll.deductionHint': 'Draf gaji baru memakai pengaturan ini. Untuk draf yang sudah ada, pakai "Hitung dari absensi" di halaman Gaji; SDM tetap bisa mengoreksi tiap potongan sebelum disetujui.',
-	'travel.title': 'Biaya perjalanan',
+	'travel.title': 'Perjalanan',
 	'travel.description': 'Uang makan dan batas biaya yang berlaku saat karyawan mengajukan klaim perjalanan dan pertanggungjawaban kasbon dari portal karyawan.',
 	'travel.ownerOnly': 'Hanya owner yang dapat mengubah pengaturan ini; Anda hanya dapat melihatnya.',
 	'travel.lastUpdated': 'Terakhir diubah {{date}}',
@@ -249,7 +258,7 @@ const settings: Record<keyof typeof en, string> = {
 	'document.letterheads.name': 'Nama',
 	'document.letterheads.header': 'Gambar header',
 	'document.letterheads.headerHint': 'Dicetak melebar di bagian atas halaman. Gunakan gambar lebar (sekitar 2480 px untuk A4).',
-	'document.letterheads.footer': 'Gambar footer (opsional)',
+	'document.letterheads.footer': 'Gambar footer',
 	'document.letterheads.footerHint': 'Dicetak melebar di bagian bawah setiap halaman.',
 	'document.letterheads.isDefault': 'Jadikan kop surat bawaan',
 	'document.letterheads.default': 'Bawaan',
@@ -294,6 +303,21 @@ const settings: Record<keyof typeof en, string> = {
 		'Berkas ini tidak dapat dibaca sebagai gambar. Coba berkas lain.',
 	'organizationSettings.membersHint':
 		'Anggota dan perannya diubah di halaman Pengguna.',
+	'numbering.insertToken': 'Sisipkan',
+	'numbering.token.seq': 'Nomor urut',
+	'numbering.token.type': 'Jenis dokumen',
+	'numbering.token.company': 'Kode perusahaan',
+	'numbering.token.month': 'Bulan (01-12)',
+	'numbering.token.monthRoman': 'Bulan (Romawi)',
+	'numbering.token.year2': 'Tahun (2 digit)',
+	'numbering.token.year4': 'Tahun (4 digit)',
+	'numbering.token.supplier': 'Kode pemasok',
+	'numbering.token.category': 'Kategori',
+	'paymentGateways.providerName.xendit': 'Xendit',
+	'paymentGateways.providerName.singapay': 'SingaPay',
+	'paymentGateways.providerName.fake': 'Uji coba (simulasi)',
+	'document.letterheads.changeImage': 'Ganti gambar',
+	'document.letterheads.noImage': 'Belum ada gambar dipilih',
 };
 
 export default settings;

@@ -22,7 +22,7 @@ import { DataTable } from '@/components/data-table/data-table';
 import { DataTableCard } from '@/components/data-table/data-table-card';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
-import { formatIdr } from '@/lib/format';
+import { formatIdr, formatNumber } from '@/lib/format';
 import { stockValuationQueryOptions, type TStockValuationRow } from '@/lib/stock-valuation-api';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { SectionSkeleton } from '@/components/page-skeleton';
@@ -83,7 +83,7 @@ function InventoryValuePage() {
 				meta: { align: 'right' },
 				cell: ({ row }) => (
 					<>
-						{Number(row.original.quantityOnHand).toLocaleString(language)} {row.original.unit}
+						{formatNumber(row.original.quantityOnHand, language)} {row.original.unit}
 					</>
 				),
 			},

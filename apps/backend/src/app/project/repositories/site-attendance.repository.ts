@@ -234,5 +234,13 @@ export class SiteAttendanceRepository implements ISiteAttendanceRepository {
 	paginateForProject(projectId: string, query: TSiteAttendanceListQuery): Promise<TPaginationResult<TSiteAttendanceSelect>> {
 		return this.paginate(and(this.where(query), eq(siteAttendances.projectId, projectId)), query);
 	}
+
+	async visitedProjectIds(organizationId: string): Promise<string[]> {
+		const rows = await this.database
+			.selectDistinct({ projectId: siteAttendances.projectId })
+			.from(siteAttendances)
+			.where(and(isNull(siteAttendances.deletedAt), eq(siteAttendances.organizationId, organizationId)));
+		return rows.map((row) => row.projectId);
+	}
 }
 

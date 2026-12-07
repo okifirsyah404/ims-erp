@@ -7,8 +7,12 @@ import { ProjectSelect } from '@/components/finance/project-select';
 
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { DatePicker } from '@ims-erp/ui/components/date-picker';
+import { Field, FieldDescription, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { acceptOrFocus, causeMessage, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
+import { SupplierCombobox } from '@/components/procurement/supplier-combobox';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	InputGroup,
@@ -48,7 +52,7 @@ import {
 	PRICE_WARNING_RATIO,
 	type TLastPurchasePrice,
 } from '@/lib/procurement-api';
-import { supplierCompaniesQueryOptions, supplierPeopleQueryOptions } from '@/lib/supplier-api';
+import { supplierPeopleQueryOptions } from '@/lib/supplier-api';
 
 /** FU6: the last purchase price under the price field; yellow when more than 20% away. */
 function PriceHint({ line, last }: { line: { unitPrice: string }; last: TLastPurchasePrice | undefined }) {
@@ -83,7 +87,7 @@ type TLineDraft = {
 };
 
 /** Item search used to map a free-text request line to an item of the master. */
-function ItemMapper({ id, onPick }: { id: string; onPick: (item: TProduct) => void }) {
+function ItemMapper({ id, error, onPick }: { id: string; error?: string; onPick: (item: TProduct) => void }) {
 	const { t } = useTranslation(['procurement']);
 	const [search, setSearch] = useState('');
 	const deferred = useDeferredValue(search.trim());
@@ -93,9 +97,19 @@ function ItemMapper({ id, onPick }: { id: string; onPick: (item: TProduct) => vo
 		enabled: deferred !== '',
 	});
 	return (
-		<div className='flex flex-col gap-2 rounded-md border border-dashed border-amber-500 p-2'>
-			<FieldLabel htmlFor={id}>{t('procurement:po.mapItem')}</FieldLabel>
-			<Input id={id} type='search' placeholder={t('procurement:po.itemSearchHint')} value={search} onChange={(event) => setSearch(event.target.value)} />
+		<Field className='flex flex-col gap-2 rounded-md border border-dashed border-amber-500 p-2' data-invalid={error ? true : undefined}>
+			<FieldLabel htmlFor={id} required>
+				{t('procurement:po.mapItem')}
+			</FieldLabel>
+			<Input
+				id={id}
+				type='search'
+				placeholder={t('procurement:po.itemSearchHint')}
+				aria-invalid={error ? true : undefined}
+				value={search}
+				onChange={(event) => setSearch(event.target.value)}
+			/>
+			{error && <FieldError>{error}</FieldError>}
 			{deferred !== '' && (
 				<ul className='flex max-h-40 flex-col overflow-y-auto rounded-md border'>
 					{(items.data?.data ?? []).map((item) => (
@@ -115,7 +129,7 @@ function ItemMapper({ id, onPick }: { id: string; onPick: (item: TProduct) => vo
 					))}
 				</ul>
 			)}
-		</div>
+		</Field>
 	);
 }
 
@@ -136,7 +150,14 @@ function fromRequestLine(line: TOpenRequestLine): TLineDraft {
 	};
 }
 
-/** Create/edit form for a purchase order; totals are a preview, the server recomputes. */
+/**
+ * Create/edit form for a purchase order; totals are a preview, the server recomputes.
+ *
+ * @remarks
+ * P7-6 form pattern (U-7b, F80): one searchable supplier picker, the app
+ * date picker, Save always enabled with the checks shown on submit, and a
+ * refused save kept on the form. `onSubmit` rejects with the server error.
+ */
 export function PurchaseOrderForm({
 	order,
 	fromRequestId,
@@ -148,13 +169,14 @@ export function PurchaseOrderForm({
 	/** Prefills the open lines of this approved purchase request (new PO only). */
 	fromRequestId?: string;
 	submitting: boolean;
-	onSubmit: (input: TPurchaseOrderInput) => void;
+	onSubmit: (input: TPurchaseOrderInput) => Promise<unknown>;
 	onCancel: () => void;
 }) {
 	const { t } = useTranslation(['procurement', 'common']);
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const [supplierId, setSupplierId] = useState(order?.supplierCompanyId ?? '');
 	const [supplierPicId, setSupplierPicId] = useState(order?.supplierPicId ?? '');
-	const [supplierSearch, setSupplierSearch] = useState('');
 	const [category, setCategory] = useState<TPurchaseCategory>(order?.category ?? 'hardware');
 	const [subject, setSubject] = useState(order?.subject ?? '');
 	const [orderDate, setOrderDate] = useState(order?.orderDate ?? todayBusinessDate());
@@ -231,9 +253,7 @@ export function PurchaseOrderForm({
 	}, [prefill.data]);
 	const usedRequestLines = new Set(lines.map((line) => line.purchaseRequestItemId).filter(Boolean));
 	const [itemSearch, setItemSearch] = useState('');
-	const deferredSupplier = useDeferredValue(supplierSearch.trim());
 	const deferredItem = useDeferredValue(itemSearch.trim());
-	const suppliers = useQuery(supplierCompaniesQueryOptions({ status: 'active', search: deferredSupplier || undefined, limit: 20 }));
 	const supplierPeople = useQuery(supplierPeopleQueryOptions(supplierId));
 	const items = useQuery({
 		queryKey: ['inventory', 'items', 'po-picker', deferredItem] as const,
@@ -244,7 +264,6 @@ export function PurchaseOrderForm({
 	const vatRateBps = Math.round(Number(vatPercent || '0') * 100);
 	const lineTotals = lines.map((line) => Math.round((Math.round(Number(line.quantity) * 1000) * rupiahToMinor(line.unitPrice)) / 1000));
 	const totals = previewPoTotals(lineTotals, vatMode, vatMode === 'none' ? 0 : vatRateBps);
-	const supplierOptions = suppliers.data?.data ?? [];
 	const patch = (key: string, value: Partial<TLineDraft>) =>
 		setLines((current) => current.map((line) => (line.key === key ? { ...line, ...value } : line)));
 	// FU6: the last purchase price of every item on the order, for the warnings.
@@ -288,19 +307,58 @@ export function PurchaseOrderForm({
 	const unmapped = lines.some((line) => !line.itemId);
 
 	const text = (value: string) => value.trim() || null;
+	const fieldError = (id: string) => errors[id] && <FieldError>{errors[id]}</FieldError>;
+	const invalid = (id: string) => (errors[id] ? true : undefined);
 	const input = (id: string, label: string, value: string, set: (value: string) => void, props: React.ComponentProps<typeof Input> = {}) => (
-		<Field>
-			<FieldLabel htmlFor={id}>{label}</FieldLabel>
-			<Input id={id} value={value} onChange={(event) => set(event.target.value)} {...props} />
+		<Field data-invalid={invalid(id)}>
+			<FieldLabel htmlFor={id} required={props.required} optional={!props.required}>
+				{label}
+			</FieldLabel>
+			<Input id={id} value={value} aria-invalid={invalid(id)} onChange={(event) => set(event.target.value)} {...props} />
+			{fieldError(id)}
+		</Field>
+	);
+	const date = (id: string, label: string, value: string, set: (value: string) => void, options: { required?: boolean; min?: string } = {}) => (
+		<Field data-invalid={invalid(id)}>
+			<FieldLabel htmlFor={id} required={options.required} optional={!options.required}>
+				{label}
+			</FieldLabel>
+			<DatePicker id={id} value={value} onChange={set} min={options.min} />
+			{fieldError(id)}
 		</Field>
 	);
 
+	function validate(): TFormErrors {
+		const required = (label: string) => t('common:formError.required', { label });
+		const next: TFormErrors = {};
+		if (!supplierId) next['po-supplier'] = required(t('procurement:po.supplier'));
+		if (!subject.trim()) next['po-subject'] = required(t('procurement:po.subject'));
+		if (!orderDate) next['po-date'] = required(t('procurement:po.orderDate'));
+		if (expectedDeliveryDate && orderDate && expectedDeliveryDate < orderDate)
+			next['po-delivery'] = t('common:formError.dateOrder', { label: t('procurement:po.expectedDeliveryDate'), other: t('procurement:po.orderDate') });
+		if (lines.length === 0) next['po-item-search'] = t('common:formError.emptyTable', { label: t('procurement:pr.itemLabel') });
+		lines.forEach((line, index) => {
+			const row = (label: string) => `${index + 1}. ${label}`;
+			if (!line.itemId) next[`po-map-${line.key}`] = t('procurement:po.unmappedLine', { line: index + 1 });
+			if (!(Number(line.quantity) > 0))
+				next[`po-qty-${line.key}`] = t('procurement:form.quantityPositive', { label: row(t('procurement:po.quantity')) });
+			if (line.unitPrice.trim() === '') next[`po-price-${line.key}`] = required(row(t('procurement:po.unitPrice')));
+		});
+		const rate = Number(vatPercent);
+		if (vatMode !== 'none' && (vatPercent.trim() === '' || !(rate >= 0 && rate <= 100)))
+			next['po-vat-rate'] = t('procurement:form.vatRateRange', { label: t('procurement:po.vatRate') });
+		return next;
+	}
+
 	return (
 		<form
+			noValidate
 			className='flex flex-col gap-6'
-			onSubmit={(event) => {
+			onSubmit={async (event) => {
 				event.preventDefault();
-				onSubmit({
+				setFormMessage(null);
+				if (!acceptOrFocus(validate(), setErrors)) return;
+				await onSubmit({
 					supplierCompanyId: supplierId,
 					supplierPicId: supplierPicId || null,
 					category,
@@ -326,59 +384,41 @@ export function PurchaseOrderForm({
 						specification: text(line.specification),
 						purchaseRequestItemId: line.purchaseRequestItemId,
 					})),
-				});
+				}).catch((cause: unknown) => setFormMessage(causeMessage(cause, t('common:error.failed'))));
 			}}
 		>
+			<RequiredLegend />
+			<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
 			<Card>
 				<CardHeader>
 					<CardTitle>{t('procurement:po.header')}</CardTitle>
 				</CardHeader>
 				<CardContent>
 					<FieldGroup className='grid gap-4 sm:grid-cols-2'>
-						<Field>
-							<FieldLabel htmlFor='po-supplier-search'>{t('procurement:po.findSupplier')}</FieldLabel>
-							<InputGroup>
-								<InputGroupAddon align='inline-start'>
-									<Search aria-hidden='true' />
-								</InputGroupAddon>
-								<InputGroupInput
-									id='po-supplier-search'
-									type='search'
-									value={supplierSearch}
-									onChange={(event) => setSupplierSearch(event.target.value)}
-								/>
-							</InputGroup>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='po-supplier'>{t('procurement:po.supplier')}</FieldLabel>
-							<Select
-								required
-								value={supplierId === '' ? 'none' : supplierId}
-								onValueChange={(value: string | null) => {
-									setSupplierId(value == null || value === 'none' ? '' : value);
+						<Field data-invalid={invalid('po-supplier')}>
+							<FieldLabel htmlFor='po-supplier' required>
+								{t('procurement:po.supplier')}
+							</FieldLabel>
+							<SupplierCombobox
+								id='po-supplier'
+								value={supplierId}
+								initial={
+									order?.supplierCompanyId
+										? { id: order.supplierCompanyId, code: order.supplierSnapshot.code, name: order.supplierSnapshot.name }
+										: null
+								}
+								invalid={Boolean(errors['po-supplier'])}
+								onChange={(value) => {
+									setSupplierId(value);
 									setSupplierPicId('');
 								}}
-							>
-								<SelectTrigger id='po-supplier' className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value='none'>{t('procurement:po.pickSupplier')}</SelectItem>
-									{order && !supplierOptions.some((row) => row.id === order.supplierCompanyId) && (
-										<SelectItem value={order.supplierCompanyId}>
-											{order.supplierSnapshot.code} — {order.supplierSnapshot.name}
-										</SelectItem>
-									)}
-									{supplierOptions.map((row) => (
-										<SelectItem key={row.id} value={row.id}>
-											{row.code} — {row.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
+							/>
+							{fieldError('po-supplier')}
 						</Field>
 						<Field>
-							<FieldLabel htmlFor='po-supplier-pic'>{t('procurement:po.supplierPic')}</FieldLabel>
+							<FieldLabel htmlFor='po-supplier-pic' optional>
+								{t('procurement:po.supplierPic')}
+							</FieldLabel>
 							<Select
 								value={supplierPicId === '' ? 'none' : supplierPicId}
 								onValueChange={(value: string | null) => setSupplierPicId(value == null || value === 'none' ? '' : value)}
@@ -398,7 +438,9 @@ export function PurchaseOrderForm({
 							</Select>
 						</Field>
 						<Field>
-							<FieldLabel htmlFor='po-category'>{t('procurement:po.category')}</FieldLabel>
+							<FieldLabel htmlFor='po-category' required>
+								{t('procurement:po.category')}
+							</FieldLabel>
 							<Select
 								value={category}
 								onValueChange={(value: string | null) => setCategory(value as TPurchaseCategory)}
@@ -416,13 +458,15 @@ export function PurchaseOrderForm({
 							</Select>
 						</Field>
 						{input('po-subject', t('procurement:po.subject'), subject, setSubject, { required: true, maxLength: 200 })}
-						{input('po-date', t('procurement:po.orderDate'), orderDate, setOrderDate, { type: 'date', required: true })}
-						{input('po-delivery', t('procurement:po.expectedDeliveryDate'), expectedDeliveryDate, setExpectedDeliveryDate, { type: 'date', min: orderDate })}
+						{date('po-date', t('procurement:po.orderDate'), orderDate, setOrderDate, { required: true })}
+						{date('po-delivery', t('procurement:po.expectedDeliveryDate'), expectedDeliveryDate, setExpectedDeliveryDate, { min: orderDate })}
 						{input('po-quote-ref', t('procurement:po.supplierQuoteRef'), supplierQuoteRef, setSupplierQuoteRef, { maxLength: 100 })}
-						{input('po-quote-date', t('procurement:po.supplierQuoteDate'), supplierQuoteDate, setSupplierQuoteDate, { type: 'date' })}
+						{date('po-quote-date', t('procurement:po.supplierQuoteDate'), supplierQuoteDate, setSupplierQuoteDate)}
 						{input('po-project', t('procurement:po.projectName'), projectName, setProjectName, { maxLength: 200 })}
 						<Field>
-							<FieldLabel htmlFor='po-project-id'>{t('procurement:po.budgetProject')}</FieldLabel>
+							<FieldLabel htmlFor='po-project-id' optional>
+								{t('procurement:po.budgetProject')}
+							</FieldLabel>
 							<ProjectSelect id='po-project-id' value={projectId} onChange={setProjectId} />
 						</Field>
 						{input('po-buyer-pic', t('procurement:po.buyerPicName'), buyerPicName, setBuyerPicName, { maxLength: 120 })}
@@ -453,7 +497,7 @@ export function PurchaseOrderForm({
 							</div>
 							{!line.itemId && (
 								<div className='sm:col-span-6'>
-									<ItemMapper id={`po-map-${line.key}`} onPick={(item) => mapItem(line.key, item)} />
+									<ItemMapper id={`po-map-${line.key}`} error={errors[`po-map-${line.key}`]} onPick={(item) => mapItem(line.key, item)} />
 								</div>
 							)}
 							<Field className='sm:col-span-6'>
@@ -466,29 +510,33 @@ export function PurchaseOrderForm({
 									onChange={(event) => patch(line.key, { specification: event.target.value })}
 								/>
 							</Field>
-							<Field className='sm:col-span-2'>
-								<FieldLabel htmlFor={`po-qty-${line.key}`}>
+							<Field className='sm:col-span-2' data-invalid={invalid(`po-qty-${line.key}`)}>
+								<FieldLabel htmlFor={`po-qty-${line.key}`} required>
 									{t('procurement:po.quantity')} ({line.unit})
 								</FieldLabel>
 								<Input
 									id={`po-qty-${line.key}`}
 									type='number'
-									required
 									min='0.001'
 									step='0.001'
 									inputMode='decimal'
+									aria-invalid={invalid(`po-qty-${line.key}`)}
 									value={line.quantity}
 									onChange={(event) => patch(line.key, { quantity: event.target.value })}
 								/>
+								{fieldError(`po-qty-${line.key}`)}
 							</Field>
-							<Field className='sm:col-span-2'>
-								<FieldLabel htmlFor={`po-price-${line.key}`}>{t('procurement:po.unitPrice')}</FieldLabel>
+							<Field className='sm:col-span-2' data-invalid={invalid(`po-price-${line.key}`)}>
+								<FieldLabel htmlFor={`po-price-${line.key}`} required>
+									{t('procurement:po.unitPrice')}
+								</FieldLabel>
 								<MoneyInput
 									id={`po-price-${line.key}`}
-									required
+									aria-invalid={invalid(`po-price-${line.key}`)}
 									value={line.unitPrice}
 									onValueChange={(value) => patch(line.key, { unitPrice: value })}
 								/>
+								{fieldError(`po-price-${line.key}`)}
 								<PriceHint line={line} last={lastPriceOf(line.itemId)} />
 							</Field>
 							<div className='flex flex-col justify-end text-right text-sm sm:col-span-2'>
@@ -544,8 +592,9 @@ export function PurchaseOrderForm({
 							</>
 						)}
 					</div>
-					<div className='flex flex-col gap-2 rounded-md border border-dashed p-3'>
+					<Field className='flex flex-col gap-2 rounded-md border border-dashed p-3' data-invalid={invalid('po-item-search')}>
 						<FieldLabel htmlFor='po-item-search'>{t('procurement:po.addItem')}</FieldLabel>
+						{fieldError('po-item-search')}
 						<InputGroup>
 							<InputGroupAddon align='inline-start'>
 								<Search aria-hidden='true' />
@@ -554,6 +603,7 @@ export function PurchaseOrderForm({
 								id='po-item-search'
 								type='search'
 								placeholder={t('procurement:po.itemSearchHint')}
+								aria-invalid={invalid('po-item-search')}
 								value={itemSearch}
 								onChange={(event) => setItemSearch(event.target.value)}
 							/>
@@ -577,7 +627,7 @@ export function PurchaseOrderForm({
 								))}
 							</ul>
 						)}
-					</div>
+					</Field>
 				</CardContent>
 			</Card>
 
@@ -588,7 +638,9 @@ export function PurchaseOrderForm({
 				<CardContent className='grid gap-6 sm:grid-cols-2'>
 					<FieldGroup>
 						<Field>
-							<FieldLabel htmlFor='po-vat-mode'>{t('procurement:po.vatMode')}</FieldLabel>
+							<FieldLabel htmlFor='po-vat-mode' required>
+								{t('procurement:po.vatMode')}
+							</FieldLabel>
 							<Select
 								value={vatMode}
 								onValueChange={(value: string | null) => setVatMode(value as TPoVatMode)}
@@ -607,6 +659,7 @@ export function PurchaseOrderForm({
 						</Field>
 						{vatMode !== 'none' &&
 							input('po-vat-rate', t('procurement:po.vatRate'), vatPercent, setVatPercent, {
+								required: true,
 								type: 'number',
 								min: '0',
 								max: '100',
@@ -704,8 +757,8 @@ export function PurchaseOrderForm({
 						{t('common:action.cancel')}
 					</Button>
 					{unmapped && <span className='self-center text-sm text-amber-600'>{t('procurement:po.unmappedHint')}</span>}
-					<Button type='submit' disabled={submitting || lines.length === 0 || !supplierId || unmapped}>
-						{t('common:action.save')}
+					<Button type='submit' disabled={submitting}>
+						{submitting ? t('common:action.saving') : t('common:action.save')}
 					</Button>
 				</CardFooter>
 			</Card>
@@ -750,8 +803,6 @@ export function PurchaseOrderCreateDialog({
 							to: '/procurement/purchase-orders/$purchaseOrderId',
 							params: { purchaseOrderId: created.id },
 						});
-					} catch (cause) {
-						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
 					} finally {
 						setSubmitting(false);
 					}

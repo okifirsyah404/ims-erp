@@ -48,7 +48,7 @@ import {
 	deltaPercent,
 } from '@/lib/dashboard-api';
 import { useChartRange } from '@/lib/use-chart-range';
-import { rupiahToMinor, toRupiahNumber, todayBusinessDate } from '@/lib/format';
+import { formatDate, rupiahToMinor, todayBusinessDate, toRupiahNumber } from '@/lib/format';
 import type { TProjectStage } from '@/lib/project-api';
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { organizationQueryOptions } from '@/lib/organization-api';
@@ -242,7 +242,7 @@ export function DashboardPage() {
  * who may edit the profile (`organization.update`).
  */
 function OrganizationCard({ organizationId }: { organizationId: string }) {
-	const { t } = useTranslation(['dashboard', 'nav']);
+	const { t, i18n } = useTranslation(['dashboard', 'nav']);
 	const canEdit = usePermission('organization.update');
 	const query = useQuery({
 		...organizationQueryOptions(organizationId),
@@ -277,7 +277,7 @@ function OrganizationCard({ organizationId }: { organizationId: string }) {
 							<Figure label={t('organization.code')} value={query.data.slug} />
 							<Figure
 								label={t('organization.created')}
-								value={new Date(query.data.createdAt).toLocaleDateString()}
+								value={formatDate(query.data.createdAt, i18n.language)}
 							/>
 							<Figure
 								label={t('organization.descriptionLabel')}

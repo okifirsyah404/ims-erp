@@ -16,7 +16,7 @@ import { ServerSortHeader, type TServerSort } from '@/components/data-table/serv
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { ItemThumb } from '@/components/item-thumb';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
-import { formatIdr } from '@/lib/format';
+import { formatDateTime, formatIdr } from '@/lib/format';
 import { useListState } from '@/lib/list-state-store';
 import { balancesQueryOptions, type TBalanceListParams, type TStockBalance } from '@/lib/stock-api';
 import { useClampPage } from '@/lib/use-clamp-page';
@@ -59,7 +59,7 @@ export function MaterialBalanceTable({
 	/** List state key in the shared store. */
 	listKey: string;
 }) {
-	const { t } = useTranslation(['inventory', 'common']);
+	const { t, i18n } = useTranslation(['inventory', 'common']);
 	const navigate = useNavigate();
 	const canSeeCost = usePermission('product.read_cost');
 	const list = useListState(listKey, { sort: 'updatedAt', order: 'desc', filters: { inStockOnly: true } });
@@ -167,11 +167,11 @@ export function MaterialBalanceTable({
 				id: 'lastMovement',
 				header: sortHeader(t('inventory:stock.lastMovement'), 'lastMovementAt'),
 				meta: { cellClassName: 'text-xs text-muted-foreground' },
-				cell: ({ row }) => (row.original.lastMovementAt === null ? '—' : new Date(row.original.lastMovementAt).toLocaleString()),
+				cell: ({ row }) => (row.original.lastMovementAt === null ? '—' : formatDateTime(row.original.lastMovementAt, i18n.language)),
 			},
 		],
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- sortHeader and binNames close over the state listed here
-		[t, warehouseId, canSeeCost, sort.key, sort.order, warehouses.data],
+		[t, i18n.language, warehouseId, canSeeCost, sort.key, sort.order, warehouses.data],
 	);
 
 	const rows = data?.data ?? [];

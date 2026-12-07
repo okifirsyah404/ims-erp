@@ -1,5 +1,6 @@
 import { inject, injectable } from 'tsyringe';
 import type { TTx } from '@drizzle/types';
+import { currentApiKeyId } from '@http/request-context';
 import { pinoLogger } from '@providers/logger/logger';
 import { AUDIT_REPOSITORY_TOKEN } from '../constants/di';
 import type {
@@ -25,7 +26,8 @@ export type { TAuditEntry };
  *   (M12-16).
  *
  * Persistence goes through {@link IAuditRepository} — this service holds no
- * Drizzle handle and issues no SQL.
+ * Drizzle handle and issues no SQL. Every entry carries the personal API key of
+ * the request, if any (ADR-0034, BE-5-3), taken from the request context.
  */
 @injectable()
 export class AuditService {
@@ -40,7 +42,7 @@ export class AuditService {
 	 */
 	async record(entry: TAuditEntry): Promise<void> {
 		try {
-			await this.repository.insert(entry);
+			await this.repository.insert(withApiKey(entry));
 		} catch (error) {
 			pinoLogger.error(
 				{ err: error, action: entry.action },
@@ -56,6 +58,11 @@ export class AuditService {
 	 * @throws The repository error, unchanged, so the transaction aborts
 	 */
 	async recordInTx(entry: TAuditEntry, tx: TTx): Promise<void> {
-		await this.repository.insert(entry, tx);
+		await this.repository.insert(withApiKey(entry), tx);
 	}
+}
+
+/** The entry with the request's API key unless the caller already set one. */
+function withApiKey(entry: TAuditEntry): TAuditEntry {
+	return entry.apiKeyId !== undefined ? entry : { ...entry, apiKeyId: currentApiKeyId() };
 }

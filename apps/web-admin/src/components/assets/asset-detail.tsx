@@ -33,7 +33,7 @@ import {
 	transferAsset,
 	type TAssetCore,
 } from '@/lib/asset-api';
-import { formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatIdr } from '@/lib/format';
 import { linkedWarehousesQueryOptions } from '@/lib/warehouse-api';
 import { usePermission } from '@/lib/use-permission';
 import { BorrowingCreateDialog } from '@/components/assets/borrowing-form';
@@ -44,7 +44,7 @@ import { BorrowingCreateDialog } from '@/components/assets/borrowing-form';
  * Actions: place/transfer location, deactivate/reactivate, dispose.
  */
 export function AssetDetail({ assetId }: { assetId: string }) {
-	const { t } = useTranslation(['assets', 'common']);
+	const { t, i18n } = useTranslation(['assets', 'common']);
 	const canUpdate = usePermission('asset.update');
 	const canDispose = usePermission('asset.dispose');
 	const [borrowOpen, setBorrowOpen] = useState(false);
@@ -172,7 +172,7 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 					empty={t('assets:detail.noHistory')}
 					rows={history.conditionChecks.map((check) => ({
 						id: check.id,
-						left: `${check.checkDate} · ${t(`assets:condition.${check.condition}`)}`,
+						left: `${formatBusinessDate(check.checkDate, i18n.language)} · ${t(`assets:condition.${check.condition}`)}`,
 						right: check.findings ?? '—',
 					}))}
 				/>
@@ -205,7 +205,7 @@ export function AssetDetail({ assetId }: { assetId: string }) {
 					empty={t('assets:detail.noHistory')}
 					rows={history.documents.map((document) => ({
 						id: document.id,
-						left: document.documentType,
+						left: t(`assets:documentType.${document.documentType}`),
 						right: document.fileName,
 					}))}
 				/>

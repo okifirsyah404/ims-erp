@@ -107,6 +107,6 @@ export function registerSales(container: DependencyContainer): void {
 	container.register(SALES_FULFILMENT_SERVICE_TOKEN, { useClass: SalesFulfilmentService });
 	container.register(QUOTATION_SENT_DISPATCHER_TOKEN, { useClass: BullQuotationSentDispatcher });
 	container.register(QUOTATION_DELIVERY_SERVICE_TOKEN, { useClass: QuotationDeliveryService });
-	// B-41: invoice PDF link (download, WhatsApp, email without n8n).
+	// B-41: invoice PDF link (download, WhatsApp, email without an integration).
 	container.register(INVOICE_DELIVERY_SERVICE_TOKEN, { useClass: InvoiceDeliveryService });
 }

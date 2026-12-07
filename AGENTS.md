@@ -82,13 +82,13 @@ else is _proposed_: verify before claiming it works. Full list with outcomes:
   `location`, `company`, `customer`, `supplier`, `product`, `warehouse`,
   `inventory`, `sale`, `procurement`, `finance`, `tax`, `payment`, `project`,
   `ticket`, `human_resource`, `document`, `notification`, `audit`,
-  `automation`, `investor`) and 234 tables (`validate-dbml.ts`, 2026-12-07, ERP-0320); each
+  `automation`, `investor`) and 236 tables (`validate-dbml.ts`, 2026-12-07, after merging main into ERP-0302..0327); each
   business module owns exactly one of them. Two exceptions are by design: the
   `user` and `organization` backend modules both live in the `auth` schema
   because Better Auth owns those tables (the standalone `organization` *schema*
   with branches/departments/positions is gone), and the `webhook` module has
   **no schema**: it is the inbound provider HTTP edge and delegates to the
-  exported webhook services of `payment` and `automation`. There is no central numbering module: every schema owns a
+  exported webhook service of `payment` (the WhatsApp provider was removed by ADR-0034). There is no central numbering module: every schema owns a
   `code_numberings` table and a `<Module>NumberingService`. No module reads or
   writes another module's tables or imports its repository; ownership and the
   contract methods are in `docs/database/module-ownership.md`. Removed modules
@@ -226,7 +226,7 @@ the same change); a backend-only move is an incomplete change.
 Creating, updating, or deleting a feature module — and any backend feature
 work that adds or changes endpoints, services, repositories, Drizzle schemas,
 or migrations — passes through two gates **before** code and one **after** it.
-The schema contract is 234 tables across 21 schemas; nobody holds it in their
+The schema contract is 236 tables across 21 schemas; nobody holds it in their
 head, and inventing a column or a cross-module link is the most expensive
 mistake available here.
 

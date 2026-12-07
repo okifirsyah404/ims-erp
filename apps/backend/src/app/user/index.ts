@@ -21,6 +21,7 @@ import Elysia from 'elysia';
 
 import { InvitationClaimController, InvitationController, UsernameCheckController } from './controllers/invitation.controller';
 import { UserAdminController } from './controllers/user-admin.controller';
+import { ApiKeyController } from './controllers/api-key.controller';
 import { UserController } from './controllers/user.controller';
 
 /**
@@ -36,6 +37,8 @@ import { UserController } from './controllers/user.controller';
 export function userModule() {
 	return new Elysia({ name: 'user' })
 		.use(UserAdminController.plugin())
+		// ADR-0034 (BE-5-3): personal and machine API keys.
+		.use(ApiKeyController.plugin())
 		.use(UserController.plugin())
 		.use(InvitationController.plugin())
 		// Public, sessionless claim flow: token-gated, deliberately outside

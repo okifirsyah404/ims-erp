@@ -9,6 +9,7 @@ import {
 	userIdParamsSchema,
 } from '../contracts/user.contract';
 import { USER_SERVICE_TOKEN } from '../constants/di';
+import { updateSelfPersonalSchema } from '../contracts/user-personal-fields.contract';
 import { UserService, AVATAR_MAX_BYTES } from '../services/user.service';
 import { sniffImageType, UnsupportedImageError } from '@utils/image.util';
 import {
@@ -206,6 +207,29 @@ export class UserController {
 					}),
 				},
 			)
+			.patch(
+				/**
+				 * U-14: self-service personal data (gender, birth date and place,
+				 * marital status) from `/accounts`. Same session-only guard as
+				 * `/me`; the id comes from the session, never client input.
+				 */
+				'/me/personal',
+				async ({ body, erp }) => {
+					await userService.updateSelfPersonal(erp.session.user.id, updateSelfPersonalSchema.parse(body));
+					return noContent();
+				},
+				{
+					erpSession: { session: true },
+					detail: routeDoc({
+						summary: 'Update my personal data',
+						description:
+							'Changes the gender, birth date, birth place and/or marital status of the signed-in user (kept on the login, ERP-0034). Only the fields sent change; null clears one. HR edits the same fields from the employee form. Read them back from `GET /users/me`. Answers 200 with `data: null`.',
+						body: updateSelfPersonalSchema,
+						response: emptyDataSchema,
+						errors: { 404: 'The account no longer exists (`user.notFound`)' },
+					}),
+				},
+			)
 			.post(
 				/**
 				 * Self-service avatar upload (multipart, field `file`).
@@ -303,7 +327,7 @@ export class UserController {
 					return ok(profile);
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Read a user profile',
 						description:
@@ -324,7 +348,7 @@ export class UserController {
 					return status(201, created(row));
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Create a user',
 						description:
@@ -347,7 +371,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Update a user profile',
 						description:
@@ -374,7 +398,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Set a user application role',
 						description:
@@ -397,7 +421,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Ban a user',
 						description:
@@ -419,7 +443,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Lift the ban of a user',
 						description:
@@ -440,7 +464,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Soft-delete a user',
 						description:
@@ -461,7 +485,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Restore a soft-deleted user',
 						description:

@@ -102,6 +102,13 @@ export function SalaryPeriodsCard({ employeeId }: { employeeId: string }) {
 				cell: ({ row }) => formatIdr(row.original.fixedAllowances),
 			},
 			{
+				// U-21 (RU-16): the employee's own overtime rate, when set.
+				id: 'overtimeRate',
+				header: t('hr:salaryPeriod.overtimeRateShort'),
+				meta: { align: 'right', cellClassName: 'tabular-nums' },
+				cell: ({ row }) => (row.original.overtimeHourlyRate != null ? formatIdr(row.original.overtimeHourlyRate) : <span className='text-muted-foreground'>—</span>),
+			},
+			{
 				id: 'status',
 				header: t('hr:field.status'),
 				cell: ({ row }) => (
@@ -202,6 +209,8 @@ function SalaryPeriodDialog({
 	const [effectiveFrom, setEffectiveFrom] = useState(row?.effectiveFrom ?? todayBusinessDate());
 	const [base, setBase] = useState(row ? minorToRupiah(row.baseSalary) : '');
 	const [allowances, setAllowances] = useState(row ? minorToRupiah(row.fixedAllowances) : '0');
+	/** U-21 (RU-16): optional; empty = the company rate or the PP 35/2021 formula. */
+	const [overtimeRate, setOvertimeRate] = useState(row?.overtimeHourlyRate != null ? minorToRupiah(row.overtimeHourlyRate) : '');
 
 	return (
 		<Dialog open onOpenChange={(next) => !next && onClose()}>
@@ -209,7 +218,7 @@ function SalaryPeriodDialog({
 				<form
 					onSubmit={async (event) => {
 						event.preventDefault();
-						const amounts = { baseSalary: rupiahToMinor(base), fixedAllowances: rupiahToMinor(allowances) };
+						const amounts = { baseSalary: rupiahToMinor(base), fixedAllowances: rupiahToMinor(allowances), overtimeHourlyRate: overtimeRate ? rupiahToMinor(overtimeRate) : null };
 						const done = await run(
 							() => (row ? updateSalaryPeriod(row.id, amounts) : createSalaryPeriod(employeeId, { effectiveFrom, ...amounts })),
 							row ? t('hr:salaryPeriod.updated') : t('hr:salaryPeriod.created'),
@@ -234,6 +243,13 @@ function SalaryPeriodDialog({
 							<Field>
 								<FieldLabel htmlFor='period-allowances'>{t('hr:salaryPeriod.allowances')}</FieldLabel>
 								<MoneyInput id='period-allowances' value={allowances} onValueChange={setAllowances} />
+							</Field>
+							<Field className='sm:col-span-2'>
+								<FieldLabel htmlFor='period-overtime-rate' optional>
+									{t('hr:salaryPeriod.overtimeRate')}
+								</FieldLabel>
+								<MoneyInput id='period-overtime-rate' value={overtimeRate} onValueChange={setOvertimeRate} />
+								<FieldDescription>{t('hr:salaryPeriod.overtimeRateHint')}</FieldDescription>
 							</Field>
 						</div>
 					</FieldGroup>
@@ -421,7 +437,8 @@ function BankAccountDialog({
 
 	return (
 		<Dialog open onOpenChange={(next) => !next && onClose()}>
-			<DialogContent>
+			{/* U-14 (D7): two columns of fields need more than the default width. */}
+			<DialogContent className='sm:max-w-xl'>
 				<form
 					onSubmit={async (event) => {
 						event.preventDefault();

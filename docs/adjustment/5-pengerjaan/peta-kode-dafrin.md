@@ -56,6 +56,10 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-07 (INT dimulai):** sisa UI/UX masuk `main` (#295). Dafrin mengerjakan sendiri seluruh penyesuaian Integrasi (spec WA-4, BE-5, BE-6-1, DB-5, ADR-0034) sebagai tugas **INT** (ERP-0301, satu PR setelah UAT, commit kecil per langkah). B-46 dibatalkan karena digantikan INT.
+
+**Ringkasan 2026-12-06 (perbaikan UI/UX dimulai):** eksekusi rencana [`rencana-perbaikan-uiux.md`](../4-rencana-kerja/rencana-perbaikan-uiux.md) dimulai dari **U-18** (ERP-0277, pemilih karyawan yang bisa diketik), karena tidak bentrok dengan pekerjaan gudang yang tersimpan di stash dan menjadi dasar U-15 sampai U-23. Tugas U-* lain dimasukkan ke peta saat dikerjakan.
+
 **Ringkasan 2026-12-04 (B-51 selesai, B-49 digabung):** ✅ 35 dari 39 · 🧪 0 · 🔄 0 · ⬜ 4. B-48 (#275) dan B-51 (#282, #283) selesai dengan UAT Valid. B-49 digabung ke spec Oki DB-3-3/BE-3-3/WA-3-1/WE-2 (dikerjakan Dafrin, menunggu pembagian DB-2-1/BE-2-1). Sisa ⬜: B-37 (contoh surat Aqim), B-38, B-46 (bertentangan dengan ADR-0034 Oki), B-49.
 
 **Ringkasan 2026-12-04 (urutan baru):** B-48 tahap 2 di-merge (#275). Keputusan Dafrin: sambil menunggu modul Oki, langkah 10 dimajukan sebagian. Urutan: **B-51 rapikan menu sementara** (daftar menu target di `rancangan-menu-dasbor-dan-form.md` 2.2b, diperiksa dulu) → B-49 → menu per pekerjaan + tab (RM1, RM2, PM-1, PM-2; Oki meninjau) → Perlu Tindakan → yang menunggu Aqim/Oki (B-37, B-38, B-46, langkah 9). Teknisi dan Pekerja Lepas tidak memakai web-admin (kecuali Pekerja Lepas tanpa data karyawan, KL-6).
@@ -112,7 +116,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 26 | [B-37](#b-37-halaman-cetak-so-kuitansi-bpb-retur-tinggi-alur-lengkap-6-nm-11) | Cetak SO, kuitansi, BPB, retur | Tinggi (kuitansi dulu) | — (contoh surat tidak ditunggu, 04/12) | 🔄 Kode selesai, UAT manual Dafrin |
 | 27 | [L-12-D](#l-12-d-templat-impor-data-awal-modul-dafrin-tinggi-nm-1-nm-2) | Templat impor data awal modul Dafrin | Tinggi | P7-6, PH-ADJ | ✅ #219 · [UAT](uat/L-12-D.md) |
 | 28 | [B-38](#b-38-portal-pelanggan-dan-website-pesanan-online-tinggi-pp-1pp-8-t21-t25) | Portal pelanggan + website: pesanan online | Tinggi (rancang dulu) | B-37, B-24, B-22; dirancang bersama B-46; Oki: payment | ⬜ |
-| 29 | [B-46](#b-46-n8n-dan-whatsapp-dijalankan-sungguhan-tinggi-n8-1n8-10) | n8n dan WhatsApp sungguhan | Tinggi | P7-3, B-38, B-44; Oki: X-14; Aqim: nomor WA, penyedia AI | ⬜ |
+| 29 | [B-46](#b-46-n8n-dan-whatsapp-dijalankan-sungguhan-tinggi-n8-1n8-10) | n8n dan WhatsApp sungguhan | Tinggi | P7-3, B-38, B-44; Oki: X-14; Aqim: nomor WA, penyedia AI | ⛔ Dibatalkan 07/12: digantikan [INT](#int-integrasi-api-webhook-dan-mcp-pengganti-whatsapp-dan-n8n-tinggi-adr-0034) (ADR-0034) |
 | 30 | [B-14](#b-14-masa-perpanjangan-lisensi-dan-kode-aplikasi-sedang-t-2-t-3) | Perpanjangan lisensi + kode aplikasi | **Sedang** (diminta masuk peta) | — (Sedang, langkah 9) | ✅ #195 · [UAT](uat/B-14.md) |
 | 31 | [NM-8a](#nm-8a-panduan-pengguna-kerangka-situs-dan-buku-0-mulai-di-sini-langkah-12-nm-8) | Panduan pengguna: kerangka + Buku 0 | Langkah 12 (dimulai lebih awal) | — | ✅ PR (ERP-0247) · [UAT](uat/NM-8a.md) |
 | 32 | [NM-8b](#nm-8b-buku-panduan-portal-karyawan-langkah-12-nm-8) | Buku panduan Portal karyawan | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0248) · [UAT](uat/NM-8b.md) |
@@ -123,6 +127,12 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 37 | [B-49](#b-49-lokasi-proyek-dan-radius-check-in-per-proyek-tinggi-digabung-ke-spec-oki-be-3-3) | Lokasi proyek + radius check-in per proyek (digabung ke spec Oki BE-3-3/WA-3-1/WE-2/DB-3-3) | Tinggi | Spec Oki DB-2-1/BE-2-1 (location.addresses, AddressService) | ⬜ |
 | 39 | [B-51](#b-51-rapikan-menu-sementara-sebelum-langkah-10-tinggi-rm4-kl) | Rapikan menu sementara sebelum langkah 10 | Tinggi (dimajukan 04/12) | — (daftar menu target disetujui 04/12) | ✅ #282 + #283 (ERP-0265) · [UAT](uat/B-51.md) |
 | 38 | [B-50](#b-50-tenggat-tugas-proyek-di-web-admin-tinggi-tindak-lanjut-nm-8f-b-35) | Tenggat tugas proyek di web-admin | Tinggi | B-35 | ✅ PR (ERP-0254) · [UAT](uat/B-50.md) |
+| 40 | [U-18](#u-18-pemilih-karyawan-yang-bisa-diketik-dipakai-di-semua-tempat-sedang-uiux-3) | Pemilih karyawan yang bisa diketik (perbaikan UI/UX fase 2) | Tinggi (dasar U-15–U-23) | — | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-18.md) |
+| 41 | [U-14](#u-14-halaman-karyawan-sdm-peran-ganda-data-diri-detail-arsip-ekspor-tata-letak-sedang-uiux-3) | Halaman Karyawan SDM: peran ganda, data diri, detail, arsip, ekspor, tata letak (perbaikan UI/UX fase 2) | Tinggi | U-18 | ✅ #292 (ERP-0278) · [UAT](uat/U-14.md) |
+| 42 | [U-15](#u-15-halaman-tugas-sdm-dialog-lebar-tugas-di-detail-karyawan-data-contoh-sedang-uiux-3) | Halaman Tugas SDM: dialog lebar, tugas di detail karyawan, data contoh (perbaikan UI/UX fase 2) | Sedang | U-18 | ✅ #293 (ERP-0279) · [UAT](uat/U-15.md) |
+| 43 | [U-16](#u-16-jadwal-kerja-sdm-hapus-sekaligus-isi-pola-beberapa-karyawan-label-shift-sedang-uiux-3) | Jadwal kerja SDM: hapus sekaligus, isi pola beberapa karyawan, label shift (perbaikan UI/UX fase 2) | Tinggi | U-18 | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-16.md) |
+| 44 | U-2–U-5, U-7a/b/c/e/f/g, U-8–U-13, U-17, U-19–U-25 ([rencana](../4-rencana-kerja/rencana-perbaikan-uiux.md)) | Sisa perbaikan UI/UX dalam satu cabang `feat/erp-0281-uiux-sisa` | Tinggi | U-18 | ✅ #295 (ERP-0281–ERP-0300) · [UAT](uat/UIUX-sisa.md) |
+| 45 | [INT](#int-integrasi-api-webhook-dan-mcp-pengganti-whatsapp-dan-n8n-tinggi-adr-0034) | Integrasi: hapus WhatsApp/n8n, kunci API pribadi, event + webhook, notifikasi ERP, API Docs + MCP (spec WA-4, BE-5, BE-6-1, DB-5; menggantikan B-46) | Tinggi | — (ADR-0034) | 🔄 `feat/erp-0301-integrations-api-webhook-mcp` (ERP-0301) |
 
 
 
@@ -1390,8 +1400,8 @@ Butuh rancangan dulu (Gate 1 + Gate 2 per bagian). Rencana port:
 
 - [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
 - [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Locale `en`/`id` (parity dan dead-key lulus) + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): template `automation.business_event`, run kedua 0 baris
 - [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
 - [ ] UAT [`uat/B-38.md`](uat/B-38.md) Valid semua, perbaikan tertutup
 - [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
@@ -2307,6 +2317,176 @@ RogexSan.
 ```
 
 **Progres:** ✅ Selesai 04/12 (ERP-0265, #282 + #283): tsc web-admin bersih, test web-admin 314 dan locale 114 lulus, lint 0 galat. UAT [`uat/B-51.md`](uat/B-51.md) diuji manual oleh Dafrin di browser: Valid semua (04/12). PR #282. Catatan: B51-6 (Kunci API hanya Pemilik) berlaku sampai WA-4-1 spec Oki (Kunci API pribadi untuk semua staf) dikerjakan.
+
+## Perbaikan UI/UX (rencana-perbaikan-uiux.md, dieksekusi mulai 2026-12-06)
+
+### U-18 Pemilih karyawan yang bisa diketik, dipakai di semua tempat (Sedang, UIUX-3)
+
+- **Keputusan:** RU-1 (Dafrin mengerjakan semua U-*), RU-2 (urutan fase), U-18 disetujui 06/12; temuan D10, D14, D16, D19, D21 di [`uat/UIUX-3-SDM.md`](uat/UIUX-3-SDM.md).
+- **Seharusnya:** satu kotak pilihan karyawan yang bisa diketik (nama atau kode) di semua form dan filter SDM; mode filter dengan pilihan "semua karyawan" sebagai placeholder dan tombol hapus.
+- **Sekarang (sebelum):** `components/hr/employee-select.tsx` dropdown biasa di 6 berkas; Kunjungan lokasi membuat dropdown sendiri dari daftar karyawan (maks. 100).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| web-admin | `apps/web-admin/src/components/hr/employee-combobox.tsx` (baru) | `EmployeeCombobox` (props sama dengan pemilih lama) + `matchesEmployee` (nama/kode, setiap kata) |
+| web-admin | `components/hr/employee-select.tsx` | Dihapus (tidak dipakai lagi) |
+| web-admin | `components/hr/attendance-list.tsx`, `routes/_authed/hr/{leave,overtime,payroll,schedule,tasks}/index.tsx` | Pemilih lama diganti; dua filter memakai lebar `w-64` |
+| web-admin | `routes/_authed/hr/site-visits/index.tsx` | Dropdown karyawan buatan sendiri (maks. 100) diganti `EmployeeCombobox` |
+| locale | `packages/locales/src/{en,id}/hr.ts` | `pick.employeeSearch`, `pick.employeeEmpty` (kunci `pick.employee` dihapus) |
+| test | `apps/web-admin/test/unit/employee-combobox.test.ts` (baru) | Aturan pencarian |
+
+- **Backend/skema:** tidak (memakai `GET /human-resources/active-employees`, hak `employee:read`, semua karyawan aktif tanpa batas halaman).
+- **Mode ganda** (pilih beberapa karyawan) belum dibuat: ditambahkan di U-16 (Isi dari pola) saat dibutuhkan.
+- **UAT:** [`uat/U-18.md`](uat/U-18.md).
+
+**Progres:** 🔄 Kode selesai 06/12 (ERP-0277, branch `feat/erp-0277-u18-pemilih-karyawan`): tsc web-admin bersih, test web-admin 327 dan locale 114 lulus, lint 0 galat. UAT browser diuji manual oleh Dafrin: Valid semua (06/12).
+
+### U-14 Halaman Karyawan SDM: peran ganda, data diri, detail, arsip, ekspor, tata letak (Sedang, UIUX-3)
+
+- **Keputusan:** RU-3 (Simpan tidak dinonaktifkan), RU-6 (a) data diri tetap di akun login, RU-7 filter Diarsipkan + Pulihkan dengan konfirmasi; temuan D1–D7 dan S2–S4 di [`uat/UIUX-3-SDM.md`](uat/UIUX-3-SDM.md).
+- **Seharusnya:** lihat [rencana U-14](../4-rencana-kerja/rencana-perbaikan-uiux.md#u-14-halaman-karyawan-sdm-peran-ganda-data-diri-detail-arsip-ekspor-tata-letak---s---dafrin).
+- **Sekarang (sebelum):** form tambah memakai satu dropdown peran dengan bawaan "Manajer Operasional"; form ubah hanya menampilkan peran sebagai lencana (ubah lewat dialog terpisah); data diri tidak bisa diisi di form ubah maupun `/accounts`; tabel tanpa aksi Detail; arsip tidak bisa dilihat/dipulihkan; ekspor galat 500; dialog rekening sempit.
+- **Penyebab galat ekspor (D6):** DTO karyawan bertipe teks tetapi membawa `Date` dari Drizzle sampai diserialisasi JSON; `dayOf` di `shared/export/list-export.ts` memanggil `.slice()` pada `Date`. Diperbaiki: `dayOf` menerima `Date` atau teks dan membaca tanggal Jakarta.
+- **Temuan tambahan:** profil `GET /users/me` di-cache 5 menit dan adapter data diri menulis langsung ke tabel tanpa membuang cache, sehingga perubahan data diri (dari SDM maupun sendiri) baru terlihat setelah cache habis. Diperbaiki: penulisan lewat `UserRepository.update` (membuang cache).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| backend | `apps/backend/src/shared/export/list-export.ts` | `dayOf` menerima `Date`/teks, tanggal Jakarta (galat 500 ekspor) |
+| backend | `app/human-resource/contracts/hr.contract.ts` | query daftar `archived=yes|no` (bawaan `no`) |
+| backend | `app/human-resource/repositories/employee.repository.ts` + interface | filter arsip di `paginate`; `findArchivedById`, `restore` |
+| backend | `app/human-resource/services/employee.service.ts` | `restore` (aturan cakupan sama dengan arsip; 409 bila kode/login sudah dipakai karyawan aktif) |
+| backend | `app/human-resource/errors/hr.errors.ts` | `EmployeeRestoreConflictError` (`hr.employeeRestoreConflict`) |
+| backend | `app/human-resource/controllers/employee.controller.ts` | `POST /human-resources/employees/:id/restore` (`employee:archive`) |
+| backend | `app/user/contracts/user-personal-fields.contract.ts` | `updateSelfPersonalSchema`, `selfPersonalPatch`, `birthDateOf` |
+| backend | `app/user/services/user.service.ts`, `controllers/user.controller.ts` | `PATCH /users/me/personal` (sesi, data diri sendiri) |
+| backend | `app/user/adapters/user-personal-fields.ts` | tulis lewat `UserRepository.update` (cache profil dibuang) |
+| web-admin | `components/admin/role-checkboxes.tsx` (baru) | `RoleCheckboxes` + `toggleRole`, dipakai dialog Ubah peran, form tambah, form ubah |
+| web-admin | `components/hr/employee-create-dialog.tsx` | kotak centang peran tanpa bawaan (wajib ≥1), `*`, pesan di bawah isian + ringkasan, tombol "Undang & buat" tidak dinonaktifkan |
+| web-admin | `components/hr/employee-edit-form.tsx` | tata letak 2×2 + kartu Peran; data diri (bila punya login); peran kotak centang disimpan bersama Simpan; tombol kanan bawah |
+| web-admin | `components/account/personal-data-fields.tsx`, `personal-data-card.tsx` (baru), `routes/_authed.accounts.tsx`, `lib/user-api.ts`, `lib/account-search.ts` | kartu "Data diri" di `/accounts` (`?section=personal`) |
+| web-admin | `components/hr/employee-list.tsx`, `routes/_authed/hr/employees/index.tsx`, `lib/hr-api.ts` | aksi Detail (ikon mata), nama bisa diklik, filter Arsip + Pulihkan, kolom Tingkat/Dibuat dibuang (S4) |
+| web-admin | `components/hr/employee-salary-cards.tsx` | dialog rekening `sm:max-w-xl` |
+| locale | `packages/locales/src/{en,id}/{hr,account,api}.ts` | kunci baru; `form.role`, `form.roleHint`, `form.editRoles`, `form.rolesSaved`, `list.created` dihapus; "Invitasi & buat" → "Undang & buat" |
+| test | `apps/backend/test/unit/u14-employee-page.test.ts`, `list-export.test.ts`, `openapi-modules/hr-personnel.ts`; `apps/web-admin/test/unit/u14-employee-page.test.ts` | pulihkan, data diri sendiri, cache, `dayOf` |
+
+- **Keputusan tambahan Dafrin 06/12:** tipe kepegawaian **Alih daya disembunyikan** dari form tambah, form ubah, dan filter (`SELECTABLE_EMPLOYMENT_TYPES` di `lib/hr-api.ts`); API dan skema tetap menerima `outsourced`, karyawan lama bertipe itu tetap tampil dan pilihannya tetap ada di form ubahnya. Alasan: tidak dipakai, dan bila dipakai akan ikut penggajian padahal digaji vendor.
+- **Skema/migrasi:** tidak (`docs/database/` ditinjau, tidak berubah).
+- **Di luar U-14:** breadcrumb dengan kode karyawan ikut U-1 (menunggu stash gudang); format tanggal U-10; istilah U-9.
+- **UAT:** [`uat/U-14.md`](uat/U-14.md).
+
+**Progres:** 🔄 Kode selesai 06/12 (ERP-0278, branch `feat/erp-0278-u14-halaman-karyawan`): tsc backend dan web-admin bersih; test backend 2320, web-admin 332, locale 114 lulus; lint 0 galat. UAT browser diuji manual oleh Dafrin: Valid semua (06/12).
+
+### U-15 Halaman Tugas SDM: dialog lebar, tugas di detail karyawan, data contoh (Sedang, UIUX-3)
+
+- **Keputusan:** RU-3, RU-8 (dialog lebar dua kolom, tanpa rute `/new`), RU-9 (bagian Tugas di detail karyawan); temuan D8–D13 dan S15 di [`uat/UIUX-3-SDM.md`](uat/UIUX-3-SDM.md).
+- **Seharusnya:** lihat [rencana U-15](../4-rencana-kerja/rencana-perbaikan-uiux.md#u-15-halaman-tugas-sdm-hrtasks---s---dafrin).
+- **Sekarang (sebelum):** dialog kecil di `routes/_authed/hr/tasks/index.tsx` (rincian 3 baris, tombol "Tugas baru" nonaktif saat kosong, tanpa `*`); judul halaman "Tugas karyawan"; detail karyawan tanpa daftar tugas; seeder tanpa tugas.
+- **Hubungan dengan spec Oki:** BE-7-1/WA-6-1 (modul tugas, API `/tasks`, ADR-0035) belum dimulai. U-15 memakai API sekarang; semua panggilan tetap di `lib/hr-records-api.ts`, jadi perpindahan nanti hanya mengganti helper itu (tanpa helper ganda).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| web-admin | `components/hr/task-form-dialog.tsx` (baru) | `TaskFormDialog` lebar (`sm:max-w-3xl`) dua kolom, pola P7-6, karyawan bisa diisi dari luar; `taskBody` |
+| web-admin | `routes/_authed/hr/tasks/index.tsx` | dialog lama diganti `TaskFormDialog`; tombol dengan ikon + |
+| web-admin | `components/hr/employee-tasks-card.tsx` (baru), `components/hr/employee-records.tsx` | kartu Tugas di detail karyawan (`task.read`): jumlah terbuka/terlambat/selesai, daftar terbuka dan selesai terakhir, tombol tambah (`task.create`); `isOverdue` |
+| web-admin | `lib/hr-records-api.ts` | `tasksQueryOptions` menerima `limit` |
+| backend | `database/seeders/seed/hr-tasks.seeder.ts` (baru), `database/seeders/index.ts` | 8 tugas contoh (terbuka, terlambat, hari ini, tanpa tenggat, selesai, dibatalkan), idempoten per (karyawan, judul) |
+| locale | `packages/locales/src/{en,id}/hr.ts` | `tasks.title` = "Tugas"; kunci baru untuk dialog dan kartu |
+| test | `apps/web-admin/test/unit/u15-hr-tasks.test.ts`, `apps/backend/test/unit/u15-hr-tasks-seed.test.ts` | isi body, terlambat, cakupan data contoh |
+
+- **Backend/skema:** tidak ada rute atau tabel baru (`docs/database/` ditinjau, tidak berubah). Prioritas tugas belum ada di skema, tidak ditambahkan.
+- **UAT:** [`uat/U-15.md`](uat/U-15.md).
+
+**Progres:** 🔄 Kode selesai 06/12 (ERP-0279, branch `feat/erp-0279-u15-tugas-sdm`). tsc backend dan web-admin bersih; test backend 2322, web-admin 334, locale 114 lulus; lint 0 galat. Seeder tugas dijalankan dua kali di DB dev: 8 lalu 0. UAT browser diuji manual oleh Dafrin: Valid semua (06/12).
+
+### U-16 Jadwal kerja SDM: hapus sekaligus, isi pola beberapa karyawan, label shift (Sedang, UIUX-3)
+
+- **Keputusan:** RU-10 (a) centang baris + "Hapus jadwal" dengan rentang tanggal, RU-11 (a) "Label shift (opsional)" dengan contoh; temuan D15–D18 dan S10 di [`uat/UIUX-3-SDM.md`](uat/UIUX-3-SDM.md).
+- **Seharusnya:** lihat [rencana U-16](../4-rencana-kerja/rencana-perbaikan-uiux.md#u-16-jadwal-kerja-sdm-hrschedule---s---dafrin).
+- **Sekarang (sebelum):** hapus hanya per sel; Isi dari pola satu karyawan atau semua; "Nama shift" tanpa penjelasan; dialog sempit; 46 baris tanpa pencarian.
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| backend | `app/human-resource/contracts/schedule.contract.ts`, `schedule-response.contract.ts` | `scheduleBulkDeleteSchema` (employeeIds 1–500, from/to, `dryRun`), `scheduleBulkDeleteResultSchema` |
+| backend | `app/human-resource/repositories/schedule.repository.ts` + interface | `countBetween`, `softDeleteBetween` (bisa dalam transaksi) |
+| backend | `app/human-resource/services/schedule.service.ts` | `bulkRemove`: karyawan harus terlihat pemanggil, rentang maks. 62 hari, hapus lunak + audit `schedule.bulk_deleted` dalam satu transaksi (tidak menulis audit bila 0 terhapus) |
+| backend | `app/human-resource/controllers/schedule.controller.ts` | `POST /human-resources/schedules/bulk-delete` (`schedule:delete`) |
+| backend | `drizzle/schemas/audit.schema.ts`, `app/audit/contracts/audit.repository.interface.ts` | aksi `schedule.bulk_deleted`, target `schedule` (kosakata di kode, tanpa migrasi) |
+| web-admin | `components/hr/employee-combobox.tsx` | `EmployeeMultiCombobox` (chip, cari nama/kode) |
+| web-admin | `routes/_authed/hr/schedule/index.tsx` | kotak cari, kolom centang + pilih semua, tombol "Hapus jadwal (n)" + `BulkDeleteDialog` (hitung lewat `dryRun`, konfirmasi), Isi dari pola dengan banyak karyawan (terisi dari centang), pola sebagai tabel, dialog sel `sm:max-w-xl` dan Isi pola `sm:max-w-3xl`, label shift dengan contoh |
+| web-admin | `lib/hr-records-api.ts` | `bulkDeleteSchedules` |
+| locale | `packages/locales/src/{en,id}/{hr,admin}.ts` | kunci jadwal baru; "Nama shift" → "Label shift (opsional)"; label audit aksi dan target |
+| docs | `docs/database/docs.dbml` | catatan kosakata `audit_logs.action` / `target_type` |
+| test | `apps/backend/test/unit/hr-schedule.service.test.ts`, `apps/web-admin/test/unit/u16-schedule.test.ts` | hapus banyak, dry run, tanpa audit bila 0, cakupan dan batas rentang; pencarian tabel |
+
+- **Skema/migrasi:** tidak (hanya catatan kosakata audit di `docs.dbml`; `validate-dbml.ts` OK).
+- **Di luar U-16:** pembeda karyawan lapangan/freelance dan warna sel Libur (S10) ikut U-10.
+- **UAT:** [`uat/U-16.md`](uat/U-16.md).
+
+**Progres:** 🔄 Kode selesai 06/12 (ERP-0280, branch `feat/erp-0280-u16-jadwal-kerja`): tsc backend dan web-admin bersih; test backend 2326, web-admin 335, locale 114 lulus; lint 0 galat. UAT browser menunggu uji manual Dafrin.
+
+### INT Integrasi: API, webhook dan MCP pengganti WhatsApp dan n8n (Tinggi, ADR-0034)
+
+- **Keputusan:** [ADR-0034](../../architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md);
+  Dafrin 07/12: (1) seluruh penyesuaian Integrasi dikerjakan Dafrin sendiri;
+  (2) secret webhook dienkripsi dengan helper AES-256-GCM yang sama dengan
+  secret gateway pembayaran, kunci env baru `WEBHOOK_SECRET_KEY`;
+  (3) halaman Website Catalog dihapus di tugas ini, isian listing pindah ke
+  bagian **Website Listing** di detail produk (bagian WA-5-2 itu saja);
+  (4) satu PR (ERP-0301) setelah UAT Valid semua, commit kecil per langkah.
+- **Seharusnya:** spec
+  [DB-5-1..DB-5-3](../spec/database-adjustment.md#db-5-automation),
+  [BE-5-1..BE-5-4](../spec/backend-adjustment.md#be-5-automation),
+  [BE-6-1](../spec/backend-adjustment.md#be-6-1-erp-notifications-without-n8n),
+  [Side Nav](../spec/web-admin-adjustment.md#side-nav) (bagian Integrasi dan
+  API Keys), [WA-4-1..WA-4-4](../spec/web-admin-adjustment.md#wa-4-automation),
+  dan bagian Website Listing dari
+  [WA-5-2](../spec/web-admin-adjustment.md#wa-5-2-product-detail).
+- **Sekarang (sebelum):** modul `automation` berisi asisten WhatsApp (WAHA,
+  adapter OpenAI-compatible, FAQ, percakapan), outbox yang hanya dikirim ke satu
+  URL n8n dari config, `/webhooks/whatsapp`; kunci API hanya kunci lisensi di
+  `/subscription/api-keys`; menu Integrasi = WhatsApp AI, Webhooks, Website
+  Catalog.
+- **Langkah (satu commit per langkah):**
+
+| Tahap | Langkah | Spec |
+|---|---|---|
+| 1 Hapus WhatsApp/n8n | tabel asisten + kanal notifikasi `whatsapp`; kode asisten/FAQ; `/webhooks/whatsapp`; adapter + config n8n; izin; halaman WhatsApp AI; aksi kirim lewat asisten; Website Catalog → Website Listing di detail produk | DB-5-1, BE-5-1, Side Nav, WA-5-2 (sebagian) |
+| 2 Kunci API pribadi | `audit_logs.api_key_id`; config `personal` (`epk_`); rute `/integrations/api-keys`; guard kunci (role live ∩ scope); rute khusus sesi; audit `apiKeyId`; halaman kunci di `/integrations/api-keys` | DB-5-3 (kunci, audit), BE-5-3, WA-4-1 |
+| 3 Event + webhook | `outbox_messages` → `automation.events`; `webhooks`, `webhook_deliveries`; `EventService`; peta topik → izin; 4 topik SPH baru; `GET /events`; rute webhook; worker kirim (HMAC, retry, SSRF); retensi 90 hari | DB-5-2, BE-5-2 |
+| 4 Notifikasi ERP + halaman Webhooks | `automation.settings`; notifikasi staf; email pelanggan per sakelar; `/integrations/notifications`; kartu Webhooks, Pengiriman, Email pelanggan | DB-5-3 (settings), BE-6-1, WA-4-4 |
+| 5 API Docs + MCP | penanda `exposed`; set awal; `openapi.json` tersaring; `automation.mcp_tools`; server `/mcp`; rute pengaturan MCP; halaman API Docs dan MCP; urutan menu akhir | DB-5-3 (MCP), BE-5-4, WA-4-2, WA-4-3 |
+
+- **Skema/migrasi:** Ya, append-only per tahap; `docs.dbml` dulu, lalu
+  `gen-logical-references.ts` + `validate-dbml.ts` OK.
+- **UAT:** [`uat/INT.md`](uat/INT.md).
+
+**Progres:** 🔄 Dikerjakan 07/12 (ERP-0301, branch `feat/erp-0301-integrations-api-webhook-mcp`). Tahap 1 selesai di commit lokal (07/12): typecheck backend/web-admin/web-employee bersih, test penuh lewat pre-commit hook, migrasi `20261206210047_int_drop_whatsapp_assistant` di database sementara + seed dua kali, `validate-dbml` OK (227 tabel). UAT browser setelah tahap 5.
+
+- [x] Gate 1/2 dijalankan (jawaban grill ada di ADR-0034 Q1–Q37; Gate 1: `docs.dbml` modul automation dan notification, `module-ownership.md`, `integrity-and-consistency.md`, `data-dictionary.md` dibaca dan diperbarui)
+- [x] Tahap 1 Hapus WhatsApp/n8n
+- [x] Tahap 2 Kunci API pribadi (07/12, commit lokal; uji HTTP di backend sementara)
+- [x] Tahap 3 Event + webhook (07/12; uji ujung ke ujung dengan penerima lokal)
+- [x] Tahap 4 Notifikasi ERP + halaman Webhooks (07/12)
+- [x] Tahap 5 API Docs + MCP (07/12; uji MCP di backend sementara)
+- [ ] Locale `en`/`id`
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml`) di setiap commit
+- [ ] UAT [`uat/INT.md`](uat/INT.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+**Prompt AI (salin):**
+
+```text
+Kerjakan INT Integrasi (ERP-0301), tahap <n>.
+Acuan: docs/adjustment/5-pengerjaan/peta-kode-dafrin.md bagian INT, lalu spec yang ditunjuk tahap itu di docs/adjustment/spec/ (database → backend → web-admin).
+Buka hanya file yang disebut spec tahap itu. Satu commit lokal per langkah; jangan push sebelum UAT Valid semua.
+Ikuti AGENTS.md dan 5-pengerjaan/README.md. Skema: edit docs/database/docs.dbml dulu, lalu validate-dbml harus OK.
+```
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 

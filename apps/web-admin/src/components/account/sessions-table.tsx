@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 import { authClient } from '@/lib/auth-client';
 import { DataTable } from '@/components/data-table/data-table';
 import { DataTableColumnHeader } from '@/components/data-table/data-table-column-header';
@@ -9,6 +10,7 @@ import type { DataTableFeatures } from '@/components/data-table/data-table-featu
 import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { toast } from '@/components/toast';
+import { useConfirm } from '@/components/confirm-dialog';
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import {
@@ -33,7 +35,7 @@ type TSession = NonNullable<
  */
 export function SessionsTable({ id }: { id?: string }) {
 	const queryClient = useQueryClient();
-	const { t } = useTranslation('account');
+	const { t, i18n } = useTranslation('account');
 	const sessionsQuery = useQuery({
 		queryKey: ['auth', 'sessions'] as const,
 		queryFn: async () => {
@@ -45,6 +47,7 @@ export function SessionsTable({ id }: { id?: string }) {
 	const invalidate = () =>
 		queryClient.invalidateQueries({ queryKey: ['auth', 'sessions'] });
 
+	const confirm = useConfirm();
 	const revokeMutation = useMutation({
 		mutationFn: async (token: string) => {
 			const { error } = await authClient.revokeSession({ token });
@@ -101,7 +104,7 @@ export function SessionsTable({ id }: { id?: string }) {
 				header: ({ column }) => (
 					<DataTableColumnHeader column={column} title={t('sessions.created')} />
 				),
-				cell: ({ row }) => new Date(row.original.createdAt).toLocaleString(),
+				cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language),
 			},
 			{
 				id: 'expiresAt',
@@ -109,7 +112,7 @@ export function SessionsTable({ id }: { id?: string }) {
 				header: ({ column }) => (
 					<DataTableColumnHeader column={column} title={t('sessions.expires')} />
 				),
-				cell: ({ row }) => new Date(row.original.expiresAt).toLocaleString(),
+				cell: ({ row }) => formatDateTime(row.original.expiresAt, i18n.language),
 			},
 			{
 				id: 'status',
@@ -139,14 +142,25 @@ export function SessionsTable({ id }: { id?: string }) {
 								icon: Ban,
 								destructive: true,
 								hidden: row.original.token === currentToken,
-								onSelect: () => revokeMutation.mutate(row.original.token),
+								onSelect: async () => {
+									// U-13: logging a device out is not undoable from here.
+									if (
+										await confirm({
+											title: t('sessions.revokeConfirm'),
+											description: t('sessions.revokeConfirmHint'),
+											confirmLabel: t('sessions.revoke'),
+											destructive: true,
+										})
+									)
+										revokeMutation.mutate(row.original.token);
+								},
 							},
 						]}
 					/>
 				),
 			},
 		],
-		[currentToken, revokeMutation, t],
+		[confirm, currentToken, i18n.language, revokeMutation, t],
 	);
 
 	return (
@@ -160,7 +174,16 @@ export function SessionsTable({ id }: { id?: string }) {
 							variant='outline'
 							size='sm'
 							disabled={revokeOthersMutation.isPending}
-							onClick={() => revokeOthersMutation.mutate()}
+							onClick={async () => {
+								if (
+									await confirm({
+										title: t('sessions.revokeAllConfirm'),
+										description: t('sessions.revokeConfirmHint'),
+										destructive: true,
+									})
+								)
+									revokeOthersMutation.mutate();
+							}}
 						>
 							{t('sessions.revokeAll', { count: othersCount })}
 						</Button>

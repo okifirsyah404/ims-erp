@@ -145,6 +145,7 @@ export const hrPortalLeaveSchema = z
 		deletedAt: docTimestamp().nullable(),
 		employee: employeePersonRefSchema.nullable(),
 		leaveType: z.object({ id: docId(), code: z.string(), name: z.string() }).nullable(),
+		attachments: z.array(z.object({ documentId: docId(), fileId: docId(), fileName: z.string() })).describe('U-20: files attached to the request (a sick leave carries the doctor letter)'),
 	})
 	.meta({ id: 'HrPortalLeave' });
 
@@ -154,7 +155,9 @@ export const hrPortalOvertimeSchema = z
 		id: docId(),
 		employeeId: docId(),
 		workDate: docDate(),
-		hours: z.string().describe('Decimal string, e.g. `1.50` (steps of 0.25 hours)'),
+		startTime: z.string().nullable().describe('U-21: start, `HH:MM`, when HR recorded the times'),
+		endTime: z.string().nullable().describe('U-21: end, `HH:MM`'),
+		hours: z.string().describe('Decimal string, e.g. `1.50`'),
 		reason: z.string().nullable(),
 		status: requestStatus,
 		recordedBy: docUserId().nullable(),

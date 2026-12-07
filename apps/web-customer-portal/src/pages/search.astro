@@ -82,7 +82,7 @@ const suggestions = ["ENT-2026-0418", "Barrier gate", "QT-2026-0912", "INV-2026-
       <label class="flex h-12 items-center gap-2.5 rounded-md bg-surface px-4 focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-blue-600 focus-within:ring-inset">
         <Search size={18} class="text-fg-muted" aria-hidden="true" />
         <span class="sr-only">Search orders, quotations, invoices, tickets and devices</span>
-        <input type="search" name="q" value={q} maxlength="80" autofocus placeholder="Order no., product, invoice, ticket…" class="h-full min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-muted" />
+        <input type="search" aria-label="Order no., product, invoice, ticket…" name="q" value={q} maxlength="80" autofocus placeholder="Order no., product, invoice, ticket…" class="h-full min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-muted" />
       </label>
     </form>
 

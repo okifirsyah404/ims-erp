@@ -70,6 +70,7 @@ beforeEach(() => {
 				return row;
 			},
 			removePhoto: async () => true,
+			latestReviews: async (ids) => reviews.filter((row) => ids.includes(row.employeeId) && row.scoreQuality !== null).sort((a, b) => b.periodStart.localeCompare(a.periodStart)),
 			findReview: async (employeeId, type, start) =>
 				reviews.find((row) => row.employeeId === employeeId && row.periodType === type && row.periodStart === start) ?? null,
 			async upsertReview(key, patch) {

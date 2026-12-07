@@ -7,7 +7,7 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel as BaseFieldLabel } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -17,7 +17,7 @@ import {
 	SelectValue,
 } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
-import { formatBusinessDate, todayBusinessDate } from '@/lib/format';
+import { formatBusinessDate, formatNumber, todayBusinessDate } from '@/lib/format';
 import {
 	createSalesReturn,
 	returnableDeliveriesQueryOptions,
@@ -25,8 +25,11 @@ import {
 	type TSalesReturnInput,
 	type TReturnableDelivery,
 } from '@/lib/sales-return-api';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
 import { FormDialog } from '@/components/form/form-dialog';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
 import { toast } from '@/components/toast';
+import { focusControl } from '@/lib/form-validation';
 
 type TLineDraft = { quantity: string; serials: string[] };
 
@@ -72,7 +75,17 @@ function withOwnLines(receipts: TReturnableDelivery[], initial?: TSalesReturnDet
 	return [merged, ...receipts.filter((receipt) => receipt.id !== initial.deliveryNoteId)];
 }
 
-/** Create or edit a draft purchase return (ERP-0065). */
+/**
+ * Create or edit a draft sales return (ERP-0065).
+ *
+ * @remarks
+ * P7-6 form pattern (U-7a F13/F14): the button is enabled whatever is filled
+ * in; saving checks the delivery note, date, reason and the lines here, lists
+ * the problems at the top, shows each under its field and focuses the first.
+ * Before a delivery note is chosen a hint explains that its items appear
+ * after it. `onSubmit` throws on a refused save; the message stays on the
+ * form. The server repeats every check.
+ */
 export function SalesReturnForm({
 	receipts,
 	initial,
@@ -100,20 +113,65 @@ export function SalesReturnForm({
 		),
 	);
 	const [submitting, setSubmitting] = useState(false);
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const language = i18n.language === 'en' ? 'en-GB' : 'id-ID';
 
 	const receipt = options.find((row) => row.id === deliveryId);
+	// U-4: a delivery note by its number, order and customer; undefined while the list loads.
+	const deliveryLabel = (id: string) => {
+		const row = options.find((option) => option.id === id);
+		return row ? `${row.code} — ${row.orderCode ?? '—'} — ${row.customerName}` : undefined;
+	};
 	const draft = (id: string): TLineDraft => lines[id] ?? { quantity: '', serials: [] };
 	const setLine = (id: string, patch: Partial<TLineDraft>) => setLines((current) => ({ ...current, [id]: { ...draft(id), ...patch } }));
 	const quantityOf = (item: TReturnableDelivery['items'][number]) =>
 		item.isSerialized ? draft(item.id).serials.length : Number(draft(item.id).quantity);
 	const chosen = receipt ? receipt.items.filter((item) => quantityOf(item) > 0) : [];
 
+	/** Field errors keyed by control id, top to bottom (the focus order). */
+	function validate(): Record<string, string> {
+		const next: Record<string, string> = {};
+		if (!receipt) next['srt-receipt'] = t('common:formError.required', { label: t('sales:delivery.code') });
+		if (!returnDate) next['srt-date'] = t('common:formError.required', { label: t('sales:return.date') });
+		if (!reason.trim()) next['srt-reason'] = t('common:formError.required', { label: t('sales:return.reason') });
+		if (!receipt) return next;
+		for (const item of receipt.items) {
+			if (item.isSerialized) continue;
+			const raw = draft(item.id).quantity.trim();
+			if (raw === '') continue;
+			const quantity = Number(raw);
+			const label = `${t('sales:return.quantity')} ${item.name}`;
+			if (!Number.isFinite(quantity) || quantity < 0) next[`srt-qty-${item.id}`] = t('common:formError.notNegative', { label });
+			else if (quantity > Number(item.returnableQuantity)) {
+				next[`srt-qty-${item.id}`] = t('common:formError.exceedsRemaining', {
+					label,
+					remaining: `${formatNumber(item.returnableQuantity, language)} ${item.unit}`,
+				});
+			}
+		}
+		if (chosen.length === 0 && receipt.items[0]) {
+			const first = receipt.items[0];
+			const id = first.isSerialized ? `srt-serials-${first.id}` : `srt-qty-${first.id}`;
+			if (!next[id]) next[id] = t('sales:returns.noLines');
+		}
+		return next;
+	}
+
+	const summary: TSummaryItem[] = Object.entries(errors).map(([id, text]) => ({ id, text }));
+	const errorOf = (id: string) => errors[id];
+
 	return (
 		<form
+			noValidate
 			className='flex flex-col gap-6'
 			onSubmit={async (event) => {
 				event.preventDefault();
+				setFormMessage(null);
+				const found = validate();
+				setErrors(found);
+				const first = Object.keys(found)[0];
+				if (first) return focusControl(first);
 				if (!receipt) return;
 				setSubmitting(true);
 				try {
@@ -128,21 +186,28 @@ export function SalesReturnForm({
 							serialNumbers: item.isSerialized ? draft(item.id).serials : null,
 						})),
 					});
+				} catch (cause) {
+					setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 				} finally {
 					setSubmitting(false);
 				}
 			}}
 		>
+			<div className='flex flex-col gap-3'>
+				<RequiredLegend />
+				<FormErrorSummary items={summary} formMessage={formMessage} />
+			</div>
 			<Card>
 				<CardHeader>
 					<CardTitle>{t('sales:returns.source')}</CardTitle>
 				</CardHeader>
 				<CardContent>
 					<FieldGroup className='grid gap-4 sm:grid-cols-2'>
-						<Field className='sm:col-span-2'>
-							<FieldLabel htmlFor='srt-receipt'>{t('sales:delivery.code')}</FieldLabel>
+						<Field className='sm:col-span-2' data-invalid={errorOf('srt-receipt') ? true : undefined}>
+							<FieldLabel htmlFor='srt-receipt' required>
+								{t('sales:delivery.code')}
+							</FieldLabel>
 							<Select
-								required
 								disabled={!!initial}
 								value={deliveryId || 'none'}
 								onValueChange={(value: string | null) => {
@@ -150,8 +215,15 @@ export function SalesReturnForm({
 									setLines({});
 								}}
 							>
-								<SelectTrigger id='srt-receipt' className='w-full'>
-									<SelectValue />
+								<SelectTrigger id='srt-receipt' className='w-full' aria-invalid={Boolean(errorOf('srt-receipt'))}>
+									{/* U-4: the trigger shows the delivery note number, never its UUID. */}
+									<SelectValue>
+										{(value: string) =>
+											value === 'none'
+												? t('sales:returns.pickDelivery')
+												: (deliveryLabel(value) ?? t('sales:returns.pickDelivery'))
+										}
+									</SelectValue>
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value='none'>{t('sales:returns.pickDelivery')}</SelectItem>
@@ -163,20 +235,43 @@ export function SalesReturnForm({
 									))}
 								</SelectContent>
 							</Select>
+							{errorOf('srt-receipt') && <FieldError>{errorOf('srt-receipt')}</FieldError>}
 							{options.length === 0 && <FieldDescription>{t('sales:returns.noDeliveries')}</FieldDescription>}
 						</Field>
-						<Field>
-							<FieldLabel htmlFor='rt-date'>{t('sales:return.date')}</FieldLabel>
+						<Field data-invalid={errorOf('srt-date') ? true : undefined}>
+							<FieldLabel htmlFor='srt-date' required>
+								{t('sales:return.date')}
+							</FieldLabel>
 							<DatePicker id='srt-date' required value={returnDate} onChange={setReturnDate} />
+							{errorOf('srt-date') && <FieldError>{errorOf('srt-date')}</FieldError>}
 						</Field>
-						<Field className='sm:col-span-2'>
-							<FieldLabel htmlFor='rt-reason'>{t('sales:return.reason')}</FieldLabel>
-							<Textarea id='srt-reason' required rows={2} maxLength={2000} value={reason} onChange={(event) => setReason(event.target.value)} />
-							<FieldDescription>{t('sales:returns.reasonHint')}</FieldDescription>
+						<Field className='sm:col-span-2' data-invalid={errorOf('srt-reason') ? true : undefined}>
+							<FieldLabel htmlFor='srt-reason' required>
+								{t('sales:return.reason')}
+							</FieldLabel>
+							<Textarea
+								id='srt-reason'
+								rows={2}
+								maxLength={2000}
+								aria-invalid={Boolean(errorOf('srt-reason'))}
+								value={reason}
+								onChange={(event) => setReason(event.target.value)}
+							/>
+							{errorOf('srt-reason') ? (
+								<FieldError>{errorOf('srt-reason')}</FieldError>
+							) : (
+								<FieldDescription>{t('sales:returns.reasonHint')}</FieldDescription>
+							)}
 						</Field>
 					</FieldGroup>
 				</CardContent>
 			</Card>
+
+			{!receipt && (
+				<p role='status' className='rounded-md border border-dashed p-4 text-sm text-muted-foreground'>
+					{t('sales:returns.pickDeliveryFirst')}
+				</p>
+			)}
 
 			{receipt && (
 				<Card>
@@ -192,14 +287,16 @@ export function SalesReturnForm({
 										{' '}
 										· {item.sku} ·{' '}
 										{t('sales:returns.returnable', {
-											quantity: Number(item.returnableQuantity).toLocaleString(language),
+											quantity: formatNumber(item.returnableQuantity, language),
 											unit: item.unit,
 										})}
 									</span>
 								</div>
 								{item.isSerialized ? (
-									<Field className='sm:col-span-3'>
-										<FieldLabel>{t('sales:return.serialNumbers')}</FieldLabel>
+									<Field className='sm:col-span-3' data-invalid={errorOf(`srt-serials-${item.id}`) ? true : undefined}>
+										<FieldLabel id={`srt-serials-${item.id}`} tabIndex={-1}>
+											{t('sales:return.serialNumbers')}
+										</FieldLabel>
 										<div className='flex flex-wrap gap-4'>
 											{item.serialNumbers.map((serial) => (
 												<Field key={serial} orientation='horizontal' className='w-auto'>
@@ -215,15 +312,19 @@ export function SalesReturnForm({
 															})
 														}
 													/>
-													<FieldLabel htmlFor={`serial-${item.id}-${serial}`}>{serial}</FieldLabel>
+													<BaseFieldLabel htmlFor={`serial-${item.id}-${serial}`}>{serial}</BaseFieldLabel>
 												</Field>
 											))}
 										</div>
-										<FieldDescription>{t('sales:returns.serialHint')}</FieldDescription>
+										{errorOf(`srt-serials-${item.id}`) ? (
+											<FieldError>{errorOf(`srt-serials-${item.id}`)}</FieldError>
+										) : (
+											<FieldDescription>{t('sales:returns.serialHint')}</FieldDescription>
+										)}
 									</Field>
 								) : (
-									<Field>
-										<FieldLabel htmlFor={`rt-qty-${item.id}`}>{t('sales:return.quantity')}</FieldLabel>
+									<Field data-invalid={errorOf(`srt-qty-${item.id}`) ? true : undefined}>
+										<FieldLabel htmlFor={`srt-qty-${item.id}`}>{t('sales:return.quantity')}</FieldLabel>
 										<Input
 											id={`srt-qty-${item.id}`}
 											type='number'
@@ -231,15 +332,19 @@ export function SalesReturnForm({
 											max={item.returnableQuantity}
 											step='0.001'
 											inputMode='decimal'
+											aria-invalid={Boolean(errorOf(`srt-qty-${item.id}`))}
 											value={draft(item.id).quantity}
 											onChange={(event) => setLine(item.id, { quantity: event.target.value })}
 										/>
+										{errorOf(`srt-qty-${item.id}`) && <FieldError>{errorOf(`srt-qty-${item.id}`)}</FieldError>}
 									</Field>
 								)}
 							</div>
 						))}
 						<Field>
-							<FieldLabel htmlFor='rt-notes'>{t('sales:return.notes')}</FieldLabel>
+							<FieldLabel htmlFor='srt-notes' optional>
+								{t('sales:return.notes')}
+							</FieldLabel>
 							<Textarea id='srt-notes' rows={2} maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
 						</Field>
 					</CardContent>
@@ -260,8 +365,8 @@ export function SalesReturnForm({
 				>
 					{t('common:action.cancel')}
 				</Button>
-				<Button type='submit' disabled={submitting || !receipt || chosen.length === 0 || reason.trim() === ''}>
-					{t('sales:returns.saveDraft')}
+				<Button type='submit' disabled={submitting}>
+					{submitting ? t('common:action.saving') : t('sales:returns.saveDraft')}
 				</Button>
 			</div>
 		</form>
@@ -295,18 +400,15 @@ export function SalesReturnCreateDialog({
 				initialDeliveryId={deliveryNoteId}
 				onCancel={() => onOpenChange(false)}
 				onSubmit={async (input) => {
-					try {
-						const created = await createSalesReturn(input);
-						await queryClient.invalidateQueries({ queryKey: ['sales'] });
-						toast.success(t('sales:returns.saved'));
-						onOpenChange(false);
-						void navigate({
-							to: '/sales/returns/$salesReturnId',
-							params: { salesReturnId: created.id },
-						});
-					} catch (cause) {
-						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
-					}
+					// A refused save throws; the form keeps the message (P7-6).
+					const created = await createSalesReturn(input);
+					await queryClient.invalidateQueries({ queryKey: ['sales'] });
+					toast.success(t('sales:returns.saved'));
+					onOpenChange(false);
+					void navigate({
+						to: '/sales/returns/$salesReturnId',
+						params: { salesReturnId: created.id },
+					});
 				}}
 			/>
 		</FormDialog>

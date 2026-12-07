@@ -128,6 +128,7 @@ export class ProductController {
 					erp: { permission: ['product:read'] },
 					detail: routeDoc({
 						summary: 'List products',
+						exposed: 'listProducts',
 						description:
 							'Paginated product models (ADR-0036: components are `/inventory/components`, materials `/inventory/materials`) with filters on text, category, lifecycle, price and units in stock; archived rows are hidden unless `includeArchived` is set. Each row carries a short-lived `imageUrl` and `unitsInStock` (units `in_stock` over every warehouse). The units of a warehouse are listed by `GET /products/units` (BE-8-2).',
 						permission: ['product:read'],
@@ -192,6 +193,7 @@ export class ProductController {
 					erp: { permission: ['product:read'] },
 					detail: routeDoc({
 						summary: 'Get a product',
+						exposed: 'getProduct',
 						description:
 							'One live product model with its cover `imageUrl`, the whole image gallery (cover first) and its whole composition (`components`, in saved order). An archived product answers 404.',
 						permission: ['product:read'],

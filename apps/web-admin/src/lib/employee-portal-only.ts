@@ -1,6 +1,7 @@
 import { parseRoleList } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { API_URL } from './api-url';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * Organization roles whose work lives in the employee portal (B-51, rule
@@ -49,7 +50,7 @@ export function hasOnlyEmployeePortalRoles(
  * every route.
  */
 export async function hasEmployeeRecord(): Promise<boolean> {
-	const response = await fetch(`${API_URL}/human-resources/me/context`, {
+	const response = await fetchOrNetworkError(`${API_URL}/human-resources/me/context`, {
 		credentials: 'include',
 	});
 	if (response.ok) return true;

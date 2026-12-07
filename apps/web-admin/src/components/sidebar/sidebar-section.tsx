@@ -17,7 +17,7 @@ import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { NavKey } from '@ims-erp/locales';
 import type { SidebarItem } from './sidebar-item';
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 
 export default function SidebarSection({
 	labelKey,
@@ -28,6 +28,10 @@ export default function SidebarSection({
 	items: SidebarItem[];
 }) {
 	const { t } = useTranslation('nav');
+	const pathname = useLocation({ select: (location) => location.pathname });
+	/** A group opens when it holds the current page, so its leaf is never hidden. */
+	const holdsCurrent = (item: SidebarItem) =>
+		(item.items ?? []).some((child) => !!child.url && child.url !== '#' && (pathname === child.url || pathname.startsWith(`${child.url}/`)));
 
 	return (
 		<SidebarGroup>
@@ -40,7 +44,7 @@ export default function SidebarSection({
 							<Collapsible
 								key={item.titleKey}
 								render={<SidebarMenuItem />}
-								defaultOpen={item.isActive}
+								defaultOpen={item.isActive || holdsCurrent(item)}
 								className='group/collapsible'
 							>
 								<CollapsibleTrigger

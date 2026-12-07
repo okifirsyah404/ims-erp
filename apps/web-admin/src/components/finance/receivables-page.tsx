@@ -29,6 +29,18 @@ export function ReceivablesPage() {
 				description={t('finance:receivables.description')}
 				partyLabel={t('finance:aging.party.customer')}
 				partyKey='customerId'
+				renderParty={(id, row) =>
+					row.customerName ? (
+						<div title={id}>
+							<div>{row.customerName}</div>
+							{row.customerCode && (
+								<div className='text-muted-foreground text-xs'>{row.customerCode}</div>
+							)}
+						</div>
+					) : (
+						<span title={id}>—</span>
+					)
+				}
 				queryFor={arAgingQueryOptions}
 				enabled={canRead}
 				asOfDate={asOf}

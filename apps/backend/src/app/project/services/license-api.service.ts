@@ -1,5 +1,3 @@
-import { ORGANIZATION_SERVICE_TOKEN } from '@app/organization/constants/di';
-import type { OrganizationService } from '@app/organization/services/organization.service';
 import type { TLicenseApiKeySelect, TLicenseActivationSelect } from '@drizzle/schemas/project.schema';
 import { businessDateOf } from '@utils/business-date.util';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -50,7 +48,6 @@ export type TValidation = {
 export type TIssuedApiKey = { apiKey: TLicenseApiKeySelect; secret: string };
 
 /** A key as staff see it: who issued and who revoked it. */
-export type TApiKeyView = TLicenseApiKeySelect & { createdByName: string | null; revokedByName: string | null };
 
 /**
  * The license API (M03 stage 2, decisions of 2026-11-06).
@@ -69,24 +66,9 @@ export class LicenseApiService {
 		@inject(LICENSE_API_REPOSITORY_TOKEN) private readonly repository: ILicenseApiRepository,
 		@inject(LICENSING_SERVICE_TOKEN) private readonly licensing: Pick<LicensingService, 'activatePaidRenewals' | 'getApplication' | 'contractKeyIds'>,
 		@inject(API_KEY_ISSUER_TOKEN) private readonly issuer: IApiKeyIssuer,
-		@inject(ORGANIZATION_SERVICE_TOKEN) private readonly organizations: Pick<OrganizationService, 'listMembers'>,
 	) {}
 
 	// Application keys (staff) -----------------------------------------------
-
-	/** The keys with who issued and who revoked them (members of the organization). */
-	async listApiKeys(organizationId: string, applicationId: string): Promise<TApiKeyView[]> {
-		const [rows, members] = await Promise.all([
-			this.repository.listApiKeys(applicationId),
-			this.organizations.listMembers(organizationId, { page: 1, limit: 100 }),
-		]);
-		const names = new Map(members.data.map((member) => [member.userId, member.user?.name ?? null]));
-		return rows.map((row) => ({
-			...row,
-			createdByName: row.createdBy ? (names.get(row.createdBy) ?? null) : null,
-			revokedByName: row.revokedBy ? (names.get(row.revokedBy) ?? null) : null,
-		}));
-	}
 
 	/** Better Auth refuses a member without `apiKey` permission: a clear 403 instead of a 500. */
 	private async asMember<T>(work: () => Promise<T>): Promise<T> {
@@ -129,6 +111,16 @@ export class LicenseApiService {
 		const revoked = await this.repository.revokeApiKey(id, ctx.actorUserId);
 		if (!revoked) throw new ApiKeyIssueError('notFound');
 		return revoked;
+	}
+
+	/**
+	 * Revokes a licence key by its Better Auth id, as listed in the single keys
+	 * table (ADR-0034, WA-4-1); same rules as {@link revokeApiKey}.
+	 */
+	async revokeApiKeyByAuthId(ctx: TApiKeyContext, apiKeyId: string): Promise<TLicenseApiKeySelect> {
+		const row = await this.repository.findApiKeyByAuthId(apiKeyId);
+		if (!row) throw new ApiKeyIssueError('notFound');
+		return this.revokeApiKey(ctx, row.licenseApplicationId, row.id);
 	}
 
 	// Staff views ------------------------------------------------------------

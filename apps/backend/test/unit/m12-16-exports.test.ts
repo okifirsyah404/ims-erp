@@ -74,6 +74,7 @@ describe('audit log export (M12-16, OA6)', () => {
 		id: `a-${n}`,
 		actorUserId: 'u-9',
 		actorEmail: 'bella@example.test',
+		actorName: 'Bella',
 		action: 'member.roleChanged',
 		targetType: 'member',
 		targetId: `m-${n}`,
@@ -81,6 +82,7 @@ describe('audit log export (M12-16, OA6)', () => {
 		meta: { oldRoles: ['member'], newRoles: ['member', 'sales'] },
 		ipAddress: '10.0.0.1',
 		userAgent: null,
+		apiKeyId: null,
 		createdAt: new Date('2026-12-01T03:00:00Z'),
 	});
 	const repository = (total: number) => {

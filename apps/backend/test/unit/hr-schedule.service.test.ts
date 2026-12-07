@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TEmployeeSelect, TScheduleSelect } from '@drizzle/schemas/human-resource.schema';
 import type { THrScope } from '../../src/app/human-resource/contracts/hr-records.contract';
 import type { IHrPeopleRepository } from '../../src/app/human-resource/contracts/hr-records.repository.interface';
-import { scheduleBodySchema, scheduleFillSchema } from '../../src/app/human-resource/contracts/schedule.contract';
+import { scheduleBodySchema, scheduleBulkDeleteSchema, scheduleFillSchema } from '../../src/app/human-resource/contracts/schedule.contract';
 import type { IScheduleRepository } from '../../src/app/human-resource/contracts/schedule.repository.interface';
 import { EmployeeStateError, HrNotFoundError, ScheduleError } from '../../src/app/human-resource/errors/hr.errors';
 import { HrPeopleService } from '../../src/app/human-resource/services/people.service';
@@ -76,6 +76,13 @@ const repository: IScheduleRepository = {
 		const before = rows.length;
 		rows = rows.filter((row) => row.id !== id);
 		return rows.length < before;
+	},
+	countBetween: async (employeeIds, from, to) =>
+		rows.filter((row) => employeeIds.includes(row.employeeId) && row.workDate >= from && row.workDate <= to).length,
+	softDeleteBetween: async (employeeIds, from, to) => {
+		const before = rows.length;
+		rows = rows.filter((row) => !(employeeIds.includes(row.employeeId) && row.workDate >= from && row.workDate <= to));
+		return before - rows.length;
 	},
 };
 
@@ -171,5 +178,50 @@ describe('week grid and fill', () => {
 		await expect(
 			service().fill(scope, 'hr', scheduleFillSchema.parse({ from: MONDAY, to: addDays(MONDAY, 62), pattern: PATTERN })),
 		).rejects.toMatchObject({ key: 'hr.schedule.rangeTooLong' });
+	});
+});
+
+describe('U-16 bulk delete (RU-10)', () => {
+	const actor = { userId: 'hr-user', email: 'hr@example.com' };
+	const audited: { action: string; meta?: Record<string, unknown> }[] = [];
+	const auditedService = () =>
+		new ScheduleService(repository, new HrPeopleService(peopleRepository), undefined, {
+			record: async (entry) => void audited.push(entry),
+			recordInTx: async (entry) => void audited.push(entry),
+		});
+	const SUNDAY = addDays(MONDAY, 6);
+
+	test('only the chosen employees and dates go; the audit entry carries the count', async () => {
+		audited.length = 0;
+		await service().fill(scope, 'u', scheduleFillSchema.parse({ from: MONDAY, to: addDays(MONDAY, 13), employeeIds: [E1, E2], pattern: PATTERN }));
+		expect(rows.length).toBe(28);
+		const result = await auditedService().bulkRemove(scope, actor, scheduleBulkDeleteSchema.parse({ employeeIds: [E1], from: MONDAY, to: SUNDAY }));
+		expect(result).toEqual({ removed: 7, dryRun: false });
+		expect(rows.filter((row) => row.employeeId === E1).every((row) => row.workDate > SUNDAY)).toBe(true);
+		expect(rows.filter((row) => row.employeeId === E2).length).toBe(14);
+		expect(audited).toEqual([expect.objectContaining({ action: 'schedule.bulk_deleted', meta: { from: MONDAY, to: SUNDAY, employeeIds: [E1], removed: 7 } })]);
+	});
+
+	test('a dry run only counts and writes no audit entry', async () => {
+		audited.length = 0;
+		await service().fill(scope, 'u', scheduleFillSchema.parse({ from: MONDAY, to: SUNDAY, employeeIds: [E1, E2], pattern: PATTERN }));
+		const result = await auditedService().bulkRemove(scope, actor, scheduleBulkDeleteSchema.parse({ employeeIds: [E1, E2, E1], from: MONDAY, to: SUNDAY, dryRun: true }));
+		expect(result).toEqual({ removed: 14, dryRun: true });
+		expect(rows.length).toBe(14);
+		expect(audited).toEqual([]);
+	});
+
+	test('a delete that finds no cell writes no audit entry', async () => {
+		audited.length = 0;
+		const result = await auditedService().bulkRemove(scope, actor, scheduleBulkDeleteSchema.parse({ employeeIds: [E1], from: MONDAY, to: SUNDAY }));
+		expect(result).toEqual({ removed: 0, dryRun: false });
+		expect(audited).toEqual([]);
+	});
+
+	test('an employee outside the caller scope or a range over 62 days is refused', async () => {
+		await expect(service().bulkRemove(scope, actor, scheduleBulkDeleteSchema.parse({ employeeIds: [E3], from: MONDAY, to: SUNDAY }))).rejects.toBeInstanceOf(HrNotFoundError);
+		await expect(service().bulkRemove(scope, actor, scheduleBulkDeleteSchema.parse({ employeeIds: [E1], from: MONDAY, to: addDays(MONDAY, 62) }))).rejects.toBeInstanceOf(ScheduleError);
+		expect(scheduleBulkDeleteSchema.safeParse({ employeeIds: [], from: MONDAY, to: SUNDAY }).success).toBe(false);
+		expect(scheduleBulkDeleteSchema.safeParse({ employeeIds: [E1], from: SUNDAY, to: MONDAY }).success).toBe(false);
 	});
 });

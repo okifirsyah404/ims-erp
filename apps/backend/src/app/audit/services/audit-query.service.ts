@@ -7,6 +7,8 @@ import { recordExport } from '@shared/export/record-export';
 import type { TAdminAudit, TAuditQuery } from '../contracts/audit.contract';
 import { AUDIT_EXPORT_WRITER_TOKEN, AUDIT_REPOSITORY_TOKEN } from '../constants/di';
 import type { IAuditRepository } from '../contracts/audit.repository.interface';
+import { EXPORTED_USER_SERVICE_TOKEN } from '@app/user/constants/di';
+import type { ExportedUserService } from '@app/user/services/exported-user.service';
 
 /**
  * Read-only view over the audit ledger (phase 4, decision D12).
@@ -26,6 +28,9 @@ export class AuditQueryService {
 		private readonly audit?: Pick<AuditWriter, 'record' | 'recordInTx'>,
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
+		/** U-3: actor display names, read through the `user` module contract. */
+		@inject(EXPORTED_USER_SERVICE_TOKEN)
+		private readonly users?: Pick<ExportedUserService, 'summaries'>,
 	) {}
 
 	/**
@@ -69,12 +74,16 @@ export class AuditQueryService {
 			page: query.page,
 			limit: query.limit,
 		});
+		const people = this.users
+			? await this.users.summaries(result.data.map((row) => row.actorUserId).filter((id): id is string => !!id))
+			: new Map<string, { name: string }>();
 
 		return {
 			data: result.data.map((row) => ({
 				id: row.id,
 				actorUserId: row.actorUserId,
 				actorEmail: row.actorEmail,
+				actorName: row.actorUserId ? (people.get(row.actorUserId)?.name ?? null) : null,
 				action: row.action,
 				targetType: row.targetType,
 				targetId: row.targetId,
@@ -82,6 +91,7 @@ export class AuditQueryService {
 				meta: row.meta,
 				ipAddress: row.ipAddress,
 				userAgent: row.userAgent,
+				apiKeyId: row.apiKeyId,
 				createdAt: row.createdAt,
 			})),
 			meta: result.meta,

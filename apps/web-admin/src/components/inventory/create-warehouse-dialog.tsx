@@ -12,6 +12,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
 import { StepTracker } from '@/components/form/step-tracker';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
@@ -76,6 +77,7 @@ function CreateWarehouseDialogBody({
 		}
 		headingRef.current?.focus();
 	}, [step]);
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	function patch(next: Partial<TWarehouseFormValues>) {
 		setValues((previous) => ({ ...previous, ...next }));
@@ -102,6 +104,7 @@ function CreateWarehouseDialogBody({
 
 	async function create() {
 		setSubmitting(true);
+		setFormMessage(null);
 		try {
 			const created = await createWarehouse({
 				code: values.code.trim(),
@@ -126,7 +129,9 @@ function CreateWarehouseDialogBody({
 				});
 			}
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : t('common:error.failed'));
+			setFormMessage(
+				error instanceof Error ? error.message : t('common:error.failed'),
+			);
 		} finally {
 			setSubmitting(false);
 		}
@@ -163,6 +168,11 @@ function CreateWarehouseDialogBody({
 				onStepChange={(next) => !submitting && setStep(next)}
 			/>
 			<form className='flex flex-col gap-4' onSubmit={handleSubmit} noValidate>
+				{/* P7-6: the field problems and a server refusal stay on the form. */}
+				<FormErrorSummary
+					items={Object.entries(errors).flatMap(([field, text]) => (text ? [{ id: `warehouse-${field}`, text }] : []))}
+					formMessage={formMessage}
+				/>
 				<div
 					key={step}
 					className='flex flex-col gap-4 animate-in fade-in-0 slide-in-from-right-2 duration-200 motion-reduce:animate-none'

@@ -1,5 +1,5 @@
-import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
-import type { OutboxService } from '@app/automation/services/outbox.service';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import type { EventService } from '@app/automation/services/event.service';
 import { COMPANY_SERVICE_TOKEN } from '@app/company/constants/di';
 import type { CompanyService } from '@app/company/services/company.service';
 import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
@@ -29,7 +29,7 @@ export type TQuotationPdfLink = TPdfLink;
  * Delivers a sent quotation (ERP-0067, owner decisions 2026-11-17): renders
  * the SPH print view to a PDF, keeps it as a file of the quotation's registry
  * document, opens a 30-day public link, and publishes `quotation.sent` with
- * that link so n8n can send the PDF to the customer.
+ * that link so a webhook consumer can send the PDF to the customer.
  *
  * @remarks
  * Runs in the `quotation-sent` queue, never in the HTTP request. A render
@@ -38,8 +38,8 @@ export type TQuotationPdfLink = TPdfLink;
  * event per sending.
  *
  * B-41: staff can also fetch the same link from the quotation page
- * ({@link shareLink}) to download it or send it by WhatsApp or email without
- * n8n. The link is made once and reused while it is valid.
+ * ({@link shareLink}) to download it or send it by WhatsApp or email.
+ * The link is made once and reused while it is valid.
  */
 @injectable()
 export class QuotationDeliveryService {
@@ -54,8 +54,8 @@ export class QuotationDeliveryService {
 		private readonly renderer: IPdfRenderer,
 		@inject(USER_SERVICE_TOKEN)
 		private readonly users: Pick<UserService, 'getUser'>,
-		@inject(OUTBOX_SERVICE_TOKEN)
-		private readonly outbox: Pick<OutboxService, 'publish'>,
+		@inject(EVENT_SERVICE_TOKEN)
+		private readonly outbox: Pick<EventService, 'publish'>,
 	) {}
 
 	/**

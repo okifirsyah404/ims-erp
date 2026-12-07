@@ -50,7 +50,7 @@ import {
 	readableMeta,
 	roleLabels,
 } from '@/lib/audit-labels';
-import { formatDateTime, humanizeIdentifier } from '@/lib/format';
+import { formatAmount, formatDateTime, humanizeIdentifier } from '@/lib/format';
 import { useActiveOrganizationId } from '@/lib/use-active-organization';
 import { usePermission } from '@/lib/use-permission';
 import { DataTable } from '@/components/data-table/data-table';
@@ -95,6 +95,17 @@ function AuditPage() {
 		hasTargetTypeLabel(type) ? t(`admin:audit.targetType.${type}` as 'admin:audit.title') : type;
 	const metaKeyLabel = (key: string) =>
 		hasMetaKeyLabel(key) ? t(`admin:audit.metaKey.${key}` as 'admin:audit.title') : humanizeIdentifier(key);
+
+	// U-4: a metadata value as a label or a formatted figure, not a raw code.
+	const metaValue = (key: string, value: string): string => {
+		if (value === 'true') return t('audit.meta.yes');
+		if (value === 'false') return t('audit.meta.no');
+		if (META_MONEY_KEYS.has(key) && /^-?\d+$/.test(value)) return formatAmount(value);
+		if (META_STATUS_KEYS.has(key) && i18n.exists(`common:status.${value}`)) {
+			return t(`common:status.${value}` as 'common:status.active');
+		}
+		return META_STATUS_KEYS.has(key) && /^[a-z]+(_[a-z]+)*$/.test(value) ? humanizeIdentifier(value) : value;
+	};
 
 	const [fromDraft, setFromDraft] = useState(search.from ?? '');
 	const [toDraft, setToDraft] = useState(search.to ?? '');
@@ -142,7 +153,14 @@ function AuditPage() {
 				id: 'actor',
 				header: t('audit.actor'),
 				meta: { cellClassName: 'text-xs' },
-				cell: ({ row }) => row.original.actorEmail ?? row.original.actorUserId,
+				// U-3: name, then email, then a short id; no actor means the system.
+				cell: ({ row }) => (
+					<span title={row.original.actorEmail ?? row.original.actorUserId ?? undefined}>
+						{row.original.actorName ||
+							row.original.actorEmail ||
+							(row.original.actorUserId ? shortId(row.original.actorUserId) : t('audit.systemActor'))}
+					</span>
+				),
 			},
 			{
 				id: 'target',
@@ -153,7 +171,10 @@ function AuditPage() {
 						<span className='text-muted-foreground' title={row.original.targetType}>
 							{targetLabel(row.original.targetType)}
 						</span>{' '}
-						<span className='font-mono'>{shortId(row.original.targetId)}</span>
+						{/* U-4: the record's number when the entry carries one, else a short id. */}
+						<span className='font-mono' title={row.original.targetId}>
+							{typeof row.original.meta?.code === 'string' ? row.original.meta.code : shortId(row.original.targetId)}
+						</span>
 					</>
 				),
 			},
@@ -189,7 +210,7 @@ function AuditPage() {
 							{/* M12-12: readable pairs; the raw JSON stays in the tooltip. */}
 							{entries.map((entry) => (
 								<span key={entry.key} className='break-all'>
-									<span className='text-foreground'>{metaKeyLabel(entry.key)}:</span> {entry.value}
+									<span className='text-foreground'>{metaKeyLabel(entry.key)}:</span> {metaValue(entry.key, entry.value)}
 								</span>
 							))}
 							{meta.source === 'user_admin' && (
@@ -473,6 +494,12 @@ function ActionFilter({
 		</Combobox>
 	);
 }
+
+/** Metadata keys that hold IDR minor units (formatted as money). */
+const META_MONEY_KEYS = new Set(['amount', 'total', 'cost', 'unitCost', 'grandTotal', 'subtotal']);
+
+/** Metadata keys that hold a status code (shown as a label). */
+const META_STATUS_KEYS = new Set(['status', 'from', 'to', 'previousStatus', 'newStatus', 'oldStatus']);
 
 /** Truncates long ids for the table while keeping them recognizable. */
 function shortId(id: string): string {

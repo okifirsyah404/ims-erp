@@ -7,8 +7,9 @@ import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { Field, FieldDescription, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
 import { Input } from '@ims-erp/ui/components/input';
 import {
 	Select,
@@ -27,7 +28,8 @@ import {
 	shippingWarehousesQueryOptions,
 	type TDeliverableOrder,
 } from '@/lib/delivery-note-api';
-import { todayBusinessDate } from '@/lib/format';
+import { focusControl } from '@/lib/form-validation';
+import { formatNumber, todayBusinessDate } from '@/lib/format';
 
 type TLineDraft = { quantity: string; serials: string[]; remarks: string };
 type TRecipient = { projectName: string; projectLocation: string; recipientName: string; recipientAddress: string; recipientPic: string; recipientContact: string };
@@ -83,7 +85,16 @@ function SerialPicker({
 	);
 }
 
-/** Create-delivery-note dialog; `salesOrderId` prefills an order. */
+/**
+ * Create-delivery-note dialog; `salesOrderId` prefills an order.
+ *
+ * @remarks
+ * P7-6 form pattern (U-7a F10/F11): the button is enabled whatever is filled
+ * in; saving checks the order, warehouse, date, recipient and the lines here,
+ * lists the problems at the top, shows each under its field and focuses the
+ * first. Before an order is chosen a hint explains that the recipient and
+ * the items appear after it. The server repeats every check.
+ */
 export function DeliveryNoteCreateDialog({
 	open,
 	onOpenChange,
@@ -109,6 +120,8 @@ export function DeliveryNoteCreateDialog({
 	const [notes, setNotes] = useState<string>(() => i18n.getFixedT('id', 'sales')('delivery.defaultNotes'));
 	const [lines, setLines] = useState<Record<string, TLineDraft>>({});
 	const [submitting, setSubmitting] = useState(false);
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	const order = orders.data?.find((row) => row.id === salesOrderId);
 	const warehouse = warehouses.data?.find((row) => row.id === warehouseId);
@@ -125,6 +138,46 @@ export function DeliveryNoteCreateDialog({
 	}
 
 	const text = (value: string) => value.trim() || null;
+	const language = i18n.language === 'en' ? 'en-GB' : 'id-ID';
+
+	/** Field errors keyed by control id, top to bottom (the focus order). */
+	function validate(): Record<string, string> {
+		const next: Record<string, string> = {};
+		const required = (id: string, label: string) => {
+			next[id] = t('common:formError.required', { label });
+		};
+		if (!order) required('dn-order', t('sales:delivery.order'));
+		if (!warehouseId) required('dn-warehouse', t('sales:delivery.warehouse'));
+		if (!deliveryDate) required('dn-date', t('sales:delivery.date'));
+		if (!order) return next;
+		if (!recipient.recipientName.trim()) required('dn-recipientName', t('sales:delivery.recipientName'));
+		let anyLine = false;
+		for (const item of order.items) {
+			const line = draft(item.id);
+			if (line.quantity.trim() === '') continue;
+			const quantity = Number(line.quantity);
+			const id = `dn-qty-${item.id}`;
+			const label = `${t('sales:delivery.quantity')} ${item.name}`;
+			if (!Number.isFinite(quantity) || quantity < 0) next[id] = t('common:formError.notNegative', { label });
+			else if (quantity > Number(item.openQuantity)) {
+				next[id] = t('common:formError.exceedsRemaining', {
+					label,
+					remaining: `${formatNumber(Number(item.openQuantity), language)} ${item.unit}`,
+				});
+			} else if (quantity > 0) {
+				anyLine = true;
+				if (item.isSerialized && item.itemId && (item.itemType === 'product' || item.itemType === 'component') && line.serials.length !== quantity) {
+					next[`dn-serials-${item.id}`] = t('sales:deliveries.serialCount', { count: quantity, name: item.name });
+				}
+			}
+		}
+		const firstOpen = order.items.find((item) => Number(item.openQuantity) > 0);
+		if (!anyLine && firstOpen && !next[`dn-qty-${firstOpen.id}`]) next[`dn-qty-${firstOpen.id}`] = t('sales:deliveries.noLines');
+		return next;
+	}
+
+	const summary: TSummaryItem[] = Object.entries(errors).map(([id, text]) => ({ id, text }));
+	const errorOf = (id: string) => errors[id];
 	const recipientFields: [keyof TRecipient, string][] = [
 		['projectName', t('sales:delivery.projectName')],
 		['projectLocation', t('sales:delivery.projectLocation')],
@@ -142,9 +195,15 @@ export function DeliveryNoteCreateDialog({
 			className='sm:max-w-4xl'
 		>
 			<form
+				noValidate
 				className='flex flex-col gap-6'
 				onSubmit={async (event) => {
 					event.preventDefault();
+					setFormMessage(null);
+					const found = validate();
+					setErrors(found);
+					const first = Object.keys(found)[0];
+					if (first) return focusControl(first);
 					if (!order) return;
 					const chosen = order.items
 						.map((item) => ({ item, line: draft(item.id) }))
@@ -177,29 +236,34 @@ export function DeliveryNoteCreateDialog({
 						onOpenChange(false);
 						void navigate({ to: '/sales/deliveries/$deliveryNoteId', params: { deliveryNoteId: created.id } });
 					} catch (cause) {
-						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+						setFormMessage(cause instanceof Error ? cause.message : t('common:error.failed'));
 					} finally {
 						setSubmitting(false);
 					}
 				}}
 			>
+				<div className='flex flex-col gap-3'>
+					<RequiredLegend />
+					<FormErrorSummary items={summary} formMessage={formMessage} />
+				</div>
 				<Card>
 					<CardHeader>
 						<CardTitle>{t('sales:deliveries.source')}</CardTitle>
 					</CardHeader>
 					<CardContent>
 						<FieldGroup className='grid gap-4 sm:grid-cols-2'>
-							<Field className='sm:col-span-2'>
-								<FieldLabel htmlFor='dn-order'>{t('sales:delivery.order')}</FieldLabel>
+							<Field className='sm:col-span-2' data-invalid={errorOf('dn-order') ? true : undefined}>
+								<FieldLabel htmlFor='dn-order' required>
+									{t('sales:delivery.order')}
+								</FieldLabel>
 								<Select
-									required
 									value={salesOrderId || 'none'}
 									onValueChange={(value: string | null) => {
 										setSalesOrderId(value === 'none' || value == null ? '' : value);
 										setLines({});
 									}}
 								>
-									<SelectTrigger id='dn-order' className='w-full'>
+									<SelectTrigger id='dn-order' className='w-full' aria-invalid={Boolean(errorOf('dn-order'))}>
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
@@ -211,12 +275,14 @@ export function DeliveryNoteCreateDialog({
 										))}
 									</SelectContent>
 								</Select>
+								{errorOf('dn-order') && <FieldError>{errorOf('dn-order')}</FieldError>}
 								{orders.data?.length === 0 && <FieldDescription>{t('sales:deliveries.noOrders')}</FieldDescription>}
 							</Field>
-							<Field>
-								<FieldLabel htmlFor='dn-warehouse'>{t('sales:delivery.warehouse')}</FieldLabel>
+							<Field data-invalid={errorOf('dn-warehouse') ? true : undefined}>
+								<FieldLabel htmlFor='dn-warehouse' required>
+									{t('sales:delivery.warehouse')}
+								</FieldLabel>
 								<Select
-									required
 									value={warehouseId || 'none'}
 									onValueChange={(value: string | null) => {
 										setWarehouseId(value === 'none' || value == null ? '' : value);
@@ -226,7 +292,7 @@ export function DeliveryNoteCreateDialog({
 										);
 									}}
 								>
-									<SelectTrigger id='dn-warehouse' className='w-full'>
+									<SelectTrigger id='dn-warehouse' className='w-full' aria-invalid={Boolean(errorOf('dn-warehouse'))}>
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
@@ -238,9 +304,12 @@ export function DeliveryNoteCreateDialog({
 										))}
 									</SelectContent>
 								</Select>
+								{errorOf('dn-warehouse') && <FieldError>{errorOf('dn-warehouse')}</FieldError>}
 							</Field>
 							<Field>
-								<FieldLabel htmlFor='dn-bin'>{t('sales:delivery.bin')}</FieldLabel>
+								<FieldLabel htmlFor='dn-bin' optional>
+									{t('sales:delivery.bin')}
+								</FieldLabel>
 								<Select
 									disabled={!warehouse}
 									value={binId || 'none'}
@@ -260,13 +329,22 @@ export function DeliveryNoteCreateDialog({
 									</SelectContent>
 								</Select>
 							</Field>
-							<Field>
-								<FieldLabel htmlFor='dn-date'>{t('sales:delivery.date')}</FieldLabel>
+							<Field data-invalid={errorOf('dn-date') ? true : undefined}>
+								<FieldLabel htmlFor='dn-date' required>
+									{t('sales:delivery.date')}
+								</FieldLabel>
 								<DatePicker id='dn-date' required value={deliveryDate} onChange={setDeliveryDate} />
+								{errorOf('dn-date') && <FieldError>{errorOf('dn-date')}</FieldError>}
 							</Field>
 						</FieldGroup>
 					</CardContent>
 				</Card>
+
+				{!order && (
+					<p role='status' className='rounded-md border border-dashed p-4 text-sm text-muted-foreground'>
+						{t('sales:deliveries.pickOrderFirst')}
+					</p>
+				)}
 
 				{order && (
 					<>
@@ -277,19 +355,25 @@ export function DeliveryNoteCreateDialog({
 							<CardContent>
 								<FieldGroup className='grid gap-4 sm:grid-cols-2'>
 									{recipientFields.map(([key, label]) => (
-										<Field key={key}>
-											<FieldLabel htmlFor={`dn-${key}`}>{label}</FieldLabel>
+										<Field key={key} data-invalid={errorOf(`dn-${key}`) ? true : undefined}>
+											<FieldLabel htmlFor={`dn-${key}`} required={key === 'recipientName'} optional={key !== 'recipientName'}>
+												{label}
+											</FieldLabel>
 											<Input
 												id={`dn-${key}`}
 												maxLength={key === 'recipientPic' || key === 'recipientContact' ? 200 : 300}
-												required={key === 'recipientName'}
+												aria-invalid={Boolean(errorOf(`dn-${key}`))}
 												value={recipient[key]}
 												onChange={(event) => setField(key, event.target.value)}
 											/>
+											{errorOf(`dn-${key}`) && <FieldError>{errorOf(`dn-${key}`)}</FieldError>}
+											{key === 'recipientContact' && <FieldDescription>{t('sales:deliveries.contactHint')}</FieldDescription>}
 										</Field>
 									))}
 									<Field className='sm:col-span-2'>
-										<FieldLabel htmlFor='dn-recipientAddress'>{t('sales:delivery.recipientAddress')}</FieldLabel>
+										<FieldLabel htmlFor='dn-recipientAddress' optional>
+											{t('sales:delivery.recipientAddress')}
+										</FieldLabel>
 										<Textarea
 											id='dn-recipientAddress'
 											rows={2}
@@ -306,6 +390,7 @@ export function DeliveryNoteCreateDialog({
 							<CardHeader>
 								<CardTitle>{t('sales:deliveries.lines')}</CardTitle>
 							</CardHeader>
+							<p className='px-6 text-sm text-muted-foreground'>{t('sales:deliveries.linesHint')}</p>
 							<CardContent className='flex flex-col gap-4'>
 								{order.items.map((item) => (
 									<div key={item.id} className='grid gap-3 rounded-md border p-3 sm:grid-cols-3'>
@@ -317,7 +402,7 @@ export function DeliveryNoteCreateDialog({
 											</span>
 											{!item.isStockTracked && <div className='text-xs text-muted-foreground'>{t('sales:deliveries.notStock')}</div>}
 										</div>
-										<Field>
+										<Field data-invalid={errorOf(`dn-qty-${item.id}`) ? true : undefined}>
 											<FieldLabel htmlFor={`dn-qty-${item.id}`}>{t('sales:delivery.quantity')}</FieldLabel>
 											<Input
 												id={`dn-qty-${item.id}`}
@@ -328,8 +413,10 @@ export function DeliveryNoteCreateDialog({
 												inputMode='decimal'
 												value={draft(item.id).quantity}
 												disabled={Number(item.openQuantity) === 0}
+												aria-invalid={Boolean(errorOf(`dn-qty-${item.id}`))}
 												onChange={(event) => setLine(item.id, { quantity: event.target.value })}
 											/>
+											{errorOf(`dn-qty-${item.id}`) && <FieldError>{errorOf(`dn-qty-${item.id}`)}</FieldError>}
 										</Field>
 										<Field className='sm:col-span-2'>
 											<FieldLabel htmlFor={`dn-remarks-${item.id}`} optional>{t('sales:delivery.remarks')}</FieldLabel>
@@ -341,8 +428,10 @@ export function DeliveryNoteCreateDialog({
 											/>
 										</Field>
 										{item.isSerialized && item.itemId && (item.itemType === 'product' || item.itemType === 'component') && Number(draft(item.id).quantity) > 0 && (
-											<Field className='sm:col-span-3'>
-												<FieldLabel>{t('sales:delivery.serialNumbers')}</FieldLabel>
+											<Field className='sm:col-span-3' data-invalid={errorOf(`dn-serials-${item.id}`) ? true : undefined}>
+												<FieldLabel id={`dn-serials-${item.id}`} tabIndex={-1} required>
+													{t('sales:delivery.serialNumbers')}
+												</FieldLabel>
 												<SerialPicker
 													lineId={item.id}
 													itemType={item.itemType}
@@ -351,6 +440,7 @@ export function DeliveryNoteCreateDialog({
 													value={draft(item.id).serials}
 													onChange={(serials) => setLine(item.id, { serials })}
 												/>
+												{errorOf(`dn-serials-${item.id}`) && <FieldError>{errorOf(`dn-serials-${item.id}`)}</FieldError>}
 											</Field>
 										)}
 									</div>
@@ -386,11 +476,8 @@ export function DeliveryNoteCreateDialog({
 					<Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
 						{t('common:action.cancel')}
 					</Button>
-					<Button
-						type='submit'
-						disabled={submitting || !order || !warehouseId || !order.items.some((item) => Number(draft(item.id).quantity) > 0)}
-					>
-						{t('sales:deliveries.save')}
+					<Button type='submit' disabled={submitting}>
+						{submitting ? t('common:action.saving') : t('sales:deliveries.save')}
 					</Button>
 				</div>
 			</form>

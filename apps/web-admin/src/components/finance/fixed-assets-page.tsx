@@ -16,13 +16,15 @@ import {
 	CardTitle,
 } from '@ims-erp/ui/components/card';
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldError } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
+import { OptionCombobox } from '@/components/form/option-combobox';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
@@ -40,6 +42,7 @@ import {
 	type TFixedAsset,
 } from '@/lib/finance-api';
 import { formatAmount } from '@/lib/format';
+import { focusControl } from '@/lib/form-validation';
 import { usePermission } from '@/lib/use-permission';
 import { AccountCombobox } from './account-combobox';
 import { POSTABLE_ACCOUNT_FILTER } from './account-picker';
@@ -298,6 +301,15 @@ function RunResultCard({ period, result }: { period: string; result: TDepreciati
 	);
 }
 
+/** Field errors of the capitalize dialog, by control id. */
+type TCapitalizeErrors = Partial<Record<'cap-item' | 'cap-account' | 'cap-date', string>>;
+
+/**
+ * Capitalize one register item (ERP-0145). P7-6 form pattern (U-7f, F34):
+ * `*` on required fields, a searchable item picker, plain words instead of
+ * debit/credit shorthand, a named action ("Record as fixed asset"), a refusal
+ * kept on the dialog.
+ */
 function CapitalizeDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
 	const { t } = useTranslation(['finance', 'common']);
 	const items = useQuery(assetsQueryOptions({ page: 1, limit: 100 }));
@@ -305,6 +317,15 @@ function CapitalizeDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
 	const [accountId, setAccountId] = useState(NONE);
 	const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
 	const [fiscalGroup, setGroup] = useState<string>(NONE);
+	const [errors, setErrors] = useState<TCapitalizeErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
+	const itemOptions = useMemo(
+		() =>
+			(items.data?.data ?? [])
+				.filter((item) => item.acquisitionCost > 0)
+				.map((item) => ({ id: item.id, label: item.name, hint: `${item.code} · Rp ${money(item.acquisitionCost)}` })),
+		[items.data],
+	);
 	const save = useMutation({
 		mutationFn: () =>
 			capitalizeAsset(itemId, {
@@ -317,58 +338,83 @@ function CapitalizeDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
 			onSaved();
 			onClose();
 		},
-		onError: (error: Error) => toast.error(error.message),
+		onError: (error: Error) => setFormMessage(error.message),
 	});
-	const valid = itemId !== NONE && accountId !== NONE;
+
+	function validate(): TCapitalizeErrors {
+		const next: TCapitalizeErrors = {};
+		const required = (label: string) => t('common:formError.required', { label });
+		if (itemId === NONE) next['cap-item'] = required(t('finance:fixedAssets.item'));
+		if (accountId === NONE) next['cap-account'] = required(t('finance:fixedAssets.counterpart'));
+		if (!date) next['cap-date'] = required(t('finance:fixedAssets.capitalizedOn'));
+		return next;
+	}
+
+	const summary: TSummaryItem[] = Object.entries(errors).flatMap(([id, text]) => (text ? [{ id, text }] : []));
+
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<ScrollDialogContent className='sm:max-w-lg'>
 				<form
+					noValidate
 					className='flex flex-col gap-4'
 					onSubmit={(event) => {
 						event.preventDefault();
-						if (valid) save.mutate();
+						setFormMessage(null);
+						const found = validate();
+						setErrors(found);
+						const first = Object.keys(found)[0];
+						if (first) return focusControl(first);
+						save.mutate();
 					}}
 				>
 					<DialogHeader>
 						<DialogTitle>{t('finance:fixedAssets.capitalize')}</DialogTitle>
 						<DialogDescription>{t('finance:fixedAssets.capitalizeHint')}</DialogDescription>
 					</DialogHeader>
-					<Field>
-						<FieldLabel htmlFor='cap-item'>{t('finance:fixedAssets.item')}</FieldLabel>
-						<Select value={itemId} onValueChange={(value: string | null) => setItemId(value ?? NONE)}>
-							<SelectTrigger id='cap-item'>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value={NONE}>{t('finance:common.none')}</SelectItem>
-								{(items.data?.data ?? [])
-									.filter((item) => item.acquisitionCost > 0)
-									.map((item) => (
-										<SelectItem key={item.id} value={item.id}>
-											{item.code} — {item.name} (Rp {money(item.acquisitionCost)})
-										</SelectItem>
-									))}
-							</SelectContent>
-						</Select>
+					<RequiredLegend />
+					<FormErrorSummary items={summary} formMessage={formMessage} />
+					<Field data-invalid={errors['cap-item'] ? true : undefined}>
+						<FieldLabel htmlFor='cap-item' required>
+							{t('finance:fixedAssets.item')}
+						</FieldLabel>
+						<OptionCombobox
+							id='cap-item'
+							options={itemOptions}
+							value={itemId === NONE ? '' : itemId}
+							onChange={(next) => setItemId(next || NONE)}
+							placeholder={t('finance:fixedAssets.itemPlaceholder')}
+							invalid={Boolean(errors['cap-item'])}
+							required
+						/>
+						{errors['cap-item'] && <FieldError>{errors['cap-item']}</FieldError>}
 					</Field>
-					<Field>
-						<FieldLabel htmlFor='cap-account'>{t('finance:fixedAssets.counterpart')}</FieldLabel>
+					<Field data-invalid={errors['cap-account'] ? true : undefined}>
+						<FieldLabel htmlFor='cap-account' required>
+							{t('finance:fixedAssets.counterpart')}
+						</FieldLabel>
 						<AccountCombobox
 							id='cap-account'
 							value={accountId === NONE ? null : accountId}
 							filter={POSTABLE_ACCOUNT_FILTER}
+							ariaLabel={t('finance:fixedAssets.counterpart')}
 							onChange={(account) => setAccountId(account?.id ?? NONE)}
 						/>
 						<FieldDescription>{t('finance:accountPicker.hintPostable')}</FieldDescription>
+						{errors['cap-account'] && <FieldError>{errors['cap-account']}</FieldError>}
 					</Field>
 					<div className='grid gap-3 sm:grid-cols-2'>
-						<Field>
-							<FieldLabel htmlFor='cap-date'>{t('finance:fixedAssets.capitalizedOn')}</FieldLabel>
-							<DatePicker value={date} onChange={setDate} />
+						<Field data-invalid={errors['cap-date'] ? true : undefined}>
+							<FieldLabel htmlFor='cap-date' required>
+								{t('finance:fixedAssets.capitalizedOn')}
+							</FieldLabel>
+							<DatePicker id='cap-date' value={date} onChange={setDate} />
+							{errors['cap-date'] && <FieldError>{errors['cap-date']}</FieldError>}
 						</Field>
 						<Field>
-							<FieldLabel htmlFor='cap-group'>{t('finance:fixedAssets.fiscalGroup')}</FieldLabel>
+							<FieldLabel htmlFor='cap-group' optional>
+								{t('finance:fixedAssets.fiscalGroup')}
+							</FieldLabel>
 							<Select value={fiscalGroup} onValueChange={(value: string | null) => setGroup(value ?? NONE)}>
 								<SelectTrigger id='cap-group'>
 									<SelectValue />
@@ -388,8 +434,8 @@ function CapitalizeDialog({ onClose, onSaved }: { onClose: () => void; onSaved: 
 						<Button type='button' variant='outline' onClick={onClose}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={!valid || save.isPending}>
-							{t('finance:fixedAssets.capitalize')}
+						<Button type='submit' disabled={save.isPending}>
+							{t('finance:fixedAssets.capitalizeSubmit')}
 						</Button>
 					</DialogFooter>
 				</form>

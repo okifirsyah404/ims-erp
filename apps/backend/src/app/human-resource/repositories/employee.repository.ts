@@ -39,7 +39,8 @@ export class EmployeeRepository implements IEmployeeRepository {
 		request: TEmployeePaginationRequest,
 	): Promise<TPaginationResult<TEmployeeSelect>> {
 		const { page, limit, search, status, organizationId, scope } = request;
-		const conditions = [isNull(employees.deletedAt)];
+		// U-14 (RU-7): the archived view lists soft-deleted rows instead.
+		const conditions = [request.archived === 'yes' ? isNotNull(employees.deletedAt) : isNull(employees.deletedAt)];
 
 		if (scope === 'company') {
 			conditions.push(isNull(employees.organizationId));
@@ -249,6 +250,24 @@ export class EmployeeRepository implements IEmployeeRepository {
 			.update(employees)
 			.set({ ...data, updatedAt: new Date() })
 			.where(and(eq(employees.id, id), isNull(employees.deletedAt)))
+			.returning();
+		return row ?? null;
+	}
+
+	async findArchivedById(id: string): Promise<TEmployeeSelect | null> {
+		const [row] = await this.database
+			.select()
+			.from(employees)
+			.where(and(eq(employees.id, id), isNotNull(employees.deletedAt)))
+			.limit(1);
+		return row ?? null;
+	}
+
+	async restore(id: string): Promise<TEmployeeSelect | null> {
+		const [row] = await this.database
+			.update(employees)
+			.set({ deletedAt: null, updatedAt: new Date() })
+			.where(and(eq(employees.id, id), isNotNull(employees.deletedAt)))
 			.returning();
 		return row ?? null;
 	}

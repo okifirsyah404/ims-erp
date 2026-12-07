@@ -18,6 +18,7 @@ import { AuditService, type TAuditEntry } from '../../src/app/audit/services/aud
 import type { IAuditRepository } from '../../src/app/audit/contracts/audit.repository.interface';
 import { AuditWriter } from '../../src/shared/audit/audit.writer';
 import { AuditWriterDouble } from '../helpers/audit-writer-double';
+import { runWithRequestContext, setRequestApiKeyId } from '../../src/http/request-context';
 
 const ACTOR = { userId: 'owner-1', email: 'owner@example.com', ip: '10.0.0.1', userAgent: 'bun-test' };
 
@@ -135,6 +136,36 @@ describe('AuditService paths', () => {
 		await expect(
 			service.record({ actorUserId: 'u', action: 'user.deactivated', targetType: 'user', targetId: 'u-2' }),
 		).resolves.toBeUndefined();
+	});
+});
+
+describe('AuditService API key (ADR-0034, BE-5-3)', () => {
+	function capture() {
+		const rows: TAuditEntry[] = [];
+		const service = new AuditService({
+			insert: async (entry: TAuditEntry) => {
+				rows.push(entry);
+			},
+		} as unknown as IAuditRepository);
+		return { rows, service };
+	}
+	const entry = { actorUserId: 'u', action: 'export.performed', targetType: 'export', targetId: 'customers' } as const;
+
+	test('an entry written during a key request carries the key id', async () => {
+		const { rows, service } = capture();
+		await runWithRequestContext({}, async () => {
+			setRequestApiKeyId('key-1');
+			await service.record({ ...entry });
+			await service.recordInTx({ ...entry }, {} as TTx);
+		});
+		expect(rows.map((row) => row.apiKeyId)).toEqual(['key-1', 'key-1']);
+	});
+
+	test('a session request or a worker writes no key id', async () => {
+		const { rows, service } = capture();
+		await runWithRequestContext({}, () => service.record({ ...entry }));
+		await service.record({ ...entry });
+		expect(rows.map((row) => row.apiKeyId)).toEqual([null, null]);
 	});
 });
 

@@ -1,3 +1,5 @@
+import { fetchOrNetworkError } from '@/lib/network-error';
+
 /**
  * Downloads a server-generated file with the session cookie attached.
  *
@@ -11,7 +13,7 @@ export async function downloadFile(
 	path: string,
 	filename: string,
 ): Promise<void> {
-	const response = await fetch(
+	const response = await fetchOrNetworkError(
 		`${import.meta.env.VITE_API_URL ?? 'http://localhost:3000'}${path}`,
 		{ credentials: 'include' },
 	);

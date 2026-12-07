@@ -53,7 +53,7 @@ export class QuotationDiscountTooLargeError extends AppError {
 /** The transition does not start from the status the quotation is in (also races). */
 export class QuotationStateError extends AppError {
 	constructor(
-		kind: 'notDraft' | 'notSubmitted' | 'notApproved' | 'notOpen' | 'revisionOfDraft' | 'notLatest' | 'won',
+		kind: 'notDraft' | 'notSubmitted' | 'notApproved' | 'notOpen' | 'revisionOfDraft' | 'notLatest' | 'won' | 'apiRevisionOfApproved',
 	) {
 		super(kind === 'won' ? 409 : 422, `sales.quotationState.${kind}` as const, `Quotation state: ${kind}`);
 	}

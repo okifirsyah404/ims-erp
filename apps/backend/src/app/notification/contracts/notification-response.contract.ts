@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { docId, docTimestamp } from '@http/openapi-fields';
 
 /** Channels a notification row can carry (only `in_app` is produced today). */
-export const NOTIFICATION_CHANNEL_VALUES = ['email', 'whatsapp', 'in_app', 'webhook'] as const;
+export const NOTIFICATION_CHANNEL_VALUES = ['email', 'in_app', 'webhook'] as const;
 
 /** Delivery states of a row (only `sent` and `read` are produced today). */
 export const NOTIFICATION_STATUS_VALUES = [

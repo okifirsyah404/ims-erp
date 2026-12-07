@@ -614,6 +614,17 @@ describe('adjustment — the detail carries display names, not raw ids', () => {
 		expect(detail.names?.people[APPROVER]).toBeUndefined();
 		expect(Object.keys(detail.names?.products ?? {})).toEqual([ITEM_ID]);
 	});
+
+	test('U-3: list rows carry the requester name; a user that is gone gives null', async () => {
+		await raise();
+		const ghost = await raise();
+		const row = adjustments.documents.find((candidate) => candidate.id === ghost)!;
+		row.requestedBy = 'user-gone';
+		const page = await service.paginate({ page: 1, limit: 20, organizationId: ORG_A } as never);
+		const names = page.data.map((entry) => [entry.requestedBy, entry.requestedByName]);
+		expect(names).toContainEqual([REQUESTER, 'Gudang Satu']);
+		expect(names).toContainEqual(['user-gone', null]);
+	});
 });
 
 describe('adjustment — lines are validated against the product module (ADR-0026)', () => {

@@ -172,19 +172,30 @@ export class DocumentService {
 	 * @remarks
 	 * The files of the whole page come from one query, so a page of cards is
 	 * two queries, not one per row. A preview never writes an access-trail
-	 * row: only opening the document does.
+	 * row: only opening the document does. The signature progress (U-25)
+	 * comes from two grouped queries for the page as well.
 	 */
 	async list(request: TDocumentPaginationRequest): Promise<TPaginationResult<TDocumentListRow>> {
 		const page = await this.repository.paginate(request);
 		if (page.data.length === 0) return { ...page, data: [] };
-		const files = await this.repository.latestFiles(page.data.map((row) => row.id));
+		const ids = page.data.map((row) => row.id);
+		const [files, signatureCounts] = await Promise.all([
+			this.repository.latestFiles(ids),
+			this.repository.signatureCounts(ids, new Date()),
+		]);
+		const progress = new Map(signatureCounts.map((row) => [row.documentId, row]));
 		const newest = new Map<string, TDocumentFileSelect>();
 		for (const file of files) {
 			if (!newest.has(file.documentId)) newest.set(file.documentId, file);
 		}
 		return {
 			...page,
-			data: page.data.map((row) => ({ ...row, preview: this.previewView(newest.get(row.id)) })),
+			data: page.data.map((row) => ({
+				...row,
+				preview: this.previewView(newest.get(row.id)),
+				signedCount: progress.get(row.id)?.signed ?? 0,
+				pendingSignatureCount: progress.get(row.id)?.pending ?? 0,
+			})),
 		};
 	}
 
@@ -307,6 +318,11 @@ export class DocumentService {
 			action: 'delete',
 		});
 		return document;
+	}
+
+	/** Distinct document types of the live registry rows (U-25 type filter). */
+	listTypes(): Promise<string[]> {
+		return this.repository.distinctTypes();
 	}
 
 	listTemplates(organizationId: string | null): Promise<TDocumentTemplateSelect[]> {
@@ -568,7 +584,7 @@ export class DocumentService {
 
 	/**
 	 * A short-lived URL of the newest file of a shared document (ERP-0067:
-	 * the link n8n sends with a quotation PDF), with a `download` row on the
+	 * the link a consumer sends with a quotation PDF), with a `download` row on the
 	 * trail.
 	 *
 	 * @throws {DocumentShareNotFoundError} The token is unknown, expired or revoked

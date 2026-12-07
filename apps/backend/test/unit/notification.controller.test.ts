@@ -45,6 +45,7 @@ mock.module('@providers/better-auth/options/session.auth', () => ({
 	isWebAdminSessionAllowed: async () => true,
 	sessionAutoActivateOrganizationHook: async () => undefined,
 	loadMembershipsForGate: async () => [],
+	loadApiKeyActor: async () => null,
 	assertWebAdminAllowed: async () => undefined,
 }));
 

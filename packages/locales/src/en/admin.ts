@@ -132,7 +132,7 @@ const admin = {
 	'invitations.deleteConfirmDescription':
 		'Use this for a wrong email address. The invitation for {{email}} and its unclaimed account are removed, and the link stops working.',
 
-	'audit.title': 'Audit log',
+	'audit.title': 'Audit Log',
 	'audit.description':
 		'Append-only trail of important actions in every module: accounts and roles, approvals, payments, stock, assets, journals and exports. Newest first.',
 	'audit.entries': 'Entries',
@@ -171,6 +171,9 @@ const admin = {
 	'audit.meta.selfApproved': 'Approved by its creator',
 	'audit.meta.cancelledByOwner': 'Cancelled by the owner',
 	'audit.meta.fromUsersPage': 'via Users page',
+	'audit.meta.yes': 'Yes',
+	'audit.meta.no': 'No',
+	'audit.systemActor': 'System',
 	'audit.actions.invitation.sent': 'Invitation sent',
 	'audit.actions.invitation.resent': 'Invitation resent',
 	'audit.actions.invitation.cancelled': 'Invitation cancelled',
@@ -203,6 +206,7 @@ const admin = {
 	'audit.actions.borrowing.cancelled': 'Borrowing cancelled',
 	'audit.actions.leave.approved': 'Leave approved',
 	'audit.actions.overtime.approved': 'Overtime approved',
+	'audit.actions.schedule.bulk_deleted': 'Schedules deleted in bulk',
 	'audit.actions.payment.created': 'Payment drafted',
 	'audit.actions.payment.submitted': 'Payment submitted',
 	'audit.actions.payment.executed': 'Payment executed',
@@ -254,6 +258,7 @@ const admin = {
 	'audit.targetType.profit_sharing_line': 'Profit-sharing line',
 	'audit.targetType.project_fund_settlement': 'Project-fund settlement',
 	'audit.targetType.investor_report': 'Investor report',
+	'audit.targetType.schedule': 'Work schedule',
 	// M12-12: every backend audit action, target type and common metadata key.
 	'audit.actions.stock_adjustment.created': 'Stock adjustment drafted',
 	'audit.actions.stock_adjustment.submitted': 'Stock adjustment submitted',
@@ -410,6 +415,7 @@ const admin = {
 	'users.rolesDialog.rolesLocked':
 		'Roles above your own level are not offered: {{roles}}. They stay as they are unless removed by an owner.',
 	'users.rolesDialog.saved': 'Roles updated',
+	'users.rolesDialog.rolesRequired': 'Pick at least one role: without a role the user cannot open any menu.',
 } as const;
 
 export default admin;

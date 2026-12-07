@@ -11,7 +11,10 @@ import {
 } from '@ims-erp/ui/components/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ims-erp/ui/components/tooltip';
 
-/** One row action: icon button when the row has three or fewer, menu item beyond that. */
+/** Most actions a row shows as icons before they collapse into a menu (RU-13). */
+export const MAX_ICON_ACTIONS = 4;
+
+/** One row action: icon button when the row has four or fewer (RU-13), menu item beyond that. */
 export type TRowAction = {
 	key: string;
 	label: string;
@@ -26,8 +29,8 @@ export type TRowAction = {
  * Standard table row actions.
  *
  * @remarks
- * Three or fewer visible actions render as icon buttons; more collapse into an
- * ellipsis dropdown so the actions column keeps one width. `onSelect` owns any
+ * Four or fewer visible actions render as icon buttons (RU-13, U-20: the
+ * general rule raised from three); more collapse into an ellipsis dropdown so the actions column keeps one width. `onSelect` owns any
  * confirmation dialog, matching the users table. `menu` forces the dropdown
  * even for one or two actions (card corners, where an icon strip is noisy).
  */
@@ -48,7 +51,7 @@ export function RowActions({
 		return <span className='text-xs text-muted-foreground'>—</span>;
 	}
 
-	if (visible.length <= 3 && !menu) {
+	if (visible.length <= MAX_ICON_ACTIONS && !menu) {
 		return (
 			<div className='flex justify-end gap-1'>
 				{visible.map((action) => (

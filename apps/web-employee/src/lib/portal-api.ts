@@ -93,7 +93,15 @@ export type TMySchedule = {
 	rows: { employee: { id: string; employeeCode: string; fullName: string }; cells: Record<string, TMyScheduleCell | null> }[];
 };
 
-export type TMyLeaveType = { id: string; code: string; name: string; usesQuota: boolean; annualQuotaDays: number };
+export type TMyLeaveType = {
+	id: string;
+	code: string;
+	name: string;
+	usesQuota: boolean;
+	annualQuotaDays: number;
+	/** `sick` needs the doctor's letter (U-20, RU-14). */
+	attendanceStatus?: 'leave' | 'sick' | 'permit';
+};
 export type TMyLeaveBalance = {
 	leaveType: { id: string; code: string; name: string; annualQuotaDays: number };
 	year: number;
@@ -140,7 +148,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 		credentials: 'include',
 		...init,
 		headers: {
-			...(init?.body != null ? { 'Content-Type': 'application/json' } : {}),
+			// A multipart body sets its own boundary header.
+			...(init?.body != null && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
 			'Accept-Language': currentLanguage(),
 			...organizationHeaders(),
 			...init?.headers,
@@ -306,8 +315,16 @@ export const myLeaveListQueryOptions = (period?: string) =>
 		queryFn: async () => (await getPaginated<TMyLeave>(`/human-resources/me/leave${query({ period })}`)).data,
 	});
 
-export const requestLeave = (body: { leaveTypeId: string; startDate: string; endDate: string; reason: string | null }) =>
-	sendData<TMyLeave>('POST', '/human-resources/me/leave', body);
+/** Requests leave; a sick leave carries the doctor's letter as `multipart/form-data` (U-20, RU-14). */
+export async function requestLeave(body: { leaveTypeId: string; startDate: string; endDate: string; reason: string | null }, file?: File | null): Promise<TMyLeave> {
+	if (!file) return sendData<TMyLeave>('POST', '/human-resources/me/leave', body);
+	const form = new FormData();
+	for (const [key, value] of Object.entries(body)) form.append(key, value ?? '');
+	form.append('file', file);
+	const envelope = await request<TMyLeave>('/human-resources/me/leave', { method: 'POST', body: form });
+	if (envelope.data === null) throw new Error(envelope.message ?? 'No data');
+	return envelope.data;
+}
 
 export const cancelLeave = (id: string) => sendData<TMyLeave>('POST', `/human-resources/me/leave/${id}/cancel`);
 

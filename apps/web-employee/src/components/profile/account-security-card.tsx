@@ -66,24 +66,27 @@ export function AccountSecurityCard() {
 				>
 					<FieldGroup className='grid gap-4 sm:grid-cols-2'>
 						<Field className='sm:col-span-2'>
-							<FieldLabel>{t('account.currentPassword')}</FieldLabel>
+							<FieldLabel htmlFor='current-password'>{t('account.currentPassword')}</FieldLabel>
 							<PasswordInput
+								id='current-password'
 								autoComplete='current-password'
 								value={currentPassword}
 								onChange={(event) => setCurrentPassword(event.target.value)}
 							/>
 						</Field>
 						<Field>
-							<FieldLabel>{t('account.newPassword')}</FieldLabel>
+							<FieldLabel htmlFor='new-password'>{t('account.newPassword')}</FieldLabel>
 							<PasswordInput
+								id='new-password'
 								autoComplete='new-password'
 								value={newPassword}
 								onChange={(event) => setNewPassword(event.target.value)}
 							/>
 						</Field>
 						<Field>
-							<FieldLabel>{t('account.confirmPassword')}</FieldLabel>
+							<FieldLabel htmlFor='confirm-password'>{t('account.confirmPassword')}</FieldLabel>
 							<PasswordInput
+								id='confirm-password'
 								autoComplete='new-password'
 								value={confirmPassword}
 								onChange={(event) => setConfirmPassword(event.target.value)}

@@ -42,7 +42,7 @@ type TAsset,
 	ITEM_KINDS,
 	type TAssetStatus,
 } from '@/lib/asset-api';
-import { formatIdr } from '@/lib/format';
+import { formatDate, formatIdr } from '@/lib/format';
 import { usePermission } from '@/lib/use-permission';
 import { OpeningImportButton } from '@/components/opening-import-button';
 
@@ -61,7 +61,7 @@ const PAGE_SIZE = 12;
  * Archive is gated by `asset:update` (soft delete only).
  */
 export function AssetRegisterList() {
-	const { t } = useTranslation(['assets', 'common']);
+	const { t, i18n } = useTranslation(['assets', 'common']);
 	const navigate = routeApi.useNavigate();
 	const queryClient = useQueryClient();
 	const search = routeApi.useSearch();
@@ -278,7 +278,7 @@ export function AssetRegisterList() {
 
 			{/* Grid --------------------------------------------------------- */}
 			{isPending ? (
-				<div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+				<div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
 					{Array.from({ length: 6 }, (_, index) => (
 						<Card key={index}>
 							<CardHeader>
@@ -299,7 +299,7 @@ export function AssetRegisterList() {
 					bordered
 				/>
 			) : (
-				<div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+				<div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
 					{data.data.map((asset) => (
 						// The whole card opens the detail. The actions menu is a sibling
 						// of the link (not inside it) so its clicks never navigate.
@@ -326,7 +326,7 @@ export function AssetRegisterList() {
 								{/* Same "label under value" stats row as the warehouse cards. */}
 								<div className='mb-2 grid grid-cols-3 gap-2 text-center'>
 									<div className='flex min-w-0 flex-col'>
-										<span className='truncate font-semibold text-foreground'>
+										<span className='break-words font-semibold text-foreground'>
 											{t(`assets:itemKind.${asset.itemKind}`)}
 										</span>
 										<span className='text-xs text-muted-foreground'>
@@ -334,7 +334,7 @@ export function AssetRegisterList() {
 										</span>
 									</div>
 									<div className='flex min-w-0 flex-col'>
-										<span className='truncate font-semibold text-foreground'>
+										<span className='break-words font-semibold text-foreground'>
 											{t(`assets:condition.${asset.condition}`)}
 										</span>
 										<span className='text-xs text-muted-foreground'>
@@ -342,7 +342,7 @@ export function AssetRegisterList() {
 										</span>
 									</div>
 									<div className='flex min-w-0 flex-col'>
-										<span className='truncate font-semibold text-foreground tabular-nums'>
+										<span className='break-words font-semibold text-foreground tabular-nums'>
 											{formatIdr(asset.bookValue)}
 										</span>
 										<span className='text-xs text-muted-foreground'>
@@ -357,7 +357,7 @@ export function AssetRegisterList() {
 												<span className='text-muted-foreground'>
 													{t('assets:register.borrowedSince')}:{' '}
 												</span>
-												{new Date(asset.borrowedSince).toLocaleDateString()}
+												{formatDate(asset.borrowedSince, i18n.language)}
 											</p>
 										) : null}
 										{/* TODO: resolve the custodian's name once the HR module exists. */}
@@ -386,7 +386,7 @@ export function AssetRegisterList() {
 									</p>
 								) : null}
 								{asset.serialNumber ? (
-									<p className='truncate text-xs text-muted-foreground'>
+									<p className='break-words text-xs text-muted-foreground'>
 										{t('assets:register.serialNumber')}: {asset.serialNumber}
 									</p>
 								) : null}

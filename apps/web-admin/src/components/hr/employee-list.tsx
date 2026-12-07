@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
-import { Archive, ArrowDown, ArrowUp, ArrowUpDown, Funnel, IdCard, Pencil, Plus } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, ArrowUpDown, Eye, Funnel, IdCard, Pencil, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/format';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@ims-erp/ui/components/avatar';
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -26,13 +27,14 @@ import { toast } from '@/components/toast';
 import {
 	archiveEmployee,
 	EMPLOYMENT_STATUSES,
-	EMPLOYMENT_TYPES,
+	SELECTABLE_EMPLOYMENT_TYPES,
 	employeesQueryOptions,
 	GENDERS,
 	MARITAL_STATUSES,
 	type TEmployee,
 	type TEmployeeSortField,
 	type TEmploymentStatus,
+	restoreEmployee,
 	WORK_TYPES,
 } from '@/lib/hr-api';
 import { usePermission } from '@/lib/use-permission';
@@ -51,14 +53,15 @@ const STATUS_TONE: Record<TEmploymentStatus, 'default' | 'secondary' | 'destruct
 };
 
 /** The filters of the popover; search, page and sort live outside it. */
-type TFilters = Pick<TEmployeesSearch, 'status' | 'employmentType' | 'workType' | 'gender' | 'maritalStatus' | 'scope' | 'login'>;
-const FILTER_KEYS = ['status', 'employmentType', 'workType', 'gender', 'maritalStatus', 'scope', 'login'] as const;
+type TFilters = Pick<TEmployeesSearch, 'status' | 'employmentType' | 'workType' | 'gender' | 'maritalStatus' | 'scope' | 'login' | 'archived'>;
+const FILTER_KEYS = ['status', 'employmentType', 'workType', 'gender', 'maritalStatus', 'scope', 'login', 'archived'] as const;
 
 /**
  * The employee table (`/hr/employees`): the `/admin/users` pattern — URL-backed
  * search, a Filters popover (employment status, employment type, work type,
  * gender, marital status, organization vs company level, login account),
- * server-side sort headers, server pagination and row actions. No
+ * server-side sort headers, server pagination and row actions (Detail,
+ * Edit, Archive; Restore on the archived view, U-14 / RU-7). No
  * organization picker: the list is the caller's organization plus
  * company-level staff (ERP-0034 scope).
  */
@@ -73,6 +76,8 @@ export function EmployeeList() {
 	const canArchive = usePermission('employee.archive');
 	const canExport = usePermission('employee.export');
 	const confirm = useConfirm();
+	/** U-14: the archived view lists soft-deleted employees; they only offer Restore. */
+	const archivedView = search.archived === 'yes';
 	/** The invite-first create dialog (replaces the former `/hr/employees/new` page). */
 	const [creating, setCreating] = useState(false);
 
@@ -89,6 +94,7 @@ export function EmployeeList() {
 		maritalStatus: search.maritalStatus,
 		scope: search.scope,
 		login: search.login,
+		archived: search.archived,
 		sortBy,
 		sortDir,
 	};
@@ -102,6 +108,15 @@ export function EmployeeList() {
 		mutationFn: (id: string) => archiveEmployee(id),
 		onSuccess: () => {
 			toast.success(t('hr:list.archived'));
+			void queryClient.invalidateQueries({ queryKey: ['hr', 'employees'] });
+		},
+		onError: (err: Error) => toast.error(err.message),
+	});
+
+	const restore = useMutation({
+		mutationFn: (id: string) => restoreEmployee(id),
+		onSuccess: () => {
+			toast.success(t('hr:list.restored'));
 			void queryClient.invalidateQueries({ queryKey: ['hr', 'employees'] });
 		},
 		onError: (err: Error) => toast.error(err.message),
@@ -137,7 +152,7 @@ export function EmployeeList() {
 			{
 				id: 'employee',
 				header: sortHeader(t('hr:list.employee'), 'fullName'),
-				cell: ({ row }) => <EmployeeIdentity employee={row.original} />,
+				cell: ({ row }) => <EmployeeIdentity employee={row.original} linked={!archivedView} />,
 			},
 			{
 				id: 'employeeCode',
@@ -168,26 +183,10 @@ export function EmployeeList() {
 				),
 			},
 			{
-				id: 'scope',
-				header: t('hr:list.scope'),
-				cell: ({ row }) =>
-					row.original.organizationId === null ? (
-						<Badge variant='outline'>{t('hr:list.companyLevel')}</Badge>
-					) : (
-						<span className='text-xs text-muted-foreground'>{t('hr:list.organizationLevel')}</span>
-					),
-			},
-			{
 				id: 'hireDate',
 				header: sortHeader(t('hr:form.hireDate'), 'hireDate'),
 				meta: { cellClassName: 'text-xs text-muted-foreground whitespace-nowrap' },
-				cell: ({ row }) => (row.original.hireDate ? new Date(row.original.hireDate).toLocaleDateString(i18n.language) : '—'),
-			},
-			{
-				id: 'createdAt',
-				header: sortHeader(t('hr:list.created'), 'createdAt'),
-				meta: { cellClassName: 'text-xs text-muted-foreground whitespace-nowrap' },
-				cell: ({ row }) => new Date(row.original.createdAt).toLocaleDateString(i18n.language),
+				cell: ({ row }) => formatDate(row.original.hireDate, i18n.language),
 			},
 			{
 				id: 'actions',
@@ -198,13 +197,20 @@ export function EmployeeList() {
 					<div onClick={(event) => event.stopPropagation()}>
 						<RowActions
 							label={t('hr:list.actions')}
-							disabled={archive.isPending}
+							disabled={archive.isPending || restore.isPending}
 							actions={[
+								{
+									key: 'detail',
+									label: t('hr:list.detail'),
+									icon: Eye,
+									hidden: archivedView,
+									onSelect: () => void navigate({ to: '/hr/employees/$employeeId', params: { employeeId: row.original.id } }),
+								},
 								{
 									key: 'edit',
 									label: t('hr:detail.edit'),
 									icon: Pencil,
-									hidden: !canUpdate,
+									hidden: !canUpdate || archivedView,
 									onSelect: () => void navigate({ to: '/hr/employees/$employeeId/edit', params: { employeeId: row.original.id } }),
 								},
 								{
@@ -212,7 +218,7 @@ export function EmployeeList() {
 									label: t('hr:list.archive'),
 									icon: Archive,
 									destructive: true,
-									hidden: !canArchive,
+									hidden: !canArchive || archivedView,
 									onSelect: async () => {
 										if (
 											await confirm({
@@ -226,19 +232,36 @@ export function EmployeeList() {
 										}
 									},
 								},
+								{
+									key: 'restore',
+									label: t('hr:list.restore'),
+									icon: ArchiveRestore,
+									hidden: !canArchive || !archivedView,
+									onSelect: async () => {
+										if (
+											await confirm({
+												title: t('hr:list.restoreConfirm', { name: row.original.fullName }),
+												description: t('hr:list.restoreConfirmDescription'),
+												confirmLabel: t('hr:list.restore'),
+											})
+										) {
+											restore.mutate(row.original.id);
+										}
+									},
+								},
 							]}
 						/>
 					</div>
 				),
 			},
 		];
-	}, [archive, canArchive, canUpdate, confirm, i18n.language, navigate, sortBy, sortDir, t]);
+	}, [archive, archivedView, canArchive, canUpdate, confirm, i18n.language, navigate, restore, sortBy, sortDir, t]);
 
 	const rows = data?.data ?? [];
 	const pagination = data?.meta;
 
 	return (
-		<div className='flex flex-col gap-6 p-6'>
+		<div className='flex flex-col gap-6'>
 			<div className='flex items-start justify-between gap-4'>
 				<div>
 					<h1 className='flex items-center gap-2 text-2xl font-bold'>
@@ -288,7 +311,7 @@ export function EmployeeList() {
 			{/* Table ------------------------------------------------------------- */}
 			<Card>
 				<CardHeader>
-					<CardTitle>{t('hr:list.tableTitle')}</CardTitle>
+					<CardTitle>{archivedView ? t('hr:list.archivedTableTitle') : t('hr:list.tableTitle')}</CardTitle>
 					<CardDescription>
 						{pagination ? (
 							t('hr:list.count', { total: pagination.total })
@@ -306,7 +329,8 @@ export function EmployeeList() {
 							data={rows}
 							getRowId={(employee) => employee.id}
 							loading={isPending}
-							onRowClick={(employee) => void navigate({ to: '/hr/employees/$employeeId', params: { employeeId: employee.id } })}
+							// An archived employee has no detail page (the API answers 404).
+							onRowClick={archivedView ? undefined : (employee) => void navigate({ to: '/hr/employees/$employeeId', params: { employeeId: employee.id } })}
 						/>
 					)}
 					{pagination && pagination.totalPages > 1 && (
@@ -323,8 +347,11 @@ export function EmployeeList() {
 	);
 }
 
-/** Avatar + name + email + login handle. The whole row opens the detail page. */
-function EmployeeIdentity({ employee }: { employee: TEmployee }) {
+/**
+ * Avatar + name + email + login handle. The whole row opens the detail page;
+ * the name is also a link (U-14), except on the archived view.
+ */
+function EmployeeIdentity({ employee, linked }: { employee: TEmployee; linked: boolean }) {
 	const initials = employee.fullName
 		.split(' ')
 		.map((part) => part[0])
@@ -338,7 +365,18 @@ function EmployeeIdentity({ employee }: { employee: TEmployee }) {
 				<AvatarFallback>{initials || '—'}</AvatarFallback>
 			</Avatar>
 			<div className='flex min-w-0 flex-col'>
-				<span className='font-medium'>{employee.fullName}</span>
+				{linked ? (
+					<Link
+						to='/hr/employees/$employeeId'
+						params={{ employeeId: employee.id }}
+						className='font-medium hover:underline'
+						onClick={(event) => event.stopPropagation()}
+					>
+						{employee.fullName}
+					</Link>
+				) : (
+					<span className='font-medium'>{employee.fullName}</span>
+				)}
 				{employee.email && <span className='truncate text-xs text-muted-foreground'>{employee.email}</span>}
 				{employee.login?.username && <span className='text-xs text-muted-foreground'>@{employee.login.username}</span>}
 			</div>
@@ -427,7 +465,7 @@ function FiltersPopover({ filters, onApply, onReset }: { filters: TFilters; onAp
 						label={t('hr:form.employmentType')}
 						allLabel={all}
 						value={draft.employmentType}
-						options={EMPLOYMENT_TYPES.map((value) => ({ value, label: t(`hr:employmentType.${value}`) }))}
+						options={SELECTABLE_EMPLOYMENT_TYPES.map((value) => ({ value, label: t(`hr:employmentType.${value}`) }))}
 						onChange={(employmentType) => set({ employmentType })}
 					/>
 					<FilterSelect
@@ -470,6 +508,13 @@ function FiltersPopover({ filters, onApply, onReset }: { filters: TFilters; onAp
 							{ value: 'no' as const, label: t('hr:list.noLogin') },
 						]}
 						onChange={(login) => set({ login })}
+					/>
+					<FilterSelect
+						label={t('hr:list.archivedFilter')}
+						allLabel={t('hr:list.archivedNo')}
+						value={draft.archived}
+						options={[{ value: 'yes' as const, label: t('hr:list.archivedYes') }]}
+						onChange={(archived) => set({ archived })}
 					/>
 				</div>
 				<div className='mt-1 flex items-center justify-between gap-2'>

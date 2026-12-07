@@ -5,20 +5,18 @@ import type { CellData, ColumnDef } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useConfirm } from '@/components/confirm-dialog';
 import { ErrorState } from '@/components/empty-state';
 import { PageSkeleton } from '@/components/page-skeleton';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
-import { Textarea } from '@ims-erp/ui/components/textarea';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { toast } from '@/components/toast';
 import { authClient } from '@/lib/auth-client';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatIdr, formatNumber } from '@/lib/format';
 import {
 	approvePurchaseRequest,
 	cancelPurchaseRequest,
@@ -31,6 +29,7 @@ import {
 import { usePermission } from '@/lib/use-permission';
 import { Plus } from 'lucide-react';
 import { PurchaseOrderCreateDialog } from '@/components/procurement/purchase-order-form';
+import { ReasonDialog } from '@/components/procurement/reason-dialog';
 
 /** `/procurement/purchase-requests/$purchaseRequestId` — one request: approval, ordering status. */
 export const Route = createFileRoute('/_authed/procurement/purchase-requests/$purchaseRequestId/')({
@@ -69,7 +68,7 @@ function RequestLinesTable({ lines, locale }: { lines: TPurchaseRequestLine[]; l
 				id: 'quantity',
 				header: t('procurement:po.quantity'),
 				meta: { align: 'right' },
-				cell: ({ row }) => `${Number(row.original.quantity).toLocaleString(locale)} ${row.original.unit}`,
+				cell: ({ row }) => `${formatNumber(row.original.quantity, locale)} ${row.original.unit}`,
 			},
 			{
 				id: 'estimatedUnitPrice',
@@ -119,8 +118,8 @@ function PurchaseRequestDetailPage() {
 	const canOrder = usePermission('purchase_order.create');
 	const [dialog, setDialog] = useState<'reject' | 'cancel' | null>(null);
 	const [createPoOpen, setCreatePoOpen] = useState(false);
-	const [reason, setReason] = useState('');
 	const [busy, setBusy] = useState(false);
+	const confirm = useConfirm();
 	const { data, isPending, isError, error } = useQuery(purchaseRequestQueryOptions(purchaseRequestId));
 
 	async function run(action: () => Promise<unknown>, message: string) {
@@ -130,12 +129,19 @@ function PurchaseRequestDetailPage() {
 			await queryClient.invalidateQueries({ queryKey: ['procurement', 'purchase-requests'] });
 			toast.success(message);
 			setDialog(null);
-			setReason('');
 		} catch (cause) {
 			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
 		} finally {
 			setBusy(false);
 		}
+	}
+
+	/** A reason decision: a refusal stays on the dialog (P7-6), so nothing is caught here. */
+	async function decide(action: () => Promise<unknown>, message: string) {
+		await action();
+		await queryClient.invalidateQueries({ queryKey: ['procurement', 'purchase-requests'] });
+		toast.success(message);
+		setDialog(null);
 	}
 
 	if (isPending) return <PageSkeleton />;
@@ -181,7 +187,16 @@ function PurchaseRequestDetailPage() {
 							onClick={() =>
 								void (async () => {
 									// K1 (P7-3): the owner confirms approving their own request; it is audited.
-									if (!(await selfApproval.confirmOwn(own, 'purchaseRequest'))) return;
+									if (own) {
+										if (!(await selfApproval.confirmOwn(own, 'purchaseRequest'))) return;
+									} else if (
+										!(await confirm({
+											title: t('procurement:prs.approveConfirmTitle', { code: data.code ?? data.subject }),
+											description: t('procurement:prs.approveConfirmBody'),
+											confirmLabel: t('procurement:pos.approve'),
+										}))
+									)
+										return;
 									await run(() => approvePurchaseRequest(purchaseRequestId), t('procurement:prs.approved'));
 								})()
 							}
@@ -245,40 +260,24 @@ function PurchaseRequestDetailPage() {
 				</CardContent>
 			</Card>
 
-			<Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
-				<DialogContent>
-					<form
-						onSubmit={(event) => {
-							event.preventDefault();
-							void run(
-								() =>
-									dialog === 'reject'
-										? rejectPurchaseRequest(purchaseRequestId, reason.trim())
-										: cancelPurchaseRequest(purchaseRequestId, reason.trim()),
-								dialog === 'reject' ? t('procurement:prs.rejected') : t('procurement:prs.cancelled'),
-							);
-						}}
-					>
-						<DialogHeader>
-							<DialogTitle>{dialog === 'reject' ? t('procurement:pos.reject') : t('procurement:prs.cancel')}</DialogTitle>
-						</DialogHeader>
-						<FieldGroup className='py-4'>
-							<Field>
-								<FieldLabel htmlFor='pr-reason'>{t('procurement:po.reason')}</FieldLabel>
-								<Textarea id='pr-reason' required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} />
-							</Field>
-						</FieldGroup>
-						<DialogFooter>
-							<Button type='button' variant='outline' onClick={() => setDialog(null)}>
-								{t('common:action.cancel')}
-							</Button>
-							<Button type='submit' disabled={busy || reason.trim() === ''}>
-								{t('common:action.save')}
-							</Button>
-						</DialogFooter>
-					</form>
-				</DialogContent>
-			</Dialog>
+			{dialog && (
+				<ReasonDialog
+					id='pr-reason'
+					title={dialog === 'reject' ? t('procurement:prs.rejectTitle') : t('procurement:prs.cancel')}
+					confirmLabel={dialog === 'reject' ? t('procurement:pos.reject') : t('procurement:prs.cancel')}
+					destructive
+					onClose={() => setDialog(null)}
+					onConfirm={(reason) =>
+						decide(
+							() =>
+								dialog === 'reject'
+									? rejectPurchaseRequest(purchaseRequestId, reason)
+									: cancelPurchaseRequest(purchaseRequestId, reason),
+							dialog === 'reject' ? t('procurement:prs.rejected') : t('procurement:prs.cancelled'),
+						)
+					}
+				/>
+			)}
 			<PurchaseOrderCreateDialog
 				open={createPoOpen}
 				onOpenChange={setCreatePoOpen}

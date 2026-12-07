@@ -2,6 +2,7 @@ import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import type { TProductKind } from './inventory-api';
+import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for purchase returns (`/procurement/purchase-returns`, ERP-0068): goods
@@ -94,7 +95,7 @@ export type TPurchaseReturnInput = {
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await fetchOrNetworkError(`${API_URL}${path}`, {
 		credentials: 'include',
 		headers: {
 			// Server error messages come back in the UI language.

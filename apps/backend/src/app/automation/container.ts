@@ -1,58 +1,67 @@
 import { appConfig } from '@config/providers/config';
+import { EXPORTED_USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { DependencyContainer } from 'tsyringe';
-import { ExportedWhatsappWebhookService } from './services/exported-whatsapp-webhook.service';
-import { N8nWebhookClient } from './adapters/n8n-webhook';
-import { OpenAiCompatibleModel } from './adapters/openai-compatible';
-import { WahaClient } from './adapters/waha';
+import { LivePermissionCheck } from './adapters/permission-check';
+import { FetchWebhookHttpClient } from './adapters/webhook-http';
 import {
-	ASSISTANT_MODEL_TOKEN,
-	ASSISTANT_SERVICE_TOKEN,
-	FAQ_REPOSITORY_TOKEN,
-	FAQ_SERVICE_TOKEN,
-	INBOUND_DISPATCHER_TOKEN,
-	OUTBOX_DISPATCHER_TOKEN,
-	OUTBOX_REPOSITORY_TOKEN,
-	OUTBOX_SERVICE_TOKEN,
-	WEBHOOK_CLIENT_TOKEN,
-	WHATSAPP_GATEWAY_TOKEN,
-	WHATSAPP_REPOSITORY_TOKEN,
-	EXPORTED_WHATSAPP_WEBHOOK_SERVICE_TOKEN,
-	WHATSAPP_SERVICE_TOKEN,
-	WHATSAPP_SETTINGS_TOKEN,
+	AUTOMATION_SETTINGS_REPOSITORY_TOKEN,
+	AUTOMATION_SETTINGS_SERVICE_TOKEN,
+	DELIVERY_DISPATCHER_TOKEN,
+	EXPOSED_API_SERVICE_TOKEN,
+	EVENT_REPOSITORY_TOKEN,
+	EVENT_SERVICE_TOKEN,
+	PERMISSION_CHECK_TOKEN,
+	WEBHOOK_FANOUT_TOKEN,
+	WEBHOOK_HTTP_CLIENT_TOKEN,
+	WEBHOOK_REPOSITORY_TOKEN,
+	WEBHOOK_SERVICE_TOKEN,
 } from './constants/di';
-import { BullOutboxDispatcher } from './queues/outbox.queue';
-import { BullInboundDispatcher } from './queues/whatsapp.queue';
-import { FaqRepository } from './repositories/faq.repository';
-import { OutboxRepository } from './repositories/outbox.repository';
-import { WhatsappRepository } from './repositories/whatsapp.repository';
-import { AssistantService } from './services/assistant.service';
-import { FaqService } from './services/faq.service';
-import { OutboxService } from './services/outbox.service';
-import { WhatsappService } from './services/whatsapp.service';
+import { assertTopicPermissions } from './contracts/event.contract';
+import { BullDeliveryDispatcher } from './queues/webhook-delivery.queue';
+import { EventRepository } from './repositories/event.repository';
+import { WebhookRepository } from './repositories/webhook.repository';
+import { EventService } from './services/event.service';
+import { AutomationSettingsRepository } from './repositories/automation-settings.repository';
+import { AutomationSettingsService } from './services/automation-settings.service';
+import { ExposedApiService } from './services/exposed-api.service';
+import { WebhookService } from './services/webhook.service';
 
 export * from './constants/di';
 
 /**
- * Registers the automation module (M04: the outbox of ERP events to n8n and
- * the WhatsApp assistant).
- * Registered before the modules that publish events.
+ * Registers the automation module (ADR-0034: business events and webhooks).
+ * Registered before the modules that publish events. Fails fast when a topic
+ * maps to a permission the catalog does not know.
  *
  * @param container - The tsyringe container to populate
  */
 export function registerAutomation(container: DependencyContainer): void {
-	container.register(OUTBOX_REPOSITORY_TOKEN, { useClass: OutboxRepository });
-	container.register(WEBHOOK_CLIENT_TOKEN, { useValue: new N8nWebhookClient() });
-	container.register(OUTBOX_DISPATCHER_TOKEN, { useValue: new BullOutboxDispatcher() });
-	container.register(OUTBOX_SERVICE_TOKEN, { useClass: OutboxService });
-
-	container.register(WHATSAPP_REPOSITORY_TOKEN, { useClass: WhatsappRepository });
-	container.register(FAQ_REPOSITORY_TOKEN, { useClass: FaqRepository });
-	container.register(WHATSAPP_GATEWAY_TOKEN, { useValue: new WahaClient() });
-	container.register(ASSISTANT_MODEL_TOKEN, { useValue: new OpenAiCompatibleModel() });
-	container.register(INBOUND_DISPATCHER_TOKEN, { useValue: new BullInboundDispatcher() });
-	container.register(WHATSAPP_SETTINGS_TOKEN, { useValue: { webhookSecret: appConfig.integrations.wahaWebhookSecret } });
-	container.register(WHATSAPP_SERVICE_TOKEN, { useClass: WhatsappService });
-	container.register(EXPORTED_WHATSAPP_WEBHOOK_SERVICE_TOKEN, { useClass: ExportedWhatsappWebhookService });
-	container.register(ASSISTANT_SERVICE_TOKEN, { useClass: AssistantService });
-	container.register(FAQ_SERVICE_TOKEN, { useClass: FaqService });
+	assertTopicPermissions();
+	container.register(EVENT_REPOSITORY_TOKEN, { useClass: EventRepository });
+	container.register(WEBHOOK_REPOSITORY_TOKEN, { useClass: WebhookRepository });
+	container.register(DELIVERY_DISPATCHER_TOKEN, { useValue: new BullDeliveryDispatcher() });
+	container.register(PERMISSION_CHECK_TOKEN, { useValue: new LivePermissionCheck() });
+	container.register(WEBHOOK_HTTP_CLIENT_TOKEN, { useValue: new FetchWebhookHttpClient() });
+	container.register(WEBHOOK_SERVICE_TOKEN, {
+		useFactory: (c) =>
+			new WebhookService(
+				c.resolve(WEBHOOK_REPOSITORY_TOKEN),
+				c.resolve(EVENT_REPOSITORY_TOKEN),
+				c.resolve(DELIVERY_DISPATCHER_TOKEN),
+				c.resolve(PERMISSION_CHECK_TOKEN),
+				c.resolve(WEBHOOK_HTTP_CLIENT_TOKEN),
+				appConfig.webhooks,
+				// Creator names come from the user module contract (resolved lazily: `user` registers later).
+				async (ids) => {
+					const found = await c.resolve(EXPORTED_USER_SERVICE_TOKEN).summaries(ids);
+					return new Map([...found].map(([id, summary]) => [id, summary.name]));
+				},
+			),
+	});
+	container.register(WEBHOOK_FANOUT_TOKEN, { useFactory: (c) => c.resolve(WEBHOOK_SERVICE_TOKEN) });
+	container.register(AUTOMATION_SETTINGS_REPOSITORY_TOKEN, { useClass: AutomationSettingsRepository });
+	container.register(AUTOMATION_SETTINGS_SERVICE_TOKEN, { useClass: AutomationSettingsService });
+	container.register(EVENT_SERVICE_TOKEN, { useClass: EventService });
+	// One instance: it caches the filtered document for the process lifetime.
+	container.register(EXPOSED_API_SERVICE_TOKEN, { useValue: new ExposedApiService() });
 }

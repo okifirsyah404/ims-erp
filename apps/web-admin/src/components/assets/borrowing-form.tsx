@@ -4,17 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
-import {
-	Card,
-	CardContent,
-	CardFooter,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldGroup } from '@ims-erp/ui/components/field';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { acceptOrFocus, phoneInvalid, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { Input } from '@ims-erp/ui/components/input';
 import { NativeSelect } from '@ims-erp/ui/components/native-select';
 import {
@@ -64,8 +59,13 @@ let nextKey = 1;
  * `asset:read` and never sees asset value. The backend re-checks availability
  * and custody under guard, so the list is a convenience rather than a second
  * source of truth.
+ *
+ * P7-6 pattern (U-7e, F68): the form sits in three sections (borrower,
+ * details, units) inside the dialog, required fields carry a star and are
+ * checked on submit (the button is never disabled for missing fields), a
+ * refused request stays on the form, and there is always a Cancel.
  */
-export function BorrowingForm({ onCreated }: { onCreated?: () => void } = {}) {
+export function BorrowingForm({ onCreated, onCancel }: { onCreated?: () => void; onCancel?: () => void } = {}) {
 	const { t } = useTranslation(['assets', 'common']);
 	const queryClient = useQueryClient();
 
@@ -86,6 +86,7 @@ export function BorrowingForm({ onCreated }: { onCreated?: () => void } = {}) {
 	const [notes, setNotes] = useState('');
 	const [units, setUnits] = useState<TUnitDraft[]>([]);
 	const [unitPick, setUnitPick] = useState<TBorrowableUnit | null>(null);
+	const [errors, setErrors] = useState<TFormErrors>({});
 
 	const creation = useMutation({
 		mutationFn: (input: Parameters<typeof createBorrowing>[0]) =>
@@ -98,7 +99,6 @@ export function BorrowingForm({ onCreated }: { onCreated?: () => void } = {}) {
 			setNotes('');
 			onCreated?.();
 		},
-		onError: (error) => toast.error(error.message),
 	});
 
 	/** Assembles the borrower branch, or explains what is missing. */
@@ -139,10 +139,32 @@ export function BorrowingForm({ onCreated }: { onCreated?: () => void } = {}) {
 		setUnitPick(null);
 	}
 
+	function validate(): TFormErrors {
+		const required = (label: string) => t('common:formError.required', { label });
+		const found: TFormErrors = {};
+		if (borrowerType === 'user') {
+			found.borrowerUserId = borrowerUser ? undefined : required(t('assets:borrowingForm.userId'));
+		} else if (borrowerType === 'customer') {
+			found.borrowerCustomerId = borrowerCustomer ? undefined : required(t('assets:borrowingForm.customerId'));
+		} else {
+			found.guestName = guestName.trim() ? undefined : required(t('assets:borrowingForm.guestName'));
+			found.guestPhone = phoneInvalid('guestPhone')
+				? t('common:formError.invalidFormat', { label: t('assets:borrowingForm.guestPhone') })
+				: guestPhone
+					? undefined
+					: required(t('assets:borrowingForm.guestPhone'));
+			found.guestIdNumber = guestIdNumber.trim() ? undefined : required(t('assets:borrowingForm.guestIdNumber'));
+		}
+		found.dueAt = dueAt ? undefined : required(t('assets:borrowingForm.dueAt'));
+		found.unitInput = units.length > 0 ? undefined : t('common:formError.emptyTable', { label: t('assets:borrowingForm.unit') });
+		return found;
+	}
+
 	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		if (!acceptOrFocus(validate(), setErrors)) return;
 		const borrower = buildBorrower();
-		if (!borrower || !dueAt || units.length === 0) return;
+		if (!borrower) return;
 
 		const items: TBorrowingItemInput[] = units.map((unit) => ({
 			itemId: unit.itemId,
@@ -157,258 +179,235 @@ export function BorrowingForm({ onCreated }: { onCreated?: () => void } = {}) {
 		});
 	}
 
-	const canSubmit =
-		!creation.isPending && dueAt !== '' && units.length > 0 && buildBorrower() !== null;
-
 	return (
-		<form onSubmit={handleSubmit}>
-			<Card>
-				<CardHeader>
-					<CardTitle>
-						{t('assets:borrowingForm.new')}
-					</CardTitle>
-					<CardDescription>
-						{t('assets:borrowingForm.newDescription')}
-					</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<FieldGroup>
-						<Field>
-							<FieldLabel htmlFor='borrowerType'>
-								{t('assets:borrowingForm.borrowerType')}
-							</FieldLabel>
-							<NativeSelect
-								id='borrowerType'
-								value={borrowerType}
-								onChange={(event) =>
-									setBorrowerType(
-										event.target.value as 'user' | 'customer' | 'guest',
-									)
-								}
-							>
-								<option value='user'>{t('assets:borrowingForm.user')}</option>
-								<option value='customer'>
-									{t('assets:borrowingForm.customer')}
-								</option>
-								<option value='guest'>
-									{t('assets:borrowingForm.guest')}
-								</option>
-							</NativeSelect>
-						</Field>
+		<form noValidate onSubmit={handleSubmit} className='flex flex-col gap-6'>
+			<RequiredLegend />
+			<FormErrorSummary items={summaryItems(errors)} formMessage={creation.error?.message} />
+			<section className='flex flex-col gap-4'>
+				<h3 className='text-sm font-semibold'>{t('assets:borrowingForm.borrowerSection')}</h3>
+				<FieldGroup>
+					<FormField id='borrowerType' label={t('assets:borrowingForm.borrowerType')} required>
+						<NativeSelect
+							id='borrowerType'
+							value={borrowerType}
+							onChange={(event) =>
+								setBorrowerType(
+									event.target.value as 'user' | 'customer' | 'guest',
+								)
+							}
+						>
+							<option value='user'>{t('assets:borrowingForm.user')}</option>
+							<option value='customer'>
+								{t('assets:borrowingForm.customer')}
+							</option>
+							<option value='guest'>
+								{t('assets:borrowingForm.guest')}
+							</option>
+						</NativeSelect>
+					</FormField>
 
-						{borrowerType === 'user' ? (
-							<Field>
-								<FieldLabel htmlFor='borrowerUserId'>
-									{t('assets:borrowingForm.userId')}
-								</FieldLabel>
-								<BorrowerCombobox
-									id='borrowerUserId'
-									type='user'
-									value={borrowerUser}
-									onChange={setBorrowerUser}
-								/>
-								<FieldDescription>{t('assets:borrowingForm.userHint')}</FieldDescription>
-							</Field>
-						) : null}
-
-						{borrowerType === 'customer' ? (
-							<Field>
-								<FieldLabel htmlFor='borrowerCustomerId'>
-									{t('assets:borrowingForm.customerId')}
-								</FieldLabel>
-								<BorrowerCombobox
-									id='borrowerCustomerId'
-									type='customer'
-									value={borrowerCustomer}
-									onChange={setBorrowerCustomer}
-								/>
-							</Field>
-						) : null}
-
-						{borrowerType === 'guest' ? (
-							<>
-								<Field>
-									<FieldLabel htmlFor='guestName'>
-										{t('assets:borrowingForm.guestName')}
-									</FieldLabel>
-									<Input
-										id='guestName'
-										value={guestName}
-										onChange={(event) => setGuestName(event.target.value)}
-									/>
-								</Field>
-								<Field>
-									<FieldLabel htmlFor='guestPhone'>
-										{t('assets:borrowingForm.guestPhone')}
-									</FieldLabel>
-									<CountryPhoneField id='guestPhone' onChange={setGuestPhone} />
-								</Field>
-								<Field>
-									<FieldLabel htmlFor='guestIdType'>
-										{t('assets:borrowingForm.guestIdType')}
-									</FieldLabel>
-									<NativeSelect
-										id='guestIdType'
-										value={guestIdType}
-										onChange={(event) =>
-											setGuestIdType(event.target.value as TGuestIdType | '')
-										}
-									>
-										<option value=''>—</option>
-										{GUEST_ID_TYPES.map((type) => (
-											<option key={type} value={type}>
-												{t(`assets:guestIdType.${type}` as 'assets:guestIdType.ktp')}
-											</option>
-										))}
-									</NativeSelect>
-								</Field>
-								<Field>
-									<FieldLabel htmlFor='guestIdNumber'>
-										{t('assets:borrowingForm.guestIdNumber')}
-									</FieldLabel>
-									<Input
-										id='guestIdNumber'
-										value={guestIdNumber}
-										onChange={(event) => setGuestIdNumber(event.target.value)}
-									/>
-								</Field>
-								<Field>
-									<FieldLabel htmlFor='guestAddress'>
-										{t('assets:borrowingForm.guestAddress')}
-									</FieldLabel>
-									<Input
-										id='guestAddress'
-										value={guestAddressText}
-										onChange={(event) =>
-											setGuestAddressText(event.target.value)
-										}
-									/>
-								</Field>
-								<Field>
-									<FieldLabel htmlFor='guestIdDocumentRef'>
-										{t('assets:borrowingForm.guestDocumentRef')}
-									</FieldLabel>
-									<Input
-										id='guestIdDocumentRef'
-										value={guestIdDocumentRef}
-										onChange={(event) =>
-											setGuestIdDocumentRef(event.target.value)
-										}
-									/>
-								</Field>
-								<p className='text-xs text-muted-foreground'>
-									{t('assets:borrowingForm.identityHint')}
-								</p>
-							</>
-						) : null}
-
-						<Field>
-							<FieldLabel htmlFor='purpose'>
-								{t('assets:borrowingForm.purpose')}
-							</FieldLabel>
-							<NativeSelect
-								id='purpose'
-								value={purpose}
-								onChange={(event) =>
-									setPurpose(event.target.value as TBorrowingPurpose)
-								}
-							>
-								{BORROWING_PURPOSES.map((option) => (
-									<option key={option} value={option}>
-										{t(
-											`assets:borrowingPurpose.${option}` as 'assets:borrowingPurpose.rental',
-										)}
-									</option>
-								))}
-							</NativeSelect>
-						</Field>
-
-						<Field>
-							<FieldLabel htmlFor='dueAt'>
-								{t('assets:borrowingForm.dueAt')}
-							</FieldLabel>
-							<DatePicker
-								id='dueAt'
-								value={dueAt}
-								onChange={setDueAt}
+					{borrowerType === 'user' ? (
+						<FormField
+							id='borrowerUserId'
+							label={t('assets:borrowingForm.userId')}
+							required
+							description={t('assets:borrowingForm.userHint')}
+							error={errors.borrowerUserId}
+						>
+							<BorrowerCombobox
+								id='borrowerUserId'
+								type='user'
+								value={borrowerUser}
+								onChange={setBorrowerUser}
 							/>
-						</Field>
+						</FormField>
+					) : null}
 
-						<Field>
-							<FieldLabel htmlFor='notes' optional>
-								{t('assets:borrowingForm.notes')}
-							</FieldLabel>
-							<Input
-								id='notes'
-								value={notes}
-								onChange={(event) => setNotes(event.target.value)}
+					{borrowerType === 'customer' ? (
+						<FormField id='borrowerCustomerId' label={t('assets:borrowingForm.customerId')} required error={errors.borrowerCustomerId}>
+							<BorrowerCombobox
+								id='borrowerCustomerId'
+								type='customer'
+								value={borrowerCustomer}
+								onChange={setBorrowerCustomer}
 							/>
-						</Field>
+						</FormField>
+					) : null}
 
-						<Field>
-							<FieldLabel htmlFor='unitInput'>
-								{t('assets:borrowingForm.units')}
-							</FieldLabel>
-							<FieldDescription>
-								{t('assets:borrowingForm.unitsDescription')}
-							</FieldDescription>
-							<div className='flex gap-2'>
-								<UnitCombobox
-									id='unitInput'
-									value={unitPick}
-									onChange={setUnitPick}
-									excludeIds={units.map((unit) => unit.itemId)}
+					{borrowerType === 'guest' ? (
+						<>
+							<FormField id='guestName' label={t('assets:borrowingForm.guestName')} required error={errors.guestName}>
+								<Input
+									id='guestName'
+									maxLength={200}
+									aria-invalid={Boolean(errors.guestName)}
+									value={guestName}
+									onChange={(event) => setGuestName(event.target.value)}
 								/>
+							</FormField>
+							<FormField id='guestPhone' label={t('assets:borrowingForm.guestPhone')} required error={errors.guestPhone}>
+								<CountryPhoneField id='guestPhone' onChange={setGuestPhone} />
+							</FormField>
+							<FormField id='guestIdType' label={t('assets:borrowingForm.guestIdType')} optional>
+								<NativeSelect
+									id='guestIdType'
+									value={guestIdType}
+									onChange={(event) =>
+										setGuestIdType(event.target.value as TGuestIdType | '')
+									}
+								>
+									<option value=''>—</option>
+									{GUEST_ID_TYPES.map((type) => (
+										<option key={type} value={type}>
+											{t(`assets:guestIdType.${type}` as 'assets:guestIdType.ktp')}
+										</option>
+									))}
+								</NativeSelect>
+							</FormField>
+							<FormField id='guestIdNumber' label={t('assets:borrowingForm.guestIdNumber')} required error={errors.guestIdNumber}>
+								<Input
+									id='guestIdNumber'
+									maxLength={100}
+									aria-invalid={Boolean(errors.guestIdNumber)}
+									value={guestIdNumber}
+									onChange={(event) => setGuestIdNumber(event.target.value)}
+								/>
+							</FormField>
+							<FormField id='guestAddress' label={t('assets:borrowingForm.guestAddress')} optional>
+								<Input
+									id='guestAddress'
+									value={guestAddressText}
+									onChange={(event) =>
+										setGuestAddressText(event.target.value)
+									}
+								/>
+							</FormField>
+							<FormField id='guestIdDocumentRef' label={t('assets:borrowingForm.guestDocumentRef')} optional>
+								<Input
+									id='guestIdDocumentRef'
+									value={guestIdDocumentRef}
+									onChange={(event) =>
+										setGuestIdDocumentRef(event.target.value)
+									}
+								/>
+							</FormField>
+							<p className='text-xs text-muted-foreground'>
+								{t('assets:borrowingForm.identityHint')}
+							</p>
+						</>
+					) : null}
+				</FieldGroup>
+			</section>
+
+			<section className='flex flex-col gap-4'>
+				<h3 className='text-sm font-semibold'>{t('assets:borrowingForm.detailsSection')}</h3>
+				<FieldGroup className='grid gap-4 sm:grid-cols-2'>
+					<FormField id='purpose' label={t('assets:borrowingForm.purpose')} required>
+						<NativeSelect
+							id='purpose'
+							value={purpose}
+							onChange={(event) =>
+								setPurpose(event.target.value as TBorrowingPurpose)
+							}
+						>
+							{BORROWING_PURPOSES.map((option) => (
+								<option key={option} value={option}>
+									{t(
+										`assets:borrowingPurpose.${option}` as 'assets:borrowingPurpose.rental',
+									)}
+								</option>
+							))}
+						</NativeSelect>
+					</FormField>
+
+					<FormField id='dueAt' label={t('assets:borrowingForm.dueAt')} required error={errors.dueAt}>
+						<DatePicker
+							id='dueAt'
+							value={dueAt}
+							onChange={setDueAt}
+						/>
+					</FormField>
+
+					<FormField id='notes' label={t('assets:borrowingForm.notes')} optional className='sm:col-span-2'>
+						<Input
+							id='notes'
+							value={notes}
+							onChange={(event) => setNotes(event.target.value)}
+						/>
+					</FormField>
+				</FieldGroup>
+			</section>
+
+			<section className='flex flex-col gap-4'>
+				<h3 className='text-sm font-semibold'>{t('assets:borrowingForm.units')}</h3>
+				<FormField
+					id='unitInput'
+					label={t('assets:borrowingForm.unit')}
+					required
+					description={t('assets:borrowingForm.unitsDescription')}
+					error={errors.unitInput}
+				>
+					<div className='flex gap-2'>
+						<UnitCombobox
+							id='unitInput'
+							value={unitPick}
+							onChange={setUnitPick}
+							excludeIds={units.map((unit) => unit.itemId)}
+						/>
+						<Button
+							type='button'
+							variant='secondary'
+							onClick={addUnit}
+							disabled={!unitPick}
+						>
+							{t('assets:borrowingForm.addUnit')}
+						</Button>
+					</div>
+				</FormField>
+				{units.length === 0 ? (
+					<p className='text-xs text-muted-foreground'>
+						{t('assets:borrowingForm.emptyLines')}
+					</p>
+				) : (
+					<ol className='space-y-1 text-sm'>
+						{units.map((unit) => (
+							<li
+								key={unit.key}
+								className='flex items-center justify-between gap-2'
+							>
+								<Badge variant='outline' className='font-mono text-xs'>
+									{unit.label}
+								</Badge>
 								<Button
 									type='button'
-									variant='secondary'
-									onClick={addUnit}
-									disabled={!unitPick}
+									size='sm'
+									variant='ghost'
+									onClick={() =>
+										setUnits((current) =>
+											current.filter((row) => row.key !== unit.key),
+										)
+									}
 								>
-									{t('assets:borrowingForm.addUnit')}
+									{t('assets:borrowingForm.removeUnit')}
 								</Button>
-							</div>
-							{units.length === 0 ? (
-								<p className='text-xs text-muted-foreground'>
-									{t('assets:borrowingForm.emptyLines')}
-								</p>
-							) : (
-								<ol className='space-y-1 text-sm'>
-									{units.map((unit) => (
-										<li
-											key={unit.key}
-											className='flex items-center justify-between gap-2'
-										>
-											<Badge variant='outline' className='font-mono text-xs'>
-												{unit.label}
-											</Badge>
-											<Button
-												type='button'
-												size='sm'
-												variant='ghost'
-												onClick={() =>
-													setUnits((current) =>
-														current.filter((row) => row.key !== unit.key),
-													)
-												}
-											>
-												{t('assets:borrowingForm.removeUnit')}
-											</Button>
-										</li>
-									))}
-								</ol>
-							)}
-						</Field>
-					</FieldGroup>
-				</CardContent>
-				<CardFooter className='justify-end gap-2'>
-					<Button type='submit' disabled={!canSubmit}>
-						{creation.isPending
-							? t('assets:borrowingForm.creating')
-							: t('assets:borrowingForm.create')}
+							</li>
+						))}
+					</ol>
+				)}
+			</section>
+
+			<div className='flex justify-end gap-2'>
+				{onCancel ? (
+					<Button type='button' variant='outline' onClick={onCancel}>
+						{t('common:action.cancel')}
 					</Button>
-				</CardFooter>
-			</Card>
+				) : null}
+				<Button type='submit' disabled={creation.isPending}>
+					{creation.isPending
+						? t('assets:borrowingForm.creating')
+						: t('assets:borrowingForm.create')}
+				</Button>
+			</div>
 		</form>
 	);
 }
@@ -429,7 +428,7 @@ export function BorrowingCreateDialog({
 			title={t('assets:borrowingForm.new')}
 			description={t('assets:borrowingForm.newDescription')}
 		>
-			<BorrowingForm onCreated={() => onOpenChange(false)} />
+			<BorrowingForm onCreated={() => onOpenChange(false)} onCancel={() => onOpenChange(false)} />
 		</FormDialog>
 	);
 }

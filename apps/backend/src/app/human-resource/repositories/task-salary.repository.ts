@@ -1,5 +1,5 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
-import { employeeTasks, employeeSalaryRecords } from '@drizzle/schemas/human-resource.schema';
+import { employeeTasks, employeeSalaryRecordItems, employeeSalaryRecords } from '@drizzle/schemas/human-resource.schema';
 import type { TTx } from '@drizzle/types';
 import { and, asc, count, desc, eq, isNull, sql, gte, lt, inArray } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
@@ -259,5 +259,32 @@ export class SalaryRepository implements ISalaryRepository {
 			bpjsEmployee: Number(totals?.bpjsEmployee ?? 0),
 			bpjsCompany: Number(totals?.bpjsCompany ?? 0),
 		};
+	}
+
+	listItems(recordIds: string[]) {
+		if (recordIds.length === 0) return Promise.resolve([]);
+		return this.database
+			.select()
+			.from(employeeSalaryRecordItems)
+			.where(and(inArray(employeeSalaryRecordItems.salaryRecordId, recordIds), isNull(employeeSalaryRecordItems.deletedAt)))
+			.orderBy(asc(employeeSalaryRecordItems.position), asc(employeeSalaryRecordItems.createdAt));
+	}
+
+	async replaceItems(
+		recordId: string,
+		items: { kind: 'allowance' | 'deduction'; category: string; description: string | null; amount: number }[],
+		actorUserId: string,
+		tx?: TTx,
+	) {
+		const db = tx ?? this.database;
+		const now = new Date();
+		await db
+			.update(employeeSalaryRecordItems)
+			.set({ deletedAt: now, updatedAt: now })
+			.where(and(eq(employeeSalaryRecordItems.salaryRecordId, recordId), isNull(employeeSalaryRecordItems.deletedAt)));
+		if (items.length === 0) return;
+		await db.insert(employeeSalaryRecordItems).values(
+			items.map((item, position) => ({ ...item, salaryRecordId: recordId, position, createdBy: actorUserId, createdAt: now, updatedAt: now })),
+		);
 	}
 }

@@ -11,6 +11,7 @@ import {
 	CardTitle,
 } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ims-erp/ui/components/tabs';
 import { Field } from '@ims-erp/ui/components/field';
 import { FileSpreadsheet, FileText, Download } from 'lucide-react';
 import { useState } from 'react';
@@ -88,9 +89,9 @@ export function ReportsPage() {
 	}
 
 	return (
-		<div className='space-y-8'>
+		<div className='space-y-6'>
 			<div>
-				<h1 className='text-xl font-semibold'>{t('finance:reports.title')}</h1>
+				<h1 className='text-2xl font-bold'>{t('finance:reports.title')}</h1>
 				<p className='text-muted-foreground text-sm'>
 					{t('finance:reports.description')}
 				</p>
@@ -120,9 +121,26 @@ export function ReportsPage() {
 				</CardContent>
 			</Card>
 
-			<section className='space-y-3'>
-				<h2 className='text-lg font-semibold'>{t('finance:reports.group.financial')}</h2>
+			{/* U-10 D3: one report at a time instead of a ±6,000 px page. */}
+			<Tabs defaultValue='pl' className='gap-4'>
+			<div className='flex flex-col gap-2'>
+				{REPORT_TAB_GROUPS.map(({ group, tabs }) => (
+					<div key={group} className='flex flex-wrap items-center gap-2'>
+						<span className='w-44 shrink-0 text-xs font-medium text-muted-foreground'>
+							{t(`finance:reports.group.${group}`)}
+						</span>
+						<TabsList className='h-auto flex-wrap'>
+							{tabs.map((tab) => (
+								<TabsTrigger key={tab} value={tab} className='flex-none px-3'>
+									{t(`finance:reports.tab.${tab}`)}
+								</TabsTrigger>
+							))}
+						</TabsList>
+					</div>
+				))}
+			</div>
 
+			<TabsContent keepMounted value='pl'>
 				<ReportCard
 					title={t('finance:reports.tab.pl')}
 					action={
@@ -158,6 +176,9 @@ export function ReportsPage() {
 					)}
 				</ReportCard>
 
+			</TabsContent>
+
+			<TabsContent keepMounted value='balanceSheet'>
 				<ReportCard
 					title={t('finance:reports.tab.balanceSheet')}
 					action={
@@ -200,6 +221,9 @@ export function ReportsPage() {
 					)}
 				</ReportCard>
 
+			</TabsContent>
+
+			<TabsContent keepMounted value='cashFlow'>
 				<ReportCard
 					title={t('finance:reports.tab.cashFlow')}
 					action={
@@ -239,48 +263,67 @@ export function ReportsPage() {
 						<EmptyState icon={FileSpreadsheet} title={t('finance:reports.run')} />
 					)}
 				</ReportCard>
-			</section>
+			</TabsContent>
 
-			<section className='space-y-3'>
-				<h2 className='text-lg font-semibold'>{t('finance:reports.group.ledger')}</h2>
+			<TabsContent keepMounted value='trialBalance'>
 				<TrialBalanceReport startDate={applied.startDate} endDate={applied.endDate} />
+			</TabsContent>
+			<TabsContent keepMounted value='generalLedger'>
 				<GeneralLedgerReport startDate={applied.startDate} endDate={applied.endDate} />
-			</section>
+			</TabsContent>
 
-			<section className='space-y-3'>
-				<h2 className='text-lg font-semibold'>{t('finance:reports.group.management')}</h2>
-
+			<TabsContent keepMounted value='pack'>
 				<ReportCard title={t('finance:reports.tab.pack')}>
 					<ManagementPackReport />
 				</ReportCard>
+			</TabsContent>
 
+			<TabsContent keepMounted value='forecast'>
 				<ReportCard title={t('finance:reports.tab.forecast')}>
 					<CashForecastReport />
 				</ReportCard>
+			</TabsContent>
 
+			<TabsContent keepMounted value='statements'>
 				<ReportCard title={t('finance:reports.tab.statements')}>
 					<StatementsReport startDate={applied.startDate} endDate={applied.endDate} />
 				</ReportCard>
+			</TabsContent>
 
+			<TabsContent keepMounted value='ratios'>
 				<ReportCard title={t('finance:reports.tab.ratios')}>
 					<RatiosReport startDate={applied.startDate} endDate={applied.endDate} />
 				</ReportCard>
+			</TabsContent>
 
+			<TabsContent keepMounted value='profitability'>
 				<ReportCard title={t('finance:reports.tab.profitability')}>
 					<ProfitabilityReport startDate={applied.startDate} endDate={applied.endDate} />
 				</ReportCard>
+			</TabsContent>
 
+			<TabsContent keepMounted value='projectCosting'>
 				<ReportCard title={t('finance:reports.tab.projectCosting')}>
 					<ProjectCostingReport startDate={applied.startDate} endDate={applied.endDate} />
 				</ReportCard>
+			</TabsContent>
 
+			<TabsContent keepMounted value='costCenters'>
 				<ReportCard title={t('finance:reports.tab.costCenters')}>
 					<CostCenterPlReport startDate={applied.startDate} endDate={applied.endDate} />
 				</ReportCard>
-			</section>
+			</TabsContent>
+			</Tabs>
 		</div>
 	);
 }
+
+/** The report tabs, grouped as the old page sections (U-10 D3). */
+const REPORT_TAB_GROUPS = [
+	{ group: 'financial', tabs: ['pl', 'balanceSheet', 'cashFlow'] },
+	{ group: 'ledger', tabs: ['trialBalance', 'generalLedger'] },
+	{ group: 'management', tabs: ['pack', 'forecast', 'statements', 'ratios', 'profitability', 'projectCosting', 'costCenters'] },
+] as const;
 
 /** One report section: a titled card, with an optional header action. */
 function ReportCard({

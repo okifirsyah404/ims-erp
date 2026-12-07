@@ -7,10 +7,10 @@
  */
 const inventory = {
 	// B-29 (KF-G1).
-	'manualStock.receiveTitle': 'Terima stok',
+	'manualStock.receiveTitle': 'Terima Stok',
 	'manualStock.receiveDescription':
 		'Catat barang masuk gudang di luar Penerimaan Barang (PO): sisa bahan dari proyek, stok sendiri, atau barang yang ditemukan saat hitung stok.',
-	'manualStock.issueTitle': 'Keluarkan stok',
+	'manualStock.issueTitle': 'Keluarkan Stok',
 	'manualStock.issueDescription':
 		'Catat barang keluar gudang untuk bahan proyek atau pemakaian sendiri. Barang yang dikeluarkan ke proyek dihitung sebagai biaya bahan proyek itu.',
 	'manualStock.warehouse': 'Gudang',
@@ -94,7 +94,7 @@ const inventory = {
 	'materialBalances.empty': 'Tidak ada saldo material yang cocok.',
 
 	// Movement ledger.
-	'movements.title': 'Pergerakan stok',
+	'movements.title': 'Mutasi Barang',
 	'movements.description':
 		'Buku besar. Setiap pergerakan hanya bisa ditambah; koreksi berupa baris baru, bukan perubahan.',
 	'movements.empty': 'Belum ada pergerakan tercatat.',
@@ -106,6 +106,7 @@ const inventory = {
 	'movements.occurredAt': 'Waktu',
 	'movements.reference': 'Rujukan',
 	'movements.notes': 'Catatan',
+	'movements.warehouse': 'Gudang',
 	'movements.reverse': 'Balik',
 	'movements.reverseConfirm': 'Balik pergerakan ini?',
 	'movements.reverseConfirmBody':
@@ -130,7 +131,7 @@ const inventory = {
 	'movements.status.reversed': 'Dibalik',
 
 	// Adjustments list.
-	'adjustments.title': 'Penyesuaian stok',
+	'adjustments.title': 'Penyesuaian Stok',
 	'adjustments.description':
 		'Hasil hitung fisik baru menjadi pergerakan setelah disetujui dan dicatat.',
 	'adjustments.new': 'Penyesuaian baru',
@@ -181,6 +182,10 @@ const inventory = {
 	'adjustmentActions.approved': 'Penyesuaian disetujui',
 	'adjustmentActions.rejected': 'Penyesuaian ditolak',
 	'adjustmentActions.cancelled': 'Penyesuaian dibatalkan',
+	'adjustmentActions.submitConfirmTitle': 'Ajukan penyesuaian {{code}}?',
+	'adjustmentActions.submitConfirmBody': 'Penyesuaian dikirim untuk disetujui dan tidak bisa diubah lagi.',
+	'adjustmentActions.cancelConfirmTitle': 'Batalkan penyesuaian {{code}}?',
+	'adjustmentActions.cancelConfirmBody': 'Draf ditutup permanen dan tidak bisa diajukan lagi.',
 	'adjustmentActions.posted': 'Penyesuaian dicatat ke stok',
 	'adjustmentForm.savedDraft': 'Penyesuaian {{code}} disimpan sebagai draf',
 	'adjustmentForm.costByApprover': 'Harga tidak diisi di sini: baris yang menambah stok memakai harga rata-rata barang, dan Pemilik bisa mengubahnya saat menyetujui.',
@@ -215,8 +220,6 @@ const inventory = {
 	'adjustmentForm.lineNote': 'Catatan',
 	'adjustmentForm.addLine': 'Tambah baris',
 	'adjustmentForm.removeLine': 'Hapus',
-	'adjustmentForm.create': 'Buat penyesuaian',
-	'adjustmentForm.creating': 'Membuat…',
 	'adjustmentForm.emptyLines': 'Tambahkan minimal satu baris.',
 
 	'adjustmentForm.unitCost': 'Harga pokok per unit (Rp)',

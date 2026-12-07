@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDateTime } from '@/lib/format';
 
 import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
@@ -13,7 +14,11 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { Field, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { acceptOrFocus, causeMessage, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { Input } from '@ims-erp/ui/components/input';
 import { NativeSelect, NativeSelectOption } from '@ims-erp/ui/components/native-select';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
@@ -42,8 +47,15 @@ import {
  * whether one is loaded (and its last four characters), and the dialogs use
  * password inputs that are never pre-filled.
  */
-export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
-	const { t } = useTranslation(['settings', 'common']);
+export function PaymentGatewaysPanel({
+	canEdit,
+	header,
+}: {
+	canEdit: boolean;
+	/** Renders the page header with the "add" action on its right (U-10 D1). */
+	header: (action: ReactNode) => ReactNode;
+}) {
+	const { t, i18n } = useTranslation(['settings', 'common']);
 	const queryClient = useQueryClient();
 	const { data = [], isPending, isError, error } = useQuery(gatewaysQueryOptions());
 	const [dialog, setDialog] = useState<{ gateway: TGateway | null } | null>(null);
@@ -72,9 +84,9 @@ export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
 				),
 			},
 			{
-				accessorKey: 'provider',
+				id: 'provider',
 				header: t('settings:paymentGateways.provider'),
-				meta: { cellClassName: 'font-mono text-xs' },
+				cell: ({ row }) => t(`settings:paymentGateways.providerName.${row.original.provider}`),
 			},
 			{
 				id: 'mode',
@@ -121,7 +133,7 @@ export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
 				header: t('settings:paymentGateways.rotatedAt'),
 				cell: ({ row }) =>
 					row.original.rotatedAt
-						? new Date(row.original.rotatedAt).toLocaleString()
+						? formatDateTime(row.original.rotatedAt, i18n.language)
 						: t('settings:paymentGateways.neverRotated'),
 			},
 		];
@@ -156,22 +168,28 @@ export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
 		];
 		// makeDefault only closes over t/refresh, which are stable per render of t.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [canEdit, t]);
+	}, [canEdit, i18n.language, t]);
 
-	if (isPending) return <SectionSkeleton lines={5} />;
-	if (isError) return <ErrorState error={error} bordered />;
+	if (isPending || isError) {
+		return (
+			<div className='flex flex-col gap-4'>
+				{header(null)}
+				{isPending ? <SectionSkeleton lines={5} /> : <ErrorState error={error} bordered />}
+			</div>
+		);
+	}
 
 	return (
 		<div className='flex flex-col gap-4'>
-			{canEdit && (
-				<div>
+			{header(
+				canEdit ? (
 					<Button onClick={() => setDialog({ gateway: null })}>
 						<Plus data-icon='inline-start' />
 						{t('settings:paymentGateways.add')}
 					</Button>
-				</div>
+				) : null,
 			)}
-			<DataTableCard title={t('settings:paymentGateways.title')}>
+			<DataTableCard>
 				{data.length === 0 ? (
 					<p className='text-sm text-muted-foreground'>{t('settings:paymentGateways.empty')}</p>
 				) : (
@@ -193,6 +211,11 @@ export function PaymentGatewaysPanel({ canEdit }: { canEdit: boolean }) {
 	);
 }
 
+/**
+ * Add or edit a payment gateway (U-7g, F104), P7-6 pattern: code and name
+ * are required and checked on submit (no browser tooltips), providers show
+ * their brand name, and a refused save stays on the dialog.
+ */
 function GatewayDialog({
 	gateway,
 	onClose,
@@ -213,9 +236,39 @@ function GatewayDialog({
 	const [secret, setSecret] = useState('');
 	const [webhookToken, setWebhookToken] = useState('');
 	const [submitting, setSubmitting] = useState(false);
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
+
+	function validate(): TFormErrors {
+		const required = (label: string) => t('common:formError.required', { label });
+		const codeLabel = t('settings:paymentGateways.code');
+		const nameLabel = t('settings:paymentGateways.name');
+		const secretLength = (value: string, label: string) =>
+			value && value.length < 8 ? t('common:formError.minLength', { label, min: 8 }) : undefined;
+		return {
+			'gateway-code': !isNew
+				? undefined
+				: !code.trim()
+					? required(codeLabel)
+					: code.trim().length < 2
+						? t('common:formError.minLength', { label: codeLabel, min: 2 })
+						: !/^[A-Za-z0-9_-]+$/.test(code.trim())
+							? t('common:formError.invalidFormatExample', { label: codeLabel, example: 'xendit-utama' })
+							: undefined,
+			'gateway-name': !name.trim()
+				? required(nameLabel)
+				: name.trim().length < 2
+					? t('common:formError.minLength', { label: nameLabel, min: 2 })
+					: undefined,
+			'gateway-secret': secretLength(secret, t('settings:paymentGateways.secret')),
+			'gateway-webhook-token': secretLength(webhookToken, t('settings:paymentGateways.webhookToken')),
+		};
+	}
 
 	async function submit(event: React.FormEvent) {
 		event.preventDefault();
+		setFormMessage(null);
+		if (!acceptOrFocus(validate(), setErrors)) return;
 		setSubmitting(true);
 		try {
 			const secrets = {
@@ -229,7 +282,7 @@ function GatewayDialog({
 			}
 			onSaved();
 		} catch (cause) {
-			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+			setFormMessage(causeMessage(cause, t('common:error.failed')));
 		} finally {
 			setSubmitting(false);
 		}
@@ -238,7 +291,7 @@ function GatewayDialog({
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
 			<DialogContent className='sm:max-w-lg'>
-				<form onSubmit={(event) => void submit(event)}>
+				<form noValidate className='flex flex-col gap-4' onSubmit={(event) => void submit(event)}>
 					<DialogHeader>
 						<DialogTitle>
 							{isNew
@@ -247,11 +300,12 @@ function GatewayDialog({
 						</DialogTitle>
 						<DialogDescription>{t('settings:paymentGateways.dialogDescription')}</DialogDescription>
 					</DialogHeader>
-					<FieldGroup className='py-4'>
+					<RequiredLegend />
+					<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+					<FieldGroup>
 						{isNew && (
 							<>
-								<Field>
-									<FieldLabel htmlFor='gateway-provider'>{t('settings:paymentGateways.provider')}</FieldLabel>
+								<FormField id='gateway-provider' label={t('settings:paymentGateways.provider')} required>
 									<NativeSelect
 										id='gateway-provider'
 										className='w-full'
@@ -260,40 +314,39 @@ function GatewayDialog({
 									>
 										{GATEWAY_PROVIDERS.map((value) => (
 											<NativeSelectOption key={value} value={value}>
-												{value}
+												{t(`settings:paymentGateways.providerName.${value}`)}
 											</NativeSelectOption>
 										))}
 									</NativeSelect>
-								</Field>
-								<Field>
-									<FieldLabel htmlFor='gateway-code'>{t('settings:paymentGateways.code')}</FieldLabel>
+								</FormField>
+								<FormField
+									id='gateway-code'
+									label={t('settings:paymentGateways.code')}
+									required
+									description={t('settings:paymentGateways.codeHint')}
+									error={errors['gateway-code']}
+								>
 									<Input
 										id='gateway-code'
 										className='font-mono'
-										required
-										minLength={2}
 										maxLength={32}
-										pattern='[A-Za-z0-9_\-]+'
+										aria-invalid={Boolean(errors['gateway-code'])}
 										value={code}
 										onChange={(event) => setCode(event.target.value)}
 									/>
-									<FieldDescription>{t('settings:paymentGateways.codeHint')}</FieldDescription>
-								</Field>
+								</FormField>
 							</>
 						)}
-						<Field>
-							<FieldLabel htmlFor='gateway-name'>{t('settings:paymentGateways.name')}</FieldLabel>
+						<FormField id='gateway-name' label={t('settings:paymentGateways.name')} required error={errors['gateway-name']}>
 							<Input
 								id='gateway-name'
-								required
-								minLength={2}
 								maxLength={120}
+								aria-invalid={Boolean(errors['gateway-name'])}
 								value={name}
 								onChange={(event) => setName(event.target.value)}
 							/>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='gateway-mode'>{t('settings:paymentGateways.mode')}</FieldLabel>
+						</FormField>
+						<FormField id='gateway-mode' label={t('settings:paymentGateways.mode')} required>
 							<NativeSelect
 								id='gateway-mode'
 								className='w-full'
@@ -308,7 +361,7 @@ function GatewayDialog({
 									</NativeSelectOption>
 								))}
 							</NativeSelect>
-						</Field>
+						</FormField>
 						<Field orientation='horizontal'>
 							<Checkbox
 								id='gateway-active'
@@ -317,40 +370,40 @@ function GatewayDialog({
 							/>
 							<FieldLabel htmlFor='gateway-active'>{t('common:status.active')}</FieldLabel>
 						</Field>
-						<Field>
-							<FieldLabel htmlFor='gateway-secret'>{t('settings:paymentGateways.secret')}</FieldLabel>
+						<FormField
+							id='gateway-secret'
+							label={t('settings:paymentGateways.secret')}
+							optional
+							description={isNew ? t('settings:paymentGateways.secretHintNew') : t('settings:paymentGateways.secretHintRotate')}
+							error={errors['gateway-secret']}
+						>
 							<Input
 								id='gateway-secret'
 								type='password'
 								autoComplete='new-password'
-								minLength={8}
 								maxLength={512}
+								aria-invalid={Boolean(errors['gateway-secret'])}
 								value={secret}
 								onChange={(event) => setSecret(event.target.value)}
 							/>
-							<FieldDescription>
-								{isNew
-									? t('settings:paymentGateways.secretHintNew')
-									: t('settings:paymentGateways.secretHintRotate')}
-							</FieldDescription>
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='gateway-webhook-token'>{t('settings:paymentGateways.webhookToken')}</FieldLabel>
+						</FormField>
+						<FormField
+							id='gateway-webhook-token'
+							label={t('settings:paymentGateways.webhookToken')}
+							optional
+							description={isNew ? t('settings:paymentGateways.secretHintNew') : t('settings:paymentGateways.secretHintRotate')}
+							error={errors['gateway-webhook-token']}
+						>
 							<Input
 								id='gateway-webhook-token'
 								type='password'
 								autoComplete='new-password'
-								minLength={8}
 								maxLength={512}
+								aria-invalid={Boolean(errors['gateway-webhook-token'])}
 								value={webhookToken}
 								onChange={(event) => setWebhookToken(event.target.value)}
 							/>
-							<FieldDescription>
-								{isNew
-									? t('settings:paymentGateways.secretHintNew')
-									: t('settings:paymentGateways.secretHintRotate')}
-							</FieldDescription>
-						</Field>
+						</FormField>
 					</FieldGroup>
 					<DialogFooter>
 						<Button type='button' variant='outline' onClick={onClose}>

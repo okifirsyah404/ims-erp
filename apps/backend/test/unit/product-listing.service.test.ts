@@ -316,14 +316,6 @@ describe('public catalog', () => {
 		expect((await service.search('kamera', 5)).products.map((row) => row.slug)).toEqual([
 			'kamera-cctv',
 		]);
-		expect(await service.matchProducts(['gate'], 3)).toEqual([
-			{
-				name: 'Swing Gate',
-				category: 'Gerbang Otomatis',
-				price: 12_000_000,
-				stock: 'preorder',
-			},
-		]);
 	});
 
 	test('cart pricing on the server: quotation and unknown lines are flagged and free', async () => {

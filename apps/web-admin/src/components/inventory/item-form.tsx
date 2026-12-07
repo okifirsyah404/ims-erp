@@ -11,8 +11,10 @@ import {
 	CardHeader,
 	CardTitle,
 } from '@ims-erp/ui/components/card';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { Field, FieldDescription, FieldError, FieldGroup } from '@ims-erp/ui/components/field';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
+import { focusControl } from '@/lib/form-validation';
 import { DialogFooter } from '@ims-erp/ui/components/dialog';
 import { Input } from '@ims-erp/ui/components/input';
 import { Checkbox } from '@ims-erp/ui/components/checkbox';
@@ -28,7 +30,6 @@ import { minorToRupiah, rupiahToMinor } from '@/lib/format';
 import { ImageGalleryField } from '@/components/image-gallery-field';
 import { ProductCompositionEditor } from '@/components/inventory/product-composition';
 import { toCompositionDrafts, toCompositionLines, type TCompositionDraft } from '@/lib/product-composition';
-import { toast } from '@/components/toast';
 import { catalogCategoriesQueryOptions } from '@/lib/item-category-api';
 import {
 	catalogPath,
@@ -58,6 +59,7 @@ export function ItemForm({
 	defaultItemKind,
 	compact,
 	submitting,
+	formMessage = null,
 	onSubmit,
 	onCancel,
 }: {
@@ -68,6 +70,8 @@ export function ItemForm({
 	/** Hides the page heading — the dialog wrapper supplies its own. */
 	compact?: boolean;
 	submitting: boolean;
+	/** Server refusal of the last save, kept on the form (P7-6). */
+	formMessage?: string | null;
 	/**
 	 * `imageFiles` are the pictures picked but not uploaded yet (create and
 	 * edit). The gallery endpoints are id-scoped, so the caller uploads them
@@ -117,13 +121,26 @@ export function ItemForm({
 		if (next !== productKind) setCategoryId('');
 	}
 
+	const [errors, setErrors] = useState<Partial<Record<'name' | 'sku' | 'item-composition', string>>>({});
+	const summary: TSummaryItem[] = Object.entries(errors).flatMap(([id, text]) => (text ? [{ id, text }] : []));
+
+	function validate() {
+		const next: typeof errors = {};
+		if (!name.trim()) next.name = t('common:formError.required', { label: t('product:items.name') });
+		if (!isEdit && !sku.trim()) next.sku = t('common:formError.required', { label: t('product:items.sku') });
+		if (productKind === 'product' && toCompositionLines(composition) === null) {
+			next['item-composition'] = t('product:composition.invalidQuantity');
+		}
+		return next;
+	}
+
 	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		const found = validate();
+		setErrors(found);
+		const first = Object.keys(found)[0];
+		if (first) return focusControl(first);
 		const compositionApplies = productKind === 'product';
-		if (compositionApplies && toCompositionLines(composition) === null) {
-			toast.error(t('product:composition.invalidQuantity'));
-			return;
-		}
 		const shared = {
 			name,
 			description: description || null,
@@ -152,21 +169,13 @@ export function ItemForm({
 		);
 	}
 
-	const submitLabel = submitting
-		? isEdit
-			? t('product:form.saving')
-			: t('product:form.creating')
-		: isEdit
-			? t('product:form.save')
-			: t('product:form.create');
-
 	const actions = (
 		<>
-			<Button type='submit' disabled={submitting || !name || !sku}>
-				{submitLabel}
-			</Button>
 			<Button type='button' variant='outline' onClick={onCancel}>
 				{t('common:action.cancel')}
+			</Button>
+			<Button type='submit' disabled={submitting}>
+				{submitting ? t('common:action.saving') : t('common:action.save')}
 			</Button>
 		</>
 	);
@@ -187,7 +196,7 @@ export function ItemForm({
 				)}
 
 				<Field>
-					<FieldLabel htmlFor='productKind'>{t('product:items.kind')}</FieldLabel>
+					<FieldLabel htmlFor='productKind' required={!isEdit}>{t('product:items.kind')}</FieldLabel>
 					<Select
 						value={productKind}
 						disabled={isEdit}
@@ -206,26 +215,28 @@ export function ItemForm({
 					</Select>
 				</Field>
 
-				<Field className='sm:col-span-2'>
-					<FieldLabel htmlFor='name'>{t('product:items.name')}</FieldLabel>
-					<Input id='name' value={name} required onChange={(event) => setName(event.target.value)} />
+				<Field className='sm:col-span-2' data-invalid={errors.name ? true : undefined}>
+					<FieldLabel htmlFor='name' required>{t('product:items.name')}</FieldLabel>
+					<Input id='name' value={name} aria-invalid={errors.name ? true : undefined} onChange={(event) => setName(event.target.value)} />
+					{errors.name && <FieldError>{errors.name}</FieldError>}
 				</Field>
 
-				<Field>
-					<FieldLabel htmlFor='sku'>{t('product:items.sku')}</FieldLabel>
+				<Field data-invalid={errors.sku ? true : undefined}>
+					<FieldLabel htmlFor='sku' required={!isEdit}>{t('product:items.sku')}</FieldLabel>
 					<Input
 						id='sku'
 						value={sku}
-						required
 						maxLength={64}
 						readOnly={isEdit}
 						disabled={isEdit}
+						aria-invalid={errors.sku ? true : undefined}
 						onChange={(event) => setSku(event.target.value)}
 					/>
+					{errors.sku && <FieldError>{errors.sku}</FieldError>}
 				</Field>
 
 				<Field>
-					<FieldLabel htmlFor='category'>{t('product:items.category')}</FieldLabel>
+					<FieldLabel htmlFor='category' optional>{t('product:items.category')}</FieldLabel>
 					<Select
 						value={categoryId === '' ? 'none' : categoryId}
 						onValueChange={(value: string | null) =>
@@ -312,7 +323,7 @@ export function ItemForm({
 		>
 			<FieldGroup className='grid gap-4 sm:grid-cols-2'>
 				<Field>
-					<FieldLabel htmlFor='unitLabel'>{t('product:items.unitLabel')}</FieldLabel>
+					<FieldLabel htmlFor='unitLabel' required>{t('product:items.unitLabel')}</FieldLabel>
 					<Select
 						value={unitLabel}
 						onValueChange={(value: string | null) => setUnitLabel(value as TItemUnitLabel)}
@@ -388,9 +399,9 @@ export function ItemForm({
 			description={t('product:form.section.specificationDescription')}
 		>
 			<Field>
+				<FieldLabel htmlFor='specification' optional>{t('product:items.specification')}</FieldLabel>
 				<Textarea
 					id='specification'
-					aria-label={t('product:items.specification')}
 					rows={4}
 					maxLength={4000}
 					value={specification}
@@ -408,7 +419,10 @@ export function ItemForm({
 				title={t('product:composition.title')}
 				description={t('product:form.section.compositionDescription')}
 			>
-				<ProductCompositionEditor value={composition} onChange={setComposition} disabled={submitting} />
+				<div id='item-composition' tabIndex={-1} className='flex flex-col gap-2 outline-none'>
+					<ProductCompositionEditor value={composition} onChange={setComposition} disabled={submitting} />
+					{errors['item-composition'] && <FieldError>{errors['item-composition']}</FieldError>}
+				</div>
 			</FormSection>
 		) : null;
 
@@ -425,7 +439,9 @@ export function ItemForm({
 				</div>
 			)}
 
-			<form onSubmit={handleSubmit} className='flex flex-col gap-6'>
+			<form noValidate onSubmit={handleSubmit} className='flex flex-col gap-6'>
+				<RequiredLegend />
+				<FormErrorSummary items={summary} formMessage={formMessage} />
 				{compact ? (
 					// A dialog is already a surface: plain stacked sections, sticky footer.
 					<div className='flex flex-col gap-6'>

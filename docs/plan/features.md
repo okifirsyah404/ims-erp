@@ -383,6 +383,12 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 ## M02 CRM and Sales
 
 ### implemented (follow-ups)
+- ERP-0277 U-18 searchable employee picker (2026-12-06, **done**, branch `feat/erp-0277-u18-pemilih-karyawan`): every employee field and filter on the HR pages is a type-to-search box (name or code) instead of a long dropdown. Browser UAT valid.
+- ERP-0278 U-14 employee page (2026-12-06, **done**, PR #292): roles as checkboxes without a default, personal data in the edit form and on `/accounts`, Detail action, archived filter with Restore, the employee export works again, tidier edit form and wider bank dialog.
+- ERP-0279 U-15 HR tasks (2026-12-06, **done**, PR #293): roomy two-column task dialog, a Tasks section with an add button on each employee page, demo tasks in the seeder. Browser UAT valid.
+- ERP-0280 U-16 work schedule (2026-12-06, **done**, branch `feat/erp-0280-u16-jadwal-kerja`): search the grid, tick employees and delete their schedules over a date range in one step (with a count and confirmation, audited), fill several chosen employees from a pattern, clearer shift label, wider dialogs. Browser UAT valid.
+- ERP-0281..ERP-0300 remaining UI/UX plan (2026-12-07, **done**, branch `feat/erp-0281-uiux-sisa`): HR pages (attendance, site visits, leave with doctor letters, overtime times and pay estimate, work reports, itemised payroll, freelance pay detail), confirmations, names and labels instead of ids and codes, one date/money format, glossary and titles, files and signatures, login pages, Indonesian seed labels, standard forms in every module, page layouts (report tabs, service records, key columns). Browser UAT valid. Seeder run-twice check (ERP-0296) still open.
+
 - ERP-0274 WA-2 customer-first leads (2026-12-05, **implemented**, UAT pending): lead dialog picks an existing customer or creates one (person, optional company, one address each), needs and product/component/material item lines; lead identity/phone/WhatsApp fields removed (contact comes from the customer); list/detail show customer and item labels; `.xlsx`/`.csv` import with template and per-row errors; conversion marks the existing customer's lead won and creates no customer. Evidence: `project/services/lead.service.ts`, `test/unit/lead.service.test.ts`, `/crm/leads` pages, migration `20261205024409_erp0274_customer_first_leads`; `progress.md` 2026-12-05.
 - ERP-0114 `/crm/customers` robustness (2026-11-23, **implemented**): one Better Auth account per customer person (username `{name}_{6 ms digits}`, default password `{username}12345678`, credentials shown once + emailed, verified email locked), one owner per customer company (`owner_customer_id`) + N staff, sectioned create/edit forms (identity, company incl. inline new company, contact, management) with photo upload, TanStack tables with server sort, filters and page size; global "(Optional)" labels, E.164 phone field, hidden number spinners. Evidence: `test/unit/customer.service.test.ts`, `test/unit/portal-account.test.ts`; `progress.md` 2026-11-23. Portal side is ERP-0115 (planned).
 - Before-sales follow-up reminders to WhatsApp through n8n: a lead whose
@@ -515,6 +521,9 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 - Pilot application licensing integration — T24. Needs pilot app source access.
 
 ## M04 n8n, WhatsApp, Website
+
+### in progress
+- ERP-0301 INT integrations (2026-12-07, **implemented, UAT pending**, branch `feat/erp-0301-integrations-api-webhook-mcp`, ADR-0034): the WhatsApp assistant and the n8n receiver are removed; staff get personal API keys, business events become a feed pushed to registered webhooks, the ERP sends its own staff notifications and customer emails, and a filtered API Docs page plus an MCP server expose a chosen set of endpoints. Website Catalog page moves into the product detail.
 
 ### done
 - Public catalog API for the website (`CatalogSource`) and the website

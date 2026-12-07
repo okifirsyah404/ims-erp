@@ -24,7 +24,7 @@ const tokenSubject = (organizationId: string, id: string) => `${organizationId}:
 
 /**
  * Invoice PDF and public link (B-41, KF-S2): the invoice page can download
- * the invoice as a PDF or send its link by WhatsApp or email without n8n.
+ * the invoice as a PDF or send its link by WhatsApp or email without an integration.
  *
  * @remarks
  * Same flow as the SPH (ERP-0067): Chromium renders the admin app's public

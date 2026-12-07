@@ -1,0 +1,391 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7c5b78a8-9cd6-4e6c-ac22-df63a7ff5689",
+  "prevIds": [
+    "5e5ecf73-ee26-4c67-808f-ba19825ec95f"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "automation",
+        "whatsapp_messages"
+      ],
+      "writes": [
+        "s|fk|automation.whatsapp_messages.whatsapp_messages_3jpsZTHEO1Jd_fkey",
+        "n|fk|automation.whatsapp_messages.whatsapp_messages_3jpsZTHEO1Jd_fkey",
+        "e|fk|automation.whatsapp_messages.whatsapp_messages_3jpsZTHEO1Jd_fkey",
+        "n|con|automation.whatsapp_messages.whatsapp_messages_3jpsZTHEO1Jd_fkey"
+      ],
+      "reads": [
+        "n|tbl|automation.whatsapp_messages",
+        "n|sch|automation",
+        "e|col|automation.whatsapp_messages.conversation_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "automation",
+        "whatsapp_messages"
+      ],
+      "writes": [
+        "s|fk|automation.whatsapp_messages.whatsapp_messages_faq_entry_id_faq_entries_id_fkey",
+        "n|fk|automation.whatsapp_messages.whatsapp_messages_faq_entry_id_faq_entries_id_fkey",
+        "e|fk|automation.whatsapp_messages.whatsapp_messages_faq_entry_id_faq_entries_id_fkey",
+        "n|con|automation.whatsapp_messages.whatsapp_messages_faq_entry_id_faq_entries_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|automation.whatsapp_messages",
+        "n|sch|automation",
+        "e|col|automation.whatsapp_messages.faq_entry_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "automation",
+        "faq_entries"
+      ],
+      "writes": [
+        "s|tbl|automation.faq_entries",
+        "n|tbl|automation.faq_entries",
+        "e|tbl|automation.faq_entries",
+        "n|rel|automation.faq_entries",
+        "n|type|automation.faq_entries"
+      ],
+      "reads": [
+        "n|sch|automation"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "automation",
+        "whatsapp_conversations"
+      ],
+      "writes": [
+        "s|tbl|automation.whatsapp_conversations",
+        "n|tbl|automation.whatsapp_conversations",
+        "e|tbl|automation.whatsapp_conversations",
+        "n|rel|automation.whatsapp_conversations",
+        "n|type|automation.whatsapp_conversations"
+      ],
+      "reads": [
+        "n|sch|automation"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "automation",
+        "whatsapp_messages"
+      ],
+      "writes": [
+        "s|tbl|automation.whatsapp_messages",
+        "n|tbl|automation.whatsapp_messages",
+        "e|tbl|automation.whatsapp_messages",
+        "n|rel|automation.whatsapp_messages",
+        "n|type|automation.whatsapp_messages"
+      ],
+      "reads": [
+        "n|sch|automation"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "notification",
+        "push_notification_templates"
+      ],
+      "writes": [
+        "s|ck|notification.push_notification_templates.push_push_notification_templates_channel_check"
+      ],
+      "reads": [
+        "n|tbl|notification.push_notification_templates",
+        "n|sch|notification",
+        "n|col|notification.push_notification_templates.channel",
+        "e|col|notification.push_notification_templates.channel"
+      ],
+      "sqlHash": "89537c022aa3436e"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "notification",
+        "push_notifications"
+      ],
+      "writes": [
+        "s|ck|notification.push_notifications.push_notifications_channel_check"
+      ],
+      "reads": [
+        "n|tbl|notification.push_notifications",
+        "n|sch|notification",
+        "n|col|notification.push_notifications.channel",
+        "e|col|notification.push_notifications.channel"
+      ],
+      "sqlHash": "a7f0d60cba8c288e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"automation\",\"faq_entries\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"automation\",\"whatsapp_conversations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"automation\",\"whatsapp_messages\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"faq_entries\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"faq_entries\",\"question\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"faq_entries\",\"answer\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"faq_entries\",\"keywords\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"faq_entries\",\"is_active\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"faq_entries\",\"sort_order\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"faq_entries\",\"created_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"faq_entries\",\"updated_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"faq_entries\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"faq_entries\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"faq_entries\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"chat_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"phone\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"contact_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"handoff_reason\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"handoff_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"assigned_user_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"lead_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"last_message_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"last_inbound_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_conversations\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"conversation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"direction\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"author\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"external_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"body\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"faq_entry_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"sent_by\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"error_message\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"attempts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"automation\",\"whatsapp_messages\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"automation\",\"faq_entries_is_active_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"automation\",\"whatsapp_conversations_chat_id_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"automation\",\"whatsapp_conversations_status_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"automation\",\"whatsapp_messages_conversation_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"automation\",\"whatsapp_messages_direction_external_id_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"automation\",\"whatsapp_messages_status_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"automation\",\"whatsapp_messages\",\"whatsapp_messages_3jpsZTHEO1Jd_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"automation\",\"whatsapp_messages\",\"whatsapp_messages_faq_entry_id_faq_entries_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"automation\",\"faq_entries\",\"faq_entries_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"automation\",\"whatsapp_conversations\",\"whatsapp_conversations_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"automation\",\"whatsapp_messages\",\"whatsapp_messages_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"automation\",\"whatsapp_conversations\",\"whatsapp_conversations_status_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"automation\",\"whatsapp_conversations\",\"whatsapp_conversations_handoff_reason_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"automation\",\"whatsapp_messages\",\"whatsapp_messages_direction_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"automation\",\"whatsapp_messages\",\"whatsapp_messages_author_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"automation\",\"whatsapp_messages\",\"whatsapp_messages_status_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"automation\",\"whatsapp_messages\",\"whatsapp_messages_attempts_check\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"notification\",\"push_notification_templates\",\"push_push_notification_templates_channel_check\"]",
+      "set": {
+        "value": "\"channel\" IN ('email', 'in_app', 'webhook')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"notification\",\"push_notifications\",\"push_notifications_channel_check\"]",
+      "set": {
+        "value": "\"channel\" IN ('email', 'in_app', 'webhook')"
+      }
+    }
+  ]
+}

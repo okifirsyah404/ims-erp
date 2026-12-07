@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { erpRoleLabel } from '@ims-erp/common';
 
 import { Button } from '@ims-erp/ui/components/button';
-import { Checkbox } from '@ims-erp/ui/components/checkbox';
 import {
 	Dialog,
 	DialogContent,
@@ -12,8 +11,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@ims-erp/ui/components/dialog';
-import { Field, FieldGroup, FieldLabel } from '@ims-erp/ui/components/field';
+import { FieldGroup } from '@ims-erp/ui/components/field';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { focusControl } from '@/lib/form-validation';
 import { Spinner } from '@ims-erp/ui/components/spinner';
+import { RoleCheckboxes } from '@/components/admin/role-checkboxes';
 import { useAssignableOrgRoles } from '@/lib/use-caller-org-roles';
 
 /**
@@ -26,7 +30,10 @@ import { useAssignableOrgRoles } from '@/lib/use-caller-org-roles';
  * offered to an owner, which is why the ladder — not a static list — decides.
  *
  * The dialog is mounted only while open, so every open starts from the member's
- * current roles.
+ * current roles. P7-6 pattern (U-7g, F102): two columns so role names are not
+ * cut, "at least one role" is required with its reason worded under the
+ * list on submit (Save is never disabled for an empty pick), and a refused
+ * save stays on the dialog (`formMessage`).
  */
 export function UserRolesDialog({
 	open,
@@ -36,6 +43,7 @@ export function UserRolesDialog({
 	currentRoles,
 	onSave,
 	saving,
+	formMessage,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -44,6 +52,8 @@ export function UserRolesDialog({
 	currentRoles: string[];
 	onSave: (roles: string[]) => void;
 	saving: boolean;
+	/** The last refused save, shown at the top of the dialog. */
+	formMessage?: string | null;
 }) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -55,6 +65,7 @@ export function UserRolesDialog({
 					onSave={onSave}
 					onCancel={() => onOpenChange(false)}
 					saving={saving}
+					formMessage={formMessage}
 				/>
 			)}
 		</Dialog>
@@ -68,6 +79,7 @@ function UserRolesDialogBody({
 	onSave,
 	onCancel,
 	saving,
+	formMessage,
 }: {
 	userName: string;
 	organizationId: string;
@@ -75,9 +87,11 @@ function UserRolesDialogBody({
 	onSave: (roles: string[]) => void;
 	onCancel: () => void;
 	saving: boolean;
+	formMessage?: string | null;
 }) {
 	const { t, i18n } = useTranslation(['admin', 'common']);
 	const [roles, setRoles] = useState<string[]>(currentRoles);
+	const [rolesError, setRolesError] = useState<string | null>(null);
 	const { roles: assignableRoles, isPending } = useAssignableOrgRoles(
 		organizationId,
 		currentRoles,
@@ -89,17 +103,23 @@ function UserRolesDialogBody({
 	const hiddenRoles = currentRoles.filter(
 		(role) => !assignableRoles.includes(role as never),
 	);
-	const unchanged =
-		[...roles].sort().join(',') === [...currentRoles].sort().join(',');
-
-	function toggle(role: string, checked: boolean) {
-		setRoles((current) =>
-			checked ? [...current, role] : current.filter((r) => r !== role),
-		);
-	}
 
 	return (
-		<DialogContent>
+		<DialogContent className='sm:max-w-xl'>
+			<form
+				noValidate
+				className='flex flex-col gap-4'
+				onSubmit={(event) => {
+					event.preventDefault();
+					if (roles.length === 0) {
+						setRolesError(t('users.rolesDialog.rolesRequired'));
+						focusControl('user-role-first');
+						return;
+					}
+					setRolesError(null);
+					onSave(roles);
+				}}
+			>
 			<DialogHeader>
 				<DialogTitle>{t('users.rolesDialog.title')}</DialogTitle>
 				<DialogDescription>
@@ -112,31 +132,18 @@ function UserRolesDialogBody({
 				</div>
 			) : (
 				<FieldGroup>
-					<Field>
-						<FieldLabel>{t('users.rolesDialog.roles')}</FieldLabel>
-						<div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
-							{assignableRoles.map((role) => {
-								const id = `user-role-${role}`;
-								return (
-									<Field
-										key={role}
-										orientation='horizontal'
-										className='rounded-md border px-3 py-2 has-[[data-checked]]:bg-accent'
-									>
-										<Checkbox
-											id={id}
-											checked={roles.includes(role)}
-											onCheckedChange={(checked) =>
-												toggle(role, checked === true)
-											}
-										/>
-										<FieldLabel htmlFor={id} className='cursor-pointer'>
-											{erpRoleLabel(role, i18n.language)}
-										</FieldLabel>
-									</Field>
-								);
-							})}
-						</div>
+					<RequiredLegend />
+					<FormErrorSummary items={[]} formMessage={formMessage} />
+					<FormField id='user-role-first' label={t('users.rolesDialog.roles')} required error={rolesError}>
+						<RoleCheckboxes
+							idPrefix='user-role'
+							options={assignableRoles}
+							value={roles}
+							onChange={setRoles}
+							invalid={Boolean(rolesError)}
+							describedBy={rolesError ? 'user-role-first-error' : undefined}
+							className='grid grid-cols-1 gap-2 sm:grid-cols-2'
+						/>
 						{hiddenRoles.length > 0 && (
 							<p className='text-xs text-muted-foreground'>
 								{t('users.rolesDialog.rolesLocked', {
@@ -149,20 +156,18 @@ function UserRolesDialogBody({
 						<p className='text-xs text-muted-foreground'>
 							{t('users.rolesDialog.hint')}
 						</p>
-					</Field>
+					</FormField>
 				</FieldGroup>
 			)}
 			<DialogFooter>
-				<Button variant='outline' onClick={onCancel} disabled={saving}>
+				<Button type='button' variant='outline' onClick={onCancel} disabled={saving}>
 					{t('common:action.cancel')}
 				</Button>
-				<Button
-					onClick={() => onSave(roles)}
-					disabled={saving || isPending || roles.length === 0 || unchanged}
-				>
+				<Button type='submit' disabled={saving || isPending}>
 					{saving ? t('common:action.saving') : t('common:action.save')}
 				</Button>
 			</DialogFooter>
+			</form>
 		</DialogContent>
 	);
 }

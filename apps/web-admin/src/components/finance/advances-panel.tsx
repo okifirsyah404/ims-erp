@@ -16,17 +16,21 @@ import {
 	CardTitle,
 } from '@ims-erp/ui/components/card';
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
-import { Field, FieldDescription } from '@ims-erp/ui/components/field';
+import { Field, FieldDescription, FieldError } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ims-erp/ui/components/table';
 import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { RowActions } from '@/components/data-table/row-actions';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { FieldLabel } from '@/components/form/field-label';
+import { useConfirm } from '@/components/confirm-dialog';
+import { FieldLabel, RequiredLegend } from '@/components/form/field-label';
+import { FormDialog } from '@/components/form/form-dialog';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { EmployeeCombobox } from '@/components/hr/employee-combobox';
 import { MoneyInput } from '@/components/money-input';
 import { PaymentsTable } from '@/components/finance/payments-table';
+import { acceptOrFocus, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { toast } from '@/components/toast';
 import {
@@ -42,7 +46,7 @@ import {
 	type TExpenseSettlement,
 	toMinor,
 } from '@/lib/finance-api';
-import { formatAmount } from '@/lib/format';
+import { formatAmount, formatBusinessDate } from '@/lib/format';
 import { employeePickerQueryOptions } from '@/lib/hr-api';
 import { AccountCodeLabel, AccountCombobox } from './account-combobox';
 import { EXPENSE_ACCOUNT_FILTER } from './account-picker';
@@ -103,6 +107,7 @@ export function AdvancesPanel() {
 	const me = session?.user.id ?? null;
 	const selfApproval = useSelfApproval();
 	const confirmOverLimit = useConfirmOverLimit();
+	const confirm = useConfirm();
 	const can = {
 		readAdvance: usePermission('advance.read'),
 		createAdvance: usePermission('advance.create'),
@@ -183,7 +188,11 @@ export function AdvancesPanel() {
 					icon: Ban,
 					destructive: true,
 					hidden: !(can.rejectAdvance && ['draft', 'submitted', 'approved'].includes(row.status)),
-					onSelect: () => act.mutate({ kind: 'advance', id: row.id, action: 'cancel' }),
+					onSelect: async () => {
+						if (await confirm({ title: t('finance:advances.cancelConfirm'), confirmLabel: t('finance:advances.cancelAction'), destructive: true })) {
+							act.mutate({ kind: 'advance', id: row.id, action: 'cancel' });
+						}
+					},
 				},
 				{
 					key: 'disburse',
@@ -271,7 +280,7 @@ export function AdvancesPanel() {
 				),
 			},
 		];
-	}, [act, can, employeeName, me, selfApproval, t]);
+	}, [act, can, confirm, employeeName, me, selfApproval, t]);
 
 	const settlementColumns = useMemo<ColumnDef<DataTableFeatures, TExpenseSettlement, CellData>[]>(() => {
 		const actions = (row: TExpenseSettlement) => {
@@ -441,7 +450,7 @@ export function AdvancesPanel() {
 
 			<PaymentsTable paymentType='employee_payment' title={t('finance:payments.type.employee_payment')} />
 
-			{creating ? <AdvanceDialog employees={employees.data ?? []} onClose={() => setCreating(false)} onSaved={refresh} /> : null}
+			{creating ? <AdvanceDialog onClose={() => setCreating(false)} onSaved={refresh} /> : null}
 			{settling ? <SettlementDialog advance={settling} onClose={() => setSettling(null)} onSaved={refresh} /> : null}
 			{pay ? <EmployeePaymentDialog {...pay} onClose={() => setPay(null)} /> : null}
 			{viewing ? <SettlementDetailDialog settlement={viewing} onClose={() => setViewing(null)} /> : null}
@@ -455,7 +464,7 @@ export function AdvancesPanel() {
  * reason, and its receipt; plain ERP lines render as before.
  */
 function SettlementDetailDialog({ settlement, onClose }: { settlement: TExpenseSettlement; onClose: () => void }) {
-	const { t } = useTranslation(['finance', 'common']);
+	const { t, i18n } = useTranslation(['finance', 'common']);
 	const detail = useQuery(settlementQueryOptions(settlement.id));
 	const items = detail.data?.items ?? [];
 	return (
@@ -486,7 +495,7 @@ function SettlementDetailDialog({ settlement, onClose }: { settlement: TExpenseS
 							<TableBody>
 								{items.map((item) => (
 									<TableRow key={item.id} className={item.isOverLimit ? 'bg-destructive/5' : undefined}>
-										<TableCell className='whitespace-nowrap'>{item.expenseDate ?? '—'}</TableCell>
+										<TableCell className='whitespace-nowrap'>{formatBusinessDate(item.expenseDate, i18n.language)}</TableCell>
 										<TableCell>{item.categoryCode ? <AccountCodeLabel code={item.categoryCode} /> : '—'}</TableCell>
 										<TableCell className='max-w-64 whitespace-normal'>{item.description ?? '—'}</TableCell>
 										<TableCell className='max-w-64 whitespace-normal'>
@@ -510,20 +519,20 @@ function SettlementDetailDialog({ settlement, onClose }: { settlement: TExpenseS
 	);
 }
 
-function AdvanceDialog({
-	employees,
-	onClose,
-	onSaved,
-}: {
-	employees: Array<{ id: string; fullName: string; employeeCode: string }>;
-	onClose: () => void;
-	onSaved: () => void;
-}) {
+/**
+ * Requests an employee advance (F39). P7-6 form pattern: every field labelled
+ * and marked required, one searchable employee picker, Save never disabled
+ * for empty fields, errors worded under each field, a server refusal kept on
+ * the dialog.
+ */
+function AdvanceDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
 	const { t } = useTranslation(['finance', 'common']);
-	const [employeeId, setEmployeeId] = useState('none');
+	const [employeeId, setEmployeeId] = useState('');
 	const [amount, setAmount] = useState('');
 	const [date, setDate] = useState(today());
 	const [purpose, setPurpose] = useState('');
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const save = useMutation({
 		mutationFn: () => createAdvance({ employeeId, amount: toMinor(amount), requestDate: date, purpose: purpose.trim() }),
 		onSuccess: () => {
@@ -531,74 +540,94 @@ function AdvanceDialog({
 			onSaved();
 			onClose();
 		},
-		onError: (error: Error) => toast.error(error.message),
+		onError: (error: Error) => setFormMessage(error.message),
 	});
-	const valid = employeeId !== 'none' && toMinor(amount) > 0 && purpose.trim() !== '';
+	function validate(): TFormErrors {
+		const next: TFormErrors = {};
+		if (!employeeId) next['adv-employee'] = t('common:formError.required', { label: t('finance:advances.employee') });
+		if (!date) next['adv-date'] = t('common:formError.required', { label: t('finance:common.date') });
+		if (toMinor(amount) <= 0) next['adv-amount'] = t('common:formError.required', { label: t('finance:common.amount') });
+		if (!purpose.trim()) next['adv-purpose'] = t('common:formError.required', { label: t('finance:advances.purpose') });
+		return next;
+	}
 	return (
-		<Dialog open onOpenChange={(open) => !open && onClose()}>
-			<ScrollDialogContent className='sm:max-w-md'>
-				<form
-					className='flex flex-col gap-4'
-					onSubmit={(event) => {
-						event.preventDefault();
-						if (valid) save.mutate();
-					}}
-				>
-					<DialogHeader>
-						<DialogTitle>{t('finance:advances.create')}</DialogTitle>
-					</DialogHeader>
-					<Field>
-						<FieldLabel htmlFor='adv-employee'>{t('finance:advances.employee')}</FieldLabel>
-						<Select value={employeeId} onValueChange={(value: string | null) => setEmployeeId(value ?? 'none')}>
-							<SelectTrigger id='adv-employee'>
-								<SelectValue />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value='none'>{t('finance:common.none')}</SelectItem>
-								{employees.map((row) => (
-									<SelectItem key={row.id} value={row.id}>
-										{row.employeeCode} — {row.fullName}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-						<FieldDescription>{t('finance:advances.employeeHint')}</FieldDescription>
+		<FormDialog open onOpenChange={(open) => !open && onClose()} title={t('finance:advances.create')} className='sm:max-w-md'>
+			<form
+				noValidate
+				className='flex flex-col gap-4 pt-2'
+				onSubmit={(event) => {
+					event.preventDefault();
+					setFormMessage(null);
+					if (acceptOrFocus(validate(), setErrors)) save.mutate();
+				}}
+			>
+				<RequiredLegend />
+				<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+				<Field data-invalid={errors['adv-employee'] ? true : undefined}>
+					<FieldLabel htmlFor='adv-employee' required>
+						{t('finance:advances.employee')}
+					</FieldLabel>
+					<EmployeeCombobox id='adv-employee' required invalid={Boolean(errors['adv-employee'])} value={employeeId} onChange={setEmployeeId} />
+					<FieldDescription>{t('finance:advances.employeeHint')}</FieldDescription>
+					{errors['adv-employee'] && <FieldError>{errors['adv-employee']}</FieldError>}
+				</Field>
+				<div className='grid gap-3 sm:grid-cols-2'>
+					<Field data-invalid={errors['adv-date'] ? true : undefined}>
+						<FieldLabel htmlFor='adv-date' required>
+							{t('finance:common.date')}
+						</FieldLabel>
+						<DatePicker id='adv-date' required value={date} onChange={setDate} />
+						{errors['adv-date'] && <FieldError>{errors['adv-date']}</FieldError>}
 					</Field>
-					<div className='grid gap-3 sm:grid-cols-2'>
-						<Field>
-							<FieldLabel htmlFor='adv-date'>{t('finance:common.date')}</FieldLabel>
-							<DatePicker value={date} onChange={setDate} />
-						</Field>
-						<Field>
-							<FieldLabel htmlFor='adv-amount'>{t('finance:common.amount')}</FieldLabel>
-							<MoneyInput value={amount} onValueChange={setAmount} />
-							<FieldDescription>{t('finance:advances.amountHint')}</FieldDescription>
-						</Field>
-					</div>
-					<Field>
-						<FieldLabel htmlFor='adv-purpose'>{t('finance:advances.purpose')}</FieldLabel>
-						<Input id='adv-purpose' value={purpose} maxLength={500} onChange={(event) => setPurpose(event.target.value)} />
+					<Field data-invalid={errors['adv-amount'] ? true : undefined}>
+						<FieldLabel htmlFor='adv-amount' required>
+							{t('finance:common.amount')}
+						</FieldLabel>
+						<MoneyInput id='adv-amount' aria-invalid={Boolean(errors['adv-amount'])} value={amount} onValueChange={setAmount} />
+						<FieldDescription>{t('finance:advances.amountHint')}</FieldDescription>
+						{errors['adv-amount'] && <FieldError>{errors['adv-amount']}</FieldError>}
 					</Field>
-					<DialogFooter>
-						<Button type='button' variant='outline' onClick={onClose}>
-							{t('common:action.cancel')}
-						</Button>
-						<Button type='submit' disabled={!valid || save.isPending}>
-							{t('common:action.save')}
-						</Button>
-					</DialogFooter>
-				</form>
-			</ScrollDialogContent>
-		</Dialog>
+				</div>
+				<Field data-invalid={errors['adv-purpose'] ? true : undefined}>
+					<FieldLabel htmlFor='adv-purpose' required>
+						{t('finance:advances.purpose')}
+					</FieldLabel>
+					<Input
+						id='adv-purpose'
+						maxLength={500}
+						aria-invalid={Boolean(errors['adv-purpose'])}
+						value={purpose}
+						onChange={(event) => setPurpose(event.target.value)}
+					/>
+					{errors['adv-purpose'] && <FieldError>{errors['adv-purpose']}</FieldError>}
+				</Field>
+				<DialogFooter>
+					<Button type='button' variant='outline' onClick={onClose}>
+						{t('common:action.cancel')}
+					</Button>
+					<Button type='submit' disabled={save.isPending}>
+						{save.isPending ? t('common:action.saving') : t('finance:advances.create')}
+					</Button>
+				</DialogFooter>
+			</form>
+		</FormDialog>
 	);
 }
 
 type TLine = { key: number; expenseDate: string; categoryCode: string; description: string; amount: string; taxAmount: string };
 
+/**
+ * Settles a disbursed advance with expense lines. P7-6 form pattern: every
+ * line field labelled, Save never disabled for empty fields, errors worded
+ * under each field and summed up at the top, a server refusal kept on the
+ * dialog. The payload is unchanged (every line is sent).
+ */
 function SettlementDialog({ advance, onClose, onSaved }: { advance: TEmployeeAdvance; onClose: () => void; onSaved: () => void }) {
 	const { t } = useTranslation(['finance', 'common']);
 	const [date, setDate] = useState(today());
 	const [lines, setLines] = useState<TLine[]>([{ key: 1, expenseDate: today(), categoryCode: 'none', description: '', amount: '', taxAmount: '' }]);
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const total = lines.reduce((sum, line) => sum + toMinor(line.amount) + toMinor(line.taxAmount), 0);
 	const save = useMutation({
 		mutationFn: () =>
@@ -618,57 +647,95 @@ function SettlementDialog({ advance, onClose, onSaved }: { advance: TEmployeeAdv
 			onSaved();
 			onClose();
 		},
-		onError: (error: Error) => toast.error(error.message),
+		onError: (error: Error) => setFormMessage(error.message),
 	});
-	const valid = lines.every((line) => line.categoryCode !== 'none' && toMinor(line.amount) >= 0) && total > 0;
+	const lineId = (key: number, part: string) => `set-line-${key}-${part}`;
+	function validate(): TFormErrors {
+		const next: TFormErrors = {};
+		if (!date) next['set-date'] = t('common:formError.required', { label: t('finance:common.date') });
+		for (const line of lines) {
+			if (line.categoryCode === 'none') next[lineId(line.key, 'account')] = t('common:formError.required', { label: t('finance:settlements.account') });
+		}
+		const first = lines[0];
+		if (total <= 0 && first) next[lineId(first.key, 'amount')] = t('common:formError.required', { label: t('finance:common.amount') });
+		return next;
+	}
 	const update = (key: number, patch: Partial<TLine>) => setLines(lines.map((line) => (line.key === key ? { ...line, ...patch } : line)));
 	const open = advance.amount - advance.settledAmount;
 	return (
-		<Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-			<ScrollDialogContent className='sm:max-w-3xl'>
-				<form
-					className='flex flex-col gap-4'
-					onSubmit={(event) => {
-						event.preventDefault();
-						if (valid) save.mutate();
-					}}
-				>
-					<DialogHeader>
-						<DialogTitle>
-							{t('finance:advances.settle')} — {advance.code}
-						</DialogTitle>
-					</DialogHeader>
-					<p className='text-muted-foreground text-sm'>
-						{t('finance:settlements.openBalance', { amount: money(open) })}
-					</p>
-					<Field className='w-48'>
-						<FieldLabel htmlFor='set-date'>{t('finance:common.date')}</FieldLabel>
-						<DatePicker value={date} onChange={setDate} />
-					</Field>
-					<p className='text-muted-foreground text-xs'>{t('finance:settlements.formHint')}</p>
-					<p className='text-muted-foreground text-xs'>{t('finance:accountPicker.hintExpense')}</p>
-					{lines.map((line) => (
-						<div key={line.key} className='grid items-end gap-2 sm:grid-cols-[9rem_1fr_1fr_8rem_7rem_auto]'>
-							<DatePicker value={line.expenseDate} onChange={(value) => update(line.key, { expenseDate: value })} />
-							<AccountCombobox
-								value={line.categoryCode === 'none' ? null : line.categoryCode}
-								valueKey='code'
-								filter={EXPENSE_ACCOUNT_FILTER}
-								placeholder={t('finance:settlements.account')}
-								ariaLabel={t('finance:settlements.account')}
-								onChange={(account) => update(line.key, { categoryCode: account?.code ?? 'none' })}
-							/>
-							<Input
-								placeholder={t('finance:settlements.lineDescription')}
-								value={line.description}
-								onChange={(event) => update(line.key, { description: event.target.value })}
-							/>
-							<MoneyInput placeholder={t('finance:common.amount')} value={line.amount} onValueChange={(value) => update(line.key, { amount: value })} />
-							<MoneyInput placeholder={t('finance:settlements.tax')} value={line.taxAmount} onValueChange={(value) => update(line.key, { taxAmount: value })} />
+		<FormDialog open onOpenChange={(isOpen) => !isOpen && onClose()} title={`${t('finance:advances.settle')} — ${advance.code}`} className='sm:max-w-4xl'>
+			<form
+				noValidate
+				className='flex flex-col gap-4 pt-2'
+				onSubmit={(event) => {
+					event.preventDefault();
+					setFormMessage(null);
+					if (acceptOrFocus(validate(), setErrors)) save.mutate();
+				}}
+			>
+				<p className='text-muted-foreground text-sm'>{t('finance:settlements.openBalance', { amount: money(open) })}</p>
+				<RequiredLegend />
+				<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+				<Field className='w-48' data-invalid={errors['set-date'] ? true : undefined}>
+					<FieldLabel htmlFor='set-date' required>
+						{t('finance:common.date')}
+					</FieldLabel>
+					<DatePicker id='set-date' required value={date} onChange={setDate} />
+					{errors['set-date'] && <FieldError>{errors['set-date']}</FieldError>}
+				</Field>
+				<p className='text-muted-foreground text-xs'>{t('finance:settlements.formHint')}</p>
+				<p className='text-muted-foreground text-xs'>{t('finance:accountPicker.hintExpense')}</p>
+				{lines.map((line) => {
+					const id = (part: string) => lineId(line.key, part);
+					return (
+						<div key={line.key} className='grid items-start gap-2 rounded-md border p-2 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_8rem_7rem_auto]'>
+							<Field>
+								<FieldLabel htmlFor={id('date')}>{t('finance:common.date')}</FieldLabel>
+								<DatePicker id={id('date')} value={line.expenseDate} onChange={(value) => update(line.key, { expenseDate: value })} />
+							</Field>
+							<Field data-invalid={errors[id('account')] ? true : undefined}>
+								<FieldLabel htmlFor={id('account')} required>
+									{t('finance:settlements.account')}
+								</FieldLabel>
+								<AccountCombobox
+									id={id('account')}
+									value={line.categoryCode === 'none' ? null : line.categoryCode}
+									valueKey='code'
+									filter={EXPENSE_ACCOUNT_FILTER}
+									placeholder={t('finance:settlements.account')}
+									onChange={(account) => update(line.key, { categoryCode: account?.code ?? 'none' })}
+								/>
+								{errors[id('account')] && <FieldError>{errors[id('account')]}</FieldError>}
+							</Field>
+							<Field>
+								<FieldLabel htmlFor={id('description')} optional>
+									{t('finance:settlements.lineDescription')}
+								</FieldLabel>
+								<Input id={id('description')} value={line.description} onChange={(event) => update(line.key, { description: event.target.value })} />
+							</Field>
+							<Field data-invalid={errors[id('amount')] ? true : undefined}>
+								<FieldLabel htmlFor={id('amount')} required>
+									{t('finance:common.amount')}
+								</FieldLabel>
+								<MoneyInput
+									id={id('amount')}
+									aria-invalid={Boolean(errors[id('amount')])}
+									value={line.amount}
+									onValueChange={(value) => update(line.key, { amount: value })}
+								/>
+								{errors[id('amount')] && <FieldError>{errors[id('amount')]}</FieldError>}
+							</Field>
+							<Field>
+								<FieldLabel htmlFor={id('tax')} optional>
+									{t('finance:settlements.tax')}
+								</FieldLabel>
+								<MoneyInput id={id('tax')} value={line.taxAmount} onValueChange={(value) => update(line.key, { taxAmount: value })} />
+							</Field>
 							<Button
 								type='button'
 								size='icon'
 								variant='ghost'
+								className='self-end'
 								aria-label={t('finance:settlements.removeLine')}
 								disabled={lines.length === 1}
 								onClick={() => setLines(lines.filter((item) => item.key !== line.key))}
@@ -676,34 +743,32 @@ function SettlementDialog({ advance, onClose, onSaved }: { advance: TEmployeeAdv
 								<Trash2 className='size-4' />
 							</Button>
 						</div>
-					))}
-					<div className='flex items-center justify-between'>
-						<Button
-							type='button'
-							size='sm'
-							variant='outline'
-							onClick={() =>
-								setLines([...lines, { key: Date.now(), expenseDate: today(), categoryCode: 'none', description: '', amount: '', taxAmount: '' }])
-							}
-						>
-							<Plus className='size-4' data-icon='inline-start' />
-							{t('finance:settlements.addLine')}
-						</Button>
-						<span className='text-sm'>
-							{t('finance:settlements.total', { amount: money(total) })}
-							{total > open ? ` · ${t('finance:settlements.excess', { amount: money(total - open) })}` : ''}
-						</span>
-					</div>
-					<DialogFooter>
-						<Button type='button' variant='outline' onClick={onClose}>
-							{t('common:action.cancel')}
-						</Button>
-						<Button type='submit' disabled={!valid || save.isPending}>
-							{t('common:action.save')}
-						</Button>
-					</DialogFooter>
-				</form>
-			</ScrollDialogContent>
-		</Dialog>
+					);
+				})}
+				<div className='flex items-center justify-between'>
+					<Button
+						type='button'
+						size='sm'
+						variant='outline'
+						onClick={() => setLines([...lines, { key: Date.now(), expenseDate: today(), categoryCode: 'none', description: '', amount: '', taxAmount: '' }])}
+					>
+						<Plus className='size-4' data-icon='inline-start' />
+						{t('finance:settlements.addLine')}
+					</Button>
+					<span className='text-sm'>
+						{t('finance:settlements.total', { amount: money(total) })}
+						{total > open ? ` · ${t('finance:settlements.excess', { amount: money(total - open) })}` : ''}
+					</span>
+				</div>
+				<DialogFooter>
+					<Button type='button' variant='outline' onClick={onClose}>
+						{t('common:action.cancel')}
+					</Button>
+					<Button type='submit' disabled={save.isPending}>
+						{save.isPending ? t('common:action.saving') : t('common:action.save')}
+					</Button>
+				</DialogFooter>
+			</form>
+		</FormDialog>
 	);
 }

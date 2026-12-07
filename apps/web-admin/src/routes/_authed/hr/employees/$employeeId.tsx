@@ -17,7 +17,7 @@ import { EmployeeRecordCards } from '@/components/hr/employee-records';
 import { toast } from '@/components/toast';
 import { archiveEmployee, employeeDetailQueryOptions } from '@/lib/hr-api';
 import { usePermission } from '@/lib/use-permission';
-import { formatIdr } from '@/lib/format';
+import { formatDate, formatIdr } from '@/lib/format';
 
 /** `/hr/employees/$employeeId` — employee detail. */
 export const Route = createFileRoute('/_authed/hr/employees/$employeeId')({
@@ -25,7 +25,7 @@ export const Route = createFileRoute('/_authed/hr/employees/$employeeId')({
 });
 
 function EmployeeDetailPage() {
-	const { t } = useTranslation(['hr', 'common']);
+	const { t, i18n } = useTranslation(['hr', 'common']);
 	const { employeeId } = Route.useParams();
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
@@ -50,7 +50,7 @@ function EmployeeDetailPage() {
 
 	if (isPending) {
 		return (
-			<div className='space-y-4 p-6'>
+			<div className='space-y-4'>
 				<Skeleton className='h-8 w-48' />
 				<Skeleton className='h-64' />
 			</div>
@@ -83,7 +83,7 @@ function EmployeeDetailPage() {
 		],
 		[
 			t('hr:form.hireDate'),
-			employee.hireDate ? new Date(employee.hireDate).toLocaleDateString() : null,
+			employee.hireDate ? formatDate(employee.hireDate, i18n.language) : null,
 		],
 		[
 			t('hr:list.companyLevel'),
@@ -92,7 +92,7 @@ function EmployeeDetailPage() {
 	];
 
 	return (
-		<div className='space-y-4 p-6'>
+		<div className='space-y-4'>
 			<div className='flex items-start justify-between gap-3'>
 				<div>
 					<h1 className='text-xl font-semibold'>{employee.fullName}</h1>

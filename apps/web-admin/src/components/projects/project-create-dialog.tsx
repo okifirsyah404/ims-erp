@@ -6,19 +6,27 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardFooter } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
-import { Field, FieldDescription, FieldGroup } from '@ims-erp/ui/components/field';
-import { FieldLabel } from '@/components/form/field-label';
+import { FieldGroup } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@ims-erp/ui/components/input-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
-import { Search } from 'lucide-react';
+import { RequiredLegend } from '@/components/form/field-label';
+import { FormErrorSummary } from '@/components/form/form-error-summary';
+import { FormField } from '@/components/form/form-field';
+import { OptionCombobox } from '@/components/form/option-combobox';
+import { acceptOrFocus, causeMessage, summaryItems, type TFormErrors } from '@/components/procurement/form-utils';
 import { toast } from '@/components/toast';
 import { FormDialog } from '@/components/form/form-dialog';
 import { formatIdr } from '@/lib/format';
 import { createProject, openDealsQueryOptions, projectStaffQueryOptions } from '@/lib/project-api';
 
-/** Create-project dialog from an open deal (sales order). */
+/**
+ * Create-project dialog from an open deal (sales order).
+ *
+ * @remarks
+ * P7-6 pattern (U-7e, F48): one searchable deal picker (no separate search
+ * box), deal and PIC required and checked on submit (the button is never
+ * disabled for empty fields), and a refused save stays on the dialog.
+ */
 export function ProjectCreateDialog({
 	open: dialogOpen,
 	onOpenChange,
@@ -31,7 +39,6 @@ export function ProjectCreateDialog({
 	const queryClient = useQueryClient();
 	const deals = useQuery(openDealsQueryOptions());
 	const staff = useQuery(projectStaffQueryOptions());
-	const [dealSearch, setDealSearch] = useState('');
 	const [orderId, setOrderId] = useState('');
 	const [picUserId, setPicUserId] = useState('');
 	const [siteName, setSiteName] = useState('');
@@ -39,12 +46,22 @@ export function ProjectCreateDialog({
 	const [targetEndDate, setTargetEndDate] = useState('');
 	const [notes, setNotes] = useState('');
 	const [submitting, setSubmitting] = useState(false);
+	const [errors, setErrors] = useState<TFormErrors>({});
+	const [formMessage, setFormMessage] = useState<string | null>(null);
 
-	const query = dealSearch.trim().toLowerCase();
-	const open = (deals.data ?? []).filter(
-		(deal) => !deal.hasProject && (!query || `${deal.code} ${deal.quotationCode} ${deal.title} ${deal.customerName}`.toLowerCase().includes(query)),
-	);
+	const open = (deals.data ?? []).filter((deal) => !deal.hasProject);
 	const deal = deals.data?.find((row) => row.id === orderId);
+
+	function validate(): TFormErrors {
+		return {
+			'project-deal': orderId ? undefined : t('common:formError.required', { label: t('projects:field.deal') }),
+			'project-pic': picUserId ? undefined : t('common:formError.required', { label: t('projects:field.pic') }),
+			'project-end':
+				targetStartDate && targetEndDate && targetEndDate < targetStartDate
+					? t('common:formError.dateOrder', { label: t('projects:field.targetEnd'), other: t('projects:field.targetStart') })
+					: undefined,
+		};
+	}
 
 	return (
 		<FormDialog
@@ -55,8 +72,11 @@ export function ProjectCreateDialog({
 			className='sm:max-w-3xl'
 		>
 			<form
+				noValidate
 				onSubmit={async (event) => {
 					event.preventDefault();
+					setFormMessage(null);
+					if (!acceptOrFocus(validate(), setErrors)) return;
 					setSubmitting(true);
 					try {
 						const created = await createProject({
@@ -72,46 +92,34 @@ export function ProjectCreateDialog({
 						onOpenChange(false);
 						void navigate({ to: '/projects/$projectId', params: { projectId: created.id } });
 					} catch (cause) {
-						toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+						setFormMessage(causeMessage(cause, t('common:error.failed')));
 					} finally {
 						setSubmitting(false);
 					}
 				}}
 			>
 				<Card>
-					<CardContent>
+					<CardContent className='flex flex-col gap-4'>
+						<RequiredLegend />
+						<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
 						<FieldGroup className='grid gap-4 sm:grid-cols-2'>
-							<Field>
-								<FieldLabel htmlFor='project-deal-search'>{t('projects:new.searchDeal')}</FieldLabel>
-								<InputGroup>
-									<InputGroupAddon align='inline-start'>
-										<Search aria-hidden='true' />
-									</InputGroupAddon>
-									<InputGroupInput
-										id='project-deal-search'
-										type='search'
-										value={dealSearch}
-										onChange={(event) => setDealSearch(event.target.value)}
-									/>
-								</InputGroup>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='project-deal'>{t('projects:field.deal')}</FieldLabel>
-								<Select value={orderId || 'none'} onValueChange={(value: string | null) => setOrderId(value === null || value === 'none' ? '' : value)}>
-									<SelectTrigger id='project-deal' className='w-full'>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value='none'>{t('projects:new.pickDeal')}</SelectItem>
-										{open.map((row) => (
-											<SelectItem key={row.id} value={row.id}>
-												{row.code} — {row.quotationCode} — {row.customerName}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-								{deals.data && open.length === 0 && <FieldDescription>{t('projects:new.noDeals')}</FieldDescription>}
-							</Field>
+							<FormField
+								id='project-deal'
+								label={t('projects:field.deal')}
+								required
+								className='sm:col-span-2'
+								description={deals.data && open.length === 0 ? t('projects:new.noDeals') : undefined}
+								error={errors['project-deal']}
+							>
+								<OptionCombobox
+									id='project-deal'
+									placeholder={t('projects:new.pickDeal')}
+									invalid={Boolean(errors['project-deal'])}
+									options={open.map((row) => ({ id: row.id, label: `${row.code} — ${row.customerName}`, hint: `${row.quotationCode} · ${row.title}` }))}
+									value={orderId}
+									onChange={setOrderId}
+								/>
+							</FormField>
 							{deal && (
 								<div className='rounded-md bg-muted p-3 text-sm sm:col-span-2'>
 									<div className='font-medium'>{deal.title}</div>
@@ -120,50 +128,40 @@ export function ProjectCreateDialog({
 									</div>
 								</div>
 							)}
-							<Field>
-								<FieldLabel htmlFor='project-pic'>{t('projects:field.pic')}</FieldLabel>
-								<Select value={picUserId || 'none'} onValueChange={(value: string | null) => setPicUserId(value === null || value === 'none' ? '' : value)}>
-									<SelectTrigger id='project-pic' className='w-full'>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value='none'>{t('projects:new.pickPic')}</SelectItem>
-										{(staff.data?.pics ?? []).map((person) => (
-											<SelectItem key={person.userId} value={person.userId}>
-												{person.name}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='project-site' optional>{t('projects:field.site')}</FieldLabel>
+							<FormField id='project-pic' label={t('projects:field.pic')} required error={errors['project-pic']}>
+								<OptionCombobox
+									id='project-pic'
+									placeholder={t('projects:new.pickPic')}
+									invalid={Boolean(errors['project-pic'])}
+									options={(staff.data?.pics ?? []).map((person) => ({ id: person.userId, label: person.name }))}
+									value={picUserId}
+									onChange={setPicUserId}
+								/>
+							</FormField>
+							<FormField id='project-site' label={t('projects:field.site')} optional>
 								<Input id='project-site' maxLength={200} value={siteName} onChange={(event) => setSiteName(event.target.value)} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='project-start' optional>{t('projects:field.targetStart')}</FieldLabel>
+							</FormField>
+							<FormField id='project-start' label={t('projects:field.targetStart')} optional>
 								<DatePicker id='project-start' value={targetStartDate} onChange={setTargetStartDate} />
-							</Field>
-							<Field>
-								<FieldLabel htmlFor='project-end' optional>{t('projects:field.targetEnd')}</FieldLabel>
+							</FormField>
+							<FormField id='project-end' label={t('projects:field.targetEnd')} optional error={errors['project-end']}>
 								<DatePicker
 									id='project-end'
 									min={targetStartDate || undefined}
 									value={targetEndDate}
 									onChange={setTargetEndDate}
 								/>
-							</Field>
-							<Field className='sm:col-span-2'>
-								<FieldLabel htmlFor='project-notes' optional>{t('projects:field.notes')}</FieldLabel>
+							</FormField>
+							<FormField id='project-notes' label={t('projects:field.notes')} optional className='sm:col-span-2'>
 								<Textarea id='project-notes' rows={3} maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} />
-							</Field>
+							</FormField>
 						</FieldGroup>
 					</CardContent>
 					<CardFooter className='justify-end gap-2'>
 						<Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
 							{t('common:action.cancel')}
 						</Button>
-						<Button type='submit' disabled={submitting || !orderId || !picUserId}>
+						<Button type='submit' disabled={submitting}>
 							{t('projects:new.submit')}
 						</Button>
 					</CardFooter>

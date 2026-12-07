@@ -6,8 +6,8 @@ import { z } from 'zod';
 import { SCHEDULE_SERVICE_TOKEN } from '../constants/di';
 import { removedSchema } from '../contracts/attendance-response.contract';
 import { recordIdParamSchema } from '../contracts/hr-records.contract';
-import { scheduleBodySchema, scheduleFillSchema, scheduleWeekQuerySchema } from '../contracts/schedule.contract';
-import { scheduleEntrySchema, scheduleFillResultSchema, scheduleWeekSchema } from '../contracts/schedule-response.contract';
+import { scheduleBodySchema, scheduleBulkDeleteSchema, scheduleFillSchema, scheduleWeekQuerySchema } from '../contracts/schedule.contract';
+import { scheduleBulkDeleteResultSchema, scheduleEntrySchema, scheduleFillResultSchema, scheduleWeekSchema } from '../contracts/schedule-response.contract';
 import type { TScheduleView, TScheduleWeek } from '../services/schedule.service';
 import { hrContext } from './hr-context';
 
@@ -25,7 +25,8 @@ const DUPLICATE = 'The employee already has a schedule on that date (`hr.schedul
 /**
  * Employee work schedule (`/hr/schedule`, ERP-0118). Reading needs
  * `schedule:read`; a new cell or a fill `schedule:create`; editing
- * `schedule:update`; deleting (soft) `schedule:delete`. Only employees the
+ * `schedule:update`; deleting (soft, one cell or many at once, U-16)
+ * `schedule:delete`. Only employees the
  * caller sees (ERP-0034 scope).
  */
 export class ScheduleController {
@@ -64,6 +65,28 @@ export class ScheduleController {
 						errors: {
 							404: EMPLOYEE_NOT_VISIBLE,
 							422: `${EMPLOYEE_INACTIVE}, or the range covers more than 62 days (\`hr.schedule.rangeTooLong\`)`,
+						},
+					}),
+				},
+			)
+			.post(
+				'/bulk-delete',
+				async ({ body, erp }) => {
+					const ctx = await context(erp);
+					return ok(await service.bulkRemove(ctx.scope, { userId: ctx.actorUserId, email: ctx.actorEmail ?? null }, scheduleBulkDeleteSchema.parse(body)));
+				},
+				{
+					erp: { permission: ['schedule:delete'] },
+					detail: routeDoc({
+						summary: 'Delete the schedules of several employees at once',
+						description:
+							'U-16: soft-deletes every live cell of the given employees between `from` and `to` (at most 62 days), in one transaction with a `schedule.bulk_deleted` audit entry (a failed audit write deletes nothing). With `dryRun: true` nothing is deleted and `removed` is the number of cells that would go, for the confirmation.',
+						permission: ['schedule:delete'],
+						body: scheduleBulkDeleteSchema,
+						response: scheduleBulkDeleteResultSchema,
+						errors: {
+							404: EMPLOYEE_NOT_VISIBLE,
+							422: 'The range covers more than 62 days (`hr.schedule.rangeTooLong`)',
 						},
 					}),
 				},
