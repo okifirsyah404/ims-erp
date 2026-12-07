@@ -1,11 +1,8 @@
 import {
-	MapPin,
 	Boxes,
 	Building2,
 	Calculator,
 	CalendarCheck,
-	CalendarClock,
-	CalendarOff,
 	Contact,
 	CreditCard,
 	FileCheck2,
@@ -18,7 +15,6 @@ import {
 	LayoutDashboard,
 	LayoutTemplate,
 	ListTodo,
-	NotebookPen,
 	Package,
 	PenLine,
 	Plane,
@@ -28,7 +24,6 @@ import {
 	Settings,
 	ShieldCheck,
 	Ticket,
-	Timer,
 	Toolbox,
 	Truck,
 	Users,
@@ -547,8 +542,11 @@ export const navSections: {
 		],
 	},
 
-	// M08 — Human Resource: flat items (no collapsible parent, `/hr` redirects
-	// to the employee list).
+	// M08 — Human Resource (Side Nav, web-admin-adjustment.md): Employees and HR
+	// Tasks stay independent leaves; the rest sits in two toggle-only groups so
+	// the section stays compact. The groups carry no permission: `filterNav`
+	// hides a group when none of its children is visible. `/hr` redirects to the
+	// employee list.
 	{
 		labelKey: 'section.hr',
 		items: [
@@ -565,55 +563,59 @@ export const navSections: {
 				permission: 'task.read',
 			},
 			{
-				titleKey: 'item.schedule',
-				url: '/hr/schedule',
-				icon: CalendarClock,
-				permission: 'schedule.read',
-			},
-			{
-				titleKey: 'item.attendance',
-				url: '/hr/attendance',
+				titleKey: 'item.hrScheduleAttendance',
 				icon: CalendarCheck,
-				permission: 'attendance.read',
+				items: [
+					{
+						titleKey: 'item.schedule',
+						url: '/hr/schedule',
+						permission: 'schedule.read',
+					},
+					{
+						titleKey: 'item.attendance',
+						url: '/hr/attendance',
+						permission: 'attendance.read',
+					},
+					{
+						// PK-9 (KL 6.4): every site check-in, for the owner and HR.
+						titleKey: 'item.siteVisits',
+						url: '/hr/site-visits',
+						permission: 'attendance.read',
+					},
+					{
+						titleKey: 'item.leave',
+						url: '/hr/leave',
+						permission: 'leave.read',
+					},
+					{
+						titleKey: 'item.overtime',
+						url: '/hr/overtime',
+						permission: 'overtime.read',
+					},
+					{
+						// B-44 (LK-3, LK-4): filed and missing daily reports, weekly scores.
+						titleKey: 'item.workReports',
+						url: '/hr/work-reports',
+						permission: 'employee.read',
+					},
+				],
 			},
 			{
-				// PK-9 (KL 6.4): every site check-in, for the owner and HR.
-				titleKey: 'item.siteVisits',
-				url: '/hr/site-visits',
-				icon: MapPin,
-				permission: 'attendance.read',
-			},
-			{
-				titleKey: 'item.leave',
-				url: '/hr/leave',
-				icon: CalendarOff,
-				permission: 'leave.read',
-			},
-			{
-				titleKey: 'item.overtime',
-				url: '/hr/overtime',
-				icon: Timer,
-				permission: 'overtime.read',
-			},
-			{
-				// B-44 (LK-3, LK-4): filed and missing daily reports, weekly scores.
-				titleKey: 'item.workReports',
-				url: '/hr/work-reports',
-				icon: NotebookPen,
-				permission: 'employee.read',
-			},
-			{
-				titleKey: 'item.payroll',
-				url: '/hr/payroll',
+				titleKey: 'item.hrPayroll',
 				icon: Wallet,
-				permission: 'payroll.read',
-			},
-			{
-				// B-45 (KL-4): valid working days and amount due per freelance employee.
-				titleKey: 'item.freelancePay',
-				url: '/hr/freelance-pay',
-				icon: HandCoins,
-				permission: 'payroll.read',
+				items: [
+					{
+						titleKey: 'item.payroll',
+						url: '/hr/payroll',
+						permission: 'payroll.read',
+					},
+					{
+						// B-45 (KL-4): valid working days and amount due per freelance employee.
+						titleKey: 'item.freelancePay',
+						url: '/hr/freelance-pay',
+						permission: 'payroll.read',
+					},
+				],
 			},
 		],
 	},

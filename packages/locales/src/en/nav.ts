@@ -64,6 +64,8 @@ const nav = {
 	'item.hrTasks': 'Tasks',
 	/** Portal-only: the bottom-bar sheet holding the destinations without a tab. */
 	'item.more': 'More',
+	'item.hrScheduleAttendance': 'Schedule & Attendance',
+	'item.hrPayroll': 'Payroll',
 	'item.schedule': 'Schedule',
 	'item.employees': 'Employees',
 	'item.attendance': 'Attendance',

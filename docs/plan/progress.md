@@ -146,6 +146,18 @@ config and audit column, BE-5-3, WA-4-1, Side Nav API Keys move).
   does not have; its full seed fails on `product.products` for that reason.
   Note for the stashed warehouse work: `ims_erp_main` no longer has
   `automation.outbox_messages` or the WhatsApp tables.
+- Side Nav Human Resource grouping (Dafrin request, logged as INT-F4):
+  `nav-config.ts` keeps Employees and HR Tasks as leaves and adds the
+  toggle-only groups `item.hrScheduleAttendance` (CalendarCheck: schedule,
+  attendance, site visits, leave, overtime, work reports) and `item.hrPayroll`
+  (Wallet: payroll, freelance pay); child URLs and permissions unchanged, no
+  permission on the groups. `sidebar-section.tsx` opens the group holding the
+  current route. New keys in `en`/`id` `nav.ts`. Checks: `bunx tsc -p
+  tsconfig.app.json --noEmit` clean; web-admin `bun test` 377 pass (B-51 menu
+  sizes unchanged); `packages/locales` `bun test` 114 pass; browser at :5174
+  `/hr/schedule` shows the Schedule & Attendance group open, Payroll closed.
+  No backend, route or role-grant change (`docs/database/` and
+  `role-permission.md` unchanged).
 
 ## 2026-12-07 - Remaining UI/UX plan in one branch (ERP-0281..ERP-0300)
 

@@ -61,6 +61,8 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.warranty': 'Garansi',
 	'item.hrTasks': 'Tugas',
 	'item.more': 'Lainnya',
+	'item.hrScheduleAttendance': 'Jadwal & Kehadiran',
+	'item.hrPayroll': 'Penggajian & Upah',
 	'item.schedule': 'Jadwal Kerja',
 	'item.employees': 'Karyawan',
 	'item.attendance': 'Absensi',
