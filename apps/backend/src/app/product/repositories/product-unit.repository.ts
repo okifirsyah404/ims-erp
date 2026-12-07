@@ -3,9 +3,9 @@ import { DRIZZLE_TOKEN } from '@di/provider';
 import { productUnits, type TProductUnitSelect } from '@drizzle/schemas/product.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import type { TUnitListQuery } from '@shared/units/unit.contract';
-import type { TNewUnit, TUnitMove, TUnitRef } from '@shared/units/unit-move';
+import type { TNewUnit, TUnitBalance, TUnitBalanceFilter, TUnitMove, TUnitRef } from '@shared/units/unit-move';
 import { paginationResult } from '@utils/pagination.util';
-import { and, asc, count, desc, eq, ilike, inArray, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type {
@@ -90,6 +90,14 @@ async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[
 		return rows.map((row) => row.serialNumber);
 	}
 
+	async unitsBySerials(modelId: string, serials: readonly string[]): Promise<TUnitRef[]> {
+		if (serials.length === 0) return [];
+		return this.database
+			.select({ id: productUnits.id, serialNumber: productUnits.serialNumber, unitCost: productUnits.unitCost })
+			.from(productUnits)
+			.where(and(eq(productUnits.productModelId, modelId), inArray(productUnits.serialNumber, [...serials]), isNull(productUnits.deletedAt)));
+	}
+
 	async serialsTaken(serials: readonly string[]): Promise<string[]> {
 		if (serials.length === 0) return [];
 		const rows = await this.database
@@ -105,7 +113,7 @@ async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[
 		return (tx ?? this.database)
 			.insert(productUnits)
 			.values(units.map((unit) => ({ ...unit, productModelId: modelId, status: 'in_stock', createdAt: now })) as never)
-			.returning({ id: productUnits.id, serialNumber: productUnits.serialNumber });
+			.returning({ id: productUnits.id, serialNumber: productUnits.serialNumber, unitCost: productUnits.unitCost });
 	}
 
 	async moveBySerials(modelId: string, serials: readonly string[], move: TUnitMove, tx?: TTx): Promise<TUnitRef[]> {
@@ -131,7 +139,7 @@ async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[
 					isNull(productUnits.deletedAt),
 				),
 			)
-			.returning({ id: productUnits.id, serialNumber: productUnits.serialNumber });
+			.returning({ id: productUnits.id, serialNumber: productUnits.serialNumber, unitCost: productUnits.unitCost });
 	}
 
 	async serialExists(serialNumber: string): Promise<boolean> {
@@ -179,6 +187,49 @@ async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[
 			.where(and(inArray(productUnits.storageWarehouseId, warehouseIds), isNull(productUnits.deletedAt)))
 			.groupBy(productUnits.storageWarehouseId);
 		return rows.flatMap((row) => (row.warehouseId ? [{ warehouseId: row.warehouseId, value: row.value }] : []));
+	}
+
+	/** ERP-0295: stock per model, warehouse and storage, counted from the units on hand. */
+	async unitBalances(filter: TUnitBalanceFilter): Promise<TUnitBalance[]> {
+		if (filter.modelIds && filter.modelIds.length === 0) return [];
+		const rows = await this.database
+			.select({
+				modelId: productUnits.productModelId,
+				warehouseId: productUnits.storageWarehouseId,
+				binId: productUnits.binId,
+				onHand: count(),
+				damaged: sql<string>`count(*) filter (where ${productUnits.status} = 'damaged')`,
+				totalValue: sql<string>`coalesce(sum(${productUnits.unitCost}), 0)`,
+				createdAt: sql<string>`min(${productUnits.createdAt})`,
+				updatedAt: sql<string>`max(coalesce(${productUnits.updatedAt}, ${productUnits.createdAt}))`,
+			})
+			.from(productUnits)
+			.where(
+				and(
+					inArray(productUnits.status, ['in_stock', 'damaged']),
+					isNull(productUnits.deletedAt),
+					filter.warehouseId ? eq(productUnits.storageWarehouseId, filter.warehouseId) : undefined,
+					filter.binId ? eq(productUnits.binId, filter.binId) : undefined,
+					filter.modelIds ? inArray(productUnits.productModelId, filter.modelIds) : undefined,
+				),
+			)
+			.groupBy(productUnits.productModelId, productUnits.storageWarehouseId, productUnits.binId);
+		return rows.flatMap((row) =>
+			row.warehouseId
+				? [
+						{
+							modelId: row.modelId,
+							warehouseId: row.warehouseId,
+							binId: row.binId,
+							onHand: Number(row.onHand),
+							damaged: Number(row.damaged),
+							totalValue: Number(row.totalValue),
+							createdAt: new Date(Number(row.createdAt)),
+							updatedAt: new Date(Number(row.updatedAt)),
+						},
+					]
+				: [],
+		);
 	}
 
 	async countLive(productModelId: string): Promise<number> {

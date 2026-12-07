@@ -176,7 +176,7 @@ beforeEach(() => {
 			async returnUnits(_itemId: string, serials: readonly string[]) {
 				const ok = serials.filter((serial) => inStock.includes(serial));
 				returnedUnits.push(...ok);
-				const units = ok.map((serialNumber) => ({ productUnitId: `pu-${serialNumber}`, componentUnitId: null, serialNumber }));
+				const units = ok.map((serialNumber) => ({ productUnitId: `pu-${serialNumber}`, componentUnitId: null, serialNumber, unitCost: 1_000 }));
 				return { missing: serials.filter((serial) => !ok.includes(serial)), units };
 			},
 		},

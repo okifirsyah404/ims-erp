@@ -494,6 +494,7 @@ export class SalesReturnService {
 						warehouseId,
 						binId,
 						productId,
+						itemType: (line.itemType ?? undefined) as 'product' | 'component' | 'material' | undefined,
 						movementType: 'return_in',
 						quantity: line.quantity,
 						unitCost: line.unitCost,

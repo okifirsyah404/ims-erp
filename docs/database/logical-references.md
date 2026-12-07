@@ -64,7 +64,7 @@ Table customer.customers {
 
 | Metric | Value |
 |---|---|
-| Logical reference columns | 264 |
+| Logical reference columns | 263 |
 | Distinct targets | 32 |
 | Cross-module `Ref:` declarations | 0 |
 | Intra-module `Ref:` declarations | 194 |
@@ -79,8 +79,8 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 |---|---|---|
 | `auth.organizations.id` | Identity | 67 |
 | `auth.users.id` | Identity | 38 |
-| `product.product_models.id` | Product | 16 |
 | `customer.customers.id` | Customer | 15 |
+| `product.product_models.id` | Product | 15 |
 | `project.projects.id` | Project | 14 |
 | `human_resource.employees.id` | Human Resource | 11 |
 | `warehouse.warehouses.id` | Warehouse | 10 |
@@ -223,25 +223,6 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `warehouse.settings`  ->  `updated_by`
 - `warehouse.warehouse_settings`  ->  `updated_by`
 
-### `product.product_models.id` - owner Product, 16 referring columns
-
-- `finance.journal_lines`  ->  `product_id`
-- `finance.supplier_bill_items`  ->  `product_id`
-- `inventory.documents`  ->  `product_id`
-- `inventory.movements`  ->  `product_id`
-- `inventory.stock_adjustment_items`  ->  `product_id`
-- `inventory.stocks`  ->  `product_id`
-- `procurement.goods_receipt_items`  ->  `product_id`
-- `procurement.purchase_order_items`  ->  `product_id`
-- `procurement.purchase_request_items`  ->  `product_id`
-- `procurement.purchase_return_items`  ->  `product_id`
-- `project.lead_items`  ->  `product_id`
-- `sale.delivery_note_items`  ->  `product_id`
-- `sale.invoice_items`  ->  `product_id`
-- `sale.order_items`  ->  `product_id`
-- `sale.quotation_items`  ->  `product_id`
-- `sale.return_items`  ->  `product_id`
-
 ### `customer.customers.id` - owner Customer, 15 referring columns
 
 - `finance.ar_open_items`  ->  `customer_id`
@@ -259,6 +240,24 @@ boundary. This document is regenerated with `gen-logical-references.ts`.
 - `sale.quotations`  ->  `customer_id`
 - `sale.returns`  ->  `customer_id`
 - `ticket.tickets`  ->  `customer_id`
+
+### `product.product_models.id` - owner Product, 15 referring columns
+
+- `finance.journal_lines`  ->  `product_id`
+- `finance.supplier_bill_items`  ->  `product_id`
+- `inventory.documents`  ->  `product_id`
+- `inventory.movements`  ->  `product_id`
+- `inventory.stock_adjustment_items`  ->  `product_id`
+- `procurement.goods_receipt_items`  ->  `product_id`
+- `procurement.purchase_order_items`  ->  `product_id`
+- `procurement.purchase_request_items`  ->  `product_id`
+- `procurement.purchase_return_items`  ->  `product_id`
+- `project.lead_items`  ->  `product_id`
+- `sale.delivery_note_items`  ->  `product_id`
+- `sale.invoice_items`  ->  `product_id`
+- `sale.order_items`  ->  `product_id`
+- `sale.quotation_items`  ->  `product_id`
+- `sale.return_items`  ->  `product_id`
 
 ### `project.projects.id` - owner Project, 14 referring columns
 

@@ -38,7 +38,14 @@ import { InventoryRuleViolationError, SerialNumberTakenError } from '../errors/i
 export type TUnitKind = 'product' | 'component';
 
 /** The units a document line moved, by table (exactly one id set per unit). */
-export type TLineUnit = { productUnitId: string | null; componentUnitId: string | null; serialNumber: string };
+export type TLineUnit = {
+	productUnitId: string | null;
+	componentUnitId: string | null;
+	serialNumber: string;
+	/** The unit's own cost (specific identification, owner decision 2026-12-07). */
+	unitCost: number | null;
+};
+
 
 /** What a guarded move did. */
 export type TUnitMoveResult = {
@@ -52,7 +59,7 @@ export type TUnitMoveResult = {
 export class SerialUnitService {
 	constructor(
 		@inject(COMPONENT_UNIT_REPOSITORY_TOKEN)
-		private readonly componentUnits: Pick<IComponentUnitRepository, 'serialsIn' | 'serialsTaken' | 'createUnits' | 'moveBySerials'>,
+		private readonly componentUnits: Pick<IComponentUnitRepository, 'serialsIn' | 'serialsTaken' | 'unitsBySerials' | 'createUnits' | 'moveBySerials'>,
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
 		private readonly products: Pick<ExportedProductService, 'assertProduct' | 'productUnitLedger'>,
 		@inject(MOVEMENT_REPOSITORY_TOKEN)
@@ -84,7 +91,18 @@ export class SerialUnitService {
 			productUnitId: kind === 'product' ? ref.id : null,
 			componentUnitId: kind === 'component' ? ref.id : null,
 			serialNumber: ref.serialNumber,
+			unitCost: ref.unitCost ?? null,
 		}));
+	}
+
+	/** Total cost of moved units (a unit without a cost counts 0). */
+	static totalCost(units: readonly TLineUnit[]): number {
+		return units.reduce((sum, unit) => sum + (unit.unitCost ?? 0), 0);
+	}
+
+	/** Average unit cost, rounded to the sen. */
+	static averageCost(units: readonly TLineUnit[]): number {
+		return units.length === 0 ? 0 : Math.round(SerialUnitService.totalCost(units) / units.length);
 	}
 
 	private async record(movementId: string | null, units: TLineUnit[], tx?: TTx): Promise<void> {
@@ -103,6 +121,16 @@ export class SerialUnitService {
 		await this.record(move.movementId, units, tx);
 		const moved = new Set(units.map((unit) => unit.serialNumber));
 		return { missing: serials.filter((serial) => !moved.has(serial)), units };
+	}
+
+	/**
+	 * Average cost of the units with these serials (specific identification,
+	 * owner decision 2026-12-07): an outbound unit movement is posted at it
+	 * before the guarded move takes the very same units.
+	 */
+	async averageCostOf(itemId: string, serials: readonly string[]): Promise<number> {
+		const { kind, ledger } = await this.kindOf(itemId);
+		return SerialUnitService.averageCost(SerialUnitService.lineUnits(kind, await ledger.unitsBySerials(itemId, serials)));
 	}
 
 	/** Serials of an item in stock in one warehouse, for picking a delivery or an issue. */

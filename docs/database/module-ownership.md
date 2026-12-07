@@ -224,6 +224,12 @@ no central code-number module.
   `item_component` and `item_material`. `item_serials` and the product-keyed
   stock rows stay live until phase I6 (sale, procurement and adjustments still
   post through `SerialUnitService` and product-keyed balances).
+- **ERP-0295 (phase I6, part 3)**: `stocks` is material-only (`product_id`
+  dropped, scope indexes on `material_id`). Product and component stock is
+  counted from their units on hand (`ExportedProductService.productUnitBalances`
+  for product units, the component unit repository for component units) and
+  valued at each unit's own `unit_cost` (specific identification); materials
+  keep the moving average.
 - **ERP-0291 (phase I2)** adds the catalog item pair to `stock_adjustment_items`
   (`item_type`/`item_id`), `movements` and `documents` (`catalog_item_type`/
   `catalog_item_id`, because their `item_id` already names an asset item),

@@ -1,3 +1,4 @@
+import type { TUnitBalance, TUnitBalanceFilter } from '@shared/units/unit-move';
 import type { IUnitLedgerPort } from '@shared/units/unit-move';
 import type {
 	InstallRemovalReason,
@@ -57,7 +58,7 @@ export class ExportedProductService {
 		@inject(PRODUCT_UNIT_REPOSITORY_TOKEN)
 		private readonly units?: Pick<
 			IProductUnitRepository,
-			'findById' | 'findByIds' | 'findBySerial' | 'serialsIn' | 'serialsTaken' | 'createUnits' | 'moveBySerials' | 'countInWarehouse' | 'countByWarehouses'
+			'findById' | 'findByIds' | 'findBySerial' | 'serialsIn' | 'serialsTaken' | 'unitsBySerials' | 'createUnits' | 'moveBySerials' | 'countInWarehouse' | 'countByWarehouses' | 'unitBalances'
 		>,
 		/** BE-10-1: installs, read for the component unit detail; optional for older tests. */
 		@inject(INSTALLED_COMPONENT_REPOSITORY_TOKEN)
@@ -91,12 +92,18 @@ export class ExportedProductService {
 		return this.units ? this.units.countByWarehouses(warehouseIds) : [];
 	}
 
+	/** ERP-0295: product stock per model, warehouse and storage, counted from the units (read by inventory). */
+	async productUnitBalances(filter: TUnitBalanceFilter): Promise<TUnitBalance[]> {
+		return this.units ? this.units.unitBalances(filter) : [];
+	}
+
 	productUnitLedger(): IUnitLedgerPort {
 		const units = this.units;
 		if (!units) throw new Error('ExportedProductService: product units are not wired');
 		return {
 			serialsIn: (modelId, warehouseId, statuses) => units.serialsIn(modelId, warehouseId, statuses),
 			serialsTaken: (serials) => units.serialsTaken(serials),
+			unitsBySerials: (modelId, serials) => units.unitsBySerials(modelId, serials),
 			createUnits: (modelId, rows, tx) => units.createUnits(modelId, rows, tx),
 			moveBySerials: (modelId, serials, move, tx) => units.moveBySerials(modelId, serials, move, tx),
 		};

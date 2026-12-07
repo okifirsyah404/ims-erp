@@ -1705,24 +1705,22 @@ Table inventory.movement_units {
 Table inventory.stocks {
   id uuid [pk, default: `uuidv7()`]
   organization_id text [note: "Null means global/company-wide (ADR-0008). Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
-  product_id uuid [note: "Logical reference to product.product_models.id. Cross-module FK intentionally omitted. Legacy id (ADR-0036, ERP-0292): a product model, component model or material id (the catalogs kept the product.products ids), resolved through the Product module contract across the three catalogs until the move to the item pair (phase I6/I7). Validated through the Product module contract."]
-  material_id uuid [note: "The material this balance counts (DB-8-1: stock rows are for materials only). ERP-0290 adds it beside product_id; seeded material rows carry both with the same id (inventory.materials keeps the product.products id). ERP-0292 writes it on every new material balance; product_id, the product/component rows and the product-keyed scope indexes stay until phase I6, when the document flows stop posting product-keyed quantities."]
+  material_id uuid [not null, note: "The material this balance counts (DB-8-1: stock rows are for materials only). ERP-0295 (phase I6) dropped product_id, removed the product/component rows and moved the scope indexes here."]
   warehouse_id uuid [note: "Logical reference to warehouse.warehouses.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract."]
   bin_id uuid [note: "Logical reference to warehouse.warehouse_storages.id. Cross-module FK intentionally omitted. Validated through the Warehouse module contract."]
   quantity_on_hand numeric(18,3) [not null, default: 0]
   quantity_reserved numeric(18,3) [not null, default: 0]
   quantity_damaged numeric(18,3) [not null, default: 0, note: "B-13: damaged units held in the balance (customer returns in damaged condition). Part of quantity_on_hand and of the value, never available: they cannot be delivered or issued, only returned to the supplier."]
   quantity_available numeric(18,3) [not null, default: 0]
-  average_cost bigint [not null, default: 0, note: "Moving-average unit cost, IDR minor units. Restricted to product:read_cost."]
+  average_cost bigint [not null, default: 0, note: "Moving-average unit cost, IDR minor units (materials only; products and components use each unit's own unit_cost, specific identification, ERP-0295). Restricted to product:read_cost."]
   total_value bigint [not null, default: 0, note: "Value of quantity_on_hand at cost; the last unit out takes the exact remainder."]
   last_movement_at bigint
   created_at bigint [not null]
   updated_at bigint
-  Note: "Balance projection over inventory.movements (was inventory.stock_balances). Transitional (ERP-0290): rows are still keyed by product_id for every kind; material_id marks a material balance, and from phase I3 (ERP-0292) the table holds materials only (products and components count their units in_stock). Service-maintained inside the same transaction as the movement that caused it, never by a trigger; recomputeFromLedger is the repair operation. No deleted_at (projection). Scope rule: a balance's organization_id follows the WAREHOUSE scope, not the caller - a global warehouse has ONE shared balance row. Both scope indexes are NULLS NOT DISTINCT, so a NULL bin_id is one key; drizzle-orm cannot declare that on a partial unique index, so the hand-written migration 20261126101626_erp0166_stocks_nulls_not_distinct carries it (ERP-0166)."
+  Note: "Balance projection over inventory.movements (was inventory.stock_balances). Materials only (ERP-0295): products and components are counted from their units on hand (product.product_units, inventory.component_units; in_stock available, damaged held) and valued at the units' own unit_cost; migration 20261207001746_erp0295_stocks_material_only_data removed their rows. Service-maintained inside the same transaction as the movement that caused it, never by a trigger; recomputeFromLedger is the repair operation. No deleted_at (projection). Scope rule: a balance's organization_id follows the WAREHOUSE scope, not the caller - a global warehouse has ONE shared balance row. Both scope indexes are NULLS NOT DISTINCT, so a NULL bin_id is one key; drizzle-orm cannot declare that on a partial unique index, so the hand-written migration 20261126101626_erp0166_stocks_nulls_not_distinct carries it (ERP-0166), re-stated on material_id by 20261207001756_erp0295_stocks_material_only."
   Indexes {
-    (organization_id, warehouse_id, product_id, bin_id) [unique, name: 'stocks_org_scope_uq', note: 'NULLS NOT DISTINCT WHERE organization_id IS NOT NULL']
-    (warehouse_id, product_id, bin_id) [unique, name: 'stocks_global_scope_uq', note: 'NULLS NOT DISTINCT WHERE organization_id IS NULL']
-    product_id [name: 'stocks_product_id_idx']
+    (organization_id, warehouse_id, material_id, bin_id) [unique, name: 'stocks_org_scope_uq', note: 'NULLS NOT DISTINCT WHERE organization_id IS NOT NULL']
+    (warehouse_id, material_id, bin_id) [unique, name: 'stocks_global_scope_uq', note: 'NULLS NOT DISTINCT WHERE organization_id IS NULL']
     material_id [name: 'stocks_material_id_idx']
     updated_at [name: 'stocks_updated_at_idx']
   }

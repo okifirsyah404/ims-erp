@@ -91,8 +91,10 @@ export class StockController {
 			});
 		const page = async <T extends object>(erp: ErpContext, result: { meta: unknown; data: T[] }) =>
 			(await canSeeCost(erp)) ? result : { ...result, data: result.data.map(hideCost) };
-		const posted_ = async <T extends { movement: object; balance: object }>(erp: ErpContext, result: T): Promise<T> =>
-			(await canSeeCost(erp)) ? result : { ...result, movement: hideCost(result.movement), balance: hideCost(result.balance) };
+		const posted_ = async <T extends { movement: object; balance: object | null }>(erp: ErpContext, result: T): Promise<T> =>
+			(await canSeeCost(erp))
+				? result
+				: { ...result, movement: hideCost(result.movement), balance: result.balance ? hideCost(result.balance) : null };
 
 		return domainPlugin({
 			name: 'inventory-stock',

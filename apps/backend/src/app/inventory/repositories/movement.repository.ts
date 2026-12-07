@@ -4,7 +4,7 @@ import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import { orderByColumns } from '@utils/sort-order.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import {
 	OUTBOUND_TYPES,
@@ -20,6 +20,8 @@ import type { TTx } from '@drizzle/types';
 
 /** Stock-ledger rows only: item (asset) movements share the table but never count here. */
 const productMovement = and(isNotNull(movements.productId), isNotNull(movements.warehouseId));
+/** ERP-0295: only material movements make up a `stocks` balance; products and components count units. */
+const balanceMovement = and(productMovement, or(isNull(movements.catalogItemType), eq(movements.catalogItemType, 'material')));
 
 /**
  * SQL for a movement's signed contribution to a balance.
@@ -280,7 +282,7 @@ export class MovementRepository implements IMovementRepository {
 				unitCost: movements.unitCost,
 			})
 			.from(movements)
-			.where(and(productMovement, balanceScopeFilter(warehouseIds), ne(movements.status, 'draft')))
+			.where(and(balanceMovement, balanceScopeFilter(warehouseIds), ne(movements.status, 'draft')))
 			.orderBy(asc(movements.occurredAt), asc(movements.createdAt), asc(movements.id));
 		return rows as Array<(typeof rows)[number] & { productId: string; warehouseId: string }>;
 	}
@@ -308,7 +310,7 @@ export class MovementRepository implements IMovementRepository {
 			.from(movements)
 			.where(
 				and(
-					productMovement,
+					balanceMovement,
 					balanceScopeFilter(warehouseIds),
 					// A draft movement was never posted, so it must not appear in
 					// the ledger's totals at all.

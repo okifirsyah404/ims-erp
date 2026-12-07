@@ -21,8 +21,7 @@ export const stockQuantity = (description?: string) =>
 const stockBalanceShape = {
 	id: docId('Balance id'),
 	organizationId: z.string().nullable().describe('Organization the balance belongs to; null for a shared (global warehouse) balance'),
-	productId: docId('Product the stock is of').nullable(),
-	materialId: docId('Material the stock is of (ERP-0290, same id as `productId` for a material); null for a product or component balance').nullable(),
+	materialId: docId('Material the balance counts (ERP-0295: `stocks` holds materials only)'),
 	warehouseId: docId('Warehouse holding the stock').nullable(),
 	binId: docId('Storage inside the warehouse; null when the stock is not assigned to one').nullable(),
 	quantityOnHand: stockQuantity('Physical quantity on hand, damaged units included'),
@@ -43,6 +42,9 @@ export const stockBalanceRecordSchema = z.object(stockBalanceShape).describe('St
 export const stockBalanceRowSchema = z
 	.object({
 		...stockBalanceShape,
+		materialId: docId('Material the balance counts; null on a product or component row').nullable(),
+		itemType: z.enum(['product', 'component', 'material']).describe('Catalog of the row (ERP-0295): a product or component row is counted from its units on hand (`in_stock` + `damaged`) and valued at their own cost; a material row is a `stocks` balance'),
+		productId: docId('Catalog item id of `itemType` (the material id on a material row)'),
 		itemName: z.string().nullable().describe('Product name; null when the product is archived or unknown'),
 		warehouseName: z.string().nullable().describe('Warehouse name; null when the warehouse is archived or unknown'),
 		imageUrl: z.string().nullable().describe('Product photo URL; null when the product has none'),
@@ -96,7 +98,7 @@ export const stockMovementRowSchema = z
 export const postedMovementSchema = z
 	.object({
 		movement: stockMovementRecordSchema,
-		balance: stockBalanceRecordSchema,
+		balance: stockBalanceRecordSchema.nullable().describe('Balance after the movement; null for a product or component, whose stock is the count of in-stock units (ERP-0295)'),
 		scopeOrganizationId: z.string().nullable().describe('Scope of the balance: the warehouse\'s organization, or null for a shared global warehouse'),
 	})
 	.describe('A posted movement and the balance after it');

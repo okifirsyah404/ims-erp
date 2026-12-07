@@ -481,6 +481,7 @@ export class PurchaseReturnService {
 						warehouseId,
 						binId: row.binId,
 						productId,
+						itemType: (line.itemType ?? undefined) as 'product' | 'component' | 'material' | undefined,
 						movementType: 'return_out',
 						quantity: line.quantity,
 						unitCost: line.unitCost,

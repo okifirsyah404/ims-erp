@@ -3,7 +3,7 @@ import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
 import { WAREHOUSE_SERVICE_TOKEN } from '@app/warehouse/constants/di';
 import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import { SERIAL_UNIT_SERVICE_TOKEN } from '@app/inventory/constants/di';
-import type { SerialUnitService } from '@app/inventory/services/serial-unit.service';
+import { SerialUnitService } from '@app/inventory/services/serial-unit.service';
 import type { StockService } from '@app/inventory/services/stock.service';
 import type { WarehouseService } from '@app/warehouse/services/warehouse.service';
 import { SALE_NUMBERING_SERVICE_TOKEN } from '../constants/di';
@@ -102,7 +102,7 @@ export class DeliveryNoteService {
 		private readonly items: Pick<ExportedProductService, 'getProduct'>,
 		/** Unit custody stayed in inventory when the product master moved (ADR-0026). */
 		@inject(SERIAL_UNIT_SERVICE_TOKEN)
-		private readonly units: Pick<SerialUnitService, 'inStockSerials' | 'sellUnits'>,
+		private readonly units: Pick<SerialUnitService, 'inStockSerials' | 'sellUnits' | 'averageCostOf'>,
 		@inject(SALE_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<SaleNumberingService, 'next'>,
 		@inject(TRANSACTION_RUNNER_TOKEN)
@@ -349,8 +349,11 @@ export class DeliveryNoteService {
 							warehouseId,
 							binId: note.binId,
 							productId: item.id,
+							itemType: item.productKind as 'product' | 'component' | 'material',
 							movementType: 'issue',
 							quantity: line.quantity,
+							// Specific identification: a unit issue is valued at the units it takes.
+							unitCost: item.isSerialized ? await this.units.averageCostOf(item.id, line.serialNumbers ?? []) : undefined,
 							occurredAt,
 							referenceType: 'delivery_note',
 							referenceId: note.id,
@@ -360,8 +363,10 @@ export class DeliveryNoteService {
 						tx,
 					);
 					movementId = posted.movement.id;
-					await this.notes.setLineIssue(line.id, { movementId, unitCost: posted.movement.unitCost ?? 0 }, tx);
-					cogs.push({ productId: item.id, value: inventoryValue(line.quantity, posted.movement.unitCost) });
+					if (!item.isSerialized) {
+						await this.notes.setLineIssue(line.id, { movementId, unitCost: posted.movement.unitCost ?? 0 }, tx);
+						cogs.push({ productId: item.id, value: inventoryValue(line.quantity, posted.movement.unitCost) });
+					}
 				}
 				if (item.isSerialized && line.serialNumbers?.length) {
 					// B-30 (KF-P2): without a live project the product's standard
@@ -377,6 +382,12 @@ export class DeliveryNoteService {
 					);
 					if (missing.length > 0) throw new DeliveryNoteLineError('notInStock', index + 1);
 					await this.notes.recordUnits(line.id, units, tx);
+					// Specific identification (owner decision 2026-12-07): COGS is the
+					// cost of the units that left.
+					if (movementId) {
+						await this.notes.setLineIssue(line.id, { movementId, unitCost: SerialUnitService.averageCost(units) }, tx);
+						cogs.push({ productId: item.id, value: SerialUnitService.totalCost(units) });
+					}
 				}
 			}
 			// ERP-0137 (grill Q26): Dr COGS (project COGS for a project order) /

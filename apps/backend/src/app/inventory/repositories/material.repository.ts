@@ -30,21 +30,19 @@ export class MaterialRepository implements IMaterialRepository {
 	 * Quantity on hand per material, over every warehouse or one.
 	 *
 	 * @remarks
-	 * Balances are still keyed by `product_id` (= the material id, ERP-0290
-	 * copied the ids) until phase I6 moves the stock scope to `material_id`, so
-	 * the sum reads `product_id` restricted to material ids.
+	 * ERP-0295: `stocks` is keyed by `material_id`.
 	 */
 	private async onHand(ids: string[] | undefined, warehouseId?: string): Promise<Map<string, number>> {
 		const rows = await this.database
-			.select({ id: stocks.productId, value: sql<string>`coalesce(sum(${stocks.quantityOnHand}), 0)` })
+			.select({ id: stocks.materialId, value: sql<string>`coalesce(sum(${stocks.quantityOnHand}), 0)` })
 			.from(stocks)
 			.where(
 				and(
-					ids ? inArray(stocks.productId, ids) : inArray(stocks.productId, this.database.select({ id: materials.id }).from(materials)),
+					ids ? inArray(stocks.materialId, ids) : undefined,
 					warehouseId ? eq(stocks.warehouseId, warehouseId) : undefined,
 				),
 			)
-			.groupBy(stocks.productId);
+			.groupBy(stocks.materialId);
 		return new Map(rows.flatMap((row) => (row.id ? [[row.id, Number(row.value)] as [string, number]] : [])));
 	}
 
@@ -58,7 +56,7 @@ export class MaterialRepository implements IMaterialRepository {
 		const rows = await this.database
 			.selectDistinct({ warehouseId: stocks.warehouseId })
 			.from(stocks)
-			.where(and(eq(stocks.productId, id), gt(stocks.quantityOnHand, '0')));
+			.where(and(eq(stocks.materialId, id), gt(stocks.quantityOnHand, '0')));
 		return rows.flatMap((row) => (row.warehouseId ? [row.warehouseId] : []));
 	}
 

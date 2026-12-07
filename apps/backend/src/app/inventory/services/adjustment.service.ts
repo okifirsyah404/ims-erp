@@ -30,6 +30,7 @@ import {
 	AdjustmentNotFoundError,
 	AdjustmentTransitionError,
 	InventoryReferenceError,
+	InventoryRuleViolationError,
 	SelfApprovalForbiddenError,
 } from '../errors/inventory.errors';
 import { AuditWriter, SYSTEM_AUDIT_ACTOR, type TAuditActor } from '@shared/audit';
@@ -842,7 +843,15 @@ export class AdjustmentService {
 
 			// The product master lives in the `product` module: validate the id
 			// before freezing the line (ADR-0014 / ADR-0026).
-			await this.products.assertProduct(input.productId);
+			// ERP-0295: products and components are counted from their units, so a
+			// quantity line cannot move them. The unit adjustment (decrease picks
+			// units -> lost/damaged, increase takes new serials with a cost,
+			// `stock_adjustment_item_units`) is not built yet; until it is, only
+			// materials are adjusted here.
+			const product = await this.products.assertProduct(input.productId);
+			if (product.isSerialized) {
+				throw new InventoryRuleViolationError('Products and components are adjusted per unit, not by quantity');
+			}
 
 			// A bin is a logical reference into the `warehouse` module, and it
 			// must be one of the adjusted warehouse's bins: a balance is keyed by

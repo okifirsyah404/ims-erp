@@ -11,7 +11,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { rupiah } from '@ims-erp/common/money';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
-import { productModels } from '../../../drizzle/schemas/product.schema';
+import { productModels, productUnits } from '../../../drizzle/schemas/product.schema';
 import {
 	componentCategories,
 	componentModels,
@@ -23,6 +23,7 @@ import {
 	materialCategories,
 	materials,
 	movements,
+	movementUnits,
 	stocks,
 } from '../../../drizzle/schemas/inventory.schema';
 
@@ -108,17 +109,14 @@ const SEED_ITEMS: readonly {
 	},
 ] as const;
 
-/** Opening stock of the global (shared) warehouse, keyed on product SKU. */
-const SEED_GLOBAL_STOCK = [
-	{ sku: 'CMP-PSU-12V', quantity: '50.000' },
-	{ sku: 'MAT-CABLE-CAT6', quantity: '500.000' },
-] as const;
+/**
+ * Opening stock of the global (shared) warehouse, keyed on material SKU.
+ * ERP-0295: `stocks` is material-only; components are counted from their seeded units.
+ */
+const SEED_GLOBAL_STOCK = [{ sku: 'MAT-CABLE-CAT6', quantity: '500.000' }] as const;
 
-/** Opening stock of the organization warehouse. */
-const SEED_ORG_STOCK = [
-	{ sku: 'CMP-PSU-12V', quantity: '20.000' },
-	{ sku: 'MAT-CABLE-CAT6', quantity: '150.000' },
-] as const;
+/** Opening stock of the organization warehouse (materials only). */
+const SEED_ORG_STOCK = [{ sku: 'MAT-CABLE-CAT6', quantity: '150.000' }] as const;
 
 /** Runs the whole inventory seed. */
 
@@ -317,7 +315,7 @@ async function seedStock(input: {
 		});
 	}
 	// B-13: a damaged customer return held apart from the sellable stock.
-	await ensureDamagedReturn({ warehouseId: globalWarehouse, sku: 'CMP-PSU-12V', quantity: '2.000', productOrganizationId: organizationId });
+	await ensureDamagedReturn({ warehouseId: globalWarehouse, sku: 'MAT-CABLE-CAT6', quantity: '2.000', productOrganizationId: organizationId });
 	if (organizationId === null) return;
 	for (const entry of SEED_ORG_STOCK) {
 		await ensureOpeningStock({
@@ -352,7 +350,7 @@ async function ensureDamagedReturn(input: {
 	const candidates = await catalogItemsBySku(sku);
 	const product =
 		candidates.find((row) => row.organizationId === productOrganizationId) ?? candidates.find((row) => row.organizationId === null);
-	if (!product) return;
+	if (!product || product.kind !== 'material') return;
 	const [existing] = await drizzleDB
 		.select({ id: movements.id })
 		.from(movements)
@@ -394,13 +392,13 @@ async function ensureDamagedReturn(input: {
 				quantityDamaged: sql`${stocks.quantityDamaged} + ${quantity}::numeric`,
 				updatedAt: now,
 			})
-			.where(and(isNull(stocks.organizationId), eq(stocks.warehouseId, warehouseId), eq(stocks.productId, product.id), isNull(stocks.binId)))
+			.where(and(isNull(stocks.organizationId), eq(stocks.warehouseId, warehouseId), eq(stocks.materialId, product.id), isNull(stocks.binId)))
 			.returning({ id: stocks.id });
 		if (raised.length === 0) {
 			// No balance yet: the damaged units are the whole balance (none available).
 			await tx.insert(stocks).values({
 				organizationId: null,
-				productId: product.id,
+				materialId: product.id,
 				warehouseId,
 				binId: null,
 				quantityOnHand: quantity,
@@ -433,7 +431,7 @@ async function ensureOpeningStock(input: {
 	const { scopeOrganizationId, warehouseId, sku, quantity, productOrganizationId } = input;
 
 	const product = (await catalogItemsBySku(sku)).find((row) => row.organizationId === productOrganizationId);
-	if (!product) return;
+	if (!product || product.kind !== 'material') return;
 
 	const [existing] = await drizzleDB
 		.select({ id: movements.id })
@@ -478,9 +476,7 @@ async function ensureOpeningStock(input: {
 			.insert(stocks)
 			.values({
 				organizationId: scopeOrganizationId,
-				productId: product.id,
-				// ERP-0292: a material balance also names its material (same id).
-				materialId: product.kind === 'material' ? product.id : null,
+				materialId: product.id,
 				warehouseId,
 				binId: null,
 				quantityOnHand: quantity,
@@ -494,7 +490,7 @@ async function ensureOpeningStock(input: {
 			.onConflictDoUpdate({
 				// The partial unique index is the conflict target (scope, warehouse,
 				// product, bin); the scope predicate is part of it.
-				target: [stocks.warehouseId, stocks.productId, stocks.binId],
+				target: [stocks.warehouseId, stocks.materialId, stocks.binId],
 				targetWhere: sql`organization_id IS NULL`,
 				set: {
 					quantityOnHand: quantity,
@@ -756,4 +752,78 @@ async function seedInventoryCatalogs(input: { globalWarehouse: string }): Promis
 		},
 		'Inventory catalogs seeded (ERP-0290)',
 	);
+}
+
+/**
+ * ERP-0295 (BE-9-1 "opening value"): every seeded unit on hand (`in_stock` or
+ * `damaged`, in a warehouse) enters the ledger the way `StockService.postUnitOpening`
+ * books an Add-unit: a one-piece `receipt` at the unit's own cost, reference
+ * `unit_opening` + unit id, with its `movement_units` row.
+ *
+ * @remarks
+ * Units seeded as `installed`/`sold` have no warehouse and are left out:
+ * their opening and outflow would need the document that moved them. Idempotent
+ * on `(reference_type, reference_id)`. Runs after `seedProductUnits`.
+ */
+export async function seedUnitOpenings(): Promise<void> {
+	const onHand = ['in_stock', 'damaged'] as const;
+	const [products, components] = await Promise.all([
+		drizzleDB
+			.select({ id: productUnits.id, modelId: productUnits.productModelId, warehouseId: productUnits.storageWarehouseId, binId: productUnits.binId, unitCost: productUnits.unitCost })
+			.from(productUnits)
+			.where(and(isNull(productUnits.deletedAt), inArray(productUnits.status, [...onHand]))),
+		drizzleDB
+			.select({ id: componentUnits.id, modelId: componentUnits.componentModelId, warehouseId: componentUnits.storageWarehouseId, binId: componentUnits.binId, unitCost: componentUnits.unitCost })
+			.from(componentUnits)
+			.where(and(isNull(componentUnits.deletedAt), inArray(componentUnits.status, [...onHand]))),
+	]);
+	const units = [
+		...products.map((row) => ({ ...row, itemType: 'product' as const })),
+		...components.map((row) => ({ ...row, itemType: 'component' as const })),
+	].filter((row) => row.warehouseId !== null);
+	if (units.length === 0) return;
+
+	const booked = await drizzleDB
+		.select({ referenceId: movements.referenceId })
+		.from(movements)
+		.where(and(eq(movements.referenceType, 'unit_opening'), inArray(movements.referenceId, units.map((row) => row.id))));
+	const have = new Set(booked.map((row) => row.referenceId));
+	const missing = units.filter((row) => !have.has(row.id));
+	if (missing.length === 0) return;
+
+	const now = new Date();
+	await drizzleDB.transaction(async (tx) => {
+		for (const unit of missing) {
+			const unitCost = unit.unitCost ?? 0;
+			const [movement] = await tx
+				.insert(movements)
+				.values({
+					organizationId: null,
+					// The random tail of the uuidv7 keeps the code unique within 32 characters.
+					code: `MV-U-${unit.id.replace(/-/g, '').slice(-27)}`,
+					movementType: 'receipt',
+					productId: unit.modelId,
+					catalogItemType: unit.itemType,
+					catalogItemId: unit.modelId,
+					warehouseId: unit.warehouseId,
+					binId: unit.binId,
+					quantity: '1.000',
+					unitCost,
+					referenceType: 'unit_opening',
+					referenceId: unit.id,
+					status: 'posted',
+					occurredAt: now,
+					notes: 'Stok awal unit (seed)',
+					createdAt: now,
+				})
+				.returning({ id: movements.id });
+			await tx.insert(movementUnits).values({
+				movementId: movement!.id,
+				productUnitId: unit.itemType === 'product' ? unit.id : null,
+				componentUnitId: unit.itemType === 'component' ? unit.id : null,
+				createdAt: now,
+			});
+		}
+	});
+	logger.info({ openings: missing.length }, 'seeded unit opening movements (ERP-0295)');
 }

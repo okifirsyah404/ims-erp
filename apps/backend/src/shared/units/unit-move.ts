@@ -11,7 +11,12 @@ import type { TTx } from '@drizzle/types';
  */
 
 /** A unit as a document records it. */
-export type TUnitRef = { id: string; serialNumber: string };
+export type TUnitRef = {
+	id: string;
+	serialNumber: string;
+	/** ERP-0295 (specific identification): the unit's own cost, IDR minor units. */
+	unitCost: number | null;
+};
 
 /**
  * One guarded status move of units of one model.
@@ -52,6 +57,8 @@ export type TNewUnit = {
 export interface IUnitLedgerPort {
 	/** Serials of live units of a model stored in a warehouse in one of `statuses`. */
 	serialsIn(modelId: string, warehouseId: string, statuses: readonly string[]): Promise<string[]>;
+	/** Live units of a model with these serials, with their cost (specific identification). */
+	unitsBySerials(modelId: string, serials: readonly string[]): Promise<TUnitRef[]>;
 	/** Serial numbers among `serials` already used by a live unit of this table. */
 	serialsTaken(serials: readonly string[]): Promise<string[]>;
 	/** Creates units `in_stock`; joins the caller's transaction. */
@@ -79,3 +86,22 @@ export type TUnitOpening = {
 export interface IUnitOpeningPort {
 	postUnitOpening(input: TUnitOpening, tx?: TTx): Promise<string>;
 }
+
+/** Filter of {@link TUnitBalance} rows. */
+export type TUnitBalanceFilter = { warehouseId?: string; binId?: string; modelIds?: string[] };
+
+/**
+ * ERP-0295: the stock of one model in one warehouse and storage, counted from
+ * its units (`in_stock` + `damaged` on hand, `damaged` never available),
+ * valued at the units' own cost.
+ */
+export type TUnitBalance = {
+	modelId: string;
+	warehouseId: string;
+	binId: string | null;
+	onHand: number;
+	damaged: number;
+	totalValue: number;
+	createdAt: Date;
+	updatedAt: Date;
+};

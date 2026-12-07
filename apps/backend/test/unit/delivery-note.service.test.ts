@@ -157,12 +157,13 @@ beforeEach(() => {
 			 * service.
 			 */
 			inStockSerials: async () => inStock,
+			averageCostOf: async () => 1_000,
 			async sellUnits(productId: string, serials: readonly string[], data: { customerId: string | null; warrantyExpiresOn?: string | null }) {
 				warranties.push(data.warrantyExpiresOn);
 				sold.push({ productId, serials, customerId: data.customerId });
 				const units = serials
 					.filter((serial) => inStock.includes(serial))
-					.map((serialNumber) => ({ productUnitId: `pu-${serialNumber}`, componentUnitId: null, serialNumber }));
+					.map((serialNumber) => ({ productUnitId: `pu-${serialNumber}`, componentUnitId: null, serialNumber, unitCost: 1_000 }));
 				return { missing: serials.filter((serial) => !inStock.includes(serial)), units };
 			},
 		},
@@ -252,7 +253,8 @@ describe('delivery notes', () => {
 			expect.objectContaining({ productId: 'item-a', movementType: 'issue', quantity: '10', referenceType: 'delivery_note' }),
 			expect.objectContaining({ productId: 'item-s', movementType: 'issue', quantity: '2' }),
 		]);
-		expect(shipped.items.map((item) => item.unitCost)).toEqual([7_000, 7_000, null]);
+		// ERP-0295 specific identification: the serialized line carries its units' own cost.
+		expect(shipped.items.map((item) => item.unitCost)).toEqual([7_000, 1_000, null]);
 		expect(sold).toEqual([{ productId: 'item-s', serials: ['SN1', 'SN2'], customerId: 'cust-1' }]);
 		expect(recordedUnits).toEqual([{ lineId: expect.any(String), units: 2 }]);
 		// B-30: no live project, so the product's 12 months run from the delivery date.

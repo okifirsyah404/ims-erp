@@ -92,8 +92,17 @@ export type TStockMovement = {
 export type TStockBalance = {
 	id: string;
 	organizationId: string | null;
+	/**
+	 * ERP-0295: the catalog of the row. A product or component row is counted
+	 * from its units on hand and valued at their own cost; a material row is a
+	 * quantity balance.
+	 */
+	itemType: 'product' | 'component' | 'material';
+	/** Catalog item id of `itemType` (the material id on a material row). */
 	productId: string;
-	/** Resolved product name; `null` when archived or unknown. */
+	/** The material of a material row; `null` on a product or component row. */
+	materialId: string | null;
+	/** Resolved item name; `null` when archived or unknown. */
 	itemName: string | null;
 	/** Product photo URL; `null` when the product has no photo. */
 	imageUrl?: string | null;
@@ -106,7 +115,11 @@ export type TStockBalance = {
 	/** B-13: damaged units (customer returns); on hand, never available. */
 	quantityDamaged: string;
 	quantityAvailable: string;
-	/** Moving-average cost, IDR minor units; absent without `product:read_cost`. */
+	/**
+	 * Unit cost, IDR minor units; absent without `product:read_cost`. Moving
+	 * average for a material; the mean of the units' own costs for a product or
+	 * component (specific identification).
+	 */
 	averageCost?: number;
 	/** `quantityOnHand` valued at cost; absent without `product:read_cost`. */
 	totalValue?: number;
@@ -118,7 +131,8 @@ export type TStockBalance = {
 /** The result of posting a movement: the ledger row and the balance it moved. */
 export type TStockPostResult = {
 	movement: TStockMovement;
-	balance: TStockBalance;
+	/** The material balance it moved; `null` for a product or component movement (counted from units). */
+	balance: TStockBalance | null;
 	scopeOrganizationId: string | null;
 };
 

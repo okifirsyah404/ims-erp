@@ -1572,6 +1572,21 @@ What is possible blocker:
 - **Opening value.** A first unit created from the dialog uses
   `purchasePrice`; a zero price values it at 0 until a costing correction.
 
+Owner decisions (2026-12-07, I6 open questions):
+
+1. **Cost of products and components is specific identification.** The
+   cost of a unit that leaves (delivery COGS, issue, supplier return, lost or
+   damaged adjustment) is that unit's `unit_cost`: filled from the goods
+   receipt / purchase order price, or typed by the user on an opening unit or
+   an adjustment increase. Serialized kinds have no moving average; the
+   moving average stays for materials only.
+2. **Adjustments on serialized items.** A decrease picks units and marks them
+   `lost` or `damaged`; an increase takes new serial numbers and creates
+   `in_stock` units with a user-entered cost. The units are written to
+   `inventory.stock_adjustment_item_units`. Materials keep the quantity
+   adjustment.
+3. **Order.** I6 (this section) is finished before I7.
+
 **Status check (working progress)** - update as work lands:
 
 | Item | Current state | Status |
@@ -1583,7 +1598,11 @@ What is possible blocker:
 | `storageWarehouseId` set and cleared with every status change | unit status maps (`unitWriteViolation`) on every receipt, delivery, return and manual move | implemented (ERP-0295) |
 | Goods receipt creates units | one unit per serial on the catalog's unit table, supplier warranty per line, `goods_receipt_item_units` + `movement_units` | implemented (ERP-0295) |
 | Delivery picks units; return reuses them | delivery sells `in_stock` units of the warehouse (picker `GET /sales/delivery-notes/serials?itemType&itemId`); customer returns take back only units sold to the return's customer; supplier returns move the same unit rows; line `_units` + `movement_units` recorded | implemented (ERP-0295) |
-| `itemType` + `itemId` on document endpoints | quotation, order, invoice, delivery, return, PR, PO, receipt, purchase return; rows since ERP-0291 backfilled | partial (ERP-0295: sale and procurement done; inventory manual stock moves and adjustment lines still take `productId`, adjustments write no units yet; line `product_id` and `stocks.product_id` not dropped; stock not unit-aware) |
+| `itemType` + `itemId` on document endpoints | quotation, order, invoice, delivery, return, PR, PO, receipt, purchase return; rows since ERP-0291 backfilled | partial (ERP-0295: sale and procurement done; inventory manual stock moves and adjustment lines still take `productId` (the id resolves in any catalog); line `product_id` not dropped yet) |
+| Unit-aware stock | `inventory.stocks` is material-only (`product_id` dropped, scope indexes on `material_id`, product/component rows removed by migration `20261207001746`); product and component stock = units on hand (`in_stock` available, `damaged` held), shown on `GET /stock/balances` (`itemType` per row) and `GET /stock/valuation` at the units' own cost; a unit movement writes the ledger row only (`balance: null`) | implemented (ERP-0295) |
+| COGS by specific identification (owner 2026-12-07) | a unit leaving (delivery, manual issue) is costed at its own `unit_cost`, read before the movement; materials keep the moving average; finance posting through its existing contract | implemented (ERP-0295) |
+| Adjustments on serialized items (owner 2026-12-07) | decrease picks units -> `lost`/`damaged`, increase takes new serials with a cost, `stock_adjustment_item_units`; import rows per unit | open: adjustment lines and the opening import refuse products and components for now (`inventory.ruleViolation`); materials keep the quantity adjustment |
+| Seeded units have an opening movement | `seedUnitOpenings`: every seeded unit on hand gets a one-piece `receipt` (`unit_opening`) + `movement_units`; installed/sold seeded units have none (no warehouse, no document) | implemented (ERP-0295) |
 | Product unit writes through the product contract | `ExportedProductService.productUnitLedger()`; component units through the inventory repository | implemented (ERP-0295) |
 | Cross-module writes in one transaction | unit writes run inside the document transaction (`tx` passed through the contract) | implemented (ERP-0295; unit test with a snapshotting transaction double, plus a one-off check on a throwaway database: unit writes inside a failed transaction were rolled back) |
 

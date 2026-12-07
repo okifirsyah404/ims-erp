@@ -12,6 +12,50 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0295 part 3: material-only `stocks`, unit counts and COGS by unit cost (Phase 1 I6, in progress)
+
+- **Owner decisions (2026-12-07), recorded in BE-9-1 notes:** COGS for products
+  and components by specific identification (`unit_cost` of the leaving unit;
+  moving average for materials only); adjustments on serialized items pick
+  units (decrease → `lost`/`damaged`) or take new serials with a user cost
+  (increase), writing `stock_adjustment_item_units`; finish I6 before I7.
+- **Stock:** `inventory.stocks` holds materials only (`material_id` NOT NULL,
+  both scope uniques on `material_id`, still `NULLS NOT DISTINCT`;
+  `product_id` and its index dropped). Product/component stock = count of
+  units on hand (`in_stock` available, `damaged` on hand but never available),
+  value = sum of `unit_cost` (`unitBalances` on both unit repositories).
+  `GET /stock/balances` and `/stock/valuation` merge material rows with unit
+  counts (rows carry `itemType`, nullable `materialId`). Unit movements write
+  only the ledger row (`balance: null`); reversing a unit movement is refused.
+  Migrations `20261207001746_erp0295_stocks_material_only_data` (keeps material
+  rows, deletes product/component/orphan balances) and
+  `20261207001756_erp0295_stocks_material_only` (generated; `NULLS NOT
+  DISTINCT` added by hand as in ERP-0166). Still 234 tables.
+- **COGS:** `SerialUnitService.averageCostOf` reads the leaving units' costs
+  before posting; delivery COGS and line issue cost use them; manual issue uses
+  it; manual receipt with serials uses the purchase price; returns keep the
+  line cost. Finance posting through its existing contract.
+- **Adjustments:** until the per-unit rule is built, adjustment lines refuse
+  products and components (`inventory.ruleViolation`, unit test).
+- **Seed:** `seedUnitOpenings` gives each seeded unit on hand a one-piece
+  opening receipt + `movement_units` row (5 written, idempotent); installed or
+  sold units get none.
+- **Web-admin:** `lib/stock-api.ts` and `stock-list.tsx` follow (item link to
+  the right catalog).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2366 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (234 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, throwaway DB migrate + seed x3 (run 3 zero delta,
+  `stocks` material-only, indexes `NULLS NOT DISTINCT`), `ims_erp_local`
+  migrated and seeded.
+- **Still open for I6 (part 4):** per-unit adjustments (draft must store the
+  chosen serials; import one row per unit; web form); manual receipt/issue and
+  adjustment lines on `itemType`/`itemId` instead of `productId`; dropping line
+  `product_id` on sale/procurement/inventory with responses, web types and
+  reports. Stock list/valuation page in memory (fine at current volume);
+  org-scope material stock row not created in seed/local data (likely
+  pre-existing, unconfirmed).
+
 ## 2026-12-07 - ERP-0295 part 2: `item_serials` dropped, opening unit movement, return customer check (Phase 1 I6, in progress)
 
 - **`item_serials` gone:** warehouse counts by kind come from `product_units`

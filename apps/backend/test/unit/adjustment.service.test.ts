@@ -51,6 +51,7 @@ import {
 	AdjustmentNotFoundError,
 	AdjustmentTransitionError,
 	InventoryReferenceError,
+	InventoryRuleViolationError,
 	SelfApprovalForbiddenError,
 } from '../../src/app/inventory/errors/inventory.errors';
 import { StorageWarehouseMismatchError } from '../../src/app/inventory/errors/catalog.errors';
@@ -61,6 +62,8 @@ const ORG_B = 'org-b';
 const WAREHOUSE_ID = '01920000-0000-7000-8000-0000000000aa';
 const ITEM_ID = '01920000-0000-7000-8000-000000000001';
 const ITEM_ID_2 = '01920000-0000-7000-8000-000000000002';
+/** A serialized (product/component) item: counted from its units (ERP-0295). */
+const SERIAL_ITEM_ID = '01920000-0000-7000-8000-000000000003';
 /** A bin of WAREHOUSE_ID, and one that belongs to another warehouse. */
 const BIN_ID = '01920000-0000-7000-8000-0000000000b1';
 const FOREIGN_BIN_ID = '01920000-0000-7000-8000-0000000000b2';
@@ -289,7 +292,7 @@ function fakeProducts(known: readonly string[]) {
 				productKind: 'product',
 				imageObjectKey: null,
 				isActive: true,
-				isSerialized: false,
+				isSerialized: productId === SERIAL_ITEM_ID,
 				isStockTracked: true,
 				productCategoryId: null,
 			};
@@ -320,7 +323,7 @@ function build(onHand: Record<string, string> = {}) {
 	averageCosts = {};
 	adjustments = fakeAdjustments();
 	stock = fakeStock(onHand);
-	products = fakeProducts([ITEM_ID, ITEM_ID_2]);
+	products = fakeProducts([ITEM_ID, ITEM_ID_2, SERIAL_ITEM_ID]);
 	const database = {
 		// Emulates a real transaction: a thrown callback rolls the world back
 		// (status/postedAt restore plus the rows it inserted, and the movements
@@ -569,6 +572,21 @@ describe('adjustment — lines are validated against the product module (ADR-002
 		// failed line validation rolled it back with it.
 		expect(adjustments.documents).toHaveLength(0);
 		expect(adjustments.lines).toHaveLength(0);
+	});
+
+	test('ERP-0295: a serialized item is refused (adjusted per unit, not by quantity)', async () => {
+		await expect(
+			service.create(
+				ORG_A,
+				{
+					warehouseId: WAREHOUSE_ID,
+					adjustmentType: 'recount',
+					lines: [{ productId: SERIAL_ITEM_ID, quantityAfter: '1.000' }],
+				},
+				actor(REQUESTER),
+			),
+		).rejects.toBeInstanceOf(InventoryRuleViolationError);
+		expect(adjustments.documents).toHaveLength(0);
 	});
 
 	test('every line is asserted through the product facade exactly once', async () => {

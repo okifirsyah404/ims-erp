@@ -221,12 +221,17 @@ describe('seam — ExportedWarehouseService.organizationScope (ADR-0026)', () =>
 
 /** In-memory unit table behind {@link IUnitLedgerPort}: guarded moves like the SQL ones. */
 function makeUnitLedger() {
-	const rows: { id: string; modelId: string; serialNumber: string; status: string; storageWarehouseId: string | null; customerId: string | null }[] = [];
+	const rows: { id: string; modelId: string; serialNumber: string; status: string; storageWarehouseId: string | null; customerId: string | null; unitCost: number | null }[] = [];
 	const ledger: IUnitLedgerPort = {
 		async serialsIn(modelId, warehouseId, statuses) {
 			return rows
 				.filter((row) => row.modelId === modelId && row.storageWarehouseId === warehouseId && statuses.includes(row.status))
 				.map((row) => row.serialNumber);
+		},
+		async unitsBySerials(modelId, serials) {
+			return rows
+				.filter((row) => row.modelId === modelId && serials.includes(row.serialNumber))
+				.map((row) => ({ id: row.id, serialNumber: row.serialNumber, unitCost: row.unitCost }));
 		},
 		async serialsTaken(serials) {
 			return rows.filter((row) => serials.includes(row.serialNumber)).map((row) => row.serialNumber);
@@ -240,9 +245,10 @@ function makeUnitLedger() {
 					status: 'in_stock',
 					storageWarehouseId: unit.storageWarehouseId,
 					customerId: null,
+					unitCost: unit.unitCost,
 				};
 				rows.push(row);
-				return { id: row.id, serialNumber: row.serialNumber };
+				return { id: row.id, serialNumber: row.serialNumber, unitCost: row.unitCost };
 			});
 		},
 		async moveBySerials(modelId, serials, move) {
@@ -259,7 +265,7 @@ function makeUnitLedger() {
 				row.storageWarehouseId = move.storageWarehouseId;
 				if (move.customerId !== undefined) row.customerId = move.customerId;
 			}
-			return hit.map((row) => ({ id: row.id, serialNumber: row.serialNumber }));
+			return hit.map((row) => ({ id: row.id, serialNumber: row.serialNumber, unitCost: row.unitCost }));
 		},
 	};
 	return { ledger, rows };
@@ -309,8 +315,8 @@ describe('seam — SerialUnitService unit ledger (ERP-0295, BE-9-1)', () => {
 		const { service, product, component, movementUnits } = makeSerialUnitService();
 		const units = await service.receiveUnits(PRODUCT, [newUnit('SN-1'), newUnit('SN-2')], TX);
 		expect(units).toEqual([
-			{ productUnitId: 'unit-1', componentUnitId: null, serialNumber: 'SN-1' },
-			{ productUnitId: 'unit-2', componentUnitId: null, serialNumber: 'SN-2' },
+			{ productUnitId: 'unit-1', componentUnitId: null, serialNumber: 'SN-1', unitCost: 1_000 },
+			{ productUnitId: 'unit-2', componentUnitId: null, serialNumber: 'SN-2', unitCost: 1_000 },
 		]);
 		expect(product.map((row) => row.status)).toEqual(['in_stock', 'in_stock']);
 		expect(component).toHaveLength(0);
@@ -320,7 +326,7 @@ describe('seam — SerialUnitService unit ledger (ERP-0295, BE-9-1)', () => {
 	test('a component unit lands on the component unit table', async () => {
 		const { service, product, component } = makeSerialUnitService([productRow({ id: PRODUCT, productKind: 'component' })]);
 		const [unit] = await service.receiveUnits(PRODUCT, [newUnit('C-1')], TX);
-		expect(unit).toEqual({ productUnitId: null, componentUnitId: 'unit-1', serialNumber: 'C-1' });
+		expect(unit).toEqual({ productUnitId: null, componentUnitId: 'unit-1', serialNumber: 'C-1', unitCost: 1_000 });
 		expect(product).toHaveLength(0);
 		expect(component).toHaveLength(1);
 	});
@@ -337,7 +343,7 @@ describe('seam — SerialUnitService unit ledger (ERP-0295, BE-9-1)', () => {
 		const { service, product } = makeSerialUnitService();
 		await service.receiveUnits(PRODUCT, [newUnit('SN-1'), newUnit('SN-2')], TX);
 		const first = await service.sellUnits(PRODUCT, ['SN-1', 'SN-9'], { warehouseId: WAREHOUSE, customerId: 'cust', movementId: 'mv-1' }, TX);
-		expect(first).toEqual({ missing: ['SN-9'], units: [{ productUnitId: 'unit-1', componentUnitId: null, serialNumber: 'SN-1' }] });
+		expect(first).toEqual({ missing: ['SN-9'], units: [{ productUnitId: 'unit-1', componentUnitId: null, serialNumber: 'SN-1', unitCost: 1_000 }] });
 		const again = await service.sellUnits(PRODUCT, ['SN-1'], { warehouseId: WAREHOUSE, customerId: 'cust', movementId: 'mv-2' }, TX);
 		expect(again.missing).toEqual(['SN-1']);
 		expect(product[0]).toMatchObject({ status: 'sold', storageWarehouseId: null, customerId: 'cust' });
@@ -348,7 +354,7 @@ describe('seam — SerialUnitService unit ledger (ERP-0295, BE-9-1)', () => {
 		await service.receiveUnits(PRODUCT, [newUnit('SN-1')], TX);
 		await service.sellUnits(PRODUCT, ['SN-1'], { warehouseId: WAREHOUSE, customerId: 'cust', movementId: 'mv-1' }, TX);
 		const back = await service.receiveCustomerUnits(PRODUCT, ['SN-1'], { warehouseId: WAREHOUSE, binId: null, status: 'damaged', movementId: 'mv-2' }, TX);
-		expect(back.units).toEqual([{ productUnitId: 'unit-1', componentUnitId: null, serialNumber: 'SN-1' }]);
+		expect(back.units).toEqual([{ productUnitId: 'unit-1', componentUnitId: null, serialNumber: 'SN-1', unitCost: 1_000 }]);
 		const returned = await service.returnUnits(PRODUCT, ['SN-1'], { warehouseId: WAREHOUSE, movementId: 'mv-3' }, TX);
 		expect(returned.missing).toEqual([]);
 		expect(product).toHaveLength(1);

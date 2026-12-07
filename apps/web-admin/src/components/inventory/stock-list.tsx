@@ -36,6 +36,13 @@ import { usePermission } from '@/lib/use-permission';
 /** Rows per page: 24 keeps a full-height page without endless scrolling. */
 const PAGE_SIZE = 24;
 
+/** ERP-0295: the detail page of each catalog (stock rows name a product, component or material). */
+const ITEM_ROUTE = {
+	product: '/products/$productId',
+	component: '/inventory/components/$productId',
+	material: '/inventory/materials/$productId',
+} as const;
+
 /**
  * The stock balance list: what is on hand, per warehouse.
  *
@@ -112,7 +119,7 @@ export function StockList({
 							name={row.original.itemName ?? row.original.productId}
 						/>
 						<Link
-							to='/products/$productId'
+							to={ITEM_ROUTE[row.original.itemType]}
 							params={{ productId: row.original.productId }}
 							className='hover:underline'
 						>

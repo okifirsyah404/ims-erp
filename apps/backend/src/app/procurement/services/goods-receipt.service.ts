@@ -285,6 +285,7 @@ export class GoodsReceiptService {
 						warehouseId: body.warehouseId,
 						binId: body.binId ?? null,
 						productId,
+						itemType: item.productKind as 'product' | 'component' | 'material',
 						movementType: 'receipt',
 						quantity: row.quantity,
 						unitCost: row.unitCost,

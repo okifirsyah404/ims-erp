@@ -201,7 +201,7 @@ export function installStockDoubles(): void {
 			return {
 				id: 'balance-1',
 				organizationId: key.scopeOrganizationId,
-				productId: key.productId,
+				materialId: key.productId,
 				warehouseId: key.warehouseId,
 				binId: key.binId,
 				quantityOnHand: '0.000',
@@ -404,6 +404,9 @@ export function installStockDoubles(): void {
 		},
 		async productKinds(ids: string[]) {
 			return new Map(ids.map((id) => [id, 'product']));
+		},
+		async productUnitBalances() {
+			return [];
 		},
 		async findBySearch() {
 			return [];

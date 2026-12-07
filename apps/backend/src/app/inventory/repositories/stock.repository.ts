@@ -60,7 +60,7 @@ export class StockRepository implements IStockRepository {
 				? [or(eq(stocks.organizationId, scopeOrganizationId), isNull(stocks.organizationId))]
 				: scopeFilter(scopeOrganizationId)),
 			warehouseId ? eq(stocks.warehouseId, warehouseId) : undefined,
-			productId ? eq(stocks.productId, productId) : undefined,
+			productId ? eq(stocks.materialId, productId) : undefined,
 			binId ? eq(stocks.binId, binId) : undefined,
 			inStockOnly
 				? gt(stocks.quantityOnHand, sql`0`)
@@ -159,8 +159,7 @@ export class StockRepository implements IStockRepository {
 			.insert(stocks)
 			.values({
 				organizationId: key.scopeOrganizationId,
-				productId: key.productId,
-				materialId: key.materialId ?? null,
+				materialId: key.productId,
 				warehouseId: key.warehouseId,
 				binId: key.binId,
 				// A brand-new balance opens at zero and the guarded UPDATE below
@@ -266,8 +265,7 @@ export class StockRepository implements IStockRepository {
 			.insert(stocks)
 			.values({
 				organizationId: key.scopeOrganizationId,
-				productId: key.productId,
-				materialId: key.materialId ?? null,
+				materialId: key.productId,
 				warehouseId: key.warehouseId,
 				binId: key.binId,
 				quantityOnHand: quantity,
@@ -303,8 +301,7 @@ export class StockRepository implements IStockRepository {
 			.insert(stocks)
 			.values({
 				organizationId: key.scopeOrganizationId,
-				productId: key.productId,
-				materialId: key.materialId ?? null,
+				materialId: key.productId,
 				warehouseId: key.warehouseId,
 				binId: key.binId,
 				quantityOnHand: '0',
@@ -340,10 +337,10 @@ export class StockRepository implements IStockRepository {
 	async availableByProducts(productIds: string[]) {
 		if (productIds.length === 0) return [];
 		const rows = await this.database
-			.select({ productId: stocks.productId, available: sql<string>`coalesce(sum(${stocks.quantityAvailable}), 0)` })
+			.select({ productId: stocks.materialId, available: sql<string>`coalesce(sum(${stocks.quantityAvailable}), 0)` })
 			.from(stocks)
-			.where(inArray(stocks.productId, productIds))
-			.groupBy(stocks.productId);
+			.where(inArray(stocks.materialId, productIds))
+			.groupBy(stocks.materialId);
 		return rows.flatMap((row) =>
 			row.productId
 				? [{ productId: row.productId, available: Number(row.available) }]
@@ -354,9 +351,9 @@ export class StockRepository implements IStockRepository {
 	/** Available quantity summed over every bin, for each product that has a stock row. */
 	async availableTotals(): Promise<{ productId: string; available: number }[]> {
 		const rows = await this.database
-			.select({ productId: stocks.productId, available: sql<string>`coalesce(sum(${stocks.quantityAvailable}), 0)` })
+			.select({ productId: stocks.materialId, available: sql<string>`coalesce(sum(${stocks.quantityAvailable}), 0)` })
 			.from(stocks)
-			.groupBy(stocks.productId);
+			.groupBy(stocks.materialId);
 		return rows.flatMap((row) =>
 			row.productId ? [{ productId: row.productId, available: Number(row.available) }] : [],
 		);
@@ -376,7 +373,7 @@ export class StockRepository implements IStockRepository {
 	): Promise<Array<{ warehouseId: string | null; productId: string }>> {
 		if (warehouseIds.length === 0) return [];
 		const rows = await this.database
-			.selectDistinct({ warehouseId: stocks.warehouseId, productId: stocks.productId })
+			.selectDistinct({ warehouseId: stocks.warehouseId, productId: stocks.materialId })
 			.from(stocks)
 			.where(
 				and(
@@ -404,8 +401,8 @@ export class StockRepository implements IStockRepository {
  *
  * @remarks
  * Must list the same columns as the matching index in the schema:
- * `(organization_id, warehouse_id, product_id, bin_id)` for tenant rows and
- * `(warehouse_id, product_id, bin_id)` for shared ones.
+ * `(organization_id, warehouse_id, material_id, bin_id)` for tenant rows and
+ * `(warehouse_id, material_id, bin_id)` for shared ones.
  *
  * @param scopeOrganizationId - `null` selects the global index
  */
@@ -413,14 +410,14 @@ function conflictTarget(scopeOrganizationId: string | null) {
 	if (scopeOrganizationId === null) {
 		return [
 			stocks.warehouseId,
-			stocks.productId,
+			stocks.materialId,
 			stocks.binId,
 		];
 	}
 	return [
 		stocks.organizationId,
 		stocks.warehouseId,
-		stocks.productId,
+		stocks.materialId,
 		stocks.binId,
 	];
 }
@@ -439,7 +436,7 @@ function keyPredicate(key: TStockKey) {
 			? isNull(stocks.organizationId)
 			: eq(stocks.organizationId, key.scopeOrganizationId),
 		eq(stocks.warehouseId, key.warehouseId),
-		eq(stocks.productId, key.productId),
+		eq(stocks.materialId, key.productId),
 		key.binId === null
 			? isNull(stocks.binId)
 			: eq(stocks.binId, key.binId),

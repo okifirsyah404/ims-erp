@@ -947,7 +947,7 @@ export const movements = inventorySchema.table(
  * ------------------------------------------------------------------------ */
 
 /**
- * Balance projection over `inventory.movements`, products only.
+ * Balance projection over `inventory.movements`, materials only (ERP-0295).
  *
  * @remarks
  * Service-maintained inside the same transaction as the movement that caused it
@@ -962,16 +962,15 @@ export const stocks = inventorySchema.table(
 			.primaryKey()
 			.default(sql`uuidv7()`),
 		organizationId: organizationId(),
-		/** Logical reference to product.products.id — cross-module FK omitted (ADR-0014, ADR-0026). */
-		productId: uuid('product_id'),
 		/**
-		 * The material this balance counts (DB-8-1). ERP-0290 adds it beside
-		 * `product_id`; material rows carry both with the same id until phase I3
-		 * moves the scope indexes here and drops `product_id`.
+		 * The material this balance counts (DB-8-1). ERP-0295 made `stocks`
+		 * material-only: products and components count their `in_stock` units.
 		 */
-		materialId: uuid('material_id').references(() => materials.id, {
-			onDelete: 'restrict',
-		}),
+		materialId: uuid('material_id')
+			.notNull()
+			.references(() => materials.id, {
+				onDelete: 'restrict',
+			}),
 		/** Logical reference to warehouse.warehouses.id — cross-module FK omitted (ADR-0014, ADR-0026). */
 		warehouseId: uuid('warehouse_id'),
 		/** Logical reference to warehouse.warehouse_storages.id — cross-module FK omitted (ADR-0014, ADR-0026). */
@@ -1011,14 +1010,13 @@ export const stocks = inventorySchema.table(
 			.on(
 				table.organizationId,
 				table.warehouseId,
-				table.productId,
+				table.materialId,
 				table.binId,
 			)
 			.where(sql`organization_id IS NOT NULL`),
 		uniqueIndex('stocks_global_scope_uq')
-			.on(table.warehouseId, table.productId, table.binId)
+			.on(table.warehouseId, table.materialId, table.binId)
 			.where(sql`organization_id IS NULL`),
-		index('stocks_product_id_idx').on(table.productId),
 		index('stocks_material_id_idx').on(table.materialId),
 		// BE-1: default list sort.
 		index('stocks_updated_at_idx').on(table.updatedAt),

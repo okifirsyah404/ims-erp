@@ -103,7 +103,7 @@ beforeEach(() => {
 			/** ERP-0295: the receipt creates the units of a line in one call, through inventory. */
 			async receiveUnits(_itemId: string, data: readonly (typeof units)[number][]) {
 				units.push(...data);
-				return data.map((unit) => ({ productUnitId: `pu-${unit.serialNumber}`, componentUnitId: null, serialNumber: unit.serialNumber! }));
+				return data.map((unit) => ({ productUnitId: `pu-${unit.serialNumber}`, componentUnitId: null, serialNumber: unit.serialNumber!, unitCost: null }));
 			},
 		},
 		{ next: async () => '0001/BPB/IMS/XI/26' },

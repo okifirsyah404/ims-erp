@@ -270,7 +270,7 @@ function fakeBalances(store: BalanceStore): IStockRepository {
 				const created = {
 					id: `balance-${store.size}`,
 					organizationId: key.scopeOrganizationId,
-					productId: key.productId,
+					materialId: key.productId,
 					warehouseId: key.warehouseId,
 					binId: key.binId,
 					quantityOnHand: delta.quantity,
@@ -315,7 +315,7 @@ function fakeBalances(store: BalanceStore): IStockRepository {
 			const created = {
 				id: `balance-${store.size}`,
 				organizationId: key.scopeOrganizationId,
-				productId: key.productId,
+				materialId: key.productId,
 				warehouseId: key.warehouseId,
 				binId: key.binId,
 				quantityOnHand: quantity,
@@ -462,6 +462,9 @@ beforeEach(() => {
 			new AuditWriterDouble(),
 			database,
 			{
+				async averageCostOf() {
+					return 500;
+				},
 				async issueUnits(productId, serials, data) {
 					serialCalls.push({ op: 'issue', productId, serials, movementId: data.movementId });
 					return { missing: serials.filter((serial) => unavailableSerials.includes(serial)), units: [] };
@@ -502,7 +505,7 @@ describe('stock — scope rule', () => {
 		});
 
 		expect(posted.scopeOrganizationId).toBe(ORG_A);
-		expect(posted.balance.organizationId).toBe(ORG_A);
+		expect(posted.balance?.organizationId).toBe(ORG_A);
 		expect(await balanceOf(ORG_A, ORG_A_WAREHOUSE)).toBe('10.000');
 		// Isolation: org B's scope has no such balance.
 		expect(await balanceOf(ORG_B, ORG_A_WAREHOUSE)).toBe('0');
@@ -519,7 +522,7 @@ describe('stock — scope rule', () => {
 
 		// The scope follows the WAREHOUSE, not the caller.
 		expect(posted.scopeOrganizationId).toBeNull();
-		expect(posted.balance.organizationId).toBeNull();
+		expect(posted.balance?.organizationId).toBeNull();
 	});
 
 	test('org B sees and adds to the stock org A received into a global warehouse', async () => {
@@ -539,7 +542,7 @@ describe('stock — scope rule', () => {
 		});
 
 		// One shared balance, and the movement still records WHO acted.
-		expect(second.balance.quantityOnHand).toBe('15.000');
+		expect(second.balance?.quantityOnHand).toBe('15.000');
 		expect(await balanceOf(null, GLOBAL_WAREHOUSE)).toBe('15.000');
 		expect(second.movement.organizationId).toBe(ORG_B);
 	});
