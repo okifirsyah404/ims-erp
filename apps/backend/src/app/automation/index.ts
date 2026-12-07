@@ -1,21 +1,22 @@
 /**
- * Public entry point of the automation module (M04: ERP events to n8n and
- * the WhatsApp assistant). `src/app/app.ts` mounts `.use(automationModule())`.
+ * Public entry point of the automation module (ADR-0034: business events,
+ * webhooks and deliveries). `src/app/app.ts` mounts `.use(automationModule())`.
  */
 import Elysia from 'elysia';
 
-import { FaqController } from './controllers/faq.controller';
-import { OutboxController } from './controllers/outbox.controller';
-import { WhatsappController } from './controllers/whatsapp.controller';
+import { EventFeedController } from './controllers/event-feed.controller';
+import { WebhookController } from './controllers/webhook.controller';
+import { NotificationSettingsController } from './controllers/notification-settings.controller';
+import { McpController, McpSettingsController } from './controllers/mcp.controller';
 
 export { registerAutomation } from './container';
-export { startOutboxWorker } from './queues/outbox.worker';
-export { startWhatsappWorker } from './queues/whatsapp.worker';
+export { registerEventRetentionSchedule, startEventRetentionWorker } from './queues/event-retention.queue';
+export { startWebhookDeliveryWorker } from './queues/webhook-delivery.worker';
 
 /** Elysia instance mounting every automation controller, in route order. */
 export function automationModule() {
-	return new Elysia({ name: 'automation' })
-		.use(OutboxController.plugin())
-		.use(WhatsappController.plugin())
-		.use(FaqController.plugin());
+	return new Elysia({ name: 'automation' }).use(WebhookController.plugin()).use(EventFeedController.plugin())
+		.use(NotificationSettingsController.plugin())
+		.use(McpSettingsController.plugin())
+		.use(McpController.plugin());
 }

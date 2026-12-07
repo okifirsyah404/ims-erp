@@ -457,6 +457,12 @@ export type TRawSuccess = { raw: { status: 200 | 302; description: string; conte
 
 /** What {@link routeDoc} documents about one route. */
 export type TRouteDocOptions = {
+	/**
+	 * ADR-0034 (BE-5-4): offer this route to outside programs. The value is the
+	 * operation id; the route appears in `/integrations/api-docs/openapi.json`
+	 * (with `x-exposed: true` and its permission) and can become an MCP tool.
+	 */
+	exposed?: string;
 	/** One line, imperative: "Create a draft payment". Shown in the operation list. */
 	summary: string;
 	/**
@@ -530,6 +536,7 @@ export function routeDoc(options: TRouteDocOptions) {
 	return {
 		summary,
 		description,
+		...(options.exposed ? { operationId: options.exposed, 'x-exposed': true, 'x-permission': [...permission] } : {}),
 		...(parameters.length > 0 ? { [EXTRA_PARAMETERS_KEY]: parameters } : {}),
 		...(body
 			? {

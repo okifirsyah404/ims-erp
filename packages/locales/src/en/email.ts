@@ -92,6 +92,30 @@ const email = {
 
 	'footer.noReply':
 		'This is an automated message from {{app}}; replies to this address are not monitored.',
+	'notice.staff.greeting': 'Hi {{name}},',
+	'notice.customer.greeting': 'Dear {{name}},',
+	'notice.fallback': 'If the button does not work, copy and paste this link into your browser:',
+	'notice.customer.quotationSent.subject': 'Quotation {{code}} from {{app}}',
+	'notice.customer.quotationSent.line': 'Our quotation {{code}} ({{title}}) is ready. Total: {{total}}.',
+	'notice.customer.quotationSent.action': 'Open the quotation',
+	'notice.customer.invoiceIssued.subject': 'Invoice {{code}} from {{app}}',
+	'notice.customer.invoiceIssued.line': 'Invoice {{code}} of {{total}} has been issued and is due on {{dueDate}}.',
+	'notice.customer.receiptRecorded.subject': 'Payment received: {{code}}',
+	'notice.customer.receiptRecorded.line': 'Thank you, we received your payment {{code}} of {{amount}} for invoice {{invoiceCode}}. Outstanding: {{outstanding}}.',
+	'notice.staff.leadCreated.subject': 'New lead {{reference}}',
+	'notice.staff.leadCreated.line': 'A new lead {{reference}} was recorded for you.',
+	'notice.staff.leadFollowUpDue.subject': 'Follow up lead {{reference}}',
+	'notice.staff.leadFollowUpDue.line': 'The follow-up of lead {{reference}} is due.',
+	'notice.staff.quotationFollowUpDue.subject': 'Follow up quotation {{reference}}',
+	'notice.staff.quotationFollowUpDue.line': 'It is time to follow up quotation {{reference}} with the customer.',
+	'notice.staff.licenseDue.subject': 'Licence {{reference}} ends soon',
+	'notice.staff.licenseDue.line': 'Licence contract {{reference}} is ending or has ended; arrange the renewal.',
+	'notice.staff.supplierBillDue.subject': 'Supplier bill {{reference}} is due',
+	'notice.staff.supplierBillDue.line': 'Supplier bill {{reference}} is due soon or overdue.',
+	'notice.staff.serviceTicketUpdated.subject': 'Ticket {{reference}} updated',
+	'notice.staff.serviceTicketUpdated.line': 'Service ticket {{reference}} you handle was updated.',
+	'notice.staff.quotationSubmitted.subject': 'Quotation {{reference}} awaits approval',
+	'notice.staff.quotationSubmitted.line': 'Quotation {{reference}} was submitted and waits for your approval.',
 } as const;
 
 export default email;

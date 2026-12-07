@@ -584,7 +584,7 @@ export class DocumentService {
 
 	/**
 	 * A short-lived URL of the newest file of a shared document (ERP-0067:
-	 * the link n8n sends with a quotation PDF), with a `download` row on the
+	 * the link a consumer sends with a quotation PDF), with a `download` row on the
 	 * trail.
 	 *
 	 * @throws {DocumentShareNotFoundError} The token is unknown, expired or revoked

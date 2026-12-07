@@ -269,10 +269,11 @@ TableGroup "Audit" {
 }
 
 TableGroup "Automation" {
-  automation.outbox_messages
-  automation.faq_entries
-  automation.whatsapp_conversations
-  automation.whatsapp_messages
+  automation.events
+  automation.webhooks
+  automation.webhook_deliveries
+  automation.settings
+  automation.mcp_tools
 }
 
 // ---------------------------------------------------------------------------
@@ -6740,7 +6741,7 @@ Table notification.push_notification_templates {
     channel [name: 'push_notification_templates_channel_idx']
   }
   Checks {
-    `channel IN ('email', 'whatsapp', 'in_app', 'webhook')`
+    `channel IN ('email', 'in_app', 'webhook')`
   }
 }
 
@@ -6772,7 +6773,7 @@ Table notification.push_notifications {
     notification_template_id [name: 'push_notifications_template_id_idx']
   }
   Checks {
-    `channel IN ('email', 'whatsapp', 'in_app', 'webhook')`
+    `channel IN ('email', 'in_app', 'webhook')`
     `status IN ('queued', 'sending', 'sent', 'delivered', 'read', 'failed', 'cancelled')`
   }
 }
@@ -6797,6 +6798,7 @@ Table audit.audit_logs {
   meta jsonb [note: "Action-specific payload (before/after, emails, role names). member.roleChanged carries source ('organization' | 'user_admin'), userId, email, oldRoles[], newRoles[]; member.removed carries source, userId, email, roles[]; self-approvals carry self_approved = true; exports record who/what/when, never the exported content. No index on meta (no report filters it yet)."]
   ip_address text
   user_agent text
+  api_key_id text [note: "Logical reference to auth.apikeys.id. Cross-module FK intentionally omitted. The personal API key (config personal, prefix epk_) that authenticated the request (ADR-0034, DB-5-3); null for a session or a system write."]
   created_at bigint [not null]
   Note: "Append-only audit trail. Insert-only ledger, exempt from soft delete. Two write paths (P7-1): mandatory entries (self-approvals, exports) are inserted on the caller's transaction and a failed insert aborts the business change (OA5 b); optional entries are fire-and-forget. Member role changes, member removal and account activation/deactivation are fire-and-forget (OA5/OA6 revision 2026-11-29)."
   Indexes {
@@ -6805,117 +6807,113 @@ Table audit.audit_logs {
     actor_user_id [name: 'audit_logs_actor_user_id_idx']
     action [name: 'audit_logs_action_idx']
     (target_type, target_id) [name: 'audit_logs_target_idx']
+    api_key_id [name: 'audit_logs_api_key_id_idx']
   }
 }
 
 // ---------------------------------------------------------------------------
-// MODULE: Automation  (schema: automation). The transactional outbox delivered
-// to n8n and the WhatsApp assistant. Company-wide (ADR-0012). The target-only
-// integration/workflow/scheduled-job tables are removed (ADR-0024 Q22).
+// MODULE: Automation  (schema: automation). Business events, the webhooks
+// that receive them and their deliveries (ADR-0034, DB-5-2).
+// Company-wide (ADR-0012). The WhatsApp assistant tables (faq_entries,
+// whatsapp_conversations, whatsapp_messages) were dropped by ADR-0034
+// (DB-5-1). The target-only integration/workflow/scheduled-job tables are
+// removed (ADR-0024 Q22).
 // ---------------------------------------------------------------------------
 
-Table automation.outbox_messages {
-  id uuid [pk, default: `uuidv7()`, note: "Also the event id n8n dedupes on."]
-  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted (ADR-0014). Nullable: the publishers publish company-wide events. Validated through the Identity module contract."]
-  topic varchar(64) [not null, note: "lead.created, invoice.issued, receipt.recorded, license.due, service_ticket.updated, whatsapp.handoff."]
-  aggregate_type varchar(64) [note: "Re-pointed to the new module names: project.lead, ticket.ticket, sale.invoice, ..."]
+Table automation.events {
+  id uuid [pk, default: `uuidv7()`, note: "The event id and the feed cursor (uuidv7, ordered). Sent as X-Webhook-Id; consumers dedupe on it."]
+  topic varchar(64) [not null, note: "Business event type, e.g. lead.created, quotation.submitted, invoice.issued. Who may read it is decided by the topic's read permission (ADR-0034 Q12)."]
+  aggregate_type varchar(64) [note: "Kind of record the event is about, e.g. quotation, invoice, lead."]
   aggregate_id text
-  payload jsonb [not null, note: "The event body POSTed to n8n."]
-  status text [not null, default: 'pending']
-  attempts smallint [not null, default: 0]
-  last_attempt_at bigint
-  published_at bigint
-  response_status smallint [note: "HTTP status of the last delivery attempt."]
-  error_message varchar(500)
+  payload jsonb [not null, note: "The event data. Holds only fields the topic's read permission covers (never cost prices)."]
   dedupe_key varchar(200) [note: "Once-per-fact events (license.due:<contract>:<end>:<threshold>); a repeat publish is skipped. Unique when set."]
+  created_at bigint [not null, note: "When the event occurred (occurredAt)."]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "Ordered log of business events (ADR-0034, DB-5-2; was automation.outbox_messages). No delivery state: deliveries are per webhook. Readable as the event feed (GET /events?after=). Company-wide (single organization, ADR-0031). Events older than 90 days are soft-deleted and then purged with their deliveries by the retention job: the one place feature code may hard-delete (integrity-and-consistency.md)."
+  Indexes {
+    (topic, id) [name: 'events_topic_id_idx']
+    (aggregate_type, aggregate_id) [name: 'events_aggregate_idx']
+    dedupe_key [unique, name: 'events_dedupe_key_key']
+  }
+}
+
+Table automation.webhooks {
+  id uuid [pk, default: `uuidv7()`]
+  name varchar(100) [not null]
+  url text [not null, note: "https only, checked in the service; private, loopback and link-local targets are refused (SSRF)."]
+  secret_ciphertext text [not null, note: "HMAC signing secret, AES-256-GCM encrypted with WEBHOOK_SECRET_KEY (iv.tag.ciphertext, base64). Never hashed: signing needs the plain secret. Shown once on create and rotate."]
+  topics "text[]" [not null, note: "Subscribed topics, non-empty; only topics the creator may read."]
+  is_active boolean [not null, default: true]
+  created_by text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted. Deliveries stop and the webhook is deactivated when the creator is deactivated or loses a topic's read permission."]
+  last_delivery_at bigint
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Transactional outbox. The event is recorded with the business change, then delivered to the n8n webhook by a background queue that retries; a queue or webhook outage never fails the business action."
+  Note: "A URL registered by an integration:manage holder that receives business events (ADR-0034, DB-5-2). Company-wide."
   Indexes {
-    status [name: 'outbox_messages_status_idx']
-    topic [name: 'outbox_messages_topic_idx']
-    (aggregate_type, aggregate_id) [name: 'outbox_messages_aggregate_idx']
-    dedupe_key [unique, name: 'outbox_messages_dedupe_key_key']
+    is_active [name: 'webhooks_is_active_idx']
   }
   Checks {
-    `status IN ('pending', 'published', 'failed')`
+    `cardinality(topics) > 0`
+  }
+}
+
+Table automation.webhook_deliveries {
+  id uuid [pk, default: `uuidv7()`]
+  event_id uuid [not null]
+  webhook_id uuid [not null]
+  status text [not null, default: 'pending']
+  attempts smallint [not null, default: 0]
+  next_attempt_at bigint
+  last_attempt_at bigint
+  response_status smallint [note: "HTTP status of the last attempt; null when not reached."]
+  error_message varchar(500)
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "One delivery of one event to one webhook (ADR-0034, DB-5-2): pending until a 2xx (succeeded) or 8 failed attempts over about 24 hours (failed); resend starts a new round. Purged with its event after 90 days."
+  Indexes {
+    (event_id, webhook_id) [unique, name: 'webhook_deliveries_event_webhook_key']
+    (status, next_attempt_at) [name: 'webhook_deliveries_status_next_idx']
+    webhook_id [name: 'webhook_deliveries_webhook_idx']
+  }
+  Checks {
+    `status IN ('pending', 'succeeded', 'failed')`
     `attempts >= 0`
   }
 }
 
-Table automation.faq_entries {
+Table automation.settings {
   id uuid [pk, default: `uuidv7()`]
-  question varchar(300) [not null]
-  answer text [not null]
-  keywords varchar(500) [note: "Comma-separated words that also match this entry."]
-  is_active boolean [not null, default: true]
-  sort_order integer [not null, default: 0]
-  created_by text [note: "Logical reference to auth.users.id."]
+  setting_group text [not null]
+  setting_key text [not null]
+  setting_value text
+  value_type text [not null, default: 'string']
+  description text
   updated_by text [note: "Logical reference to auth.users.id."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Approved answers the WhatsApp assistant may use. Company-wide."
+  Note: "Automation key value store (ADR-0034, DB-5-3), same shape as project.settings. Keys: mcp.enabled (boolean, default false) and customer_email.<topic> for quotation.sent, invoice.issued, receipt.recorded (boolean, default true). A missing row means the default."
   Indexes {
-    is_active [name: 'faq_entries_is_active_idx']
+    (setting_group, setting_key) [unique, name: 'automation_settings_scope_uq']
+  }
+  Checks {
+    `value_type IN ('string', 'number', 'boolean', 'json', 'date')`
   }
 }
 
-Table automation.whatsapp_conversations {
-  id uuid [pk, default: `uuidv7()`]
-  chat_id varchar(128) [not null, note: "WAHA chat id, e.g. 628123456789@c.us; replies go here. Unique among live rows."]
-  phone varchar(32) [not null]
-  contact_name varchar(200)
-  status text [not null, default: 'assistant']
-  handoff_reason text [note: "no_provider, not_found, human_requested, restricted, error."]
-  handoff_at bigint
-  assigned_user_id text [note: "Logical reference to auth.users.id."]
-  lead_id uuid [note: "Logical reference to project.leads.id. Cross-module FK intentionally omitted. Set when an admin turns the chat into a lead."]
-  last_message_at bigint [not null]
-  last_inbound_at bigint
+Table automation.mcp_tools {
+  tool_name varchar(120) [pk, note: "The exposed operation id (BE-5-4)."]
+  is_enabled boolean [not null, default: false]
+  updated_by text [note: "Logical reference to auth.users.id."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "One WhatsApp chat with the company number. Company-wide."
-  Indexes {
-    chat_id [unique, name: 'whatsapp_conversations_chat_id_key']
-    (status, last_message_at) [name: 'whatsapp_conversations_status_idx']
-  }
-  Checks {
-    `status IN ('assistant', 'handoff', 'closed')`
-    `handoff_reason IS NULL OR handoff_reason IN ('no_provider', 'not_found', 'human_requested', 'restricted', 'error')`
-  }
+  Note: "Per-tool switch of the MCP server (ADR-0034, DB-5-3). A tool with no row is off: a newly exposed route stays disabled until switched on. A tool that is no longer exposed is ignored."
 }
 
-Table automation.whatsapp_messages {
-  id uuid [pk, default: `uuidv7()`]
-  conversation_id uuid [not null]
-  direction text [not null]
-  author text [not null]
-  external_id varchar(128) [note: "WhatsApp message id; inbound webhooks are deduped on (direction, external_id)."]
-  body text [not null]
-  status text [not null]
-  faq_entry_id uuid [note: "Answer used by the assistant, when the reply came from the FAQ."]
-  sent_by text [note: "Logical reference to auth.users.id."]
-  error_message varchar(500)
-  attempts smallint [not null, default: 0]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "Every WhatsApp message of a conversation (log). Company-wide."
-  Indexes {
-    (conversation_id, created_at) [name: 'whatsapp_messages_conversation_idx']
-    (direction, external_id) [unique, name: 'whatsapp_messages_direction_external_id_key']
-    status [name: 'whatsapp_messages_status_idx']
-  }
-  Checks {
-    `direction IN ('inbound', 'outbound')`
-    `author IN ('customer', 'assistant', 'admin', 'system')`
-    `status IN ('received', 'processed', 'pending', 'sent', 'failed')`
-    `attempts >= 0`
-  }
-}
+Ref: automation.webhook_deliveries.event_id > automation.events.id [delete: cascade]
+Ref: automation.webhook_deliveries.webhook_id > automation.webhooks.id [delete: restrict]
 
-Ref: automation.whatsapp_messages.conversation_id > automation.whatsapp_conversations.id [delete: restrict]
-Ref: automation.whatsapp_messages.faq_entry_id > automation.faq_entries.id [delete: set null]

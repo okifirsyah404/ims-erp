@@ -120,7 +120,7 @@ export class UserAdminController {
 				async ({ query, erp }) =>
 					okPaginated(await userAdmin.list(userQuerySchema.parse(query), scopeOf(erp))),
 				{
-					erp: { permission: ['member:read'] },
+					erp: { session: 'required', permission: ['member:read'] },
 					detail: routeDoc({
 						summary: 'List users',
 						description: `Lists accounts with their active organization memberships, newest first by default. Filter by status, role, free text and organization; \`includeDeleted=true\` also lists soft-deleted accounts. The \`image\` field is a presigned URL, not the storage key. The listing never exposes credentials. An application admin sees every account; any other caller sees the members of the selected organization only, and the \`organizationId\` filter is then ignored.`,
@@ -143,7 +143,7 @@ export class UserAdminController {
 					return ok(null);
 				},
 				{
-					erp: { permission: ['member:update'] },
+					erp: { session: 'required', permission: ['member:update'] },
 					detail: routeDoc({
 						summary: 'Deactivate a user',
 						description: `Sets an active account to \`deactivated\` and revokes every session of the user. Memberships are kept, so \`restore\` brings the full context back. Audited as \`user.deactivated\`. ${SCOPE_NOTE} Answers 200 with \`data: null\`.`,
@@ -162,7 +162,7 @@ export class UserAdminController {
 					return ok(null);
 				},
 				{
-					erp: { permission: ['member:update'] },
+					erp: { session: 'required', permission: ['member:update'] },
 					detail: routeDoc({
 						summary: 'Restore a user',
 						description: `Brings a deactivated or soft-deleted account back to \`active\` (a soft-deleted one also gets \`deletedAt\` cleared). Audited as \`user.restored\`. ${SCOPE_NOTE} Answers 200 with \`data: null\`.`,
@@ -185,7 +185,7 @@ export class UserAdminController {
 					return ok(null);
 				},
 				{
-					erp: { permission: ['member:delete'] },
+					erp: { session: 'required', permission: ['member:delete'] },
 					detail: routeDoc({
 						summary: 'Soft-delete a user',
 						description: `Soft-deletes the account (\`deletedAt\` is set, nothing is removed) and revokes every session of the user. \`POST /admin/users/{userId}/restore\` reverses it. Audited as \`user.deleted\`. ${SCOPE_NOTE} Answers 200 with \`data: null\`.`,
@@ -217,7 +217,7 @@ export class UserAdminController {
 					);
 				},
 				{
-					erp: { permission: ['member:update'] },
+					erp: { session: 'required', permission: ['member:update'] },
 					detail: routeDoc({
 						summary: 'Replace the organization roles of a user',
 						description: `Replaces the complete list of organization roles of a member. The role-tier ladder (a caller may only hand out roles at or below their own tier) and the last-owner guard are enforced by the organization module; the change is audited as \`member.roleChanged\`. A caller who is not an application admin always acts in the selected organization (\`organizationId\` in the body is ignored); an application admin names the organization in the body. ${SCOPE_NOTE}`,

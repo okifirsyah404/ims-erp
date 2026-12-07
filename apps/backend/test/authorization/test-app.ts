@@ -203,6 +203,7 @@ export function installAuthMock(): void {
 		isWebAdminSessionAllowed: async () => state.loginGateAllowed,
 		sessionAutoActivateOrganizationHook: async () => undefined,
 		loadMembershipsForGate: async () => [],
+		loadApiKeyActor: async () => null,
 		assertWebAdminAllowed: async () => {
 			if (!state.loginGateAllowed) {
 				const { APIError } = await import('better-auth/api');
@@ -488,8 +489,8 @@ export async function buildTestApp() {
 		} as never,
 	});
 	// ERP-0066: follow-up reminders publish to the outbox; not exercised here.
-	const { OUTBOX_SERVICE_TOKEN } = await import('../../src/app/automation/constants/di');
-	container.register(OUTBOX_SERVICE_TOKEN, { useValue: { publish: async () => null } as never });
+	const { EVENT_SERVICE_TOKEN } = await import('../../src/app/automation/constants/di');
+	container.register(EVENT_SERVICE_TOKEN, { useValue: { publish: async () => null } as never });
 	// ERP-0067: the sent-quotation queue; not exercised here.
 	const { QUOTATION_SENT_DISPATCHER_TOKEN } = await import('../../src/app/sale/constants/di');
 	container.register(QUOTATION_SENT_DISPATCHER_TOKEN, { useValue: { enqueue: async () => {} } });

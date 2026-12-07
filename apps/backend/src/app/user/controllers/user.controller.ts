@@ -327,7 +327,7 @@ export class UserController {
 					return ok(profile);
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Read a user profile',
 						description:
@@ -348,7 +348,7 @@ export class UserController {
 					return status(201, created(row));
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Create a user',
 						description:
@@ -371,7 +371,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Update a user profile',
 						description:
@@ -398,7 +398,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Set a user application role',
 						description:
@@ -421,7 +421,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Ban a user',
 						description:
@@ -443,7 +443,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Lift the ban of a user',
 						description:
@@ -464,7 +464,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Soft-delete a user',
 						description:
@@ -485,7 +485,7 @@ export class UserController {
 					return noContent();
 				},
 				{
-					erp: { policy: requireGlobalAdmin },
+					erp: { session: 'required', policy: requireGlobalAdmin },
 					detail: routeDoc({
 						summary: 'Restore a soft-deleted user',
 						description:

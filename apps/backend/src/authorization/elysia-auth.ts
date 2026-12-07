@@ -25,6 +25,14 @@
  *      -> 403 on the first failure.
  *   5. Runs the optional record-level policy hook.
  *
+ * Personal API keys (ADR-0034, BE-5-3): a request with
+ * `Authorization: Bearer epk_…` and no session is authenticated by the key
+ * instead of steps 1-3. The creator's user row, membership and roles are read
+ * live, every requirement must pass the roles **and** the key scope, and
+ * `ctx.erp.apiKeyId` carries the key (also copied into the request context for
+ * the audit writer). Routes that need a person pass `session: 'required'` and
+ * refuse keys.
+ *
  * The resolved context is exposed to handlers as `ctx.erp`
  * (`{ session, organizationId, member }`). Use the SAME
  * `ctx.erp.organizationId` for membership, permission, queries, and audit
@@ -39,6 +47,8 @@ import { GLOBAL_ADMIN_ROLE, hasAppRole } from '@providers/better-auth/ac/admin-a
 import type { ErpResource } from '@ims-erp/common';
 import { translateForRequest, type ApiKey } from '@providers/i18n/translator';
 import { staffAccessDoc } from '@http/openapi';
+import { setRequestApiKeyId } from '@http/request-context';
+import { personalKeyDeps, personalKeyFromHeaders, scopeAllows, type TApiKeyScope } from './personal-api-key';
 import {
 	PERMISSION_RESOLVER_TOKEN,
 	type IPermissionResolver,
@@ -75,6 +85,13 @@ export type ErpContext = {
 	organizationId: string;
 	/** Caller's membership row for the validated organization. */
 	member: ErpMember;
+	/**
+	 * Personal API key that authenticated the request (ADR-0034); absent for a
+	 * session. `session` is then a stand-in built from the key's creator.
+	 */
+	apiKeyId?: string;
+	/** Scope of that key, for routes that filter by permission (the event feed). */
+	apiKeyScope?: TApiKeyScope;
 };
 
 /** A permission requirement, e.g. `'quotation:read'` (resource:action). */
@@ -90,7 +107,7 @@ export type PermissionRequirement =
 /** Sentinel error mapped to an envelope response by the guard. */
 export class ErpAuthError extends Error {
 	constructor(
-		readonly status: 401 | 403 | 404,
+		readonly status: 401 | 403 | 404 | 429,
 		message: string,
 	) {
 		super(message);
@@ -125,6 +142,10 @@ const GUARD_MESSAGE_KEYS: Record<string, ApiKey> = {
 	'Warehouse route requires a warehouse id': 'guard.warehouseIdRequired',
 	'Warehouse person-in-charge access required': 'guard.warehousePicRequired',
 	'Warehouse not found': 'guard.warehouseNotFound',
+	'Invalid or revoked API key': 'guard.apiKeyInvalid',
+	'API key rate limit reached': 'guard.apiKeyRateLimited',
+	'This action needs a signed-in session, not an API key': 'guard.sessionRequired',
+	'The API key scope does not cover this action': 'guard.apiKeyScope',
 };
 
 /** Error envelope of a guard refusal, in the request's language. */
@@ -189,15 +210,32 @@ async function resolveMember(
 	};
 }
 
+/** Options of the `erp` macro. */
+type ErpGuardOptions = {
+	permission?: readonly PermissionRequirement[];
+	policy?: (ctx: Context & { erp: ErpContext }) => Promise<void> | void;
+	/**
+	 * `'required'`: the route needs a person at the keyboard (key management,
+	 * invitations, user and role administration) and refuses personal API keys
+	 * with 403 (ADR-0034, BE-5-3).
+	 */
+	session?: 'required';
+};
+
 async function guardResolve(
 	context: Context,
-	options: {
-		permission?: readonly PermissionRequirement[];
-		policy?: (ctx: Context & { erp: ErpContext }) => Promise<void> | void;
-	},
+	options: ErpGuardOptions,
 	permissionResolver: IPermissionResolver,
 ): Promise<{ erp: ErpContext }> {
 	const headers = context.request.headers;
+
+	const personalKey = personalKeyFromHeaders(headers);
+	if (personalKey) {
+		if (options.session === 'required') {
+			throw new ErpAuthError(403, 'This action needs a signed-in session, not an API key');
+		}
+		return keyResolve(context, personalKey, options, permissionResolver);
+	}
 
 	const session = await resolveSession(headers);
 	if (!session) {
@@ -226,28 +264,7 @@ async function guardResolve(
 
 	const erp: ErpContext = { session, organizationId, member };
 
-	const requirements = options.permission ?? [];
-	if (requirements.length > 0) {
-		const roleNames = member.role.split(',').map((r) => r.trim());
-		for (const requirement of requirements) {
-			const parsed = parseRequirement(requirement);
-			if (!parsed) {
-				throw new ErpAuthError(403, 'Invalid permission requirement');
-			}
-			// Static closed catalog grants (`erpRoleGrants`), union across the
-			// member's roles via the permission resolver seam.
-			const allowed = await permissionResolver.hasPermission(
-				organizationId,
-				roleNames,
-				{
-					[parsed.resource]: parsed.actions,
-				} as never,
-			);
-			if (!allowed) {
-				throw new ErpAuthError(403, 'Insufficient permissions');
-			}
-		}
-	}
+	await checkRequirements(options.permission ?? [], organizationId, member.role, null, permissionResolver);
 
 	if (options.policy) {
 		// The policy must see the resolved ERP context: merge it over the
@@ -259,6 +276,104 @@ async function guardResolve(
 		);
 	}
 
+	return { erp };
+}
+
+/**
+ * Every requirement must pass the member's roles (union across roles) and,
+ * for a personal key, the key scope as well.
+ */
+async function checkRequirements(
+	requirements: readonly PermissionRequirement[],
+	organizationId: string,
+	memberRole: string,
+	scope: TApiKeyScope | null,
+	permissionResolver: IPermissionResolver,
+): Promise<void> {
+	if (requirements.length === 0) return;
+	const roleNames = memberRole.split(',').map((r) => r.trim());
+	for (const requirement of requirements) {
+		const parsed = parseRequirement(requirement);
+		if (!parsed) {
+			throw new ErpAuthError(403, 'Invalid permission requirement');
+		}
+		// Static closed catalog grants (`erpRoleGrants`), union across the
+		// member's roles via the permission resolver seam.
+		const allowed = await permissionResolver.hasPermission(
+			organizationId,
+			roleNames,
+			{
+				[parsed.resource]: parsed.actions,
+			} as never,
+		);
+		if (!allowed) {
+			throw new ErpAuthError(403, 'Insufficient permissions');
+		}
+		if (scope && !scopeAllows(scope, parsed.resource, parsed.actions)) {
+			throw new ErpAuthError(403, 'The API key scope does not cover this action');
+		}
+	}
+}
+
+/**
+ * Authenticates a request by a personal API key (ADR-0034, BE-5-3).
+ *
+ * @remarks
+ * Order: Better Auth verifies the secret (401 invalid, 429 rate limited);
+ * the creator must still pass the web-admin gate (403); the organization is
+ * the `x-organization-id` header or the creator's first membership (single
+ * organization, ADR-0031); roles and scope are checked; then the optional
+ * policy runs. The returned `session` is a stand-in with the creator's user
+ * row, so handlers keep reading `erp.session.user.id`.
+ */
+async function keyResolve(
+	context: Context,
+	key: string,
+	options: ErpGuardOptions,
+	permissionResolver: IPermissionResolver,
+): Promise<{ erp: ErpContext }> {
+	const verified = await personalKeyDeps.verify(key);
+	if (verified === 'rateLimited') throw new ErpAuthError(429, 'API key rate limit reached');
+	if (verified === 'invalid') throw new ErpAuthError(401, 'Invalid or revoked API key');
+
+	const actor = await personalKeyDeps.loadActor(verified.userId);
+	if (!actor) {
+		throw new ErpAuthError(403, 'Web-admin access requires an internal organization role');
+	}
+	const organizationId = selectOrganizationId(context.request.headers, actor.memberships[0]?.organizationId ?? null);
+	const membership = actor.memberships.find((m) => m.organizationId === organizationId);
+	if (!organizationId || !membership) {
+		throw new ErpAuthError(403, 'Organization membership required');
+	}
+	const member: ErpMember = {
+		id: membership.id,
+		userId: actor.user.id,
+		organizationId,
+		role: membership.role,
+	};
+	const now = new Date();
+	const session = {
+		user: actor.user,
+		session: {
+			id: `apikey:${verified.keyId}`,
+			userId: actor.user.id,
+			token: '',
+			activeOrganizationId: organizationId,
+			expiresAt: now,
+			createdAt: now,
+			updatedAt: now,
+			ipAddress: null,
+			userAgent: context.request.headers.get('user-agent'),
+		},
+	} as unknown as SessionPayload;
+	const erp: ErpContext = { session, organizationId, member, apiKeyId: verified.keyId, apiKeyScope: verified.scope };
+	setRequestApiKeyId(verified.keyId);
+
+	await checkRequirements(options.permission ?? [], organizationId, member.role, verified.scope, permissionResolver);
+
+	if (options.policy) {
+		await options.policy(Object.assign(context as Context & { erp: ErpContext }, { erp }));
+	}
 	return { erp };
 }
 
@@ -282,12 +397,7 @@ export function erpGuard() {
 			return undefined;
 		})
 		.macro({
-			erp: (
-				options: {
-					permission?: readonly PermissionRequirement[];
-					policy?: (ctx: Context & { erp: ErpContext }) => Promise<void> | void;
-				} = {},
-			) => ({
+			erp: (options: ErpGuardOptions = {}) => ({
 				// OpenAPI: credential, shared headers, 401/403 and the permission list.
 				detail: staffAccessDoc({ permissions: options.permission }),
 				resolve: (context: Context) =>

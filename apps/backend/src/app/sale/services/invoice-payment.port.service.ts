@@ -1,6 +1,6 @@
 import { inject, injectable } from 'tsyringe';
-import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
-import type { OutboxService } from '@app/automation/services/outbox.service';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import type { EventService } from '@app/automation/services/event.service';
 import type { TInvoiceSelect, TReceiptSelect } from '@drizzle/schemas/sale.schema';
 import type { TTx } from '@drizzle/types';
 import { INVOICE_REPOSITORY_TOKEN, RECEIPT_LEDGER_SERVICE_TOKEN } from '../constants/ar-di';
@@ -18,8 +18,8 @@ export class InvoicePaymentPortService implements IInvoicePaymentPort {
 	constructor(
 		@inject(INVOICE_REPOSITORY_TOKEN)
 		private readonly invoices: Pick<TInvoiceRepository, 'findById' | 'addReceipt'>,
-		@inject(OUTBOX_SERVICE_TOKEN)
-		private readonly outbox: Pick<OutboxService, 'publish'>,
+		@inject(EVENT_SERVICE_TOKEN)
+		private readonly outbox: Pick<EventService, 'publish'>,
 		/** ERP-0139: an online payment posts Dr gateway clearing / Cr receivable. */
 		@inject(RECEIPT_LEDGER_SERVICE_TOKEN)
 		private readonly ledger?: Pick<ReceiptLedgerService, 'post'>,
@@ -47,7 +47,7 @@ export class InvoicePaymentPortService implements IInvoicePaymentPort {
 		return receipt;
 	}
 
-	/** M04: an online payment is a received payment for n8n too. */
+	/** M04: an online payment is a received payment too. */
 	async publishReceiptRecorded(receipt: TReceiptSelect, invoice: TInvoiceSelect): Promise<void> {
 		await this.outbox.publish('receipt.recorded', { type: 'receipt', id: receipt.id }, receiptRecordedEvent(receipt, invoice));
 	}

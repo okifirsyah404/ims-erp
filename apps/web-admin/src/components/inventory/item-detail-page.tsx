@@ -45,6 +45,7 @@ import {
 } from '@/lib/inventory-api';
 import { ImageGalleryField } from '@/components/image-gallery-field';
 import { ProductCompositionPanel } from '@/components/inventory/product-composition';
+import { ProductWebsiteListing } from '@/components/inventory/product-website-listing';
 import { formatIdr } from '@/lib/format';
 import { itemDetailLink, itemEditLink, itemListLink } from '@/lib/item-routes';
 import { usePermission } from '@/lib/use-permission';
@@ -236,6 +237,9 @@ export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: s
 				{item.isSerialized ? (
 					<UnitsPanel itemId={itemId} units={units ?? []} />
 				) : null}
+
+				{/* WA-5-2: the Website Listing section replaces the Website Catalog page (ADR-0034). */}
+				{item.productKind === 'product' && <ProductWebsiteListing productId={itemId} productName={item.name} />}
 			</div>
 		</AdminOnly>
 	);

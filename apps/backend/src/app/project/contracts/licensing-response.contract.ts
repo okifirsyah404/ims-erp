@@ -188,14 +188,6 @@ const apiKeyShape = {
 
 export const licenseApiKeySchema = z.object(apiKeyShape).meta({ id: 'LicenseApiKey' });
 
-export const licenseApiKeyViewSchema = z
-	.object({
-		...apiKeyShape,
-		createdByName: z.string().nullable().describe('Name of the member who issued the key'),
-		revokedByName: z.string().nullable().describe('Name of the member who revoked the key'),
-	})
-	.meta({ id: 'LicenseApiKeyView' });
-
 /** A freshly issued machine key. */
 export const licenseIssuedApiKeySchema = z.object({
 	apiKey: licenseApiKeySchema,

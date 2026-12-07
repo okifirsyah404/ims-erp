@@ -1,5 +1,7 @@
 # Rancangan n8n, WhatsApp, dan asisten AI
 
+> **Digantikan 2026-12-07 oleh [ADR-0034](../../../docs/architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md) (tugas INT, ERP-0301):** integrasi WhatsApp (WAHA, asisten AI, FAQ) dan penerima n8n sudah dihapus dari kode; penggantinya kunci API pribadi, webhook umum, notifikasi ERP, dan MCP. Isi di bawah adalah riwayat.
+
 Disusun 2026-11-28. Kembali ke [catatan penyesuaian](../README.md).
 
 **Status: keputusan programmer B lewat tanya-jawab 2026-11-28. Prioritas

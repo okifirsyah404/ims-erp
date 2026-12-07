@@ -261,7 +261,7 @@ export class OrganizationController {
 				{
 					params: organizationIdParamsSchema,
 					body: updateOrganizationSchema,
-					erp: { permission: ['organization:update'] },
+					erp: { session: 'required', permission: ['organization:update'] },
 					detail: routeDoc({
 						summary: 'Update an organization',
 						description:
@@ -288,7 +288,7 @@ export class OrganizationController {
 				},
 				{
 					params: organizationIdParamsSchema,
-					erp: { permission: ['organization:delete'] },
+					erp: { session: 'required', permission: ['organization:delete'] },
 					detail: routeDoc({
 						summary: 'Delete an organization',
 						description:
@@ -312,7 +312,7 @@ export class OrganizationController {
 				},
 				{
 					params: organizationIdParamsSchema,
-					erp: { permission: ['organization:delete'] },
+					erp: { session: 'required', permission: ['organization:delete'] },
 					detail: routeDoc({
 						summary: 'Restore an organization',
 						description:
@@ -340,7 +340,7 @@ export class OrganizationController {
 				},
 				{
 					params: organizationIdParamsSchema,
-					erp: { permission: ['organization:update'] },
+					erp: { session: 'required', permission: ['organization:update'] },
 					detail: routeDoc({
 						summary: 'Upload the organization image',
 						description:
@@ -388,7 +388,7 @@ export class OrganizationController {
 				},
 				{
 					params: organizationIdParamsSchema,
-					erp: { permission: ['organization:update'] },
+					erp: { session: 'required', permission: ['organization:update'] },
 					detail: routeDoc({
 						summary: 'Remove the organization image',
 						description:
@@ -415,7 +415,7 @@ export class OrganizationController {
 				{
 					params: organizationIdParamsSchema,
 					query: memberQuerySchema,
-					erp: { permission: ['member:read'] },
+					erp: { session: 'required', permission: ['member:read'] },
 					detail: routeDoc({
 						summary: 'List the members of an organization',
 						description:
@@ -444,7 +444,7 @@ export class OrganizationController {
 				{
 					params: organizationIdParamsSchema,
 					body: addMemberSchema,
-					erp: { permission: ['member:create'] },
+					erp: { session: 'required', permission: ['member:create'] },
 					detail: routeDoc({
 						summary: 'Add a member',
 						description:
@@ -478,7 +478,7 @@ export class OrganizationController {
 				{
 					params: memberIdParamsSchema,
 					body: updateMemberRoleSchema,
-					erp: { permission: ['member:update'] },
+					erp: { session: 'required', permission: ['member:update'] },
 					detail: routeDoc({
 						summary: 'Change the roles of a member',
 						description:
@@ -509,7 +509,7 @@ export class OrganizationController {
 				},
 				{
 					params: memberIdParamsSchema,
-					erp: { permission: ['member:delete'] },
+					erp: { session: 'required', permission: ['member:delete'] },
 					detail: routeDoc({
 						summary: 'Remove a member',
 						description:

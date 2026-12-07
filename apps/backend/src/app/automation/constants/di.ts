@@ -1,40 +1,30 @@
 /**
- * Injection tokens for the automation module (M04: ERP events to n8n, the
- * WhatsApp assistant).
+ * Injection tokens for the automation module (ADR-0034: business events,
+ * webhooks, deliveries).
  */
 import type { InjectionToken } from 'tsyringe';
-import type { ExportedWhatsappWebhookService } from '../services/exported-whatsapp-webhook.service';
-import type { IOutboxDispatcher, IOutboxRepository, IWebhookClient } from '../contracts/outbox.contract';
-import type {
-	IAssistantModel,
-	IFaqRepository,
-	IInboundDispatcher,
-	IWhatsappGateway,
-	IWhatsappRepository,
-	TWhatsappSettings,
-} from '../contracts/whatsapp.contract';
-import type { AssistantService } from '../services/assistant.service';
-import type { FaqService } from '../services/faq.service';
-import type { OutboxService } from '../services/outbox.service';
-import type { WhatsappService } from '../services/whatsapp.service';
+import type { IEventRepository } from '../contracts/event.contract';
+import type { IDeliveryDispatcher, IPermissionCheck, IWebhookHttpClient, IWebhookRepository } from '../contracts/webhook.contract';
+import type { EventService, IWebhookFanOut } from '../services/event.service';
+import type { WebhookService } from '../services/webhook.service';
+import type { IAutomationSettingsRepository } from '../repositories/automation-settings.repository';
+import type { AutomationSettingsService } from '../services/automation-settings.service';
+import type { ExposedApiService } from '../services/exposed-api.service';
 
-export const OUTBOX_REPOSITORY_TOKEN: InjectionToken<IOutboxRepository> = Symbol('OUTBOX_REPOSITORY_TOKEN');
-export const WEBHOOK_CLIENT_TOKEN: InjectionToken<IWebhookClient> = Symbol('WEBHOOK_CLIENT_TOKEN');
-export const OUTBOX_DISPATCHER_TOKEN: InjectionToken<IOutboxDispatcher> = Symbol('OUTBOX_DISPATCHER_TOKEN');
+export const EVENT_REPOSITORY_TOKEN: InjectionToken<IEventRepository> = Symbol('EVENT_REPOSITORY_TOKEN');
 
-/** Token resolving to the {@link OutboxService} — the contract modules publish events through. */
-export const OUTBOX_SERVICE_TOKEN: InjectionToken<OutboxService> = Symbol('OUTBOX_SERVICE_TOKEN');
+/** Token resolving to the {@link EventService}: the contract modules publish business events through. */
+export const EVENT_SERVICE_TOKEN: InjectionToken<EventService> = Symbol('EVENT_SERVICE_TOKEN');
 
-export const WHATSAPP_REPOSITORY_TOKEN: InjectionToken<IWhatsappRepository> = Symbol('WHATSAPP_REPOSITORY_TOKEN');
-export const FAQ_REPOSITORY_TOKEN: InjectionToken<IFaqRepository> = Symbol('FAQ_REPOSITORY_TOKEN');
-export const WHATSAPP_GATEWAY_TOKEN: InjectionToken<IWhatsappGateway> = Symbol('WHATSAPP_GATEWAY_TOKEN');
-export const ASSISTANT_MODEL_TOKEN: InjectionToken<IAssistantModel> = Symbol('ASSISTANT_MODEL_TOKEN');
-export const INBOUND_DISPATCHER_TOKEN: InjectionToken<IInboundDispatcher> = Symbol('INBOUND_DISPATCHER_TOKEN');
-export const WHATSAPP_SERVICE_TOKEN: InjectionToken<WhatsappService> = Symbol('WHATSAPP_SERVICE_TOKEN');
-export const ASSISTANT_SERVICE_TOKEN: InjectionToken<AssistantService> = Symbol('ASSISTANT_SERVICE_TOKEN');
-export const FAQ_SERVICE_TOKEN: InjectionToken<FaqService> = Symbol('FAQ_SERVICE_TOKEN');
-export const WHATSAPP_SETTINGS_TOKEN: InjectionToken<TWhatsappSettings> = Symbol('WHATSAPP_SETTINGS_TOKEN');
+export const WEBHOOK_REPOSITORY_TOKEN: InjectionToken<IWebhookRepository> = Symbol('WEBHOOK_REPOSITORY_TOKEN');
+export const WEBHOOK_SERVICE_TOKEN: InjectionToken<WebhookService> = Symbol('WEBHOOK_SERVICE_TOKEN');
+export const WEBHOOK_FANOUT_TOKEN: InjectionToken<IWebhookFanOut> = Symbol('WEBHOOK_FANOUT_TOKEN');
+export const DELIVERY_DISPATCHER_TOKEN: InjectionToken<IDeliveryDispatcher> = Symbol('DELIVERY_DISPATCHER_TOKEN');
+export const PERMISSION_CHECK_TOKEN: InjectionToken<IPermissionCheck> = Symbol('PERMISSION_CHECK_TOKEN');
+export const WEBHOOK_HTTP_CLIENT_TOKEN: InjectionToken<IWebhookHttpClient> = Symbol('WEBHOOK_HTTP_CLIENT_TOKEN');
 
-/** Published to the `webhook` module: verified, deduped WhatsApp deliveries. */
-export const EXPORTED_WHATSAPP_WEBHOOK_SERVICE_TOKEN: InjectionToken<ExportedWhatsappWebhookService> =
-	Symbol('EXPORTED_WHATSAPP_WEBHOOK_SERVICE');
+export const AUTOMATION_SETTINGS_REPOSITORY_TOKEN: InjectionToken<IAutomationSettingsRepository> = Symbol('AUTOMATION_SETTINGS_REPOSITORY_TOKEN');
+/** Customer email and MCP switches (ADR-0034, DB-5-3); read by the notification module. */
+export const AUTOMATION_SETTINGS_SERVICE_TOKEN: InjectionToken<AutomationSettingsService> = Symbol('AUTOMATION_SETTINGS_SERVICE_TOKEN');
+/** The exposed operations: filtered API document and MCP tools (ADR-0034, BE-5-4). */
+export const EXPOSED_API_SERVICE_TOKEN: InjectionToken<ExposedApiService> = Symbol('EXPOSED_API_SERVICE_TOKEN');

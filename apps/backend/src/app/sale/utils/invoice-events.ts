@@ -1,7 +1,7 @@
 import type { TInvoiceSelect, TReceiptSelect } from '@drizzle/schemas/sale.schema';
 
 /**
- * Event data sent to n8n for billing (M04 stage 2): enough for a WhatsApp or
+ * Event data published as a business event for billing (M04 stage 2): enough for a WhatsApp or
  * email notice to the customer or to finance. Amounts are integer IDR minor
  * units, like everywhere in the ERP.
  */

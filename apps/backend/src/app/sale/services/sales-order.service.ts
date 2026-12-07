@@ -3,6 +3,9 @@ import type { InvoiceLookupService } from '@app/sale/services/invoice-lookup.ser
 import { SALE_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import type { SaleNumberingService } from './sale-numbering.service';
 import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import type { EventService } from '@app/automation/services/event.service';
+import { quotationStatusEvent } from '../utils/quotation-status-event';
 import type { DocumentService } from '@app/document';
 import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
 import { SalesOrderHasProjectError } from '@app/project/errors/project.errors';
@@ -87,6 +90,9 @@ export class SalesOrderService {
 		/** P7-5: document number + write in one transaction; optional for unit tests built by hand. */
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
+		/** ADR-0034 Q33: `quotation.won`; optional for unit tests built by hand. */
+		@inject(EVENT_SERVICE_TOKEN)
+		private readonly events?: Pick<EventService, 'publish'>,
 	) {}
 
 	private async requireVisible(ctx: TSalesOrderContext, id: string): Promise<TOrderSelect> {
@@ -149,7 +155,7 @@ export class SalesOrderService {
 		const orderDate = body.orderDate ?? businessDateOf();
 		// P7-5 (T-1): number, order and registry entry commit together (no gap).
 		try {
-			return await inTransaction(this.transactions, async (tx) => {
+			const created = await inTransaction(this.transactions, async (tx) => {
 				const code = await this.numbering.next('order', { date: new Date(`${orderDate}T12:00:00+07:00`), tx });
 				const order = await this.orders.createFromQuotation(
 					{
@@ -210,6 +216,13 @@ export class SalesOrderService {
 				);
 				return order;
 			});
+			// After the commit: the SPH is "Deal" (never fails the order).
+			await this.events?.publish(
+				'quotation.won',
+				{ type: 'quotation', id: quotation.id },
+				quotationStatusEvent({ ...quotation, status: 'won' }, { salesOrder: { id: created.id, code: created.code } }),
+			);
+			return created;
 		} catch (error) {
 			if (isUniqueViolation(error)) throw new SalesOrderExistsError();
 			throw error;

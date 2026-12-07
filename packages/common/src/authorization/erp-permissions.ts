@@ -182,18 +182,16 @@ export const erpStatements = {
 	commerce_order: ['read', 'update', 'process', 'cancel'],
 	automation: ['read', 'create', 'update', 'activate', 'execute', 'read_log'],
 	/**
-	 * WhatsApp assistant (M04 stage 2): `read` chats and the FAQ, `reply`
-	 * to customers (take over, hand back, close, resend), `manage_faq` edit
-	 * the answers the assistant may use.
-	 */
-	whatsapp: ['read', 'reply', 'manage_faq'],
-	/**
 	 * `read_key`: see license keys unmasked (M03; keys are handed to customers).
 	 * `manage_api`: issue and revoke the machine keys own applications use for
 	 * the license API (M03 stage 2).
 	 */
 	license: ['read', 'create', 'activate', 'extend', 'revoke', 'read_key', 'manage_api'],
-	integration: ['read', 'configure', 'rotate_secret', 'test'],
+	/**
+	 * `manage` (ADR-0034): see and revoke every API key, create machine keys,
+	 * register webhooks and switch the MCP server and the customer emails.
+	 */
+	integration: ['read', 'configure', 'rotate_secret', 'test', 'manage'],
 	audit_log: ['read', 'export'],
 } as const satisfies Record<string, readonly string[]>;
 
@@ -622,8 +620,6 @@ export const erpRoleGrants: Record<ErpRoleName, ErpPermissionRequest> = {
 		license: ['read', 'create', 'activate', 'extend', 'revoke', 'read_key', 'manage_api'],
 		// Issues the license API keys as themselves (pairs with `manage_api`).
 		apiKey: ['create', 'read', 'update'],
-		// Answers WhatsApp chats handed off by the assistant (M04 stage 2).
-		whatsapp: ['read', 'reply'],
 		document: ['read', 'download', 'signature_read', 'signature_sign', 'signature_request'],
 		self_service: ['read_profile', 'update_profile', 'read_attendance', 'read_payslip', 'request_leave'],
 	},
@@ -825,8 +821,6 @@ export const erpRoleGrants: Record<ErpRoleName, ErpPermissionRequest> = {
 		warranty_claim: ['read', 'create', 'update', 'approve', 'reject', 'close'],
 		// Answers customers about their licenses (M03).
 		license: ['read', 'read_key'],
-		// Answers WhatsApp chats handed off by the assistant (M04 stage 2).
-		whatsapp: ['read', 'reply'],
 		document: ['read', 'download', 'signature_read', 'signature_sign', 'signature_request'],
 		self_service: ['read_profile', 'update_profile', 'read_attendance', 'read_payslip', 'request_leave'],
 	},
@@ -840,8 +834,6 @@ export const erpRoleGrants: Record<ErpRoleName, ErpPermissionRequest> = {
 		promotion: ['read', 'create', 'update', 'publish', 'archive'],
 		commerce_order: ['read', 'update', 'process', 'cancel'],
 		automation: ['read', 'read_log'],
-		// Keeps the assistant's FAQ answers (M04 stage 2).
-		whatsapp: ['read', 'manage_faq'],
 		product: ['read'],
 		customer: ['read'],
 		document: ['read', 'download', 'signature_read', 'signature_sign', 'signature_request'],

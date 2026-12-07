@@ -21,7 +21,7 @@ import { unixTimestamp, unixTimestampNullable } from '@drizzle/datatypes/unix-ti
 export const notificationSchema = pgSchema('notification');
 
 /** Channels the row model can carry. Only `in_app` is produced today. */
-export const NOTIFICATION_CHANNELS = ['email', 'whatsapp', 'in_app', 'webhook'] as const;
+export const NOTIFICATION_CHANNELS = ['email', 'in_app', 'webhook'] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 
 /** Delivery states. Only `sent` (worker insert) and `read` (recipient) are produced today. */
@@ -60,6 +60,8 @@ export const NOTIFICATION_TEMPLATE_CODES = [
 	'investor.installment_due',
 	'project.task_assigned',
 	'project.task_due',
+	// ADR-0034 (BE-6-1): the ERP's own notice for a business event (topic + reference).
+	'automation.business_event',
 ] as const;
 
 /** CamelCase aliases the notification producer uses (i18next-safe keys). */
@@ -80,6 +82,7 @@ export const NOTIFICATION_TEMPLATE_KEYS = {
 	'investor.installment_due': 'investor.installmentDue',
 	'project.task_assigned': 'project.taskAssigned',
 	'project.task_due': 'project.taskDue',
+	'automation.business_event': 'automation.businessEvent',
 } as const;
 export type PushNotificationTemplateCode = (typeof NOTIFICATION_TEMPLATE_CODES)[number];
 
@@ -120,7 +123,7 @@ export const pushNotificationTemplates = notificationSchema.table(
 		index('push_push_notification_templates_channel_idx').on(table.channel),
 		check(
 			'push_push_notification_templates_channel_check',
-			sql`${table.channel} IN ('email', 'whatsapp', 'in_app', 'webhook')`,
+			sql`${table.channel} IN ('email', 'in_app', 'webhook')`,
 		),
 	],
 );
@@ -168,7 +171,7 @@ export const pushNotifications = notificationSchema.table(
 		index('push_notifications_template_id_idx').on(table.notificationTemplateId),
 		check(
 			'push_notifications_channel_check',
-			sql`${table.channel} IN ('email', 'whatsapp', 'in_app', 'webhook')`,
+			sql`${table.channel} IN ('email', 'in_app', 'webhook')`,
 		),
 		check(
 			'push_notifications_status_check',

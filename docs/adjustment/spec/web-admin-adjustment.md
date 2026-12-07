@@ -14,14 +14,14 @@ web-admin-adjustment.md   ← you are here
 
 | Section | Scope | Backend | Status |
 | --- | --- | --- | --- |
-| [Side Nav](#side-nav) | Remove the Reports section and page; move API Keys to Integrations; Projects section = Projects + Tickets, warranty and licences inside the project detail, licence applications in Settings; Inventory Value removed, value shown in the warehouse detail; Integrations = API Docs, MCP, Webhooks, API Keys; move admin-only settings into Administration; group the Human Resource nav into `Schedule & Attendance` and `Payroll` | [BE-1-2](backend-adjustment.md#be-1-2-side-nav-moves-keep-the-backend-as-is) (no change), [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project) | not started |
+| [Side Nav](#side-nav) | Remove the Reports section and page; move API Keys to Integrations; Projects section = Projects + Tickets, warranty and licences inside the project detail, licence applications in Settings; Inventory Value removed, value shown in the warehouse detail; Integrations = API Docs, MCP, Webhooks, API Keys; move admin-only settings into Administration; group the Human Resource nav into `Schedule & Attendance` and `Payroll` | [BE-1-2](backend-adjustment.md#be-1-2-side-nav-moves-keep-the-backend-as-is) (no change), [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project) | in progress (ERP-0301: Integrations and Human Resource grouping done, UAT pending; other Side Nav items open) |
 | [All User Interface](#all-user-interface) | Create/add buttons open dialogs with a leading icon (no `/new` routes); `Card`-based sections; icon `Empty` states; shared `DataTable` with backend sorting, server-first pagination (`@ims-erp/ui` pagination, `TPagination*` contract), complete headers and icon-only row actions with tooltips; `Skeleton` loading states; list state in a `sessionStorage`-persisted zustand store; dropdown filters; one shared `StepTracker` for multi-step dialogs; item pickers list types only | [BE-1-1](backend-adjustment.md#be-1-1-list-contracts-sort-and-pagination) | implemented except `ServerSortHeader` on the remaining modules as BE-1-1 lands (sales + procurement wired) |
 | [Address forms](#address-forms) | Address create/update writes `location.addresses` (tags, default, lat/long → point); shared Leaflet map (OSM public tiles) synced with the location combobox and the address text (geocoding); exports and letterhead read the default address | [BE-2-1](backend-adjustment.md#be-2-1-location-address-service), [BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding) | not started |
 | [Page UI and Feature Adjustment](#page-ui-and-feature-adjustment) | One code per page, grouped by backend module (`WA-<module>` group, `WA-<module>-<n>` page); pages with no module sit in General. | see the module rows | see the module rows |
 | [WA-1 General](#wa-1-general) | [WA-1-1 Dashboard](#wa-1-1-dashboard) — organization card removed, project carousel, top quick links. | [BE-3-1](backend-adjustment.md#be-3-1-dashboard-active-project-summary) | not started |
 | [WA-2 Customer](#wa-2-customer) | [WA-2-1 CRM Leads](#wa-2-1-crm-leads) — customer-first lead dialog, customer combobox, lead items, import. [WA-2-2 CRM Customers](#wa-2-2-crm-customers) — unified personal/company table and filter, one two-step customer dialog, invitation link. | [BE-3-2](backend-adjustment.md#be-3-2-crm-leads), [BE-4-1](backend-adjustment.md#be-4-1-crm-customers) | in progress (WA-2-1 implemented, UAT pending) |
 | [WA-3 Project](#wa-3-project) | [WA-3-1 Project detail](#wa-3-1-project-detail) — project radius (default 50 m), sites with map and own radius, warranty and licences cards, tasks card on `/tasks`, installation period. | [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance), [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project), [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project), [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
-| [WA-4 Automation](#wa-4-automation) | [WA-4-1 API keys](#wa-4-1-api-keys) — one keys table, personal keys with scope and Never/date expiry. [WA-4-2 API docs](#wa-4-2-api-docs) — exposed endpoints only. [WA-4-3 MCP](#wa-4-3-mcp) — server and tool switches. [WA-4-4 Webhooks](#wa-4-4-webhooks) — webhooks, deliveries, customer email switches. | [BE-5](backend-adjustment.md#be-5-automation), [BE-6-1](backend-adjustment.md#be-6-1-erp-notifications-without-n8n) | not started |
+| [WA-4 Automation](#wa-4-automation) | [WA-4-1 API keys](#wa-4-1-api-keys) — one keys table, personal keys with scope and Never/date expiry. [WA-4-2 API docs](#wa-4-2-api-docs) — exposed endpoints only. [WA-4-3 MCP](#wa-4-3-mcp) — server and tool switches. [WA-4-4 Webhooks](#wa-4-4-webhooks) — webhooks, deliveries, customer email switches. | [BE-5](backend-adjustment.md#be-5-automation), [BE-6-1](backend-adjustment.md#be-6-1-erp-notifications-without-n8n) | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | [WA-5 Product](#wa-5-product) | [WA-5-1 Products](#wa-5-1-products) — product catalog only, import template icon, three-step create dialog with an optional first unit and its warehouse ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)). [WA-5-2 Product detail](#wa-5-2-product-detail) — sections Detail, Gallery, Components, Materials, Units (Serial) and Website Listing; add unit dialog, shared unit edit dialog. [WA-5-3 Product edit](#wa-5-3-product-edit) — product model fields only. [WA-5-4 Product unit detail](#wa-5-4-product-unit-detail) — unit page with info card, installed components, materials and service history. Tables renamed to `product.product_models` / `product.product_units`. | [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations), [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units), [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | not started |
 | [WA-6 Task](#wa-6-task) | [WA-6-1 HR tasks](#wa-6-1-hr-tasks) — page on `/tasks`, UI unchanged. | [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
 | [WA-7 Warehouse](#wa-7-warehouse) | [WA-7-1 Warehouses](#wa-7-1-warehouses) — two-step create dialog (warehouse data, address with location combobox and map), new warehouses always active. [WA-7-2 Warehouse detail](#wa-7-2-warehouse-detail) — edit dialog, goods value, address card with map, full-width icon tabs with product and component units (unit tables) and material balances, each row with its value, no Organizations tab, person in charge section. | [BE-8](backend-adjustment.md#be-8-warehouse) | not started |
@@ -323,7 +323,7 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | Remove Reports section + page | `M12 — Reports` block, `/reports` and `/reports/monthly-archives` still present | not started |
-| Move API Keys to Integrations | leaf still under `item.subscription`, route still `/subscription/api-keys` | not started |
+| Move API Keys to Integrations | leaf under Integrations for every staff member (`internalRole`), `/integrations/api-keys`; `/subscription/api-keys` deleted | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | Projects section = Projects + Tickets | Warranty and Subscription (4 children) still in the section | not started |
 | Warranty list and `/subscription*` pages removed, contract detail under the project | `/warranties`, `/subscription*` still present | not started |
 | Licence applications in Settings | `/subscription/applications` | not started |
@@ -334,10 +334,10 @@ What is possible blocker:
 | Stock group with Item Stock label at `/inventory/stock/list` | stock pages are children of Items; `item.stock` is "Stock" at `/inventory/stock` | not started |
 | Receive Stock and Issue Stock pages and leaves removed (dialogs on Item Stock) | `/inventory/stock/receive` and `/inventory/stock/issue` pages with nav leaves | not started |
 | Warehouse edit page removed | `/warehouses/$warehouseId/edit` page | not started |
-| Integrations nav = API Docs, MCP, Webhooks, API Keys | WhatsApp AI, Webhooks, Website Catalog | not started |
-| WhatsApp AI and Website Catalog pages removed | present | not started |
+| Integrations nav = API Docs, MCP, Webhooks, API Keys | API Docs, MCP, Webhooks, API Keys | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| WhatsApp AI and Website Catalog pages removed | removed with their API clients, crumbs and locale keys | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | Move admin-only settings to Administration | Organizations, Code numbers, Payroll settings still under Settings | not started |
-| Group Human Resource nav | 10 flat leaves; no Schedule & Attendance or Payroll groups | not started |
+| Group Human Resource nav | Employees and HR Tasks as leaves; `Schedule & Attendance` (6 children) and `Payroll` (2 children) groups; the group holding the current page opens | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 ## All User Interface
 
@@ -1334,9 +1334,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| One keys table with type filter | licence keys only, under `/subscription/api-keys` | not started |
-| Create personal key dialog (scope, context, Never/date expiry) | none | not started |
-| Show-once key dialog | licence keys only | not started |
+| One keys table with type filter | `DataTable` with type filter (managers) and search, server pagination | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Create personal key dialog (scope, context, Never/date expiry) | name, context + note, scope checklist of current permissions (read ticked), Never / On date (Jakarta end of day); managers also issue licence keys. **Open:** the checklist lists permission codes alphabetically with a filter, not grouped by module (no permission labels exist yet) | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Show-once key dialog | plaintext with copy button, not shown again | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 #### WA-4-2 API docs
 
@@ -1373,7 +1373,7 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| API Docs page (exposed endpoints only) | none | not started |
+| API Docs page (exposed endpoints only) | grouped by module, collapsible operations, auth and webhook cards; plain list (no viewer bundle) | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 #### WA-4-3 MCP
 
@@ -1410,7 +1410,7 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| MCP settings page | none | not started |
+| MCP settings page | server switch, URL + snippet, tool table with read/write badge and switch | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 #### WA-4-4 Webhooks
 
@@ -1454,9 +1454,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Webhooks card with create/edit/rotate/test | n8n outbox list | not started |
-| Deliveries card with resend | outbox retry | not started |
-| Customer email switches | none | not started |
+| Webhooks card with create/edit/rotate/test | table + dialog (https URL, readable topics by module), test, rotate, activate/deactivate, delete, secret once | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Deliveries card with resend | filters webhook/topic/status, record link, payload dialog, resend | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Customer email switches | three switches with hints | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 ### WA-5 Product
 
@@ -1730,6 +1730,7 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | Sections in order: Detail, Gallery, Components, Materials, Units (Serial), Website Listing | one detail with tabs and panels | not started |
+| Website Listing section (from the deleted Website Catalog page) | card at the bottom of the product detail: create, edit, publish/hide, remove | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | Product Gallery with upload, cover and delete | photos in the form only | not started |
 | Components and Materials tables with add, edit quantity, remove, pagination, search, filters | composition edited as one list in the form | not started |
 | Units (Serial) table (serial number, status, customer, procurement date, supplier warranty, installation period, actions) | serial list with register/replace provisional serial | not started |

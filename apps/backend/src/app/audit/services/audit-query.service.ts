@@ -91,6 +91,7 @@ export class AuditQueryService {
 				meta: row.meta,
 				ipAddress: row.ipAddress,
 				userAgent: row.userAgent,
+				apiKeyId: row.apiKeyId,
 				createdAt: row.createdAt,
 			})),
 			meta: result.meta,

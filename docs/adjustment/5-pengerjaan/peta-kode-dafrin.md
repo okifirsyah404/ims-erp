@@ -56,6 +56,8 @@ belum Valid semua) · ✅ Selesai (sudah di `main` dan UAT Valid semua).
 Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 2026-11-29 dari riwayat merge dan file `uat/`.
 
+**Ringkasan 2026-12-07 (INT dimulai):** sisa UI/UX masuk `main` (#295). Dafrin mengerjakan sendiri seluruh penyesuaian Integrasi (spec WA-4, BE-5, BE-6-1, DB-5, ADR-0034) sebagai tugas **INT** (ERP-0301, satu PR setelah UAT, commit kecil per langkah). B-46 dibatalkan karena digantikan INT.
+
 **Ringkasan 2026-12-06 (perbaikan UI/UX dimulai):** eksekusi rencana [`rencana-perbaikan-uiux.md`](../4-rencana-kerja/rencana-perbaikan-uiux.md) dimulai dari **U-18** (ERP-0277, pemilih karyawan yang bisa diketik), karena tidak bentrok dengan pekerjaan gudang yang tersimpan di stash dan menjadi dasar U-15 sampai U-23. Tugas U-* lain dimasukkan ke peta saat dikerjakan.
 
 **Ringkasan 2026-12-04 (B-51 selesai, B-49 digabung):** ✅ 35 dari 39 · 🧪 0 · 🔄 0 · ⬜ 4. B-48 (#275) dan B-51 (#282, #283) selesai dengan UAT Valid. B-49 digabung ke spec Oki DB-3-3/BE-3-3/WA-3-1/WE-2 (dikerjakan Dafrin, menunggu pembagian DB-2-1/BE-2-1). Sisa ⬜: B-37 (contoh surat Aqim), B-38, B-46 (bertentangan dengan ADR-0034 Oki), B-49.
@@ -114,7 +116,7 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 26 | [B-37](#b-37-halaman-cetak-so-kuitansi-bpb-retur-tinggi-alur-lengkap-6-nm-11) | Cetak SO, kuitansi, BPB, retur | Tinggi (kuitansi dulu) | — (contoh surat tidak ditunggu, 04/12) | 🔄 Kode selesai, UAT manual Dafrin |
 | 27 | [L-12-D](#l-12-d-templat-impor-data-awal-modul-dafrin-tinggi-nm-1-nm-2) | Templat impor data awal modul Dafrin | Tinggi | P7-6, PH-ADJ | ✅ #219 · [UAT](uat/L-12-D.md) |
 | 28 | [B-38](#b-38-portal-pelanggan-dan-website-pesanan-online-tinggi-pp-1pp-8-t21-t25) | Portal pelanggan + website: pesanan online | Tinggi (rancang dulu) | B-37, B-24, B-22; dirancang bersama B-46; Oki: payment | ⬜ |
-| 29 | [B-46](#b-46-n8n-dan-whatsapp-dijalankan-sungguhan-tinggi-n8-1n8-10) | n8n dan WhatsApp sungguhan | Tinggi | P7-3, B-38, B-44; Oki: X-14; Aqim: nomor WA, penyedia AI | ⬜ |
+| 29 | [B-46](#b-46-n8n-dan-whatsapp-dijalankan-sungguhan-tinggi-n8-1n8-10) | n8n dan WhatsApp sungguhan | Tinggi | P7-3, B-38, B-44; Oki: X-14; Aqim: nomor WA, penyedia AI | ⛔ Dibatalkan 07/12: digantikan [INT](#int-integrasi-api-webhook-dan-mcp-pengganti-whatsapp-dan-n8n-tinggi-adr-0034) (ADR-0034) |
 | 30 | [B-14](#b-14-masa-perpanjangan-lisensi-dan-kode-aplikasi-sedang-t-2-t-3) | Perpanjangan lisensi + kode aplikasi | **Sedang** (diminta masuk peta) | — (Sedang, langkah 9) | ✅ #195 · [UAT](uat/B-14.md) |
 | 31 | [NM-8a](#nm-8a-panduan-pengguna-kerangka-situs-dan-buku-0-mulai-di-sini-langkah-12-nm-8) | Panduan pengguna: kerangka + Buku 0 | Langkah 12 (dimulai lebih awal) | — | ✅ PR (ERP-0247) · [UAT](uat/NM-8a.md) |
 | 32 | [NM-8b](#nm-8b-buku-panduan-portal-karyawan-langkah-12-nm-8) | Buku panduan Portal karyawan | Langkah 12 (dimulai lebih awal) | NM-8a | ✅ PR (ERP-0248) · [UAT](uat/NM-8b.md) |
@@ -129,7 +131,8 @@ Rincian per tugas ada di blok **Progres** setiap entri. Status awal diisi
 | 41 | [U-14](#u-14-halaman-karyawan-sdm-peran-ganda-data-diri-detail-arsip-ekspor-tata-letak-sedang-uiux-3) | Halaman Karyawan SDM: peran ganda, data diri, detail, arsip, ekspor, tata letak (perbaikan UI/UX fase 2) | Tinggi | U-18 | ✅ #292 (ERP-0278) · [UAT](uat/U-14.md) |
 | 42 | [U-15](#u-15-halaman-tugas-sdm-dialog-lebar-tugas-di-detail-karyawan-data-contoh-sedang-uiux-3) | Halaman Tugas SDM: dialog lebar, tugas di detail karyawan, data contoh (perbaikan UI/UX fase 2) | Sedang | U-18 | ✅ #293 (ERP-0279) · [UAT](uat/U-15.md) |
 | 43 | [U-16](#u-16-jadwal-kerja-sdm-hapus-sekaligus-isi-pola-beberapa-karyawan-label-shift-sedang-uiux-3) | Jadwal kerja SDM: hapus sekaligus, isi pola beberapa karyawan, label shift (perbaikan UI/UX fase 2) | Tinggi | U-18 | 🧪 UAT Valid semua, PR menunggu merge · [UAT](uat/U-16.md) |
-| 44 | U-2–U-5, U-7a/b/c/e/f/g, U-8–U-13, U-17, U-19–U-25 ([rencana](../4-rencana-kerja/rencana-perbaikan-uiux.md)) | Sisa perbaikan UI/UX dalam satu cabang `feat/erp-0281-uiux-sisa` | Tinggi | U-18 | 🧪 UAT Valid semua, PR #295 menunggu merge (ERP-0281–ERP-0300) · [UAT](uat/UIUX-sisa.md) |
+| 44 | U-2–U-5, U-7a/b/c/e/f/g, U-8–U-13, U-17, U-19–U-25 ([rencana](../4-rencana-kerja/rencana-perbaikan-uiux.md)) | Sisa perbaikan UI/UX dalam satu cabang `feat/erp-0281-uiux-sisa` | Tinggi | U-18 | ✅ #295 (ERP-0281–ERP-0300) · [UAT](uat/UIUX-sisa.md) |
+| 45 | [INT](#int-integrasi-api-webhook-dan-mcp-pengganti-whatsapp-dan-n8n-tinggi-adr-0034) | Integrasi: hapus WhatsApp/n8n, kunci API pribadi, event + webhook, notifikasi ERP, API Docs + MCP (spec WA-4, BE-5, BE-6-1, DB-5; menggantikan B-46) | Tinggi | — (ADR-0034) | 🔄 `feat/erp-0301-integrations-api-webhook-mcp` (ERP-0301) |
 
 
 
@@ -1397,8 +1400,8 @@ Butuh rancangan dulu (Gate 1 + Gate 2 per bagian). Rencana port:
 
 - [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
 - [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Locale `en`/`id` (parity dan dead-key lulus) + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): template `automation.business_event`, run kedua 0 baris
 - [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
 - [ ] UAT [`uat/B-38.md`](uat/B-38.md) Valid semua, perbaikan tertutup
 - [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
@@ -2424,6 +2427,66 @@ RogexSan.
 - **UAT:** [`uat/U-16.md`](uat/U-16.md).
 
 **Progres:** 🔄 Kode selesai 06/12 (ERP-0280, branch `feat/erp-0280-u16-jadwal-kerja`): tsc backend dan web-admin bersih; test backend 2326, web-admin 335, locale 114 lulus; lint 0 galat. UAT browser menunggu uji manual Dafrin.
+
+### INT Integrasi: API, webhook dan MCP pengganti WhatsApp dan n8n (Tinggi, ADR-0034)
+
+- **Keputusan:** [ADR-0034](../../architecture/decisions/ADR-0034-open-api-mcp-and-webhooks.md);
+  Dafrin 07/12: (1) seluruh penyesuaian Integrasi dikerjakan Dafrin sendiri;
+  (2) secret webhook dienkripsi dengan helper AES-256-GCM yang sama dengan
+  secret gateway pembayaran, kunci env baru `WEBHOOK_SECRET_KEY`;
+  (3) halaman Website Catalog dihapus di tugas ini, isian listing pindah ke
+  bagian **Website Listing** di detail produk (bagian WA-5-2 itu saja);
+  (4) satu PR (ERP-0301) setelah UAT Valid semua, commit kecil per langkah.
+- **Seharusnya:** spec
+  [DB-5-1..DB-5-3](../spec/database-adjustment.md#db-5-automation),
+  [BE-5-1..BE-5-4](../spec/backend-adjustment.md#be-5-automation),
+  [BE-6-1](../spec/backend-adjustment.md#be-6-1-erp-notifications-without-n8n),
+  [Side Nav](../spec/web-admin-adjustment.md#side-nav) (bagian Integrasi dan
+  API Keys), [WA-4-1..WA-4-4](../spec/web-admin-adjustment.md#wa-4-automation),
+  dan bagian Website Listing dari
+  [WA-5-2](../spec/web-admin-adjustment.md#wa-5-2-product-detail).
+- **Sekarang (sebelum):** modul `automation` berisi asisten WhatsApp (WAHA,
+  adapter OpenAI-compatible, FAQ, percakapan), outbox yang hanya dikirim ke satu
+  URL n8n dari config, `/webhooks/whatsapp`; kunci API hanya kunci lisensi di
+  `/subscription/api-keys`; menu Integrasi = WhatsApp AI, Webhooks, Website
+  Catalog.
+- **Langkah (satu commit per langkah):**
+
+| Tahap | Langkah | Spec |
+|---|---|---|
+| 1 Hapus WhatsApp/n8n | tabel asisten + kanal notifikasi `whatsapp`; kode asisten/FAQ; `/webhooks/whatsapp`; adapter + config n8n; izin; halaman WhatsApp AI; aksi kirim lewat asisten; Website Catalog → Website Listing di detail produk | DB-5-1, BE-5-1, Side Nav, WA-5-2 (sebagian) |
+| 2 Kunci API pribadi | `audit_logs.api_key_id`; config `personal` (`epk_`); rute `/integrations/api-keys`; guard kunci (role live ∩ scope); rute khusus sesi; audit `apiKeyId`; halaman kunci di `/integrations/api-keys` | DB-5-3 (kunci, audit), BE-5-3, WA-4-1 |
+| 3 Event + webhook | `outbox_messages` → `automation.events`; `webhooks`, `webhook_deliveries`; `EventService`; peta topik → izin; 4 topik SPH baru; `GET /events`; rute webhook; worker kirim (HMAC, retry, SSRF); retensi 90 hari | DB-5-2, BE-5-2 |
+| 4 Notifikasi ERP + halaman Webhooks | `automation.settings`; notifikasi staf; email pelanggan per sakelar; `/integrations/notifications`; kartu Webhooks, Pengiriman, Email pelanggan | DB-5-3 (settings), BE-6-1, WA-4-4 |
+| 5 API Docs + MCP | penanda `exposed`; set awal; `openapi.json` tersaring; `automation.mcp_tools`; server `/mcp`; rute pengaturan MCP; halaman API Docs dan MCP; urutan menu akhir | DB-5-3 (MCP), BE-5-4, WA-4-2, WA-4-3 |
+
+- **Skema/migrasi:** Ya, append-only per tahap; `docs.dbml` dulu, lalu
+  `gen-logical-references.ts` + `validate-dbml.ts` OK.
+- **UAT:** [`uat/INT.md`](uat/INT.md).
+
+**Progres:** 🔄 Dikerjakan 07/12 (ERP-0301, branch `feat/erp-0301-integrations-api-webhook-mcp`). Tahap 1 selesai di commit lokal (07/12): typecheck backend/web-admin/web-employee bersih, test penuh lewat pre-commit hook, migrasi `20261206210047_int_drop_whatsapp_assistant` di database sementara + seed dua kali, `validate-dbml` OK (227 tabel). UAT browser setelah tahap 5.
+
+- [x] Gate 1/2 dijalankan (jawaban grill ada di ADR-0034 Q1–Q37; Gate 1: `docs.dbml` modul automation dan notification, `module-ownership.md`, `integrity-and-consistency.md`, `data-dictionary.md` dibaca dan diperbarui)
+- [x] Tahap 1 Hapus WhatsApp/n8n
+- [x] Tahap 2 Kunci API pribadi (07/12, commit lokal; uji HTTP di backend sementara)
+- [x] Tahap 3 Event + webhook (07/12; uji ujung ke ujung dengan penerima lokal)
+- [x] Tahap 4 Notifikasi ERP + halaman Webhooks (07/12)
+- [x] Tahap 5 API Docs + MCP (07/12; uji MCP di backend sementara)
+- [ ] Locale `en`/`id`
+- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml`) di setiap commit
+- [ ] UAT [`uat/INT.md`](uat/INT.md) Valid semua, perbaikan tertutup
+- [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…
+
+**Prompt AI (salin):**
+
+```text
+Kerjakan INT Integrasi (ERP-0301), tahap <n>.
+Acuan: docs/adjustment/5-pengerjaan/peta-kode-dafrin.md bagian INT, lalu spec yang ditunjuk tahap itu di docs/adjustment/spec/ (database → backend → web-admin).
+Buka hanya file yang disebut spec tahap itu. Satu commit lokal per langkah; jangan push sebelum UAT Valid semua.
+Ikuti AGENTS.md dan 5-pengerjaan/README.md. Skema: edit docs/database/docs.dbml dulu, lalu validate-dbml harus OK.
+```
 
 ## Tindak lanjut dari penulisan panduan (2026-12-02)
 

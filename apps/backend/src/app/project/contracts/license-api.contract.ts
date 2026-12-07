@@ -66,7 +66,6 @@ export type TEventRow = TLicenseEventSelect & { contractCode: string | null; cus
 
 /** Persistence port of the license API tables (live rows). */
 export interface ILicenseApiRepository {
-	listApiKeys(applicationId: string): Promise<TLicenseApiKeySelect[]>;
 	findApiKey(id: string): Promise<TLicenseApiKeySelect | null>;
 	findApiKeyByAuthId(apiKeyId: string): Promise<TLicenseApiKeySelect | null>;
 	createApiKey(data: Omit<TLicenseApiKeyInsert, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>): Promise<TLicenseApiKeySelect>;

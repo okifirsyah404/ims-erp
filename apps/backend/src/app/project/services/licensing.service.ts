@@ -1,5 +1,5 @@
-import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
-import type { OutboxService } from '@app/automation/services/outbox.service';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import type { EventService } from '@app/automation/services/event.service';
 import { CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { CustomerService } from '@app/customer/services/customer.service';
 import { INVOICE_LOOKUP_SERVICE_TOKEN } from '@app/sale/constants/di';
@@ -109,7 +109,7 @@ export class LicensingService {
 		@inject(LICENSE_API_REPOSITORY_TOKEN)
 		private readonly api: Pick<ILicenseApiRepository, 'insertEvent' | 'listActivations' | 'paginateEvents'>,
 		@inject(INVOICE_LOOKUP_SERVICE_TOKEN) private readonly invoices: Pick<InvoiceLookupService, 'paidTotal'>,
-		@inject(OUTBOX_SERVICE_TOKEN) private readonly outbox: Pick<OutboxService, 'publish'>,
+		@inject(EVENT_SERVICE_TOKEN) private readonly outbox: Pick<EventService, 'publish'>,
 		/** ERP-0044: license contracts are registered documents. */
 		@inject(DOCUMENT_SERVICE_TOKEN) private readonly documents: Pick<DocumentService, 'register' | 'voidBySource'>,
 	) {}
@@ -444,7 +444,7 @@ export class LicensingService {
 	}
 
 	/**
-	 * Daily `license.due` reminders to n8n (M04 stage 2): active contracts
+	 * Daily `license.due` reminders (M04 stage 2): active contracts
 	 * ending within 30 days, within 7 days, or ended and still in grace.
 	 * Each (contract, end date, threshold) is published once — the outbox
 	 * skips a repeated dedupe key — so the job is safe to run any number of

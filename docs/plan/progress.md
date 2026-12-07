@@ -12,6 +12,153 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - INT integrations started (ERP-0301)
+
+Branch `feat/erp-0301-integrations-api-webhook-mcp` from `origin/main`
+(`a9c259a3`, PR #295 merged). ERP-0301 checked free on main and open PRs
+(only dependabot #277 open; highest number on main ERP-0300). Dafrin owns the
+whole integrations adjustment (ADR-0034; spec DB-5, BE-5, BE-6-1, WA-4, Side
+Nav Integrations, WA-5-2 Website Listing) and decided: webhook secrets use the
+payment AES-256-GCM helper with a new `WEBHOOK_SECRET_KEY`; the Website
+Catalog page goes in this task; one PR after UAT, one local commit per step.
+B-46 (n8n and WhatsApp for real) is dropped, superseded by this task.
+Task entry `peta-kode-dafrin.md` INT, UAT `uat/INT.md` (12 steps).
+
+**Stage 1 done (local commits, not pushed):** remove WhatsApp and n8n (BE-5-1,
+DB-5-1, Side Nav, WA-5-2 Website Listing).
+
+- `/webhooks/whatsapp` removed (webhook module: xendit, singapay only).
+- WhatsApp assistant, FAQ, WAHA/OpenAI-compatible adapters, inbound queue and
+  worker, contracts, errors, tokens and `api` locale keys deleted; also
+  `LeadService.captureFromChat` and `ProductListingService.matchProducts`
+  (assistant-only).
+- web-admin: `/integrations/whatsapp-ai*` pages, `whatsapp-api.ts`, nav,
+  crumbs, locale keys deleted. `b51-menu.test.ts` sizes: sales 20 → 17,
+  customer service 13 → 11, marketing 12 → 9 (WhatsApp AI and Website Catalog).
+- `whatsapp:*` permissions removed from the catalog and the sales, customer
+  service and marketing grants; `bun docs/architecture/gen-role-permission.ts`
+  → 943 routes.
+- n8n adapter, outbox delivery queue/worker, manual send route and web action,
+  `whatsapp.handoff` topic, `N8N_*`/`WAHA_*`/`AI_*` config and env names
+  removed. Events are recorded and listed only until BE-5-2.
+- DB-5-1: `docs.dbml` first, then Drizzle: `automation.faq_entries`,
+  `whatsapp_conversations`, `whatsapp_messages` dropped; `whatsapp` removed from
+  the notification channel vocabulary (rows moved to `in_app` before the new
+  checks). Migration `20261206210047_int_drop_whatsapp_assistant` (generated,
+  hand-edited for the data move, inspected). `gen-logical-references.ts` →
+  246 refs; `validate-dbml.ts` → OK, 227 tables, 0 drift.
+  `module-ownership.md`, `integrity-and-consistency.md`, `data-dictionary.md`
+  updated.
+- Throwaway check: database `ims_erp_int_throwaway` on the dev Postgres
+  container plus a throwaway Redis on :16380 (the dev Redis is never flushed):
+  `drizzle:migrate` → all migrations applied; `drizzle:seed` twice → second
+  run inserted 0 rows.
+- Website Catalog page replaced by a Website Listing card on the product
+  detail (`components/inventory/product-website-listing.tsx`);
+  `/product-listings` unchanged.
+- Checks per commit (pre-commit hook: `bun run lint`, `bun run test`,
+  `bun run build`, `graphify update .`) all green; `bunx tsc --noEmit`
+  (backend) and `bunx tsc -p tsconfig.app.json --noEmit` (web-admin,
+  web-employee) clean.
+- Docs: spec status rows (DB-5-1, BE-5-1, Side Nav, WA-5-2), AGENTS.md table
+  count and webhook module text, M04/N8 design and UAT docs marked superseded
+  by ADR-0034.
+
+**Stage 2 done (local commits, not pushed):** personal API keys (DB-5-3 key
+config and audit column, BE-5-3, WA-4-1, Side Nav API Keys move).
+
+- DB: `audit.audit_logs.api_key_id` (+ index), `docs.dbml` first; migration
+  `20261206220138_int_audit_api_key_id` applied to the throwaway database
+  (`drizzle:migrate` OK, seed OK). `validate-dbml.ts` → OK.
+- Request context (`src/http/request-context.ts`, AsyncLocalStorage opened
+  in a synchronous `onRequest` in `createApp()`; probe showed concurrent
+  requests stay isolated); `AuditService` copies the key id onto every entry.
+- Better Auth config `personal` (`epk_`, user-owned, 120/min, expiry bounds
+  0..36,500 days). `integration:manage` added to the catalog (owner).
+- `erpGuard`: `Bearer epk_…` path (live creator row and web-admin gate,
+  roles ∩ scope, 401 invalid, 429 rate limited, `erp.apiKeyId`);
+  `session: 'required'` refuses keys on invitations, user/member
+  administration, organization update/delete and key management.
+- `user` module: `/integrations/api-keys` (list, scope options, create
+  personal, revoke) reading `auth.apikeys`; `project` module: licence key
+  issue/revoke moved to `/integrations/api-keys/licensing`
+  (`integration:manage`); the per-application list route is gone.
+- web-admin: `/integrations/api-keys` page (one table, create dialog with
+  scope/context/expiry, show-once dialog); leaf moved to Integrations for every
+  staff member; `/subscription/api-keys` deleted; `b51-menu.test.ts` +1 per
+  role; B51-6 (keys owner-only) superseded by WA-4-1.
+- Fix found by a live boot: reading `auth.api` at module load in the key
+  path threw "Cannot access auth before initialization"; now lazy.
+- Live checks on the throwaway database: Better Auth create/verify/revoke of
+  a personal key (scope round-trip, null and 3-year expiry, licensing config
+  refuses a personal key); backend started on :3901 against it: invoices
+  200 in scope, quotations 403 out of scope, key management 403, /users/me
+  401, unknown key 401.
+- Tests: `personal-api-key.guard.test.ts` (7), `api-key.service.test.ts`,
+  `audit-writer.test.ts` (+2), `license-api.service.test.ts` updated; backend
+  2332+ pass, web-admin 377, locales 114; typecheck backend and web-admin
+  clean; `gen-role-permission.ts` → 945 routes.
+- Open: the scope checklist is not grouped by module (no permission labels);
+  website keys are still created by `scripts/create-website-api-key.ts`.
+
+**Stages 3-5 done (local commits, not pushed).**
+
+- Stage 3 (DB-5-2, BE-5-2): `automation.events` replaces the outbox (two
+  migrations: create + copy, then drop, avoiding drizzle-kit's interactive
+  rename prompt), `automation.webhooks`, `automation.webhook_deliveries`;
+  `EventService` for every publisher; topic permission map; quotation
+  submitted/approved/won/lost; `/automation/webhooks/*`; delivery worker
+  (HMAC-SHA256 of timestamp.body, 10 s, 8 attempts ≈ 24 h, SSRF guard,
+  creator re-check); `GET /events`; daily 90-day retention. AES helper moved
+  to `src/shared/crypto`. `validate-dbml.ts` now counts array dimensions.
+- Stage 4 (DB-5-3 settings, BE-6-1, WA-4-4): `automation.settings`,
+  `automation.mcp_tools`; `EventNotificationService` (in-app
+  `automation.business_event` + email to owners/permission holders; customer
+  email for quotation sent/invoice issued/receipt recorded behind switches);
+  `/integrations/notifications`; Webhooks page with three cards.
+- Stage 5 (BE-5-4, WA-4-2, WA-4-3): `routeDoc({ exposed })`, 17 exposed
+  operations, `/integrations/api-docs/openapi.json`, `/mcp` (MCP SDK 1.32.2,
+  stateless), `/integrations/mcp*`; an API key cannot revise an approved or
+  sent quotation; API Docs and MCP pages; Integrations nav = API Docs, MCP,
+  Webhooks, API Keys.
+- Live checks on the throwaway database (`ims_erp_int_throwaway`, Redis
+  :16380, backend :3901 with `WEBHOOK_SECRET_KEY` and
+  `WEBHOOK_ALLOW_PRIVATE_TARGETS=true`, local receiver :3902): webhook
+  registered (secret once), test event and quotation.submitted/approved
+  delivered with valid signatures; feed cursor; filtered document 17
+  operations; MCP off → 503, on → initialize/tools/list/tools/call OK, a
+  session without key → 401. Migrations applied, seed twice (second run 0).
+- Checks: every commit passed the pre-commit hook (lint, test, build,
+  graphify); backend typecheck clean, backend tests 2370+, web-admin 377,
+  locales 114; `validate-dbml.ts` OK (231 tables, 190 refs);
+  `gen-role-permission.ts` → 961 routes.
+- Open (recorded in the spec): scope checklist not grouped by module;
+  website keys still created by script; exposed operations have schemas but
+  no hand-written examples; the invoice customer email has no PDF link.
+  Next: browser UAT `docs/adjustment/5-pengerjaan/uat/INT.md`, then one PR.
+- UAT environment (2026-12-07): web-admin :5174 (`VITE_API_URL=http://localhost:3011`),
+  backend :3011 on `ims_erp_int_throwaway` with Redis :16380, `WEBHOOK_SECRET_KEY`
+  and local targets allowed, receiver :3902, Mailpit :8025; smoke-checked
+  (products, listings, keys, webhooks, notifications, MCP, API docs, feed all
+  200). The dev database `ims_erp_main` got the five INT migrations applied
+  (`drizzle:migrate`, OK) but is not used for UAT: it already carries the
+  stashed warehouse migrations (`erp0276`, `product_models`) that this branch
+  does not have; its full seed fails on `product.products` for that reason.
+  Note for the stashed warehouse work: `ims_erp_main` no longer has
+  `automation.outbox_messages` or the WhatsApp tables.
+- Side Nav Human Resource grouping (Dafrin request, logged as INT-F4):
+  `nav-config.ts` keeps Employees and HR Tasks as leaves and adds the
+  toggle-only groups `item.hrScheduleAttendance` (CalendarCheck: schedule,
+  attendance, site visits, leave, overtime, work reports) and `item.hrPayroll`
+  (Wallet: payroll, freelance pay); child URLs and permissions unchanged, no
+  permission on the groups. `sidebar-section.tsx` opens the group holding the
+  current route. New keys in `en`/`id` `nav.ts`. Checks: `bunx tsc -p
+  tsconfig.app.json --noEmit` clean; web-admin `bun test` 377 pass (B-51 menu
+  sizes unchanged); `packages/locales` `bun test` 114 pass; browser at :5174
+  `/hr/schedule` shows the Schedule & Attendance group open, Payroll closed.
+  No backend, route or role-grant change (`docs/database/` and
+  `role-permission.md` unchanged).
+
 ## 2026-12-07 - Remaining UI/UX plan in one branch (ERP-0281..ERP-0300)
 
 Branch `feat/erp-0281-uiux-sisa` from `main` (`0a2c0cb2`, PR #293 merged), rebased

@@ -121,6 +121,7 @@ let billed: Set<string>;
 let delivering: Set<string>;
 let executing: Set<string>;
 /** Registry calls made by the service (ERP-0044). */
+let published: { topic: string; data: Record<string, unknown> }[] = [];
 let registered: { code: string; sourceId: string }[];
 let voided: string[];
 let service: SalesOrderService;
@@ -135,6 +136,7 @@ beforeEach(() => {
 	orders = new FakeOrders();
 	registered = [];
 	voided = [];
+	published = [];
 	service = new SalesOrderService(
 		orders,
 		{
@@ -159,6 +161,13 @@ beforeEach(() => {
 				return 1;
 			},
 		},
+		undefined,
+		{
+			publish: async (topic: string, _aggregate: unknown, data: Record<string, unknown>) => {
+				published.push({ topic, data });
+				return null;
+			},
+		},
 	);
 });
 
@@ -180,6 +189,10 @@ describe('creating an order from an SPH', () => {
 		expect(order.paymentSchedule).toHaveLength(2);
 		expect(await orders.findItems(order.id)).toMatchObject([{ quotationItemId: 'qi-1', sku: 'SG-01', quantity: '2' }]);
 		expect(quotations.get(Q)!.status).toBe('won');
+		// ADR-0034 Q33: the Deal is published after the commit.
+		expect(published).toEqual([
+			{ topic: 'quotation.won', data: expect.objectContaining({ status: 'won', salesOrder: { id: order.id, code: '0001/SO/IMS/XI/26' } }) },
+		]);
 		// ERP-0044: the registry row shares the business code and source id.
 		expect(registered).toEqual([
 			expect.objectContaining({

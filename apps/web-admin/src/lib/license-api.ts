@@ -103,20 +103,6 @@ export type TLicenseEvent = {
 	eventAt: string;
 };
 
-export type TApplicationApiKey = {
-	id: string;
-	licenseApplicationId: string;
-	name: string;
-	keyStart: string | null;
-	status: 'active' | 'revoked';
-	createdAt: string;
-	revokedAt: string | null;
-	lastUsedAt: string | null;
-	/** Who issued / revoked the key (the API key is issued as that member). */
-	createdByName: string | null;
-	revokedByName: string | null;
-};
-
 export type TLicenseKey = {
 	id: string;
 	/** Masked (`••••-WXYZ`) when the caller lacks `license:read_key`. */
@@ -226,17 +212,6 @@ export function eventsQueryOptions(params: { page?: number; contractId?: string 
 	});
 }
 
-export function apiKeysQueryOptions(applicationId: string) {
-	return queryOptions({
-		queryKey: ['licenses', 'api-keys', applicationId] as const,
-		queryFn: async () => (await request<TApplicationApiKey[]>(`/projects/licenses/applications/${applicationId}/api-keys`)).data as TApplicationApiKey[],
-	});
-}
-
-export const issueApiKey = (applicationId: string, name: string) =>
-	send<{ apiKey: TApplicationApiKey; secret: string }>(`/projects/licenses/applications/${applicationId}/api-keys`, 'POST', { name });
-export const revokeApiKey = (applicationId: string, apiKeyId: string) =>
-	send<TApplicationApiKey>(`/projects/licenses/applications/${applicationId}/api-keys/${apiKeyId}/revoke`, 'POST');
 export const releaseSeat = (contractId: string, activationId: string) =>
 	send<TLicenseActivation>(`/projects/licenses/${contractId}/activations/${activationId}/release`, 'POST');
 

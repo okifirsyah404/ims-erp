@@ -213,12 +213,6 @@ describe('LeadService', () => {
 		expect(published).toEqual([{ topic: 'lead.created', id: lead.id }]);
 	});
 
-	test('a WhatsApp chat needs an email before it can become a customer-first lead', async () => {
-		await expect(
-			service.captureFromChat('cs-1', { name: 'Budi', whatsapp: '+6281234567890', needs: 'Swing gate' }),
-		).rejects.toThrow();
-	});
-
 	test('non-managers own what they create and only see their own leads (others answer 404)', async () => {
 		const mine = await service.create(ALICE, leadInput({ assignedTo: 'bob' }));
 		expect(mine.ownerUserId).toBe('alice');

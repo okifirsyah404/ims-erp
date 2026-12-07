@@ -11,7 +11,7 @@ import type { TGatewaySelect as TPaymentGatewaySelect } from '@drizzle/schemas/p
 import { DepreciationService } from '../../src/app/finance/services/depreciation.service';
 import { GatewayNotFoundError, GatewaySecretKeyMissingError } from '../../src/app/payment/errors/payment-gateway.errors';
 import { GatewayConfigService } from '../../src/app/payment/services/gateway-config.service';
-import { openSecret, paymentSecretKey, sealSecret } from '../../src/app/payment/utils/secret-cipher';
+import { openSecret, paymentSecretKey, sealSecret } from '../../src/shared/crypto/secret-cipher';
 
 const ORG = 'org-1';
 const ITEM = '0190a1b2-0000-7000-8000-0000000000a1';

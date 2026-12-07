@@ -125,10 +125,10 @@ elsewhere and are not in the table:
 
 | Role | English | Indonesian | Resources granted |
 | --- | --- | --- | --- |
-| `owner` | Owner | Pemilik | 81 |
+| `owner` | Owner | Pemilik | 80 |
 | `member` | Member | Anggota | 1 |
 | `operations_manager` | Operations Manager | Manajer Operasional | 21 |
-| `sales` | Sales | Penjualan | 18 |
+| `sales` | Sales | Penjualan | 17 |
 | `project_manager` | Project Manager | Manajer Proyek | 16 |
 | `technician` | Technician | Teknisi | 11 |
 | `freelancer` | Freelancer | Pekerja Lepas | 8 |
@@ -136,8 +136,8 @@ elsewhere and are not in the table:
 | `warehouse` | Warehouse | Gudang | 11 |
 | `finance` | Finance | Keuangan | 40 |
 | `hr` | Human Resource | Sumber Daya Manusia | 16 |
-| `customer_service` | Customer Service | Layanan Pelanggan | 12 |
-| `marketing` | Marketing | Pemasaran | 12 |
+| `customer_service` | Customer Service | Layanan Pelanggan | 11 |
+| `marketing` | Marketing | Pemasaran | 11 |
 
 ## Permissions per organization role
 
@@ -221,9 +221,8 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `promotion` | read, create, update, publish, archive |
 | `commerce_order` | read, update, process, cancel |
 | `automation` | read, create, update, activate, execute, read_log |
-| `whatsapp` | read, reply, manage_faq |
 | `license` | read, create, activate, extend, revoke, read_key, manage_api |
-| `integration` | read, configure, rotate_secret, test |
+| `integration` | read, configure, rotate_secret, test, manage |
 | `audit_log` | read, export |
 | `organization` | create, read, update, delete |
 | `member` | create, read, update, delete |
@@ -290,7 +289,6 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `catalog` | read, create, update, publish, archive |
 | `license` | read, create, activate, extend, revoke, read_key, manage_api |
 | `apiKey` | create, read, update |
-| `whatsapp` | read, reply |
 | `document` | read, download, signature_read, signature_sign, signature_request |
 | `self_service` | read_profile, update_profile, read_attendance, read_payslip, request_leave |
 
@@ -480,7 +478,6 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `service_ticket` | read, create, update, assign, resolve, close |
 | `warranty_claim` | read, create, update, approve, reject, close |
 | `license` | read, read_key |
-| `whatsapp` | read, reply |
 | `document` | read, download, signature_read, signature_sign, signature_request |
 | `self_service` | read_profile, update_profile, read_attendance, read_payslip, request_leave |
 
@@ -498,7 +495,6 @@ Each role is a closed grant set from `erpRoleGrants`; a member holding several r
 | `promotion` | read, create, update, publish, archive |
 | `commerce_order` | read, update, process, cancel |
 | `automation` | read, read_log |
-| `whatsapp` | read, manage_faq |
 | `product` | read |
 | `customer` | read |
 | `document` | read, download, signature_read, signature_sign, signature_request |
@@ -524,7 +520,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-955 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+961 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -540,21 +536,24 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 
 | Method | Path | Guard | Requirement | Who |
 | --- | --- | --- | --- | --- |
-| GET | `/automation/faq` | org member + permission | `whatsapp:read` | `owner`, `sales`, `customer_service`, `marketing` |
-| POST | `/automation/faq` | org member + permission | `whatsapp:manage_faq` | `owner`, `marketing` |
-| DELETE | `/automation/faq/:id` | org member + permission | `whatsapp:manage_faq` | `owner`, `marketing` |
-| PUT | `/automation/faq/:id` | org member + permission | `whatsapp:manage_faq` | `owner`, `marketing` |
-| GET | `/automation/outbox` | org member + permission | `automation:read_log` | `owner`, `marketing` |
-| POST | `/automation/outbox/:id/retry` | org member + permission | `automation:execute` | `owner` |
-| GET | `/automation/outbox/summary` | org member + permission | `automation:read_log` | `owner`, `marketing` |
-| GET | `/automation/whatsapp/conversations` | org member + permission | `whatsapp:read` | `owner`, `sales`, `customer_service`, `marketing` |
-| GET | `/automation/whatsapp/conversations/:id` | org member + permission | `whatsapp:read` | `owner`, `sales`, `customer_service`, `marketing` |
-| POST | `/automation/whatsapp/conversations/:id/close` | org member + permission | `whatsapp:reply` | `owner`, `sales`, `customer_service` |
-| POST | `/automation/whatsapp/conversations/:id/lead` | org member + permission | `whatsapp:reply` | `owner`, `sales`, `customer_service` |
-| POST | `/automation/whatsapp/conversations/:id/reply` | org member + permission | `whatsapp:reply` | `owner`, `sales`, `customer_service` |
-| POST | `/automation/whatsapp/conversations/:id/resume` | org member + permission | `whatsapp:reply` | `owner`, `sales`, `customer_service` |
-| POST | `/automation/whatsapp/messages/:id/retry` | org member + permission | `whatsapp:reply` | `owner`, `sales`, `customer_service` |
-| GET | `/automation/whatsapp/status` | org member + permission | `whatsapp:read` | `owner`, `sales`, `customer_service`, `marketing` |
+| GET | `/automation/webhooks` | org member + permission | `integration:manage` | `owner` |
+| POST | `/automation/webhooks` | org member + permission | `integration:manage` | `owner` |
+| DELETE | `/automation/webhooks/:id` | org member + permission | `integration:manage` | `owner` |
+| PATCH | `/automation/webhooks/:id` | org member + permission | `integration:manage` | `owner` |
+| GET | `/automation/webhooks/:id/deliveries` | org member + permission | `integration:manage` | `owner` |
+| POST | `/automation/webhooks/:id/rotate-secret` | org member + permission | `integration:manage` | `owner` |
+| POST | `/automation/webhooks/:id/test` | org member + permission | `integration:manage` | `owner` |
+| GET | `/automation/webhooks/deliveries` | org member + permission | `integration:manage` | `owner` |
+| POST | `/automation/webhooks/deliveries/:id/resend` | org member + permission | `integration:manage` | `owner` |
+| GET | `/automation/webhooks/topics` | org member + permission | `integration:manage` | `owner` |
+| GET | `/events` | org member | - | every organization member |
+| GET | `/integrations/api-docs/openapi.json` | org member | - | every organization member |
+| GET | `/integrations/mcp` | org member + permission | `integration:manage` | `owner` |
+| PUT | `/integrations/mcp` | org member + permission | `integration:manage` | `owner` |
+| PUT | `/integrations/mcp/tools/:name` | org member + permission | `integration:manage` | `owner` |
+| GET | `/integrations/notifications` | org member + permission | `integration:manage` | `owner` |
+| PUT | `/integrations/notifications` | org member + permission | `integration:manage` | `owner` |
+| POST | `/mcp` | org member | - | every organization member |
 
 ### company
 
@@ -1296,6 +1295,8 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 
 | Method | Path | Guard | Requirement | Who |
 | --- | --- | --- | --- | --- |
+| POST | `/integrations/api-keys/licensing` | org member + permission | `integration:manage` | `owner` |
+| POST | `/integrations/api-keys/licensing/:apiKeyId/revoke` | org member + permission | `integration:manage` | `owner` |
 | GET | `/projects` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | POST | `/projects` | org member + permission | `project:create` | `owner`, `operations_manager`, `project_manager` |
 | GET | `/projects/:id` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
@@ -1351,9 +1352,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/projects/licenses/applications` | org member + permission | `license:read` | `owner`, `sales`, `finance`, `customer_service` |
 | POST | `/projects/licenses/applications` | org member + permission | `license:create` | `owner`, `sales` |
 | PUT | `/projects/licenses/applications/:id` | org member + permission | `license:create` | `owner`, `sales` |
-| GET | `/projects/licenses/applications/:id/api-keys` | org member + permission | `license:manage_api` | `owner`, `sales` |
-| POST | `/projects/licenses/applications/:id/api-keys` | org member + permission | `license:manage_api` | `owner`, `sales` |
-| POST | `/projects/licenses/applications/:id/api-keys/:apiKeyId/revoke` | org member + permission | `license:manage_api` | `owner`, `sales` |
 | POST | `/projects/licenses/applications/:id/restore` | org member + permission | `license:create` | `owner`, `sales` |
 | POST | `/projects/licenses/applications/:id/retire` | org member + permission | `license:create` | `owner`, `sales` |
 | GET | `/projects/licenses/events` | org member + permission | `license:read` | `owner`, `sales`, `finance`, `customer_service` |
@@ -1541,6 +1539,10 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/admin/users/:userId/deactivate` | org member + permission | `member:update` | `owner` |
 | POST | `/admin/users/:userId/restore` | org member + permission | `member:update` | `owner` |
 | PATCH | `/admin/users/:userId/roles` | org member + permission | `member:update` | `owner` |
+| GET | `/integrations/api-keys` | org member | - | every organization member |
+| POST | `/integrations/api-keys` | org member | - | every organization member |
+| POST | `/integrations/api-keys/:id/revoke` | org member | - | every organization member |
+| GET | `/integrations/api-keys/scope-options` | org member | - | every organization member |
 | GET | `/invitations/claim/:token` | no guard macro | - | - |
 | POST | `/invitations/claim/:token` | no guard macro | - | - |
 | GET | `/username-availability/` | no guard macro | - | - |

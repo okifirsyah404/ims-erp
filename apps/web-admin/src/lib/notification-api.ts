@@ -15,7 +15,7 @@ import { fetchOrNetworkError } from '@/lib/network-error';
  */
 
 /** Channels the backend can carry; only `in_app` is produced today. */
-export type TNotificationChannel = 'email' | 'whatsapp' | 'in_app' | 'webhook';
+export type TNotificationChannel = 'email' | 'in_app' | 'webhook';
 
 export type TNotificationStatus =
 	| 'queued'

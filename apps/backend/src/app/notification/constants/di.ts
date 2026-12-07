@@ -1,3 +1,4 @@
+import type { TEventSelect } from '@drizzle/schemas/automation.schema';
 import type { InjectionToken } from 'tsyringe';
 import type { IPushNotificationRepository } from '../contracts/notification.repository.interface';
 import type { NotificationService } from '../services/notification.service';
@@ -32,3 +33,6 @@ export const NOTIFICATION_DISPATCHER_TOKEN: InjectionToken<TPushNotificationDisp
 
 export const EXPORTED_NOTIFICATION_SERVICE_TOKEN: InjectionToken<ExportedNotificationService> =
 	Symbol('EXPORTED_NOTIFICATION_SERVICE');
+
+/** The ERP's own notices for business events (ADR-0034, BE-6-1); called by the automation event service. */
+export const EVENT_NOTIFIER_TOKEN: InjectionToken<{ onEvent(event: TEventSelect): Promise<void> }> = Symbol('EVENT_NOTIFIER');

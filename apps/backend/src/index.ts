@@ -21,7 +21,7 @@ import {
 	startPayslipPdfWorker,
 	startWorkReportReminderWorker,
 } from '@app/human-resource';
-import { registerAutomation, startOutboxWorker, startWhatsappWorker } from '@app/automation';
+import { registerAutomation, registerEventRetentionSchedule, startEventRetentionWorker, startWebhookDeliveryWorker } from '@app/automation';
 import { registerFinance } from '@app/finance';
 import { registerTax } from '@app/tax';
 import { registerInstallmentDueSchedule, registerInvestor, startInstallmentDueWorker } from '@app/investor';
@@ -215,13 +215,15 @@ const workReportReminderWorker = startWorkReportReminderWorker();
 const installmentDueWorker = startInstallmentDueWorker();
 // B-35: the morning reminder for project tasks due tomorrow, same switch.
 const taskDueWorker = startTaskDueWorker();
+// ADR-0034 (DB-5-2): daily purge of business events older than 90 days, same switch.
+const eventRetentionWorker = startEventRetentionWorker();
 startWorkers(
 	[
 		startAvatarWorker(),
 		startOrgLogoWorker(),
 		startNotificationWorker(),
-		startOutboxWorker(),
-		startWhatsappWorker(),
+		// ADR-0034 (BE-5-2): signed webhook deliveries with retries.
+		startWebhookDeliveryWorker(),
 		// ERP-0067: SPH PDF + `quotation.sent` after a quotation is sent.
 		startQuotationSentWorker(),
 		// ERP-0121: the employment agreement PDF after an invite is claimed.
@@ -237,9 +239,16 @@ startWorkers(
 		...(workReportReminderWorker ? [workReportReminderWorker] : []),
 		...(installmentDueWorker ? [installmentDueWorker] : []),
 		...(taskDueWorker ? [taskDueWorker] : []),
+		...(eventRetentionWorker ? [eventRetentionWorker] : []),
 	],
 	(error) => pinoLogger.error({ err: error }, 'background worker error'),
 );
+if (eventRetentionWorker) {
+	await registerEventRetentionSchedule().then(
+		() => pinoLogger.info('event retention schedule registered'),
+		(error: unknown) => pinoLogger.error({ err: error }, 'event retention schedule not registered'),
+	);
+}
 if (licenseDueWorker) {
 	await registerLicenseDueSchedule().then(
 		() => pinoLogger.info('license.due reminder schedule registered'),

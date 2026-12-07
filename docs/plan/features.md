@@ -522,6 +522,9 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 
 ## M04 n8n, WhatsApp, Website
 
+### in progress
+- ERP-0301 INT integrations (2026-12-07, **implemented, UAT pending**, branch `feat/erp-0301-integrations-api-webhook-mcp`, ADR-0034): the WhatsApp assistant and the n8n receiver are removed; staff get personal API keys, business events become a feed pushed to registered webhooks, the ERP sends its own staff notifications and customer emails, and a filtered API Docs page plus an MCP server expose a chosen set of endpoints. Website Catalog page moves into the product detail.
+
 ### done
 - Public catalog API for the website (`CatalogSource`) and the website
   listing screen — T15, M04 stage 1. Evidence: `progress.md` 2026-11-07

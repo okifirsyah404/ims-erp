@@ -41,12 +41,12 @@ owns go in `BE-1 General`.
 | **BE-4** | **[Customer](#be-4-customer)** | | | |
 | BE-4-1 | [CRM customers](#be-4-1-crm-customers) | [DB-4-1](database-adjustment.md#db-4-1-customer-company-image) | [web-admin CRM Customers](web-admin-adjustment.md#wa-2-2-crm-customers), [portal invite](web-customer-portal-adjustment.md#wcp-1-invitation-landing) | not started |
 | **BE-5** | **[Automation](#be-5-automation)** | | | |
-| BE-5-1 | [Remove the WhatsApp and n8n integrations](#be-5-1-remove-the-whatsapp-and-n8n-integrations) | [DB-5-1](database-adjustment.md#db-5-1-remove-the-whatsapp-assistant-tables) | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail) | not started |
-| BE-5-2 | [Event feed and webhooks](#be-5-2-event-feed-and-webhooks) | [DB-5-2](database-adjustment.md#db-5-2-business-events-and-webhooks), BE-5-3 | [web-admin WA-4-4](web-admin-adjustment.md#wa-4-4-webhooks) | not started |
-| BE-5-3 | [Personal API keys](#be-5-3-personal-api-keys) | [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings) | [web-admin WA-4-1](web-admin-adjustment.md#wa-4-1-api-keys) | not started |
-| BE-5-4 | [Exposed endpoints and MCP server](#be-5-4-exposed-endpoints-and-mcp-server) | [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings), BE-5-3 | [web-admin WA-4-2](web-admin-adjustment.md#wa-4-2-api-docs), [WA-4-3](web-admin-adjustment.md#wa-4-3-mcp) | not started |
+| BE-5-1 | [Remove the WhatsApp and n8n integrations](#be-5-1-remove-the-whatsapp-and-n8n-integrations) | [DB-5-1](database-adjustment.md#db-5-1-remove-the-whatsapp-assistant-tables) | [web-admin Side Nav](web-admin-adjustment.md#side-nav), [WA-5-2](web-admin-adjustment.md#wa-5-2-product-detail) | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| BE-5-2 | [Event feed and webhooks](#be-5-2-event-feed-and-webhooks) | [DB-5-2](database-adjustment.md#db-5-2-business-events-and-webhooks), BE-5-3 | [web-admin WA-4-4](web-admin-adjustment.md#wa-4-4-webhooks) | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| BE-5-3 | [Personal API keys](#be-5-3-personal-api-keys) | [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings) | [web-admin WA-4-1](web-admin-adjustment.md#wa-4-1-api-keys) | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| BE-5-4 | [Exposed endpoints and MCP server](#be-5-4-exposed-endpoints-and-mcp-server) | [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings), BE-5-3 | [web-admin WA-4-2](web-admin-adjustment.md#wa-4-2-api-docs), [WA-4-3](web-admin-adjustment.md#wa-4-3-mcp) | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | **BE-6** | **[Notification](#be-6-notification)** | | | |
-| BE-6-1 | [ERP notifications without n8n](#be-6-1-erp-notifications-without-n8n) | BE-5-2, [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings) | [web-admin WA-4-4](web-admin-adjustment.md#wa-4-4-webhooks) | not started |
+| BE-6-1 | [ERP notifications without n8n](#be-6-1-erp-notifications-without-n8n) | BE-5-2, [DB-5-3](database-adjustment.md#db-5-3-personal-api-keys-audit-and-mcp-settings) | [web-admin WA-4-4](web-admin-adjustment.md#wa-4-4-webhooks) | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | **BE-7** | **[Task](#be-7-task)** | | | |
 | BE-7-1 | [Task module](#be-7-1-task-module) | [DB-6-1](database-adjustment.md#db-6-1-task-schema) | [web-admin WA-3-1](web-admin-adjustment.md#wa-3-1-project-detail), [WA-6-1](web-admin-adjustment.md#wa-6-1-hr-tasks), [employee WE-3](web-employee-adjustment.md#we-3-task-api-move) | not started |
 | **BE-8** | **[Warehouse](#be-8-warehouse)** | | | |
@@ -855,10 +855,10 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| WhatsApp assistant, FAQ and queue removed | live in `automation` | not started |
-| `/webhooks/whatsapp` removed | mounted | not started |
-| n8n adapter and config removed | outbox publishes to n8n | not started |
-| Permissions, OpenAPI tags, tests cleaned | present | not started |
+| WhatsApp assistant, FAQ and queue removed | deleted (also `LeadService.captureFromChat`, `ProductListingService.matchProducts`) | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| `/webhooks/whatsapp` removed | only xendit and singapay remain | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| n8n adapter and config removed | adapter, delivery queue/worker, manual send and `N8N_*`/`WAHA_*`/`AI_*` gone; events are recorded only until BE-5-2 | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Permissions, OpenAPI tags, tests cleaned | `whatsapp:*` removed from catalog and grants; `role-permission.md` regenerated | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 ### BE-5-2 Event feed and webhooks
 
@@ -928,11 +928,11 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Event service + topic permission map | outbox service for n8n | not started |
-| Four new quotation topics | not published | not started |
-| `GET /events` feed | none | not started |
-| Webhook routes + delivery worker | one n8n worker | not started |
-| Retention job | none | not started |
+| Event service + topic permission map | `EventService` (same call shape) + `TOPIC_PERMISSIONS`, checked at startup | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Four new quotation topics | submitted, approved, lost from `QuotationService`; won after the sales order commit | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| `GET /events` feed | cursor feed, roles ∩ key scope, limit 500, `nextCursor`; exposed | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Webhook routes + delivery worker | `/automation/webhooks/*`, BullMQ worker (HMAC, 10 s, 8 attempts ≈ 24 h, SSRF guard, creator re-check); live-checked with a local receiver | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Retention job | daily purge of events older than 90 days with their deliveries | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 ### BE-5-3 Personal API keys
 
@@ -994,11 +994,11 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `personal` key config | none | not started |
-| Key routes under `/integrations/api-keys` | licence keys under the licensing controller | not started |
-| Guard accepts personal keys, live roles ∩ scope | session only | not started |
-| Session-only route marking | none | not started |
-| Audit `apiKeyId` | none | not started |
+| `personal` key config | `epk_`, `references: 'user'`, metadata on, 120/min, expiry bounds widened (Never or any future date) | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Key routes under `/integrations/api-keys` | `user` module: list, scope options, create personal, revoke; licence keys at `/integrations/api-keys/licensing` (project module, `integration:manage`); website keys still created by `scripts/create-website-api-key.ts`, listed and revoked in the table | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Guard accepts personal keys, live roles ∩ scope | `erpGuard` key path (`personal-api-key.ts`): live creator row + web-admin gate, header or first membership, roles and scope, 401/429; HTTP-checked on a throwaway backend | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Session-only route marking | `session: 'required'` on invitations, user and member administration, organization update/delete, key management | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Audit `apiKeyId` | request context (`src/http/request-context.ts`) filled by the guard, copied by `AuditService` | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 ### BE-5-4 Exposed endpoints and MCP server
 
@@ -1053,7 +1053,11 @@ What is possible blocker:
 - **SDK fit with Elysia/Bun.** The SDK's Streamable HTTP transport works on
   web `Request`/`Response`; verify it with the installed SDK version before
   committing to stateless mode, and record the version in
-  `docs/architecture/stack-compatibility.md`.
+  `docs/architecture/stack-compatibility.md`. **Checked 2026-12-07
+  (ERP-0301):** `@modelcontextprotocol/sdk` 1.32.2,
+  `WebStandardStreamableHTTPServerTransport` stateless with JSON responses
+  works on Bun 1.4; tool input schemas are the routes' OpenAPI JSON Schemas
+  (references inlined), so no zod version coupling.
 - **Zod versions.** Tool input schemas must come from the same zod the
   contracts use; check compatibility with the SDK's expected schema form.
 
@@ -1061,10 +1065,10 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| `exposed` marker + initial set | none; `/docs` lists every route | not started |
-| Filtered OpenAPI document | none | not started |
-| `/mcp` server with per-tool switch | none | not started |
-| MCP settings routes | none | not started |
+| `exposed` marker + initial set | `routeDoc({ exposed })` → `operationId`, `x-exposed`, `x-permission`; 17 operations. **Open:** request/response examples are the schemas, no hand-written examples yet | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Filtered OpenAPI document | `GET /integrations/api-docs/openapi.json` from `/docs/json` in-process | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| `/mcp` server with per-tool switch | MCP SDK 1.32.2, Streamable HTTP stateless JSON; key only; 503 when off; calls replay the route; live-checked | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| MCP settings routes | `GET/PUT /integrations/mcp`, `PUT /integrations/mcp/tools/:name` | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 ## BE-6 Notification
 
@@ -1114,9 +1118,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Staff notifications for the listed topics | only via n8n | not started |
-| Customer emails with per-topic switch | only via n8n | not started |
-| Switch routes | none | not started |
+| Staff notifications for the listed topics | `EventNotificationService` (notification module): in-app `automation.business_event` + email to owners / permission holders | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Customer emails with per-topic switch | React Email `NoticeEmail` (en/id copy) for quotation sent (share link), invoice issued, receipt recorded. **Open:** the invoice email carries no PDF link yet | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| Switch routes | `GET/PUT /integrations/notifications` | implemented (ERP-0301, 2026-12-07, UAT pending) |
 
 ## BE-7 Task
 

@@ -6,7 +6,7 @@ import { created, ok, okPaginated } from '@http/response';
 import { container } from 'tsyringe';
 import { z } from 'zod';
 import { LICENSE_API_SERVICE_TOKEN, LICENSING_SERVICE_TOKEN } from '../constants/di';
-import { activationParamSchema, apiKeyBodySchema, apiKeyParamSchema, eventListQuerySchema } from '../contracts/license-api.contract';
+import { activationParamSchema, eventListQuerySchema } from '../contracts/license-api.contract';
 import {
 	applicationBodySchema,
 	contractBodySchema,
@@ -18,14 +18,11 @@ import {
 } from '../contracts/licensing.contract';
 import {
 	licenseActivationSchema,
-	licenseApiKeySchema,
-	licenseApiKeyViewSchema,
 	licenseApplicationSchema,
 	licenseApplicationViewSchema,
 	licenseContractDetailSchema,
 	licenseContractSchema,
 	licenseEventSchema,
-	licenseIssuedApiKeySchema,
 	licenseKeyViewSchema,
 	licenseSummarySchema,
 } from '../contracts/licensing-response.contract';
@@ -45,9 +42,6 @@ export type TLicensingDocs = [
 	AssertDoc<DocFits<Awaited<ReturnType<LicensingService['get']>>, typeof licenseContractDetailSchema>>,
 	AssertDoc<DocFits<Awaited<ReturnType<LicensingService['summary']>>, typeof licenseSummarySchema>>,
 	AssertDoc<DocFits<Awaited<ReturnType<LicensingService['addKey']>>, typeof licenseKeyViewSchema>>,
-	AssertDoc<DocFits<Awaited<ReturnType<LicenseApiService['listApiKeys']>>[number], typeof licenseApiKeyViewSchema>>,
-	AssertDoc<DocFits<Awaited<ReturnType<LicenseApiService['issueApiKey']>>, typeof licenseIssuedApiKeySchema>>,
-	AssertDoc<DocFits<Awaited<ReturnType<LicenseApiService['revokeApiKey']>>, typeof licenseApiKeySchema>>,
 	AssertDoc<DocFits<Awaited<ReturnType<LicenseApiService['listEvents']>>['data'][number], typeof licenseEventSchema>>,
 	AssertDoc<DocFits<Awaited<ReturnType<LicenseApiService['releaseSeat']>>, typeof licenseActivationSchema>>,
 ];
@@ -55,7 +49,6 @@ export type TLicensingDocs = [
 const CONTRACT_NOT_FOUND = 'The contract does not exist (`licensing.notFound.contract`)';
 const APPLICATION_NOT_FOUND = 'The application does not exist (`licensing.notFound.application`)';
 const CODE_TAKEN = 'Another live application already uses this code (`licensing.applicationCodeTaken`)';
-const NOT_PERMITTED = "Better Auth refuses the acting member's role the API-key permission (`licensing.apiKey.notPermitted`)";
 
 /**
  * REST controller for the license register (`/licenses`, M03 stage 1).
@@ -151,76 +144,6 @@ export class LicensingController {
 					errors: { 404: APPLICATION_NOT_FOUND },
 				}),
 			})
-			.get(
-				'/applications/:id/api-keys',
-				async ({ params, erp }) => ok(await api.listApiKeys(erp.organizationId, id(params))),
-				{
-					erp: { permission: ['license:manage_api'] },
-					detail: routeDoc({
-						summary: "List an application's machine keys",
-						description:
-							"Lists the machine API keys of an application with the names of who issued and revoked each. The secret is never returned. An unknown application id answers an empty list.",
-						permission: ['license:manage_api'],
-						params: idParamSchema,
-						response: z.array(licenseApiKeyViewSchema),
-						errors: {},
-					}),
-				},
-			)
-			.post(
-				'/applications/:id/api-keys',
-				async ({ params, body, erp, status }) =>
-					status(
-						201,
-						created(
-							await api.issueApiKey(
-								{ actorUserId: erp.session.user.id, organizationId: erp.organizationId },
-								id(params),
-								apiKeyBodySchema.parse(body).name,
-							),
-						),
-					),
-				{
-					erp: { permission: ['license:manage_api'] },
-					detail: routeDoc({
-						summary: 'Issue a machine key for an application',
-						description:
-							'Issues an `elk_…` key an own, active application uses on the machine license API. The key is created in Better Auth as the acting member. **The secret is in this response only.**',
-						permission: ['license:manage_api'],
-						params: idParamSchema,
-						body: apiKeyBodySchema,
-						response: licenseIssuedApiKeySchema,
-						status: 201,
-						errors: {
-							404: APPLICATION_NOT_FOUND,
-							403: NOT_PERMITTED,
-							422: "Only the company's own, active applications get machine keys (`licensing.apiKey.ownOnly`)",
-						},
-					}),
-				},
-			)
-			.post(
-				'/applications/:id/api-keys/:apiKeyId/revoke',
-				async ({ params, erp }) => {
-					const { id: applicationId, apiKeyId } = apiKeyParamSchema.parse(params);
-					return ok(await api.revokeApiKey({ actorUserId: erp.session.user.id, organizationId: erp.organizationId }, applicationId, apiKeyId));
-				},
-				{
-					erp: { permission: ['license:manage_api'] },
-					detail: routeDoc({
-						summary: 'Revoke a machine key',
-						description:
-							'Revokes an active machine key for good: it is disabled in Better Auth as the acting member and marked `revoked`. The application can no longer call the machine API with it.',
-						permission: ['license:manage_api'],
-						params: apiKeyParamSchema,
-						response: licenseApiKeySchema,
-						errors: {
-							404: 'The key does not exist on this application or is already revoked (`licensing.apiKey.notFound`)',
-							403: NOT_PERMITTED,
-						},
-					}),
-				},
-			)
 			.get('/events', async ({ query }) => okPaginated(await api.listEvents(eventListQuerySchema.parse(query))), {
 				erp: { permission: ['license:read'] },
 				detail: routeDoc({

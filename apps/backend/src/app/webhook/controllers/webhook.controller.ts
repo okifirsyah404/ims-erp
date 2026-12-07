@@ -11,7 +11,7 @@ import { WebhookService } from '../services/webhook.service';
 const providerPayloadSchema = z
 	.record(z.string(), z.unknown())
 	.describe(
-		'The provider\'s own notification, unchanged: Xendit invoice callback (`x-callback-token` header), SingaPay payment notification (`X-Signature`, `X-Timestamp`, `Authorization`) or WAHA WhatsApp event (`X-Webhook-Hmac`). The raw body is verified exactly as sent.',
+		'The provider\'s own notification, unchanged: Xendit invoice callback (`x-callback-token` header), SingaPay payment notification (`X-Signature`, `X-Timestamp`, `Authorization`). The raw body is verified exactly as sent.',
 	);
 const outcomeSchema = z.object({
 	outcome: z
@@ -36,8 +36,8 @@ const STATUS: Record<TWebhookOutcome, 200 | 401> = {
  *
  * @remarks
  * Public: no session; authenticity is the owning module's signature or token
- * check. The raw body is captured (`parse: 'text'`) because Xendit, SingaPay
- * and WAHA sign exactly what they sent.
+ * check. The raw body is captured (`parse: 'text'`) because Xendit and
+ * SingaPay sign exactly what they sent.
  */
 export class WebhookController {
 	/** @param prefix - The mount path, `/webhooks` by default. */
@@ -68,7 +68,7 @@ export class WebhookController {
 				detail: {
 					summary: 'Receive a provider notification',
 					description:
-						'Verified provider notification (`provider` = xendit, singapay or whatsapp); a replay is acknowledged without a second effect',
+						'Verified provider notification (`provider` = xendit or singapay); a replay is acknowledged without a second effect',
 					...requestBodyDoc(providerPayloadSchema),
 					...responseDoc(outcomeSchema, {
 						description: '`accepted`, `duplicate` or `ignored`: the provider stops retrying',

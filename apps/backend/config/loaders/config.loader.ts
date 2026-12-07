@@ -244,20 +244,10 @@ export function loadEnvConfig(
 			},
 		},
 
-		integrations: {
-			// M04: the n8n webhook that receives ERP events, and the shared
-			// secret of its HMAC signature. Server config only; never logged.
-			n8nWebhookUrl: process.env.N8N_WEBHOOK_URL || null,
-			n8nWebhookSecret: process.env.N8N_WEBHOOK_SECRET || null,
-			// M04 stage 2: WAHA posts chats to the ERP and sends the replies;
-			// the AI provider is optional (none = hand every chat to an admin).
-			wahaUrl: process.env.WAHA_URL || null,
-			wahaApiKey: process.env.WAHA_API_KEY || null,
-			wahaSession: process.env.WAHA_SESSION || 'default',
-			wahaWebhookSecret: process.env.WAHA_WEBHOOK_SECRET || null,
-			aiBaseUrl: process.env.AI_BASE_URL || null,
-			aiApiKey: process.env.AI_API_KEY || null,
-			aiModel: process.env.AI_MODEL || null,
+		// ADR-0034 (BE-5-2): webhook secrets at rest; private targets only for local tests.
+		webhooks: {
+			secretKey: process.env.WEBHOOK_SECRET_KEY || null,
+			allowPrivateTargets: process.env.WEBHOOK_ALLOW_PRIVATE_TARGETS?.toLowerCase() === 'true',
 		},
 
 		pdf: {
@@ -289,6 +279,8 @@ export function loadEnvConfig(
 			investorInstallmentDueCron: process.env.SCHEDULER_INVESTOR_INSTALLMENT_DUE_CRON ?? '0 8 * * *',
 			// B-35: the morning reminder for project tasks due tomorrow, 07:00 Jakarta.
 			projectTaskDueCron: process.env.SCHEDULER_PROJECT_TASK_DUE_CRON ?? '0 7 * * *',
+			// ADR-0034: business events older than 90 days are purged, 03:30 Jakarta.
+			eventRetentionCron: process.env.SCHEDULER_EVENT_RETENTION_CRON ?? '30 3 * * *',
 			guestPiiRetentionMonths:
 				process.env.GUEST_PII_RETENTION_MONTHS == null
 					? 24

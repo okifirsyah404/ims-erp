@@ -59,5 +59,7 @@ export type TAdminAudit = {
 	meta: Record<string, unknown> | null;
 	ipAddress: string | null;
 	userAgent: string | null;
+	/** Personal API key that made the change (ADR-0034); null for a session. */
+	apiKeyId: string | null;
 	createdAt: Date;
 };

@@ -67,6 +67,8 @@ const CONCATENATED = SOURCES.map((file) => readFileSync(file, 'utf8')).join('\n'
  * source contains the matching `` `namespace:prefix${…}` `` template.
  */
 const DYNAMIC_PREFIXES = [
+	// ADR-0034 (BE-6-1): the mailer composes `email:notice.staff.${notice}.subject|line`.
+	'email:notice.staff.',
 	'common:status.',
 	// U-7g (F104): payment gateway providers by their stored code.
 	'settings:paymentGateways.providerName.',
@@ -251,12 +253,17 @@ const DYNAMIC_PREFIXES = [
 	'assets:documentType.',
 	'integrations:catalog.priceMode.',
 	'integrations:catalog.outOfStock.',
-	'integrations:outbox.status.',
-	'integrations:outbox.topic.',
-	'integrations:whatsapp.missing.',
-	'integrations:whatsapp.status.',
-	'integrations:whatsapp.reason.',
-	'integrations:whatsapp.author.',
+	// ADR-0034 (WA-4-4): topic names and groups, delivery states, email hints.
+	'integrations:topic.',
+	// INT-F1: MCP module names by OpenAPI tag.
+	'integrations:mcp.moduleName.',
+	'integrations:topicGroup.',
+	'integrations:deliveries.state.',
+	'integrations:customerEmails.hint.',
+	// ADR-0034 (WA-4-1): key type, context and state labels are composed.
+	'integrations:apiKeys.typeLabel.',
+	'integrations:apiKeys.contextLabel.',
+	'integrations:apiKeys.state.',
 	// Finance errors compose `finance.term.${problem}` / `finance.invoiceState.${kind}`.
 	'finance.term.',
 	'finance.invoiceState.',
@@ -313,10 +320,8 @@ const DYNAMIC_PREFIXES = [
 	'portal.role.',
 	'crm:portal.role.',
 	'catalog.notFound.',
+	'automation.webhookUrl.',
 	'catalog.listing.',
-	'automation.whatsappNotFound.',
-	'automation.whatsappWebhook.',
-	'automation.whatsappState.',
 	// Borrowing workflow (ERP-0036): status, purpose, condition, and event
 	// type all arrive as server values, so the label key has to be composed.
 	'assets:borrowingStatus.',

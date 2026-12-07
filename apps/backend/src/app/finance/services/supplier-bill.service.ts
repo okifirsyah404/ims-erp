@@ -8,8 +8,8 @@ import { PURCHASE_BILLING_SERVICE_TOKEN } from '@app/procurement';
 import { EXPORTED_SUPPLIER_SERVICE_TOKEN } from '@app/supplier';
 import type { PurchaseBillingService, TBillableOrder } from '@app/procurement';
 import type { ExportedSupplierService } from '@app/supplier';
-import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
-import type { OutboxService } from '@app/automation/services/outbox.service';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import type { EventService } from '@app/automation/services/event.service';
 import { businessDateOf } from '@utils/business-date.util';
 import { pinoLogger } from '@providers/logger/logger';
 import { billDueThreshold, supplierBillEvent, type TBillEventSupplier } from '../utils/supplier-bill-event';
@@ -108,9 +108,9 @@ export class SupplierBillService {
 		/** ERP-0012: what a purchase order received and how its VAT works. */
 		@inject(PURCHASE_BILLING_SERVICE_TOKEN)
 		private readonly purchasing: Pick<PurchaseBillingService, 'getBillableOrder' | 'listBillableOrders' | 'priceLines'>,
-		/** M04: booked bills and due reminders go to n8n. */
-		@inject(OUTBOX_SERVICE_TOKEN)
-		private readonly outbox: Pick<OutboxService, 'publish'>,
+		/** M04: booked bills and due reminders are published as business events. */
+		@inject(EVENT_SERVICE_TOKEN)
+		private readonly outbox: Pick<EventService, 'publish'>,
 		@inject(EXPORTED_SUPPLIER_SERVICE_TOKEN)
 		private readonly suppliers: Pick<ExportedSupplierService, 'assertActiveCompany'>,
 		/** ERP-0211: validates the optional expense account of a bill. */

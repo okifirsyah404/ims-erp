@@ -6,7 +6,7 @@ export type TicketChange = 'created' | 'assigned' | 'started' | 'resolved' | 're
 export type TTicketEventContact = { phone: string | null; whatsapp: string | null; email: string | null };
 
 /**
- * The `service_ticket.updated` event data sent to n8n (M04 stage 2): enough
+ * The `service_ticket.updated` event data published as a business event (M04 stage 2): enough
  * to tell the customer or the technician what changed. The service cost is
  * an integer IDR minor-unit amount.
  */

@@ -122,6 +122,10 @@ export function notificationText(
 					dueDate: variables.dueDate ?? '',
 				}),
 			};
+		case 'automation.business_event':
+			// ADR-0034 (BE-6-1): one template for every business-event notice; the
+			// topic picks the wording (literal keys keep interpolation checked).
+			return businessEventText(t, variables.topic ?? '', variables.reference ?? '') ?? fallback;
 		case 'project.task_due':
 			return {
 				title: t('template.project.taskDue.title', { title: variables.title ?? '' }),
@@ -156,5 +160,27 @@ export function notificationText(
 			};
 		default:
 			return fallback;
+	}
+}
+
+/** Wording of an `automation.business_event` notice per topic, or `null` for an unknown topic. */
+function businessEventText(t: TFunction<'notifications'>, topic: string, reference: string): { title: string; body: string } | null {
+	switch (topic) {
+		case 'lead.created':
+			return { title: t('template.automation.businessEvent.leadCreated.title', { reference }), body: t('template.automation.businessEvent.leadCreated.body', { reference }) };
+		case 'lead.follow_up_due':
+			return { title: t('template.automation.businessEvent.leadFollowUpDue.title', { reference }), body: t('template.automation.businessEvent.leadFollowUpDue.body', { reference }) };
+		case 'quotation.follow_up_due':
+			return { title: t('template.automation.businessEvent.quotationFollowUpDue.title', { reference }), body: t('template.automation.businessEvent.quotationFollowUpDue.body', { reference }) };
+		case 'license.due':
+			return { title: t('template.automation.businessEvent.licenseDue.title', { reference }), body: t('template.automation.businessEvent.licenseDue.body', { reference }) };
+		case 'supplier_bill.due':
+			return { title: t('template.automation.businessEvent.supplierBillDue.title', { reference }), body: t('template.automation.businessEvent.supplierBillDue.body', { reference }) };
+		case 'service_ticket.updated':
+			return { title: t('template.automation.businessEvent.serviceTicketUpdated.title', { reference }), body: t('template.automation.businessEvent.serviceTicketUpdated.body', { reference }) };
+		case 'quotation.submitted':
+			return { title: t('template.automation.businessEvent.quotationSubmitted.title', { reference }), body: t('template.automation.businessEvent.quotationSubmitted.body', { reference }) };
+		default:
+			return null;
 	}
 }

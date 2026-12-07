@@ -19,6 +19,7 @@ export const auditEntrySchema = z
 			.describe('Open, action-specific payload (before/after snapshots, emails, role names, `self_approved`); its keys differ per action'),
 		ipAddress: z.string().nullable().describe("Caller's address as the request carried it (`x-forwarded-for` header, possibly a list); null when not recorded"),
 		userAgent: z.string().nullable().describe("Caller's `User-Agent` header; null when not recorded"),
+		apiKeyId: z.string().nullable().describe('Personal API key that made the change (ADR-0034); null for a signed-in session or a system write'),
 		createdAt: docTimestamp('When the entry was written'),
 	})
 	.meta({ id: 'AuditEntry' });

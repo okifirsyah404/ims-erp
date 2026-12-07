@@ -5,7 +5,7 @@ import type { TSalesReturnRow } from '../contracts/sales-return.repository.inter
 export type SalesReturnChange = 'submitted' | 'approved' | 'rejected' | 'received' | 'cancelled';
 
 /**
- * The `sales_return.updated` event data sent to n8n (ERP-0065): enough to
+ * The `sales_return.updated` event data published as a business event (ERP-0065): enough to
  * ask the approver, tell the warehouse goods are coming, or tell the
  * customer the return was accepted / received. Amounts are integer IDR
  * minor units.

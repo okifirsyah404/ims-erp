@@ -9,7 +9,7 @@
 export type TWebhookOutcome = 'accepted' | 'duplicate' | 'rejected' | 'ignored';
 
 export type TWebhookDelivery = {
-	/** The provider as it appears in the URL, e.g. `xendit`, `whatsapp`. */
+	/** The provider as it appears in the URL, e.g. `xendit`, `singapay`. */
 	provider: string;
 	method: string;
 	path: string;
@@ -22,5 +22,5 @@ export type TWebhookDelivery = {
 export type TWebhookHandler = (delivery: TWebhookDelivery) => Promise<TWebhookOutcome>;
 
 /** Providers this deployment accepts, and the module that owns each. */
-export const WEBHOOK_PROVIDERS = ['xendit', 'singapay', 'whatsapp'] as const;
+export const WEBHOOK_PROVIDERS = ['xendit', 'singapay'] as const;
 export type WebhookProvider = (typeof WEBHOOK_PROVIDERS)[number];

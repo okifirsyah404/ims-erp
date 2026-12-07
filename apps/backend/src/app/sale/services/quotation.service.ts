@@ -23,8 +23,9 @@ import {
 	type TQuotationStatusHistorySelect,
 } from '@drizzle/schemas/sale.schema';
 import { businessDateOf } from '@utils/business-date.util';
-import { OUTBOX_SERVICE_TOKEN } from '@app/automation/constants/di';
-import type { OutboxService } from '@app/automation/services/outbox.service';
+import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import type { EventService } from '@app/automation/services/event.service';
+import { quotationStatusEvent } from '../utils/quotation-status-event';
 import { quotationFollowUpEvent, quotationFollowUpStages } from '../utils/quotation-follow-up';
 import type { TPaginationResult } from '@ims-erp/common';
 import { documentImageUrl } from '@providers/s3/document-image';
@@ -83,6 +84,13 @@ export type TQuotationContext = {
 	 * SPHs and that SPH's earlier revisions, read only (decision 2026-11-04).
 	 */
 	canViewDeals: boolean;
+	/**
+	 * ADR-0034 (BE-5-4): the call came with a personal API key (an outside
+	 * program or an AI). It may revise only a quotation that is not approved or
+	 * sent; the owner's approval stays the gate before anything reaches the
+	 * customer.
+	 */
+	viaApiKey?: boolean;
 };
 
 /** Validity as shown to users (end of the "valid until" Jakarta day). */
@@ -146,9 +154,9 @@ export class QuotationService {
 		/** ERP-0044: the issued quotation is recorded in the document registry. */
 		@inject(DOCUMENT_SERVICE_TOKEN)
 		private readonly documents: Pick<DocumentService, 'register' | 'voidBySource'>,
-		/** ERP-0066: follow-up reminders go to n8n through the outbox. */
-		@inject(OUTBOX_SERVICE_TOKEN)
-		private readonly outbox: Pick<OutboxService, 'publish'>,
+		/** ERP-0066: follow-up reminders are published as business events through the outbox. */
+		@inject(EVENT_SERVICE_TOKEN)
+		private readonly outbox: Pick<EventService, 'publish'>,
 		/** ERP-0067: a sent quotation gets its PDF and `quotation.sent` in a queue. */
 		@inject(QUOTATION_SENT_DISPATCHER_TOKEN)
 		private readonly sentDispatcher: IQuotationSentDispatcher,
@@ -420,6 +428,8 @@ export class QuotationService {
 			{ userId: ctx.actorUserId },
 		);
 		if (!updated) throw new QuotationStateError('notDraft');
+		// ADR-0034 Q33: the approval flow is visible to webhooks (never fails the submit).
+		await this.outbox.publish('quotation.submitted', { type: 'quotation', id }, quotationStatusEvent(updated));
 		return updated;
 	}
 
@@ -457,6 +467,7 @@ export class QuotationService {
 			},
 		);
 		if (!updated) throw new QuotationStateError('notSubmitted');
+		if (approve) await this.outbox.publish('quotation.approved', { type: 'quotation', id }, quotationStatusEvent(updated));
 		return updated;
 	}
 
@@ -465,6 +476,9 @@ export class QuotationService {
 		const quotation = await this.requireVisible(ctx, id);
 		if (quotation.status === 'draft') throw new QuotationStateError('revisionOfDraft');
 		if (quotation.status === 'superseded') throw new QuotationStateError('notLatest');
+		if (ctx.viaApiKey && (quotation.status === 'approved' || quotation.status === 'sent')) {
+			throw new QuotationStateError('apiRevisionOfApproved');
+		}
 		if (quotation.status === 'won' || (await this.orders.findLiveByQuotation(id))) {
 			throw new QuotationStateError('won');
 		}
@@ -514,6 +528,11 @@ export class QuotationService {
 		if (!updated) throw new QuotationStateError('notOpen');
 		// ERP-0044: a lost SPH is a dead document in the registry.
 		await this.documents.voidBySource('sale', 'quotation', id);
+		await this.outbox.publish(
+			'quotation.lost',
+			{ type: 'quotation', id },
+			quotationStatusEvent(updated, { lostReason: input.reason }),
+		);
 		return updated;
 	}
 }

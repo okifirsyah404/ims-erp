@@ -8,6 +8,7 @@ import {
 	AppInvitationEmail,
 	CodeEmail,
 	CredentialsEmail,
+	NoticeEmail,
 	OrganizationInvitationEmail,
 	ResetPasswordEmail,
 	renderEmail,
@@ -342,4 +343,73 @@ export async function renderOrganizationInvitationEmail({
 		html,
 		text,
 	};
+}
+
+/** Staff topics of the ERP's own notices (ADR-0034, BE-6-1); keys under `email:notice.staff.*`. */
+export type TStaffNoticeKey =
+	| 'leadCreated'
+	| 'leadFollowUpDue'
+	| 'quotationFollowUpDue'
+	| 'licenseDue'
+	| 'supplierBillDue'
+	| 'serviceTicketUpdated'
+	| 'quotationSubmitted';
+
+/** Reminder or approval request to a staff member (BE-6-1). */
+export async function renderStaffNoticeEmail({
+	name,
+	notice,
+	reference,
+	language = DEFAULT_LANGUAGE,
+}: {
+	name: string;
+	notice: TStaffNoticeKey;
+	reference: string;
+	language?: LanguageCode;
+}): Promise<Omit<MailPayload, 'to'>> {
+	const app = await appName();
+	const texts = {
+		greeting: t(language, 'email:notice.staff.greeting', { name }),
+		lines: [t(language, `email:notice.staff.${notice}.line`, { reference })],
+		footer: t(language, 'email:footer.noReply', { app }),
+	};
+	const { html, text } = await renderEmail(<NoticeEmail texts={texts} />);
+	return { subject: t(language, `email:notice.staff.${notice}.subject`, { reference }), html, text };
+}
+
+/** The ERP's own customer email for a topic (BE-6-1); sent only when its switch is on. */
+export async function renderCustomerNoticeEmail(
+	input: { name: string; language?: LanguageCode } & (
+		| { notice: 'quotationSent'; code: string; title: string; total: string; url: string | null }
+		| { notice: 'invoiceIssued'; code: string; total: string; dueDate: string }
+		| { notice: 'receiptRecorded'; code: string; amount: string; invoiceCode: string; outstanding: string }
+	),
+): Promise<Omit<MailPayload, 'to'>> {
+	const language = input.language ?? DEFAULT_LANGUAGE;
+	const app = await appName();
+	const greeting = t(language, 'email:notice.customer.greeting', { name: input.name });
+	const footer = t(language, 'email:footer.noReply', { app });
+	if (input.notice === 'quotationSent') {
+		const texts = {
+			greeting,
+			lines: [t(language, 'email:notice.customer.quotationSent.line', { code: input.code, title: input.title, total: input.total })],
+			action: t(language, 'email:notice.customer.quotationSent.action'),
+			fallback: t(language, 'email:notice.fallback'),
+			footer,
+		};
+		const { html, text } = await renderEmail(<NoticeEmail url={input.url} texts={texts} />);
+		return { subject: t(language, 'email:notice.customer.quotationSent.subject', { code: input.code, app }), html, text };
+	}
+	if (input.notice === 'invoiceIssued') {
+		const texts = { greeting, lines: [t(language, 'email:notice.customer.invoiceIssued.line', { code: input.code, total: input.total, dueDate: input.dueDate })], footer };
+		const { html, text } = await renderEmail(<NoticeEmail texts={texts} />);
+		return { subject: t(language, 'email:notice.customer.invoiceIssued.subject', { code: input.code, app }), html, text };
+	}
+	const texts = {
+		greeting,
+		lines: [t(language, 'email:notice.customer.receiptRecorded.line', { code: input.code, amount: input.amount, invoiceCode: input.invoiceCode, outstanding: input.outstanding })],
+		footer,
+	};
+	const { html, text } = await renderEmail(<NoticeEmail texts={texts} />);
+	return { subject: t(language, 'email:notice.customer.receiptRecorded.subject', { code: input.code }), html, text };
 }

@@ -147,7 +147,7 @@ export class OrganizationInvitationController {
 					return okPaginated(result);
 				},
 				{
-					erp: { permission: ['member:read'] },
+					erp: { session: 'required', permission: ['member:read'] },
 					detail: routeDoc({
 						summary: 'List the invitations of an organization',
 						description:
@@ -201,7 +201,7 @@ export class OrganizationInvitationController {
 					return created(result);
 				},
 				{
-					erp: { permission: ['invitation:create'] },
+					erp: { session: 'required', permission: ['invitation:create'] },
 					detail: routeDoc({
 						summary: 'Invite one or more people into an organization',
 						description:
@@ -229,7 +229,7 @@ export class OrganizationInvitationController {
 					return file.body;
 				},
 				{
-					erp: { permission: ['member:read'] },
+					erp: { session: 'required', permission: ['member:read'] },
 					detail: routeDoc({
 						summary: 'Download the bulk-invite template',
 						description:
@@ -261,7 +261,7 @@ export class OrganizationInvitationController {
 					return ok(null);
 				},
 				{
-					erp: { permission: ['invitation:create'] },
+					erp: { session: 'required', permission: ['invitation:create'] },
 					detail: routeDoc({
 						summary: 'Resend an invitation',
 						description:
@@ -291,7 +291,7 @@ export class OrganizationInvitationController {
 					return ok(null);
 				},
 				{
-					erp: { permission: ['invitation:cancel'] },
+					erp: { session: 'required', permission: ['invitation:cancel'] },
 					detail: routeDoc({
 						summary: 'Cancel an invitation',
 						description:
@@ -321,7 +321,7 @@ export class OrganizationInvitationController {
 					return ok(null);
 				},
 				{
-					erp: { permission: ['invitation:cancel'] },
+					erp: { session: 'required', permission: ['invitation:cancel'] },
 					detail: routeDoc({
 						summary: 'Delete a pending invitation',
 						description:
