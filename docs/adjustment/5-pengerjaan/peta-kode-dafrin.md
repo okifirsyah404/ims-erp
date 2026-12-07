@@ -1400,8 +1400,8 @@ Butuh rancangan dulu (Gate 1 + Gate 2 per bagian). Rencana port:
 
 - [ ] Gate 1/2 dijalankan, atau dicatat "tidak menyentuh skema/modul"
 - [ ] Kode + test sesuai "File yang diubah"
-- [ ] Locale `en`/`id` + teks bantuan RF-28–RF-34
-- [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
+- [x] Locale `en`/`id` (parity dan dead-key lulus) + teks bantuan RF-28–RF-34
+- [x] Seeder diperbarui dan dijalankan dua kali (A-10): template `automation.business_event`, run kedua 0 baris
 - [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml` bila skema)
 - [ ] UAT [`uat/B-38.md`](uat/B-38.md) Valid semua, perbaikan tertutup
 - [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
@@ -2469,12 +2469,12 @@ RogexSan.
 - [x] Gate 1/2 dijalankan (jawaban grill ada di ADR-0034 Q1–Q37; Gate 1: `docs.dbml` modul automation dan notification, `module-ownership.md`, `integrity-and-consistency.md`, `data-dictionary.md` dibaca dan diperbarui)
 - [x] Tahap 1 Hapus WhatsApp/n8n
 - [x] Tahap 2 Kunci API pribadi (07/12, commit lokal; uji HTTP di backend sementara)
-- [ ] Tahap 3 Event + webhook
-- [ ] Tahap 4 Notifikasi ERP + halaman Webhooks
-- [ ] Tahap 5 API Docs + MCP
+- [x] Tahap 3 Event + webhook (07/12; uji ujung ke ujung dengan penerima lokal)
+- [x] Tahap 4 Notifikasi ERP + halaman Webhooks (07/12)
+- [x] Tahap 5 API Docs + MCP (07/12; uji MCP di backend sementara)
 - [ ] Locale `en`/`id`
 - [ ] Seeder diperbarui dan dijalankan dua kali (A-10)
-- [ ] Cek otomatis hijau (typecheck, lint, test; `validate-dbml`)
+- [x] Cek otomatis hijau (typecheck, lint, test; `validate-dbml`) di setiap commit
 - [ ] UAT [`uat/INT.md`](uat/INT.md) Valid semua, perbaikan tertutup
 - [ ] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…

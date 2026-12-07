@@ -100,7 +100,42 @@ config and audit column, BE-5-3, WA-4-1, Side Nav API Keys move).
   clean; `gen-role-permission.ts` → 945 routes.
 - Open: the scope checklist is not grouped by module (no permission labels);
   website keys are still created by `scripts/create-website-api-key.ts`.
-  Next: stage 3 (events and webhooks).
+
+**Stages 3-5 done (local commits, not pushed).**
+
+- Stage 3 (DB-5-2, BE-5-2): `automation.events` replaces the outbox (two
+  migrations: create + copy, then drop, avoiding drizzle-kit's interactive
+  rename prompt), `automation.webhooks`, `automation.webhook_deliveries`;
+  `EventService` for every publisher; topic permission map; quotation
+  submitted/approved/won/lost; `/automation/webhooks/*`; delivery worker
+  (HMAC-SHA256 of timestamp.body, 10 s, 8 attempts ≈ 24 h, SSRF guard,
+  creator re-check); `GET /events`; daily 90-day retention. AES helper moved
+  to `src/shared/crypto`. `validate-dbml.ts` now counts array dimensions.
+- Stage 4 (DB-5-3 settings, BE-6-1, WA-4-4): `automation.settings`,
+  `automation.mcp_tools`; `EventNotificationService` (in-app
+  `automation.business_event` + email to owners/permission holders; customer
+  email for quotation sent/invoice issued/receipt recorded behind switches);
+  `/integrations/notifications`; Webhooks page with three cards.
+- Stage 5 (BE-5-4, WA-4-2, WA-4-3): `routeDoc({ exposed })`, 17 exposed
+  operations, `/integrations/api-docs/openapi.json`, `/mcp` (MCP SDK 1.32.2,
+  stateless), `/integrations/mcp*`; an API key cannot revise an approved or
+  sent quotation; API Docs and MCP pages; Integrations nav = API Docs, MCP,
+  Webhooks, API Keys.
+- Live checks on the throwaway database (`ims_erp_int_throwaway`, Redis
+  :16380, backend :3901 with `WEBHOOK_SECRET_KEY` and
+  `WEBHOOK_ALLOW_PRIVATE_TARGETS=true`, local receiver :3902): webhook
+  registered (secret once), test event and quotation.submitted/approved
+  delivered with valid signatures; feed cursor; filtered document 17
+  operations; MCP off → 503, on → initialize/tools/list/tools/call OK, a
+  session without key → 401. Migrations applied, seed twice (second run 0).
+- Checks: every commit passed the pre-commit hook (lint, test, build,
+  graphify); backend typecheck clean, backend tests 2370+, web-admin 377,
+  locales 114; `validate-dbml.ts` OK (231 tables, 190 refs);
+  `gen-role-permission.ts` → 961 routes.
+- Open (recorded in the spec): scope checklist not grouped by module;
+  website keys still created by script; exposed operations have schemas but
+  no hand-written examples; the invoice customer email has no PDF link.
+  Next: browser UAT `docs/adjustment/5-pengerjaan/uat/INT.md`, then one PR.
 
 ## 2026-12-07 - Remaining UI/UX plan in one branch (ERP-0281..ERP-0300)
 
