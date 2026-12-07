@@ -68,9 +68,9 @@ beforeEach(() => {
 		customerSnapshot: { code: 'C1', name: 'PT Contoh', type: 'company', email: 'a@b.id', phone: '021', whatsapp: null, taxId: null, addressLine: 'Jl. Satu', postalCode: '15143' },
 	} as TOrderSelect;
 	soItems = [
-		{ id: LINE_A, productId: 'item-a', itemType: 'material', itemId: 'item-a', sku: 'CBL', name: 'Kabel', unit: 'm', quantity: '100.000', quantityDelivered: '0.000', unitPrice: 15_000 },
-		{ id: LINE_S, productId: 'item-s', itemType: 'product', itemId: 'item-s', sku: 'QR50', name: 'QR50', unit: 'pcs', quantity: '2.000', quantityDelivered: '0.000', unitPrice: 250_000_000 },
-		{ id: LINE_J, productId: null, itemType: null, itemId: null, sku: null, name: 'Jasa instalasi', unit: 'lot', quantity: '1.000', quantityDelivered: '0.000', unitPrice: 500_000_000 },
+		{ id: LINE_A, itemType: 'material', itemId: 'item-a', sku: 'CBL', name: 'Kabel', unit: 'm', quantity: '100.000', quantityDelivered: '0.000', unitPrice: 15_000 },
+		{ id: LINE_S, itemType: 'product', itemId: 'item-s', sku: 'QR50', name: 'QR50', unit: 'pcs', quantity: '2.000', quantityDelivered: '0.000', unitPrice: 250_000_000 },
+		{ id: LINE_J, itemType: null, itemId: null, sku: null, name: 'Jasa instalasi', unit: 'lot', quantity: '1.000', quantityDelivered: '0.000', unitPrice: 500_000_000 },
 	] as TOrderItemSelect[];
 	notes = [];
 	movements = [];

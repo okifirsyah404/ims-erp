@@ -96,7 +96,7 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 				id: 'item',
 				header: t('inventory:adjustmentForm.item'),
 				cell: ({ row }) => {
-					const productId = row.original.itemId ?? row.original.productId;
+					const productId = row.original.itemId;
 					const product = productId ? data?.names?.products[productId] : undefined;
 					return product ? (
 						<span>
@@ -206,7 +206,7 @@ export function AdjustmentDetail({ adjustmentId }: { adjustmentId: string }) {
 			? (data.units?.[line.id] ?? []).some((unit) => unit.outcome === null)
 			: Number(line.quantityAfter) > Number(line.quantityBefore);
 	const costLines: TCostLine[] = lines.filter(addsStock).map((line) => {
-		const itemId = line.itemId ?? line.productId;
+		const itemId = line.itemId;
 		const product = itemId ? data.names?.products[itemId] : undefined;
 		return { line, label: product ? product.name : (itemId ?? '—'), average: data.averageCosts?.[line.id] ?? null };
 	});

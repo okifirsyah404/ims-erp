@@ -74,7 +74,7 @@ export type TSalesReturnDetail = TSalesReturnRow & {
 
 /** A shipped delivery note goods can come back from, with what is left per line. */
 export type TReturnableDelivery = Pick<TDeliveryNoteRow, 'id' | 'code' | 'deliveryDate' | 'orderId' | 'orderCode' | 'customerName' | 'warehouseId'> & {
-	items: (Pick<TDeliveryNoteItemSelect, 'id' | 'productId' | 'sku' | 'name' | 'unit' | 'quantity'> & {
+	items: (Pick<TDeliveryNoteItemSelect, 'id' | 'itemId' | 'sku' | 'name' | 'unit' | 'quantity'> & {
 		returnableQuantity: string;
 		/** Serials of this line that are still with the customer and not on another return. */
 		serialNumbers: string[];
@@ -198,7 +198,7 @@ export class SalesReturnService {
 		);
 		const result = await Promise.all(
 			lines.map(async (line) => {
-				const item = line.productId ? await this.items.getProduct(line.productId).catch(() => null) : null;
+				const item = line.itemId ? await this.items.getProduct(line.itemId).catch(() => null) : null;
 				const used: TReturnedOnDeliveryLine = taken.get(line.id) ?? { quantityMilli: 0n, serialNumbers: [] };
 				const onReturns = new Set(used.serialNumbers);
 				const leftMilli = quantityToMilli(line.quantity) - used.quantityMilli;
@@ -234,7 +234,7 @@ export class SalesReturnService {
 				.filter(({ stockTracked, returnableMilli }) => stockTracked && returnableMilli > 0n)
 				.map(({ line, isSerialized, serialNumbers, returnableMilli }) => ({
 					id: line.id,
-					productId: line.productId,
+					itemId: line.itemId,
 					sku: line.sku,
 					name: line.name,
 					unit: line.unit,
@@ -278,7 +278,7 @@ export class SalesReturnService {
 		const items: TSalesReturnItemData[] = body.lines.map((line, index) => {
 			const entry = returnable.get(line.deliveryNoteItemId);
 			if (!entry) throw new SalesReturnLineError('unknown', index + 1);
-			if (!entry.stockTracked || !entry.line.productId) throw new SalesReturnLineError('notStock', index + 1);
+			if (!entry.stockTracked || !entry.line.itemId) throw new SalesReturnLineError('notStock', index + 1);
 			if (seen.has(line.deliveryNoteItemId)) throw new SalesReturnLineError('duplicate', index + 1);
 			seen.add(line.deliveryNoteItemId);
 			if (quantityToMilli(line.quantity) > entry.returnableMilli) throw new SalesReturnLineError('over', index + 1);
@@ -299,7 +299,6 @@ export class SalesReturnService {
 			return {
 				deliveryNoteItemId: noteLine.id,
 				orderItemId: noteLine.orderItemId,
-				productId: noteLine.productId!,
 				itemType: noteLine.itemType,
 				itemId: noteLine.itemId,
 				sku: noteLine.sku,
@@ -486,7 +485,7 @@ export class SalesReturnService {
 				const binId = choice.binId ?? null;
 				// ADR-0014: the product link is nullable; a line without a product
 				// is not a stock item and cannot be put back into stock.
-				const productId = line.productId;
+				const productId = line.itemId;
 				if (!productId) throw new SalesReturnLineError('notStock', index + 1);
 				const posted = await this.stock.postMovement(
 					{
@@ -532,8 +531,8 @@ export class SalesReturnService {
 			// credited (project COGS for a project order). Replacements ship on
 			// a new delivery note, which books COGS again.
 			const back = lines
-				.filter((line) => line.productId)
-				.map((line) => ({ productId: line.productId as string, value: inventoryValue(line.quantity, line.unitCost) }))
+				.filter((line) => line.itemId)
+				.map((line) => ({ productId: line.itemId as string, value: inventoryValue(line.quantity, line.unitCost) }))
 				.filter((line) => line.value > 0);
 			const backTotal = back.reduce((sum, line) => sum + line.value, 0);
 			if (this.posting && backTotal > 0) {

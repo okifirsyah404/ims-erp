@@ -179,7 +179,6 @@ export class SalesOrderService {
 					},
 					lines.map((line) => ({
 						quotationItemId: line.id,
-						productId: line.productId,
 						itemType: line.itemType,
 						itemId: line.itemId,
 						sku: line.sku,

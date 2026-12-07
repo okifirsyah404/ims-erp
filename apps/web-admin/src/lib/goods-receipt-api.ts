@@ -58,7 +58,7 @@ export type TReceivableOrder = {
 	supplierName: string;
 	items: {
 		id: string;
-		productId: string | null;
+		itemId: string | null;
 		sku: string;
 		name: string;
 		unit: string;

@@ -106,7 +106,6 @@ export type TQuotation = {
 
 export type TQuotationItem = {
 	id: string;
-	productId: string | null;
 	itemType: TProductKind | null;
 	itemId: string | null;
 	sku: string | null;

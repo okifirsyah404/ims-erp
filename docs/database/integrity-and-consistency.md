@@ -237,7 +237,7 @@ Several tables have a natural key that is not a code:
 
 | Table | Natural key |
 |---|---|
-| `inventory.stocks` | `(organization_id, warehouse_id, product_id, bin_id)` for scoped rows, `(warehouse_id, product_id, bin_id)` for global rows (`NULLS NOT DISTINCT`) |
+| `inventory.stocks` | `(organization_id, warehouse_id, material_id, bin_id)` for scoped rows, `(warehouse_id, material_id, bin_id)` for global rows (`NULLS NOT DISTINCT`; material-only since ERP-0295) |
 | `product.product_units` / `inventory.component_units` | `serial_number` among live rows, per table (ERP-0290) |
 | `product.installed_components` | `component_unit_id` among rows with `removed_at IS NULL AND deleted_at IS NULL`: a component unit sits in one product unit at a time (DB-9-1) |
 | `inventory.component_categories` / `material_categories` | `name` among live rows (DB-8-3) |

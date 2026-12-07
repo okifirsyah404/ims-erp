@@ -10,7 +10,7 @@
  * - `item_serials` — serial units of a product (was `serial_tracked_items`).
  * - `items` — one row per physical tool/asset unit (was `assets.assets`).
  * - `movements` — the stock ledger and the asset location trail merged, with
- *   exactly one of `product_id` / `item_id` set (Q24).
+ *   exactly one of `catalog_item_id` / `item_id` set (Q24, ERP-0295).
  * - `stocks` — balance projection over product movements (was `stock_balances`).
  * - ADR-0036 (ERP-0290, phase I1): `component_models`, `component_units`,
  *   `materials` and their category tables; they replace `item_serials` and the
@@ -806,7 +806,6 @@ export const inventoryDocuments = inventorySchema.table(
 			.primaryKey()
 			.default(sql`uuidv7()`),
 		organizationId: organizationId(),
-		productId: uuid('product_id'),
 		/** ADR-0036 (ERP-0291): `product | component | material`; null with `catalog_item_id` for a line without a catalog item. */
 		catalogItemType: text('catalog_item_type'),
 		/** Polymorphic logical reference to the catalog of `catalog_item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
@@ -825,7 +824,6 @@ export const inventoryDocuments = inventorySchema.table(
 		index('inventory_documents_catalog_item_idx').on(table.catalogItemType, table.catalogItemId),
 		check('inventory_documents_catalog_item_type_check', sql`catalog_item_type IS NULL OR catalog_item_type IN ('product', 'component', 'material')`),
 		check('inventory_documents_catalog_item_pair_check', sql`(catalog_item_type IS NULL) = (catalog_item_id IS NULL)`),
-		index('inventory_documents_product_id_idx').on(table.productId),
 		index('inventory_documents_item_id_idx').on(table.itemId),
 		check(
 			'inventory_documents_type_check',
@@ -833,7 +831,7 @@ export const inventoryDocuments = inventorySchema.table(
 		),
 		check(
 			'inventory_documents_owner_check',
-			sql`(product_id IS NOT NULL AND item_id IS NULL) OR (product_id IS NULL AND item_id IS NOT NULL)`,
+			sql`(catalog_item_id IS NOT NULL AND item_id IS NULL) OR (catalog_item_id IS NULL AND item_id IS NOT NULL)`,
 		),
 		check('inventory_documents_size_check', sql`size_bytes >= 0`),
 	],
@@ -848,8 +846,8 @@ export const inventoryDocuments = inventorySchema.table(
  *
  * @remarks
  * One row per movement, never updated after posting; a reversal is a new row.
- * No `updated_at`, no `deleted_at`. Exactly one of `product_id` / `item_id` is
- * set (ADR-0024 Q24). Borrowing writes an item movement with
+ * No `updated_at`, no `deleted_at`. Exactly one of `catalog_item_id` (a catalog
+ * item, ERP-0295) / `item_id` (an asset item) is set (ADR-0024 Q24). Borrowing writes an item movement with
  * `reference_type = 'borrowing'`; the superseded `borrowing_out` / `borrowing_in`
  * stock movement types are gone.
  */
@@ -862,8 +860,6 @@ export const movements = inventorySchema.table(
 		organizationId: organizationId(),
 		code: varchar('code', { length: 32 }).notNull(),
 		movementType: text('movement_type').notNull(),
-		/** Logical reference to product.products.id — cross-module FK omitted (ADR-0014, ADR-0026). */
-		productId: uuid('product_id'),
 		/** ADR-0036 (ERP-0291): `product | component | material`; null with `catalog_item_id` for a line without a catalog item. */
 		catalogItemType: text('catalog_item_type'),
 		/** Polymorphic logical reference to the catalog of `catalog_item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
@@ -903,9 +899,9 @@ export const movements = inventorySchema.table(
 			orgScoped: 'movements_org_code_uq',
 			global: 'movements_global_code_uq',
 		}),
-		index('movements_product_ledger_idx').on(
+		index('movements_catalog_ledger_idx').on(
 			table.organizationId,
-			table.productId,
+			table.catalogItemId,
 			table.warehouseId,
 			table.occurredAt,
 		),
@@ -929,7 +925,7 @@ export const movements = inventorySchema.table(
 		check('movements_damaged_quantity_check', sql`damaged_quantity >= 0 AND damaged_quantity <= abs(quantity)`),
 		check(
 			'movements_owner_check',
-			sql`(product_id IS NOT NULL AND item_id IS NULL) OR (product_id IS NULL AND item_id IS NOT NULL)`,
+			sql`(catalog_item_id IS NOT NULL AND item_id IS NULL) OR (catalog_item_id IS NULL AND item_id IS NOT NULL)`,
 		),
 		check(
 			'movements_transfer_target_check',
@@ -1095,8 +1091,6 @@ export const stockAdjustmentItems = inventorySchema.table(
 		stockAdjustmentId: uuid('stock_adjustment_id')
 			.notNull()
 			.references(() => stockAdjustments.id, { onDelete: 'cascade' }),
-		/** Logical reference to product.products.id — cross-module FK omitted (ADR-0014, ADR-0026). */
-		productId: uuid('product_id'),
 		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */

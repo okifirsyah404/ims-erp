@@ -90,12 +90,19 @@ async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[
 		return rows.map((row) => row.serialNumber);
 	}
 
-	async unitsBySerials(modelId: string, serials: readonly string[]): Promise<TUnitRef[]> {
+	async unitsBySerials(modelId: string, serials: readonly string[], statuses?: readonly string[]): Promise<TUnitRef[]> {
 		if (serials.length === 0) return [];
 		return this.database
 			.select({ id: productUnits.id, serialNumber: productUnits.serialNumber, unitCost: productUnits.unitCost })
 			.from(productUnits)
-			.where(and(eq(productUnits.productModelId, modelId), inArray(productUnits.serialNumber, [...serials]), isNull(productUnits.deletedAt)));
+			.where(
+				and(
+					eq(productUnits.productModelId, modelId),
+					inArray(productUnits.serialNumber, [...serials]),
+					statuses ? inArray(productUnits.status, [...statuses] as never) : undefined,
+					isNull(productUnits.deletedAt),
+				),
+			);
 	}
 
 	async serialsTaken(serials: readonly string[]): Promise<string[]> {

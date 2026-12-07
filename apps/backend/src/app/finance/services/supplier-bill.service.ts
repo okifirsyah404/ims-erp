@@ -276,7 +276,7 @@ export class SupplierBillService {
 					organizationId: ctx.organizationId,
 					supplierBillId: bill.id,
 					purchaseOrderItemId: orderLine.id,
-					productId: orderLine.productId,
+					productId: orderLine.itemId,
 					name: orderLine.name,
 					unit: orderLine.unit,
 					quantity,

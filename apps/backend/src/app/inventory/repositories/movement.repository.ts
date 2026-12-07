@@ -19,7 +19,7 @@ import type {
 import type { TTx } from '@drizzle/types';
 
 /** Stock-ledger rows only: item (asset) movements share the table but never count here. */
-const productMovement = and(isNotNull(movements.productId), isNotNull(movements.warehouseId));
+const productMovement = and(isNotNull(movements.catalogItemId), isNotNull(movements.warehouseId));
 /** ERP-0295: only material movements make up a `stocks` balance; products and components count units. */
 const balanceMovement = and(productMovement, or(isNull(movements.catalogItemType), eq(movements.catalogItemType, 'material')));
 
@@ -126,7 +126,7 @@ export class MovementRepository implements IMovementRepository {
 			productMovement,
 			...scopeFilter(scopeOrganizationId),
 			warehouseId ? eq(movements.warehouseId, warehouseId) : undefined,
-			productId ? eq(movements.productId, productId) : undefined,
+			productId ? eq(movements.catalogItemId, productId) : undefined,
 			movementType
 				? eq(movements.movementType, movementType)
 				: undefined,
@@ -274,7 +274,7 @@ export class MovementRepository implements IMovementRepository {
 	async ledgerRows(warehouseIds: string[]) {
 		const rows = await this.database
 			.select({
-				productId: movements.productId,
+				productId: movements.catalogItemId,
 				warehouseId: movements.warehouseId,
 				binId: movements.binId,
 				movementType: movements.movementType,
@@ -301,7 +301,7 @@ export class MovementRepository implements IMovementRepository {
 	> {
 		const rows = await this.database
 			.select({
-				productId: movements.productId,
+				productId: movements.catalogItemId,
 				warehouseId: movements.warehouseId,
 				binId: movements.binId,
 				quantity: sql<string>`sum(${signedQuantitySql})`,
@@ -318,7 +318,7 @@ export class MovementRepository implements IMovementRepository {
 				),
 			)
 			.groupBy(
-				movements.productId,
+				movements.catalogItemId,
 				movements.warehouseId,
 				movements.binId,
 			);

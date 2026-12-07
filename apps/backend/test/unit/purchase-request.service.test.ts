@@ -117,8 +117,8 @@ describe('drafting', () => {
 	test('item lines take the master snapshot and price; free-text lines keep what was typed', async () => {
 		const request = await service.create(REQUESTER, body());
 		const lines = repo.lines.get(request.id)!;
-		expect(lines[0]).toMatchObject({ productId: ITEM, itemType: 'product', itemId: ITEM, sku: 'QR50', name: 'QR50 Mifare', unit: 'pcs', estimatedUnitPrice: 190_000_000, estimatedTotal: 380_000_000 });
-		expect(lines[1]).toMatchObject({ productId: null, itemType: null, itemId: null, sku: null, name: 'Kabel UTP Cat6 roll 305m', unit: 'roll', estimatedTotal: 225_000_000 });
+		expect(lines[0]).toMatchObject({ itemType: 'product', itemId: ITEM, sku: 'QR50', name: 'QR50 Mifare', unit: 'pcs', estimatedUnitPrice: 190_000_000, estimatedTotal: 380_000_000 });
+		expect(lines[1]).toMatchObject({ itemType: null, itemId: null, sku: null, name: 'Kabel UTP Cat6 roll 305m', unit: 'roll', estimatedTotal: 225_000_000 });
 		expect(request).toMatchObject({
 			estimatedTotal: 605_000_000,
 			requestedBy: 'tech-1',

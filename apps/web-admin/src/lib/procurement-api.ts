@@ -92,7 +92,6 @@ export type TPurchaseOrder = {
 
 export type TPurchaseOrderItem = {
 	id: string;
-	productId: string | null;
 	itemType: TProductKind | null;
 	itemId: string | null;
 	sku: string;
@@ -181,8 +180,6 @@ export type TPurchaseRequest = {
 
 export type TPurchaseRequestLine = {
 	id: string;
-	/** inventory.products id; null for a free-text line. */
-	productId: string | null;
 	itemType: TProductKind | null;
 	itemId: string | null;
 	sku: string | null;

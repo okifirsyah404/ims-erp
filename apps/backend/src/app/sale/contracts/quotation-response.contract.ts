@@ -65,9 +65,8 @@ export const quotationItemSchema = z
 	.object({
 		id: docId('Line id'),
 		quotationId: docId(),
-		productId: z.string().nullable().describe('Inventory item; null for a custom line'),
-		itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036, backfilled from `productId`); null for a line without a catalog item'),
-		itemId: z.string().nullable().describe('Catalog item id of `itemType` (same id as `productId` until the cut-over); null for a line without a catalog item'),
+		itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036); null for a line without a catalog item'),
+		itemId: z.string().nullable().describe('Catalog item id of `itemType`; null for a line without a catalog item'),
 		sku: z.string().nullable(),
 		name: z.string(),
 		specification: z.string().nullable(),

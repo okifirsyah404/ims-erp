@@ -73,7 +73,7 @@ export type TPurchaseReturnDetail = TPurchaseReturnRow & {
 
 /** A goods receipt goods can be returned from, with what is left per line. */
 export type TReturnableReceipt = Pick<TGoodsReceiptRow, 'id' | 'code' | 'receiptDate' | 'purchaseOrderId' | 'purchaseOrderCode' | 'supplierName'> & {
-	items: (Pick<TGoodsReceiptItemSelect, 'id' | 'productId' | 'sku' | 'name' | 'unit' | 'quantity'> & {
+	items: (Pick<TGoodsReceiptItemSelect, 'id' | 'itemId' | 'sku' | 'name' | 'unit' | 'quantity'> & {
 		returnableQuantity: string;
 		/** Serials of this receipt line still in stock and not on another return. */
 		serialNumbers: string[];
@@ -188,12 +188,12 @@ export class PurchaseReturnService {
 		return Promise.all(
 			lines.map(async (line) => {
 				const used: TReturnedOnLine = taken.get(line.id) ?? { quantityMilli: 0n, serialNumbers: [] };
-				const item = line.productId ? await this.items.getProduct(line.productId).catch(() => null) : null;
+				const item = line.itemId ? await this.items.getProduct(line.itemId).catch(() => null) : null;
 				const isSerialized = item?.isSerialized ?? false;
 				let serialNumbers: string[] = [];
-				if (isSerialized && line.productId && receipt.warehouseId) {
+				if (isSerialized && line.itemId && receipt.warehouseId) {
 					// ERP-0065: units a customer returned damaged go back too.
-					const inStock = new Set(await this.units.supplierReturnableSerials(line.productId, receipt.warehouseId));
+					const inStock = new Set(await this.units.supplierReturnableSerials(line.itemId, receipt.warehouseId));
 					const onReturns = new Set(used.serialNumbers);
 					serialNumbers = (line.serialNumbers ?? []).filter((serial) => inStock.has(serial) && !onReturns.has(serial));
 				}
@@ -218,7 +218,7 @@ export class PurchaseReturnService {
 				.filter(({ returnableMilli }) => returnableMilli > 0n)
 				.map(({ line, isSerialized, serialNumbers, returnableMilli }) => ({
 					id: line.id,
-					productId: line.productId,
+					itemId: line.itemId,
 					sku: line.sku,
 					name: line.name,
 					unit: line.unit,
@@ -285,11 +285,10 @@ export class PurchaseReturnService {
 				}
 			}
 			const { line: receiptLine } = entry;
-			if (!receiptLine.productId) throw new PurchaseOrderItemUnavailableError(index + 1);
+			if (!receiptLine.itemId) throw new PurchaseOrderItemUnavailableError(index + 1);
 			return {
 				goodsReceiptItemId: receiptLine.id,
 				purchaseOrderItemId: receiptLine.purchaseOrderItemId,
-				productId: receiptLine.productId,
 				itemType: receiptLine.itemType,
 				itemId: receiptLine.itemId,
 				sku: receiptLine.sku,
@@ -472,7 +471,7 @@ export class PurchaseReturnService {
 			// return moves neither.
 			const stocked = (line: (typeof lines)[number]) => Boolean(receiptLines.get(line.goodsReceiptItemId)?.movementId);
 			for (const [index, line] of lines.entries()) {
-				const { productId } = line;
+				const { itemId: productId } = line;
 				if (!productId) throw new PurchaseOrderItemUnavailableError(index + 1);
 				if (!stocked(line)) continue;
 				const posted = await this.stock.postMovement(
@@ -511,7 +510,7 @@ export class PurchaseReturnService {
 			// credit note exists (not built, see finance.md).
 			const returnLines = lines
 				.filter(stocked)
-				.map((line) => ({ productId: line.productId, value: inventoryValue(line.quantity, line.unitCost) }))
+				.map((line) => ({ productId: line.itemId, value: inventoryValue(line.quantity, line.unitCost) }))
 				.filter((line) => line.value > 0);
 			const total = returnLines.reduce((sum, line) => sum + line.value, 0);
 			let journalEntryId: string | null = null;

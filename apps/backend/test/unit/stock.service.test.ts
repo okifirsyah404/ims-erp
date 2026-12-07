@@ -141,6 +141,8 @@ function fakeMovements(): IMovementRepository & { rows: TProductMovementSelect[]
 			const row = {
 				id: `movement-${sequence}`,
 				...data,
+				// The repository selects `catalog_item_id` as `productId` (ERP-0295).
+				productId: data.catalogItemId,
 				status: data.status ?? 'posted',
 				createdAt: data.createdAt ?? new Date(),
 			} as TProductMovementSelect;

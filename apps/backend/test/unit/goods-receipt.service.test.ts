@@ -38,8 +38,8 @@ const paginated: string[] = [];
 beforeEach(() => {
 	order = { id: PO, code: 'PO/IMS-HIT/HW/1126/001', status: 'sent', vatMode: 'included', vatRateBps: 1100, supplierSnapshot: { name: 'PT HIT' } } as TPurchaseOrderSelect;
 	poItems = [
-		{ id: LINE_A, productId: 'item-a', sku: 'CBL', name: 'Kabel', unit: 'm', quantity: '100.000', quantityReceived: '0.000', unitPrice: 11_100 },
-		{ id: LINE_S, productId: 'item-s', sku: 'QR50', name: 'QR50', unit: 'pcs', quantity: '2.000', quantityReceived: '0.000', unitPrice: 190_000_000 },
+		{ id: LINE_A, itemId: 'item-a', sku: 'CBL', name: 'Kabel', unit: 'm', quantity: '100.000', quantityReceived: '0.000', unitPrice: 11_100 },
+		{ id: LINE_S, itemId: 'item-s', sku: 'QR50', name: 'QR50', unit: 'pcs', quantity: '2.000', quantityReceived: '0.000', unitPrice: 190_000_000 },
 	] as TPurchaseOrderItemSelect[];
 	receipts = [];
 	movements = [];
@@ -173,7 +173,7 @@ describe('goods receipts', () => {
 	});
 
 	test('a non-stock line (licence) is received on the PO but never enters the warehouse', async () => {
-		poItems.push({ id: LINE_L, productId: 'item-lic', sku: 'LIC', name: 'Lisensi', unit: 'pcs', quantity: '1.000', quantityReceived: '0.000', unitPrice: 5_000_000 } as TPurchaseOrderItemSelect);
+		poItems.push({ id: LINE_L, itemId: 'item-lic', sku: 'LIC', name: 'Lisensi', unit: 'pcs', quantity: '1.000', quantityReceived: '0.000', unitPrice: 5_000_000 } as TPurchaseOrderItemSelect);
 		const receipt = await service.create(
 			{ userId: 'wh', organizationId: 'org' },
 			body([

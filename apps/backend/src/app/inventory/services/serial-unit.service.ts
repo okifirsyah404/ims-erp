@@ -143,6 +143,35 @@ export class SerialUnitService {
 		return SerialUnitService.lineUnits(kind, await ledger.unitsBySerials(itemId, serials));
 	}
 
+	/**
+	 * ERP-0295: serials among `serials` held by a `lost` unit of this item, which
+	 * an adjustment increase brings back (`lost -> in_stock`) instead of
+	 * creating a new unit.
+	 */
+	async lostSerials(itemId: string, serials: readonly string[]): Promise<string[]> {
+		if (serials.length === 0) return [];
+		const { ledger } = await this.kindOf(itemId);
+		return (await ledger.unitsBySerials(itemId, serials, ['lost'])).map((unit) => unit.serialNumber);
+	}
+
+	/**
+	 * ERP-0295 adjustment increase: `lost` units of the item with these serials
+	 * are found and come back `in_stock` in the warehouse at their own cost.
+	 */
+	findLostUnits(
+		itemId: string,
+		serials: readonly string[],
+		data: { warehouseId: string; binId: string | null; movementId: string | null },
+		tx: TTx,
+	): Promise<TUnitMoveResult> {
+		return this.move(
+			itemId,
+			serials,
+			{ from: ['lost'], to: 'in_stock', storageWarehouseId: data.warehouseId, binId: data.binId, movementId: data.movementId },
+			tx,
+		);
+	}
+
 	/** ERP-0295: serials among `serials` already used by a live unit of the item's unit table. */
 	async serialsTaken(itemId: string, serials: readonly string[]): Promise<string[]> {
 		if (serials.length === 0) return [];

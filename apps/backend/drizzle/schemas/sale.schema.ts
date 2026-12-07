@@ -262,8 +262,6 @@ export const quotationItems = saleSchema.table(
 		quotationId: uuid('quotation_id')
 			.notNull()
 			.references(() => quotations.id, { onDelete: 'cascade' }),
-		/** Logical reference to inventory.products.id; null = custom line. */
-		productId: uuid('product_id'),
 		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
@@ -414,8 +412,6 @@ export const orderItems = saleSchema.table(
 			() => quotationItems.id,
 			{ onDelete: 'restrict' },
 		),
-		/** Logical reference to inventory.products.id; null = custom line. */
-		productId: uuid('product_id'),
 		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
@@ -553,8 +549,6 @@ export const deliveryNoteItems = saleSchema.table(
 		orderItemId: uuid('order_item_id')
 			.notNull()
 			.references(() => orderItems.id, { onDelete: 'restrict' }),
-		/** Logical reference to inventory.products.id; null = custom order line. */
-		productId: uuid('product_id'),
 		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
@@ -663,8 +657,6 @@ export const returnItems = saleSchema.table(
 		orderItemId: uuid('order_item_id')
 			.notNull()
 			.references(() => orderItems.id, { onDelete: 'restrict' }),
-		/** Logical reference to inventory.products.id — cross-module FK omitted. */
-		productId: uuid('product_id'),
 		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
@@ -824,8 +816,6 @@ export const invoiceItems = saleSchema.table(
 		invoiceId: uuid('invoice_id')
 			.notNull()
 			.references(() => invoices.id, { onDelete: 'cascade' }),
-		/** Logical reference to inventory.products.id — cross-module FK omitted. */
-		productId: uuid('product_id'),
 		/** ADR-0036 (ERP-0291): `product | component | material`; null with `item_id` for a line without a catalog item. */
 		itemType: text('item_type'),
 		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
@@ -866,7 +856,6 @@ export const invoiceItems = saleSchema.table(
 			'invoice_items_service_period_range_check',
 			sql`service_period_end IS NULL OR service_period_end >= service_period_start`,
 		),
-		index('invoice_items_product_id_idx').on(table.productId),
 		check('invoice_items_quantity_check', sql`quantity >= 0`),
 		check('invoice_items_unit_price_check', sql`unit_price >= 0`),
 		check('invoice_items_discount_check', sql`discount_amount >= 0`),

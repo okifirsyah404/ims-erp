@@ -58,7 +58,7 @@ function withOwnLines(receipts: TReturnableDelivery[], initial?: TSalesReturnDet
 		} else {
 			merged.items.push({
 				id: line.deliveryNoteItemId,
-				productId: line.productId,
+				itemId: line.itemId,
 				sku: line.sku,
 				name: line.name,
 				unit: line.unit,

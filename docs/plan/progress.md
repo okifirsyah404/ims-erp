@@ -12,6 +12,43 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-07 - ERP-0295 part 5: line `product_id` dropped, lost units found back (Phase 1 I6 done)
+
+Last part of I6; ERP-0295 moves to implemented.
+
+- **Schema:** `product_id` dropped from 12 tables — sale quotation/order/invoice/
+  delivery note/return items, procurement PR/PO/GR/purchase return items,
+  `inventory.stock_adjustment_items`, `movements`, `documents`. On movements
+  and documents `item_id` stays the asset (FK `inventory.items`);
+  `catalog_item_type`/`catalog_item_id` replaces `product_id` (owner checks:
+  exactly one of `catalog_item_id`/`item_id`; `movements_product_ledger_idx`
+  → `movements_catalog_ledger_idx`). Migrations
+  `20261207063147_erp0295_line_product_id_backfill` (idempotent re-run of the
+  pair backfill) and `20261207063203_erp0295_drop_line_product_id`. Still 234
+  tables.
+- **Responses/postings:** line `productId` removed; receivable/returnable DTOs
+  (GR, purchase return, sales return) and finance billable-order lines renamed
+  to `itemId`; stock reversal copies `catalog_item_*`. Finance journal lines
+  and finance/project lines keep `productId` for I7 (fed from `itemId`).
+- **Found lost units:** an added serial belonging to a `lost` unit of the same
+  item moves it `lost → in_stock` in its own `adjustment_in` at its own cost
+  (`movement_units`, journal Dr inventory / Cr variance); no line cost needed
+  when every added serial is a found unit.
+- **Web-admin:** line types across adjustment, delivery note, GR, invoice,
+  procurement, purchase/sales return, quotation, sales order and finance follow.
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2373 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (234 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, throwaway DB migrate + seed x3 (run 3 zero delta),
+  both migrations applied to `ims_erp_local`.
+- **Risks:** the new owner check fails on a movement/document whose old
+  `product_id` matched no catalog (none in seed or local data); internal names
+  still say `productId` (StockService input, movement alias, stock/valuation
+  fields, journal lines; finance/project lines are I7); opening import still
+  refuses lost serials; no web hint that a lost serial can be re-entered; no
+  browser UAT of the I6 flows. `docs.dbml`, `adjustment-detail.tsx` and
+  `sales-order.service.ts` were normalized CRLF → LF (whole-file diffs).
+
 ## 2026-12-07 - ERP-0295 part 4: per-unit adjustments and catalog pair on manual stock (Phase 1 I6, in progress)
 
 - **Adjustments (owner rule):** lines take `itemType`/`itemId`. Materials keep

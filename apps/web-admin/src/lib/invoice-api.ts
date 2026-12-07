@@ -92,7 +92,6 @@ export type TScheduleRow = {
 export type TInvoiceDetail = TInvoice & {
 	items: {
 		id: string;
-		productId: string | null;
 		itemType: TProductKind | null;
 		itemId: string | null;
 		description: string | null;

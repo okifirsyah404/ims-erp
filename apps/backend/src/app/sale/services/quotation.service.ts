@@ -258,7 +258,7 @@ export class QuotationService {
 		const items: TQuotationItemData[] = body.lines.map((line, index) => {
 			let base: Pick<
 			TQuotationItemData,
-			'productId' | 'itemType' | 'itemId' | 'sku' | 'name' | 'specification' | 'imageObjectKey' | 'unit' | 'unitPrice'
+			'itemId' | 'itemType' | 'itemId' | 'sku' | 'name' | 'specification' | 'imageObjectKey' | 'unit' | 'unitPrice'
 		>;
 			if (line.itemId) {
 				const item = found.get(line.itemId);

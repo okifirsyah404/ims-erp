@@ -1027,7 +1027,7 @@ export type TBillableOrder = {
 	vatRateBps: number;
 	lines: {
 		id: string;
-		productId: string | null;
+		itemId: string | null;
 		sku: string;
 		name: string;
 		unit: string;

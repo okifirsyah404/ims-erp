@@ -102,7 +102,6 @@ export async function seedPurchaseOrderDemo(): Promise<void> {
 		.returning({ id: purchaseOrders.id });
 	await drizzleDB.insert(purchaseOrderItems).values({
 		purchaseOrderId: order!.id,
-		productId: product.id,
 		// ERP-0291: the catalog item pair names the same id (ADR-0036).
 		itemType: product.kind,
 		itemId: product.id,

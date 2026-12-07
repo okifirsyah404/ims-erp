@@ -231,7 +231,10 @@ export class AdjustmentService {
 		private readonly posting?: Pick<PostingService, 'postBusinessEvent'>,
 		/** ERP-0295: unit adjustments of products and components; optional for older tests. */
 		@inject(SERIAL_UNIT_SERVICE_TOKEN)
-		private readonly serials?: Pick<SerialUnitService, 'inStockSerials' | 'serialsTaken' | 'unitsOf' | 'adjustOutUnits' | 'receiveUnits'>,
+		private readonly serials?: Pick<
+			SerialUnitService,
+			'inStockSerials' | 'serialsTaken' | 'lostSerials' | 'unitsOf' | 'adjustOutUnits' | 'findLostUnits' | 'receiveUnits'
+		>,
 	) {}
 
 	/** Fetches one page of adjustment documents. */
@@ -285,7 +288,7 @@ export class AdjustmentService {
 		adjustment: TStockAdjustmentSelect,
 		lines: readonly TStockAdjustmentItemSelect[],
 	): Promise<TAdjustmentNames> {
-		const productIds = [...new Set(lines.map((line) => line.itemId ?? line.productId).filter((value): value is string => !!value))];
+		const productIds = [...new Set(lines.map((line) => line.itemId).filter((value): value is string => !!value))];
 		const userIds = [adjustment.requestedBy, adjustment.approvedBy].filter((value): value is string => !!value);
 		const [products, people] = await Promise.all([
 			this.products.productsById(productIds),
@@ -659,7 +662,7 @@ export class AdjustmentService {
 				const current = await this.stockService.balanceFor(
 					scopeOrganizationId,
 					requireId(adjustment.warehouseId, 'warehouse'),
-					requireId(line.productId, 'product'),
+					requireId(line.itemId, 'product'),
 					line.binId,
 				);
 
@@ -679,7 +682,7 @@ export class AdjustmentService {
 				// that only turned into an increase since then falls back to the
 				// average, and without one the whole posting is refused.
 				if (delta > 0 && line.unitCost === null && Number(current?.averageCost ?? 0) <= 0) {
-					throw new AdjustmentCostMissingError(await this.productName(requireId(line.productId, 'product')));
+					throw new AdjustmentCostMissingError(await this.productName(requireId(line.itemId, 'product')));
 				}
 
 				const movementType: MovementType =
@@ -692,7 +695,7 @@ export class AdjustmentService {
 						actorOrganizationId: organizationId,
 						warehouseId: requireId(adjustment.warehouseId, 'warehouse'),
 						binId: line.binId,
-						productId: requireId(line.productId, 'product'),
+						productId: requireId(line.itemId, 'product'),
 						movementType,
 						// postMovement takes an unsigned quantity; direction is the type.
 						quantity: Math.abs(delta).toFixed(3),
@@ -708,7 +711,7 @@ export class AdjustmentService {
 					tx,
 				);
 				valued.push({
-					productId: requireId(line.productId, 'product'),
+					productId: requireId(line.itemId, 'product'),
 					value: inventoryValue(Math.abs(delta), movement.movement.unitCost),
 					increase: delta > 0,
 				});
@@ -822,7 +825,23 @@ export class AdjustmentService {
 			failIfMissing(moved.missing);
 		}
 
-		const added = units.filter((unit) => unit.outcome === null).map((unit) => unit.serialNumber);
+		const addedSerials = units.filter((unit) => unit.outcome === null).map((unit) => unit.serialNumber);
+		// A found unit (`lost -> in_stock`) comes back at its own cost; only new
+		// serials become new units at the line's cost.
+		const found = new Set(await serials.lostSerials(itemId, addedSerials));
+		if (found.size > 0) {
+			const back = addedSerials.filter((serial) => found.has(serial));
+			const returning = await serials.unitsOf(itemId, back);
+			const movement = await this.stockService.postMovement(
+				{ ...movementBase, movementType: 'adjustment_in', quantity: back.length.toFixed(3), unitCost: SerialUnitService.averageCost(returning) },
+				tx,
+			);
+			const moved = await serials.findLostUnits(itemId, back, { warehouseId, binId: line.binId, movementId: movement.movement.id }, tx);
+			if (moved.missing.length > 0) throw new InventoryRuleViolationError(`No longer lost: ${moved.missing.join(', ')}`);
+			await this.adjustmentRepository.setLineUnitIds(line.id, moved.units, tx);
+			valued.push({ productId: itemId, value: SerialUnitService.totalCost(moved.units), increase: true });
+		}
+		const added = addedSerials.filter((serial) => !found.has(serial));
 		if (added.length > 0) {
 			const cost = line.unitCost;
 			if (cost === null || cost <= 0) throw new AdjustmentCostMissingError(await this.productName(itemId));
@@ -912,15 +931,23 @@ export class AdjustmentService {
 			// ERP-0295: a product or component line adds stock when it adds serials
 			// (it has no average to fall back on); a material when it counts more.
 			const adds = line.itemType === 'product' || line.itemType === 'component'
-				? (units[line.id] ?? []).some((unit) => unit.outcome === null)
+				? await this.addsNewUnits(line, units[line.id] ?? [])
 				: Number(line.quantityAfter) > Number(line.quantityBefore);
 			if (!adds) continue;
 			const typed = entered[line.id];
 			const cost = typed !== undefined && typed > 0 ? typed : (line.unitCost ?? averages.get(line.id) ?? null);
-			if (cost === null || cost <= 0) throw new AdjustmentCostMissingError(await this.productName(requireId(line.productId, 'product')));
+			if (cost === null || cost <= 0) throw new AdjustmentCostMissingError(await this.productName(requireId(line.itemId, 'product')));
 			if (cost !== line.unitCost) result.push({ lineId: line.id, unitCost: cost });
 		}
 		return result;
+	}
+
+	/** Whether a unit line adds a serial that is not a found `lost` unit (only those need a cost). */
+	private async addsNewUnits(line: TStockAdjustmentItemSelect, units: readonly TAdjustmentLineUnit[]): Promise<boolean> {
+		const added = units.filter((unit) => unit.outcome === null).map((unit) => unit.serialNumber);
+		if (added.length === 0) return false;
+		const found = await this.serialUnits().lostSerials(requireId(line.itemId, 'product'), added);
+		return found.length < added.length;
 	}
 
 	/** A product's name for a message (its id when unknown). */
@@ -962,7 +989,8 @@ export class AdjustmentService {
 	 * component line names units (ERP-0295, owner decision 2026-12-07):
 	 * `removedUnits` are `in_stock` units of the warehouse that become `lost`
 	 * or `damaged`, `addedSerialNumbers` are new units created `in_stock` at
-	 * the line's cost. Its quantities count the warehouse's `in_stock` units
+	 * the line's cost, or `lost` units of the item that are found and come back
+	 * `in_stock` at their own cost. Its quantities count the warehouse's `in_stock` units
 	 * (before) and the result (after); the bin only places the added units.
 	 *
 	 * @throws {InventoryReferenceError} When a bin is not one of the warehouse's
@@ -1004,7 +1032,6 @@ export class AdjustmentService {
 			const base = {
 				organizationId,
 				stockAdjustmentId: adjustmentId,
-				productId: input.itemId,
 				itemType: input.itemType,
 				itemId: input.itemId,
 				binId: input.binId ?? null,
@@ -1041,7 +1068,9 @@ export class AdjustmentService {
 			const inStock = new Set(await serials.inStockSerials(input.itemId, warehouseId));
 			const absent = removedSerials.filter((serial) => !inStock.has(serial));
 			if (absent.length > 0) throw new InventoryRuleViolationError(`Not in stock in this warehouse: ${absent.join(', ')}`);
-			if ((await serials.serialsTaken(input.itemId, added)).length > 0) throw new SerialNumberTakenError();
+			// ERP-0295: a serial of a `lost` unit of this item is a found unit, not a taken one.
+			const lost = new Set(await serials.lostSerials(input.itemId, added));
+			if ((await serials.serialsTaken(input.itemId, added)).some((serial) => !lost.has(serial))) throw new SerialNumberTakenError();
 			const picked = new Map((await serials.unitsOf(input.itemId, removedSerials)).map((unit) => [unit.serialNumber, unit]));
 			const before = inStock.size;
 			result.push({
@@ -1127,7 +1156,7 @@ export class AdjustmentService {
  * Narrows a nullable logical id to a string.
  *
  * @remarks
- * `warehouse_id` and `product_id` are nullable plain columns since ADR-0026
+ * `warehouse_id` and `item_id` are nullable plain columns since ADR-0026
  * (cross-module references are always nullable, ADR-0014). A posted adjustment
  * always carries both, so a NULL here means a corrupted row: fail loudly rather
  * than posting a movement against a missing reference.

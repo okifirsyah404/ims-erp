@@ -22,7 +22,7 @@ export type TBillableOrder = {
 	vatRateBps: number;
 	lines: {
 		id: string;
-		productId: string | null;
+		itemId: string | null;
 		sku: string;
 		name: string;
 		unit: string;
@@ -79,15 +79,15 @@ export class PurchaseBillingService {
 			lines: await Promise.all(
 				lines.map(async (line) => ({
 					id: line.id,
-					productId: line.productId,
+					itemId: line.itemId,
 					sku: line.sku,
 					name: line.name,
 					unit: line.unit,
 					unitPrice: line.unitPrice,
 					quantityReceived: line.quantityReceived,
 					receivedUnitCost: exVatUnitCost(line.unitPrice, order.vatMode === 'included', order.vatRateBps),
-					isStock: line.productId
-						? ((await this.items.getProduct(line.productId).catch(() => null))?.isStockTracked ?? false)
+					isStock: line.itemId
+						? ((await this.items.getProduct(line.itemId).catch(() => null))?.isStockTracked ?? false)
 						: false,
 				})),
 			),

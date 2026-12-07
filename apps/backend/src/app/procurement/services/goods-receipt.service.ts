@@ -63,7 +63,7 @@ export type TReceivingWarehouse = {
 /** A PO the warehouse can receive against, with what is still open per line. */
 export type TReceivableOrder = Pick<TPurchaseOrderSelect, 'id' | 'code' | 'subject' | 'status' | 'orderDate'> & {
 	supplierName: string;
-	items: (Pick<TPurchaseOrderItemSelect, 'id' | 'productId' | 'sku' | 'name' | 'unit' | 'quantity' | 'quantityReceived'> & {
+	items: (Pick<TPurchaseOrderItemSelect, 'id' | 'itemId' | 'sku' | 'name' | 'unit' | 'quantity' | 'quantityReceived'> & {
 		openQuantity: string;
 		isSerialized: boolean;
 	})[];
@@ -167,15 +167,15 @@ export class GoodsReceiptService {
 				const withKind = await Promise.all(
 					lines.map(async (line) => ({
 						id: line.id,
-						productId: line.productId,
+						itemId: line.itemId,
 						sku: line.sku,
 						name: line.name,
 						unit: line.unit,
 						quantity: line.quantity,
 						quantityReceived: line.quantityReceived,
 						openQuantity: open(line),
-						isSerialized: line.productId
-							? ((await this.items.getProduct(line.productId).catch(() => null))?.isSerialized ?? false)
+						isSerialized: line.itemId
+							? ((await this.items.getProduct(line.itemId).catch(() => null))?.isSerialized ?? false)
 							: false,
 					})),
 				);
@@ -219,7 +219,7 @@ export class GoodsReceiptService {
 				if (!poItem) throw new GoodsReceiptLineError('unknown', index + 1);
 				if (quantityToMilli(line.quantity) > quantityToMilli(open(poItem))) throw new GoodsReceiptLineError('over', index + 1);
 				// ADR-0014: a PO line is not guaranteed to carry its product; no product, no stock.
-				const productId = poItem.productId;
+				const productId = poItem.itemId;
 				if (!productId) throw new PurchaseOrderItemUnavailableError(index + 1);
 				const item = await this.items.getProduct(productId);
 				const serials = line.serialNumbers ?? [];
@@ -261,7 +261,6 @@ export class GoodsReceiptService {
 				},
 				lines.map(({ line, poItem, productId, serials }) => ({
 					purchaseOrderItemId: poItem.id,
-					productId,
 					itemType: poItem.itemType,
 					itemId: poItem.itemId,
 					sku: poItem.sku,
@@ -321,7 +320,7 @@ export class GoodsReceiptService {
 			const stockLines = items
 				.map((row, index) => ({ row, item: lines[index]!.item }))
 				.filter(({ item }) => item.isStockTracked)
-				.map(({ row }) => ({ productId: row.productId, value: inventoryValue(row.quantity, row.unitCost) }))
+				.map(({ row }) => ({ productId: row.itemId, value: inventoryValue(row.quantity, row.unitCost) }))
 				.filter((line) => line.value > 0);
 			const total = stockLines.reduce((sum, line) => sum + line.value, 0);
 			if (this.posting && total > 0) {

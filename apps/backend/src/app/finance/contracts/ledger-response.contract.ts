@@ -492,7 +492,7 @@ export const billableOrderSchema = z
 		lines: z.array(
 			z.object({
 				id: docId('Purchase order line id (what a bill line refers to)'),
-				productId: docId().nullable(),
+				itemId: docId().describe('Catalog item of the order line (ADR-0036)').nullable(),
 				sku: z.string(),
 				name: z.string(),
 				unit: z.string(),

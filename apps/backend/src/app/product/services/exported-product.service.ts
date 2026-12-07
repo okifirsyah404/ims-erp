@@ -103,7 +103,7 @@ export class ExportedProductService {
 		return {
 			serialsIn: (modelId, warehouseId, statuses) => units.serialsIn(modelId, warehouseId, statuses),
 			serialsTaken: (serials) => units.serialsTaken(serials),
-			unitsBySerials: (modelId, serials) => units.unitsBySerials(modelId, serials),
+			unitsBySerials: (modelId, serials, statuses) => units.unitsBySerials(modelId, serials, statuses),
 			createUnits: (modelId, rows, tx) => units.createUnits(modelId, rows, tx),
 			moveBySerials: (modelId, serials, move, tx) => units.moveBySerials(modelId, serials, move, tx),
 		};

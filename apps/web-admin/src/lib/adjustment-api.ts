@@ -75,7 +75,6 @@ export type TStockAdjustmentItem = {
 	id: string;
 	organizationId: string | null;
 	stockAdjustmentId: string;
-	productId: string | null;
 	/** ADR-0036: the catalog of `itemId` (product, component, material). */
 	itemType: TAdjustmentItemType | null;
 	itemId: string | null;

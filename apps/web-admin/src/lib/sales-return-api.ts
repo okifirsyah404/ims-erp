@@ -1,6 +1,7 @@
 import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import type { TProductKind } from './inventory-api';
 
 /**
  * API client for sales returns (`/sales/returns`, ERP-0065): goods a
@@ -47,7 +48,8 @@ export type TSalesReturnItem = {
 	id: string;
 	deliveryNoteItemId: string;
 	orderItemId: string;
-	productId: string | null;
+	itemType: TProductKind | null;
+	itemId: string | null;
 	sku: string | null;
 	name: string;
 	unit: string;
@@ -75,7 +77,7 @@ export type TReturnableDelivery = {
 	warehouseId: string | null;
 	items: {
 		id: string;
-		productId: string | null;
+		itemId: string | null;
 		sku: string | null;
 		name: string;
 		unit: string;

@@ -31,7 +31,6 @@ export const itemMovementSchema = z
 		organizationId: z.string().nullable(),
 		code: z.string().describe('Movement number from the stock-movement numbering'),
 		movementType: docEnum(MOVEMENT_TYPES, 'Asset movements: `receipt` placed, `transfer_out` moved between storages, `project_site` off-site move, `borrow_out`/`borrow_return` borrowing, `lost`, `disposal`'),
-		productId: z.string().nullable().describe('Always null for an asset movement'),
 		catalogItemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036); null for an asset (item) row'),
 		catalogItemId: z.string().nullable().describe('Catalog item id of `catalogItemType`; null for an asset (item) row'),
 		itemId: docId('The asset that moved'),
@@ -104,7 +103,6 @@ export const itemDocumentSchema = z
 	.object({
 		id: docId('Document id'),
 		organizationId: z.string().nullable(),
-		productId: z.string().nullable().describe('Always null for an asset document'),
 		catalogItemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036); null for an asset (item) row'),
 		catalogItemId: z.string().nullable().describe('Catalog item id of `catalogItemType`; null for an asset (item) row'),
 		itemId: z.string().nullable().describe('The asset the file belongs to'),

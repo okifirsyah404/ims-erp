@@ -42,7 +42,7 @@ const noteLine = (id: string, productId: string, quantity: string, unitPrice: nu
 		id,
 		deliveryNoteId: NOTE,
 		orderItemId: `${id}-so`,
-		productId,
+		itemId: productId,
 		sku: 'SKU',
 		name: productId,
 		unit: 'pcs',

@@ -34,8 +34,8 @@ beforeEach(() => {
 		vatMode: 'added',
 		vatRateBps: 1100,
 		lines: [
-			{ id: READER, productId: 'item-reader', sku: 'RDR', name: 'Reader', unit: 'pcs', unitPrice: 1_000_000_00, quantityReceived: '3.000', isStock: true, receivedUnitCost: 1_000_000_00 },
-			{ id: INSTALL, productId: 'item-install', sku: 'JS', name: 'Instalasi', unit: 'ls', unitPrice: 500_000_00, quantityReceived: '1.000', isStock: false, receivedUnitCost: 0 },
+			{ id: READER, itemId: 'item-reader', sku: 'RDR', name: 'Reader', unit: 'pcs', unitPrice: 1_000_000_00, quantityReceived: '3.000', isStock: true, receivedUnitCost: 1_000_000_00 },
+			{ id: INSTALL, itemId: 'item-install', sku: 'JS', name: 'Instalasi', unit: 'ls', unitPrice: 500_000_00, quantityReceived: '1.000', isStock: false, receivedUnitCost: 0 },
 		],
 	};
 	bills = new Map();

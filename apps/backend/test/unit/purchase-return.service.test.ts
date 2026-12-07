@@ -39,7 +39,7 @@ const receiptLine = (id: string, productId: string, quantity: string, unitCost: 
 		id,
 		goodsReceiptId: RECEIPT,
 		purchaseOrderItemId: `${id}-po`,
-		productId,
+		itemId: productId,
 		sku: productId === CABLE ? 'CBL' : 'RDR',
 		name: productId === CABLE ? 'Cable' : 'Reader',
 		unit: 'pcs',

@@ -57,8 +57,11 @@ export type TNewUnit = {
 export interface IUnitLedgerPort {
 	/** Serials of live units of a model stored in a warehouse in one of `statuses`. */
 	serialsIn(modelId: string, warehouseId: string, statuses: readonly string[]): Promise<string[]>;
-	/** Live units of a model with these serials, with their cost (specific identification). */
-	unitsBySerials(modelId: string, serials: readonly string[]): Promise<TUnitRef[]>;
+	/**
+	 * Live units of a model with these serials, with their cost (specific
+	 * identification); only those in one of `statuses` when it is given.
+	 */
+	unitsBySerials(modelId: string, serials: readonly string[], statuses?: readonly string[]): Promise<TUnitRef[]>;
 	/** Serial numbers among `serials` already used by a live unit of this table. */
 	serialsTaken(serials: readonly string[]): Promise<string[]>;
 	/** Creates units `in_stock`; joins the caller's transaction. */

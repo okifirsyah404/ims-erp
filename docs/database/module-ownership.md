@@ -232,14 +232,18 @@ no central code-number module.
   keep the moving average. Adjustment lines of products and components
   store their units in `stock_adjustment_item_units` (`serial_number`,
   `outcome` lost/damaged; an added serial gets its unit id when the adjustment
-  posts).
+  posts; a serial of a `lost` unit of the item is found, `lost -> in_stock`).
+- **ERP-0295 (phase I6, part 5)**: line `product_id` is dropped from
+  `stock_adjustment_items`, `movements` and `documents` (and from the sale and
+  procurement lines); the movement ledger index and the owner checks key on
+  `catalog_item_id` (exactly one of `catalog_item_id` / asset `item_id`).
 - **ERP-0291 (phase I2)** adds the catalog item pair to `stock_adjustment_items`
   (`item_type`/`item_id`), `movements` and `documents` (`catalog_item_type`/
   `catalog_item_id`, because their `item_id` already names an asset item),
   backfilled from `product_id`; and the unit child tables
   `stock_adjustment_item_units` and `movement_units` (one row per product or
   component unit; `component_unit_id` is an intra-schema FK, `product_unit_id`
-  a logical reference). `product_id` stays until the backend moves (I6).
+  a logical reference). `product_id` was dropped in I6 part 5.
 - **ERP-0295 (phase I6, partial)**: `SerialUnitService` is the unit ledger of
   documents. Goods receipt creates one unit per serial on the catalog's unit
   table (product units through `ExportedProductService.productUnitLedger()`,
@@ -254,7 +258,8 @@ no central code-number module.
   `countUnitsByWarehouses`), and a unit created outside a document posts
   its opening receipt through `UNIT_OPENING_PORT_TOKEN` (product module
   token, wired to `StockService.postUnitOpening` by `registerInventory`).
-  Still live: the product-keyed `stocks` rows and every line `product_id`.
+  Part 3 made `stocks` material-only and part 5 dropped the sale,
+  procurement and inventory line `product_id`.
 - **Cross-module catalog item pair (ERP-0291, ADR-0036).** Sale, procurement,
   finance and project document lines carry `item_type` (`product | component |
   material`) + `item_id`, a polymorphic logical reference validated through
@@ -263,8 +268,9 @@ no central code-number module.
   purchase return lines record their units in `<line>_units` child tables in
   their own schema. `ticket.tickets.product_unit_id` / `component_unit_id`
   (DB-10-1) point at the units, resolved from the typed serial (BE-11-1);
-  `item_serial_id` was dropped in ERP-0294. The old `product_id` columns stay
-  until I6-I7 move the backend.
+  `item_serial_id` was dropped in ERP-0294. ERP-0295 (I6) dropped the old
+  `product_id` of the sale and procurement lines; the finance and project
+  lines keep it until I7.
 - The product master and the warehouse estate moved out (ADR-0026); every id
   pointing at them is a plain nullable column validated by the owning module's
   contract.

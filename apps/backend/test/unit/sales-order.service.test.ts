@@ -141,7 +141,7 @@ beforeEach(() => {
 			findById: async (id: string) => quotations.get(id) ?? null,
 			findItems: async () =>
 				[
-					{ id: 'qi-1', productId: 'it-1', sku: 'SG-01', name: 'Swing gate', specification: null, unit: 'set', quantity: '2', unitPrice: 50_000_000, discountAmount: 0, lineTotal: 100_000_000 },
+					{ id: 'qi-1', itemId: 'it-1', sku: 'SG-01', name: 'Swing gate', specification: null, unit: 'set', quantity: '2', unitPrice: 50_000_000, discountAmount: 0, lineTotal: 100_000_000 },
 				] as TQuotationItemSelect[],
 		},
 		{ next: async () => '0001/SO/IMS/XI/26' },

@@ -241,7 +241,7 @@ export class DeliveryNoteService {
 				if (quantityToMilli(line.quantity) > quantityToMilli(open(orderItem))) {
 					throw new DeliveryNoteLineError('over', index + 1);
 				}
-				const item = orderItem.productId ? await this.items.getProduct(orderItem.productId).catch(() => null) : null;
+				const item = orderItem.itemId ? await this.items.getProduct(orderItem.itemId).catch(() => null) : null;
 				const serials = line.serialNumbers ?? [];
 				if (item?.isSerialized) {
 					const units = Number(line.quantity);
@@ -291,7 +291,6 @@ export class DeliveryNoteService {
 				},
 				lines.map(({ line, orderItem, serials }, index) => ({
 					orderItemId: orderItem.id,
-					productId: orderItem.productId,
 					itemType: orderItem.itemType,
 					itemId: orderItem.itemId,
 					sku: orderItem.sku,
@@ -327,7 +326,7 @@ export class DeliveryNoteService {
 		if (!warehouseId) throw new DeliveryNoteWarehouseRequiredError();
 		const lines = await this.notes.findItems(id);
 		const kinds = await Promise.all(
-			lines.map(async (line) => (line.productId ? await this.items.getProduct(line.productId).catch(() => null) : null)),
+			lines.map(async (line) => (line.itemId ? await this.items.getProduct(line.itemId).catch(() => null) : null)),
 		);
 		const occurredAt = noon(note.deliveryDate);
 		const project = this.projects ? await this.projects.liveProjectOfOrder(note.orderId) : null;

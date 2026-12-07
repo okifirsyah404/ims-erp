@@ -53,7 +53,8 @@ export type TDeliveryNote = {
 export type TDeliveryNoteItem = {
 	id: string;
 	orderItemId: string;
-	productId: string | null;
+	itemType: TProductKind | null;
+	itemId: string | null;
 	sku: string | null;
 	name: string;
 	unit: string;

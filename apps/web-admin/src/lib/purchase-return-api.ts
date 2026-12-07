@@ -1,6 +1,7 @@
 import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
+import type { TProductKind } from './inventory-api';
 
 /**
  * API client for purchase returns (`/procurement/purchase-returns`, ERP-0068): goods
@@ -47,7 +48,8 @@ export type TPurchaseReturn = {
 export type TPurchaseReturnItem = {
 	id: string;
 	goodsReceiptItemId: string;
-	productId: string | null;
+	itemType: TProductKind | null;
+	itemId: string | null;
 	sku: string;
 	name: string;
 	unit: string;
@@ -72,7 +74,7 @@ export type TReturnableReceipt = {
 	supplierName: string;
 	items: {
 		id: string;
-		productId: string | null;
+		itemId: string | null;
 		sku: string;
 		name: string;
 		unit: string;

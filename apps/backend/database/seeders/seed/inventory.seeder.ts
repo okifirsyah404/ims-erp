@@ -358,7 +358,7 @@ async function ensureDamagedReturn(input: {
 			and(
 				isNull(movements.organizationId),
 				eq(movements.warehouseId, warehouseId),
-				eq(movements.productId, product.id),
+				eq(movements.catalogItemId, product.id),
 				eq(movements.referenceType, 'seed_damaged'),
 			),
 		)
@@ -371,7 +371,6 @@ async function ensureDamagedReturn(input: {
 			organizationId: null,
 			code: `MV-SEEDDMG-${warehouseId.slice(0, 8)}-${sku}`.slice(0, 32),
 			movementType: 'return_in',
-			productId: product.id,
 			// ERP-0291: the catalog item pair names the same id (ADR-0036).
 			catalogItemType: product.kind,
 			catalogItemId: product.id,
@@ -442,7 +441,7 @@ async function ensureOpeningStock(input: {
 					? isNull(movements.organizationId)
 					: eq(movements.organizationId, scopeOrganizationId),
 				eq(movements.warehouseId, warehouseId),
-				eq(movements.productId, product.id),
+				eq(movements.catalogItemId, product.id),
 				eq(movements.referenceType, 'seed'),
 				eq(movements.referenceId, sku),
 			),
@@ -459,7 +458,6 @@ async function ensureOpeningStock(input: {
 			code: `MV-SEED-${warehouseId.slice(0, 8)}-${sku}`.slice(0, 32),
 			unitCost,
 			movementType: 'receipt',
-			productId: product.id,
 			catalogItemType: product.kind,
 			catalogItemId: product.id,
 			warehouseId,
@@ -802,7 +800,6 @@ export async function seedUnitOpenings(): Promise<void> {
 					// The random tail of the uuidv7 keeps the code unique within 32 characters.
 					code: `MV-U-${unit.id.replace(/-/g, '').slice(-27)}`,
 					movementType: 'receipt',
-					productId: unit.modelId,
 					catalogItemType: unit.itemType,
 					catalogItemId: unit.modelId,
 					warehouseId: unit.warehouseId,

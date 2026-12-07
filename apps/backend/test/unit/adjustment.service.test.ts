@@ -204,11 +204,13 @@ function fakeAdjustments() {
 
 /**
  * ERP-0295 unit double: SN-A, SN-B and SN-C are `in_stock` units (cost Rp 70)
- * of {@link SERIAL_ITEM_ID} in the warehouse; every serial it ever saw is taken.
+ * of {@link SERIAL_ITEM_ID} in the warehouse, SN-GONE is a `lost` unit (cost
+ * Rp 60); every serial it ever saw is taken.
  */
 function fakeUnits() {
 	const inStock = new Set(['SN-A', 'SN-B', 'SN-C']);
-	const taken = new Set(['SN-A', 'SN-B', 'SN-C', 'SN-OLD']);
+	const lost = new Set(['SN-GONE']);
+	const taken = new Set(['SN-A', 'SN-B', 'SN-C', 'SN-OLD', 'SN-GONE']);
 	const moves: Array<{ serials: readonly string[]; outcome: string; binId: string | null }> = [];
 	const received: string[] = [];
 	const unit = (serialNumber: string, id = `pu-${serialNumber}`, unitCost: number | null = 7_000) => ({ productUnitId: id, componentUnitId: null, serialNumber, unitCost });
@@ -221,8 +223,20 @@ function fakeUnits() {
 		async serialsTaken(_itemId: string, serials: readonly string[]) {
 			return serials.filter((serial) => taken.has(serial));
 		},
+		async lostSerials(_itemId: string, serials: readonly string[]) {
+			return serials.filter((serial) => lost.has(serial));
+		},
 		async unitsOf(_itemId: string, serials: readonly string[]) {
-			return serials.map((serial) => unit(serial));
+			return serials.map((serial) => unit(serial, undefined, lost.has(serial) ? 6_000 : 7_000));
+		},
+		async findLostUnits(_itemId: string, serials: readonly string[], data: { binId: string | null }) {
+			moves.push({ serials, outcome: 'found', binId: data.binId });
+			const moved = serials.filter((serial) => lost.has(serial));
+			for (const serial of moved) {
+				lost.delete(serial);
+				inStock.add(serial);
+			}
+			return { missing: serials.filter((serial) => !moved.includes(serial)), units: moved.map((serial) => unit(serial, undefined, 6_000)) };
 		},
 		async adjustOutUnits(_itemId: string, serials: readonly string[], data: { outcome: string; binId: string | null }) {
 			moves.push({ serials, outcome: data.outcome, binId: data.binId });
@@ -1117,6 +1131,18 @@ describe('ERP-0295 — product and component lines name units (owner decision 20
 		]);
 		expect(units.received).toEqual(['SN-NEW']);
 		expect(adjustments.units.find((row) => row.serialNumber === 'SN-NEW')?.productUnitId).toBe('new-SN-NEW');
+	});
+
+	test('a found lost unit comes back in_stock at its own cost and needs no line cost', async () => {
+		const detail = await raiseUnits({ addedSerialNumbers: ['SN-GONE'] });
+		expect(detail.lines[0]).toMatchObject({ quantityBefore: '3.000', quantityAfter: '4.000' });
+		await approved(detail.adjustment.id);
+		await service.post(detail.adjustment.id, ORG_A, actor(APPROVER));
+		expect(stock.posted).toHaveLength(1);
+		expect(stock.posted[0]).toMatchObject({ movementType: 'adjustment_in', itemType: 'product', quantity: '1.000', unitCost: 6_000 });
+		expect(units.moves.map((move) => [move.serials, move.outcome])).toEqual([[['SN-GONE'], 'found']]);
+		expect(units.received).toEqual([]);
+		expect(adjustments.units.find((row) => row.serialNumber === 'SN-GONE')?.productUnitId).toBe('pu-SN-GONE');
 	});
 
 	test('added serials need a cost at approval (no average to fall back on)', async () => {

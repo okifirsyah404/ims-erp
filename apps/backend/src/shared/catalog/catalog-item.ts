@@ -45,12 +45,11 @@ export async function activeCatalogItems<T extends TCatalogSnapshot>(
 	);
 }
 
-/** The line columns naming a catalog item; `product_id` mirrors `item_id` until it is dropped. */
+/** The line columns naming a catalog item (ADR-0036; the legacy `product_id` was dropped by ERP-0295). */
 export function catalogColumns(item: { id: string; productKind: string } | null): {
-	productId: string | null;
 	itemType: CatalogItemType | null;
 	itemId: string | null;
 } {
-	if (!item) return { productId: null, itemType: null, itemId: null };
-	return { productId: item.id, itemType: item.productKind as CatalogItemType, itemId: item.id };
+	if (!item) return { itemType: null, itemId: null };
+	return { itemType: item.productKind as CatalogItemType, itemId: item.id };
 }

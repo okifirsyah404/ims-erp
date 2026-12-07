@@ -356,7 +356,7 @@ export class InvoiceService {
 			// ERP-0135: business facts by role; finance's posting rules pick the
 			// accounts (DP -> customer advances, revenue per product category,
 			// service-period lines -> deferred revenue).
-			const productIds = [...new Set(items.map((item) => item.productId).filter((id): id is string => !!id))];
+			const productIds = [...new Set(items.map((item) => item.itemId).filter((id): id is string => !!id))];
 			const products = productIds.length ? await this.products.productsById(productIds) : new Map();
 			const productCategoryById = new Map<string, string | null>(
 				[...products.values()].map((product) => [product.id, product.productCategoryId]),
@@ -372,7 +372,7 @@ export class InvoiceService {
 				invoice,
 				items: items.map((item) => ({
 					id: item.id,
-					productId: item.productId,
+					productId: item.itemId,
 					lineTotal: item.lineTotal,
 					taxAmount: item.taxAmount,
 					servicePeriodStart: item.servicePeriodStart,
@@ -517,7 +517,6 @@ export class InvoiceService {
 			items.map((item) => ({
 				organizationId: ctx.organizationId,
 				invoiceId,
-				productId: item.itemId,
 				itemType: item.itemType,
 				itemId: item.itemId,
 				description: item.description,
