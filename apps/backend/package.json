@@ -31,7 +31,7 @@
 		"@ims-erp/react-email": "workspace:*",
 		"@modelcontextprotocol/sdk": "^1.32.2",
 		"better-auth": "^1.7.29",
-		"bullmq": "^6.7.10",
+		"bullmq": "^6.7.12",
 		"dotenv": "^18.0.10",
 		"dotenv-expand": "^1000.0.0",
 		"drizzle-orm": "^1.0.0-rc.6",
@@ -40,11 +40,11 @@
 		"exceljs": "^4.4.0",
 		"i18next": "^27.2.10",
 		"jszip": "3.10.2",
-		"libphonenumber-js": "^1.13.17",
+		"libphonenumber-js": "^1.13.18",
 		"luxon": "^3.7.2",
-		"nodemailer": "^10.6.2",
+		"nodemailer": "^10.6.3",
 		"pino": "^10.4.0",
-		"playwright-core": "^1.65.1",
+		"playwright-core": "^1.65.2",
 		"tsyringe": "^4.10.0",
 		"xlsx": "^0.18.5",
 		"zod": "^4.6.7"
@@ -54,7 +54,7 @@
 		"@types/bun": "^1.4.4",
 		"@types/luxon": "^3.7.6",
 		"drizzle-kit": "^1.0.0-rc.6",
-		"oxlint": "^1.95.0",
+		"oxlint": "^1.96.0",
 		"reflect-metadata": "^0.2.2",
 		"typescript": "^6.0.3"
 	}
