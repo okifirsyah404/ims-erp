@@ -52,6 +52,8 @@ several schemas go in `DB-1 General`, unless one schema clearly owns them.
 | DB-9-1 | [Installed component history](#db-9-1-installed-component-history) | `product.installed_components` (component unit in product unit, with history); `installed` component unit status | [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units) | not started |
 | **DB-10** | **[Ticket](#db-10-ticket)** | | | |
 | DB-10-1 | [Ticket unit references](#db-10-1-ticket-unit-references) | `product_unit_id` / `component_unit_id` on `ticket.tickets` replace `item_serial_id` | [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | not started |
+| **DB-11** | **[Sale](#db-11-sale)** | | | |
+| DB-11-1 | [Quotation item groups, line note and net discount](#db-11-1-quotation-item-groups-line-note-and-net-discount) | `sale.quotation_sections`, `section_id`/`note` on quotation items, net discount rate on quotations, section title/note on order items | [BE-12-1](backend-adjustment.md#be-12-1-quotation-item-groups-and-net-discount) | not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -1270,3 +1272,55 @@ What is possible blocker:
 | --- | --- | --- |
 | `product_unit_id`, `component_unit_id` on `ticket.tickets` | `item_serial_id` to `inventory.item_serials` | not started |
 | `item_serial_id` mapped and dropped | present | not started |
+
+## DB-11 Sale
+
+Schema `sale`.
+
+### DB-11-1 Quotation item groups, line note and net discount
+
+Decision: owner (Dafrin), 2026-12-07: the SPH format of
+[web-admin WA-10-2](web-admin-adjustment.md#wa-10-2-quotation-sph-format).
+
+Adjustment:
+
+- Quotation lines are grouped in titled sections, each line has a note, and
+  the quotation has a net discount percent
+  ([backend BE-12-1](backend-adjustment.md#be-12-1-quotation-item-groups-and-net-discount)).
+
+What should you do:
+
+- New `sale.quotation_sections`: `id uuid` (`uuidv7()`), `quotation_id`
+  (intra-schema FK to `sale.quotations`), `title varchar(200) not null
+  default ''`, `sort_order integer not null default 0`, `created_at`,
+  `updated_at`, `deleted_at`; index `(quotation_id, sort_order)`.
+- `sale.quotation_items`: add `section_id uuid` (intra-schema FK to
+  `sale.quotation_sections`, not null after the backfill) and `note
+  varchar(200)`.
+- `sale.quotations`: add `net_discount_rate_bps integer not null default 0`
+  (check 0-10000) and `net_discount_amount bigint not null default 0` (IDR
+  minor units).
+- `sale.order_items`: add `section_title varchar(200)` and `note
+  varchar(200)` (copied from the quotation line).
+- Backfill in the same migration: one untitled section per existing
+  quotation, every line pointed at it.
+- `docs.dbml` first, Drizzle, one append-only migration,
+  `gen-logical-references.ts`, `validate-dbml.ts` (`OK`); seeders give a
+  demo SPH two titled sections.
+
+What shouln't you do:
+
+- Do not store section totals; they are computed.
+- Do not store the percent as a float; basis points, like `vat_rate_bps`.
+
+What is possible blocker:
+
+- None.
+
+**Status check (working progress)** - update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| `sale.quotation_sections`, `section_id` and `note` on items | flat items | not started |
+| `net_discount_rate_bps`, `net_discount_amount` on quotations | not present | not started |
+| `section_title`, `note` on order items | not present | not started |
