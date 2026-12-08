@@ -48,6 +48,8 @@ export const quotationLineSchema = z
 		itemId: z.uuid().nullish().describe('Catalog item of `itemType`; name, unit and price default to the item’s. Omit both for a custom line'),
 		name: optionalText(300).describe('Line name; required for a custom line'),
 		specification: optionalText(4000).describe('Free-text specification printed under the name'),
+		/** DB-11-1: the DETAIL column of the SPH, e.g. "optional", "Civil material". */
+		note: optionalText(200).describe('Detail/note printed in the DETAIL column (up to 200 characters), e.g. "optional"'),
 		unit: z.enum(ITEM_UNITS).nullish().describe('Unit of measure; required for a custom line'),
 		quantity: quantity.describe('Above 0, at most three decimals (number or decimal string)'),
 		unitPrice: money.nullish().describe('Price per unit in IDR minor units; required for a custom line, defaults to the item’s selling price'),
@@ -57,6 +59,36 @@ export const quotationLineSchema = z
 	.refine((line) => !!line.itemId || (!!line.name && !!line.unit && line.unitPrice != null), {
 		message: 'A custom line needs a name, a unit and a unit price',
 	});
+
+/** Most lines of one quotation, over all its sections. */
+export const QUOTATION_MAX_LINES = 200;
+/** Most sections of one quotation. */
+export const QUOTATION_MAX_SECTIONS = 50;
+
+/**
+ * DB-11-1 (ERP-0329): a titled group of lines ("SOFTWARE PARKING SYSTEM").
+ * A quotation without titles sends one section with an empty title.
+ */
+export const quotationSectionSchema = z.object({
+	id: z
+		.uuid()
+		.nullish()
+		.describe('Id of an existing section of this quotation, to keep it on update; omit for a new section'),
+	title: z
+		.string()
+		.trim()
+		.max(200)
+		.nullish()
+		.transform((value) => value ?? '')
+		.describe('Section title printed as a bar above its lines; empty for an untitled section'),
+	sortOrder: z
+		.number()
+		.int()
+		.min(0)
+		.nullish()
+		.describe('Position of the section (ascending); defaults to its position in the array'),
+	items: z.array(quotationLineSchema).min(1).max(QUOTATION_MAX_LINES).describe('Lines of the section, in print order'),
+});
 
 /**
  * Planned billing schedule: 1–6 terms whose shares (basis points) add up to
@@ -115,9 +147,29 @@ export const quotationBodySchema = z
 		terms: optionalText(8000).describe('Terms and conditions printed on the SPH'),
 		/** B-31: the paid service ticket this SPH bills (set on create only). */
 		ticketId: z.uuid().nullish().describe('Paid service ticket this SPH bills; used on create only'),
-		lines: z.array(quotationLineSchema).min(1).max(200).describe('1–200 lines'),
+		/** DB-11-1: one percentage on the sub total, in basis points (500 = 5%). */
+		netDiscountRateBps: z
+			.number()
+			.int()
+			.min(0)
+			.max(10_000)
+			.default(0)
+			.describe('Net discount on the sub total in basis points (500 = 5%), 0–10000; one amount, never spread over the lines. Default 0'),
+		sections: z
+			.array(quotationSectionSchema)
+			.min(1)
+			.max(QUOTATION_MAX_SECTIONS)
+			.describe(`1–${QUOTATION_MAX_SECTIONS} sections holding 1–${QUOTATION_MAX_LINES} lines in total; a quotation without titles sends one section with an empty title`),
 	})
 	.superRefine((body, ctx) => {
+		const lineCount = body.sections.reduce((sum, section) => sum + section.items.length, 0);
+		if (lineCount > QUOTATION_MAX_LINES) {
+			ctx.addIssue({
+				code: 'custom',
+				path: ['sections'],
+				message: `At most ${QUOTATION_MAX_LINES} lines in total`,
+			});
+		}
 		// TF-1: the shared `dateOrder` key, so the message names the quotation date.
 		if (body.quotationDate && body.validUntil < body.quotationDate) {
 			ctx.addIssue({
@@ -180,6 +232,7 @@ export const quotationVatRateQuerySchema = z.object({
 export const quotationIdParamSchema = z.object({ id: z.uuid().describe('Quotation id') });
 
 export type TQuotationLineRequest = z.output<typeof quotationLineSchema>;
+export type TQuotationSectionRequest = z.output<typeof quotationSectionSchema>;
 export type TQuotationBodyRequest = z.output<typeof quotationBodySchema>;
 export type TQuotationDecisionRequest = z.output<typeof quotationDecisionSchema>;
 export type TQuotationListQuery = z.output<typeof quotationListQuerySchema>;

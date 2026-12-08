@@ -63,7 +63,7 @@ owns go in `BE-1 General`.
 | **BE-11** | **[Ticket](#be-11-ticket)** | | | |
 | BE-11-1 | [Service history per unit](#be-11-1-service-history-per-unit) | [DB-10-1](database-adjustment.md#db-10-1-ticket-unit-references), BE-9-1 | [web-admin WA-5-4](web-admin-adjustment.md#wa-5-4-product-unit-detail), [WA-8-14](web-admin-adjustment.md#wa-8-14-component-unit-detail) | implemented (ERP-0319; UI in I11) |
 | **BE-12** | **[Sale](#be-12-sale)** | | | |
-| BE-12-1 | [Quotation item groups and net discount](#be-12-1-quotation-item-groups-and-net-discount) | [DB-11-1](database-adjustment.md#db-11-1-quotation-item-groups-line-note-and-net-discount) | [web-admin WA-10-2](web-admin-adjustment.md#wa-10-2-quotation-sph-format) | not started |
+| BE-12-1 | [Quotation item groups and net discount](#be-12-1-quotation-item-groups-and-net-discount) | [DB-11-1](database-adjustment.md#db-11-1-quotation-item-groups-line-note-and-net-discount) | [web-admin WA-10-2](web-admin-adjustment.md#wa-10-2-quotation-sph-format) | implemented (ERP-0329, 2026-12-08, UAT valid) |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status

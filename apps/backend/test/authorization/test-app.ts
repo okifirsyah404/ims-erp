@@ -285,7 +285,7 @@ export function quotationBody(title = 'Penawaran access door') {
 		customerId: TEST_CUSTOMER_ID,
 		title,
 		validUntil: '2099-12-31',
-		lines: [{ itemType: 'product', itemId: TEST_ITEM_ID, quantity: 2 }],
+		sections: [{ title: '', items: [{ itemType: 'product', itemId: TEST_ITEM_ID, quantity: 2 }] }],
 	};
 }
 
@@ -324,6 +324,9 @@ export function installSalesMocks() {
 			return [...quotationStore.values()].filter((row) => row.status === 'sent') as never;
 		},
 		async findItems() {
+			return [];
+		},
+		async findSections() {
 			return [];
 		},
 		async findRevisions(baseCode) {

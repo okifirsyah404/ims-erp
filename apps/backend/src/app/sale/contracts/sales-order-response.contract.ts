@@ -71,6 +71,11 @@ export const salesOrderItemSchema = z
 		sku: z.string().nullable(),
 		name: z.string(),
 		specification: z.string().nullable(),
+		sectionTitle: z
+			.string()
+			.nullable()
+			.describe('Title of the SPH section the line was copied from (empty for an untitled section; null on orders created before ERP-0329)'),
+		note: z.string().nullable().describe('Detail/note copied from the SPH line'),
 		unit: z.string(),
 		quantity: z.string().describe('Decimal string with up to three decimals'),
 		unitPrice: docMoney(),

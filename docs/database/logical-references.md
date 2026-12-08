@@ -67,7 +67,7 @@ Table customer.customers {
 | Logical reference columns | 251 |
 | Distinct targets | 32 |
 | Cross-module `Ref:` declarations | 0 |
-| Intra-module `Ref:` declarations | 195 |
+| Intra-module `Ref:` declarations | 197 |
 
 Counts are re-derived on every run of `validate-dbml.ts`, which parses
 `docs.dbml` with `@dbml/core` and fails the run if a `Ref:` crosses a module

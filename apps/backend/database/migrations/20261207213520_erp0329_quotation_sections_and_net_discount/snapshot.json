@@ -1,0 +1,608 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9fc99ffd-9694-4781-8037-12dce850fe1a",
+  "prevIds": [
+    "e64d35e3-9f72-40e1-a8a3-a7edf86f9fdd"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "sale",
+        "quotation_sections"
+      ],
+      "writes": [
+        "s|tbl|sale.quotation_sections",
+        "n|tbl|sale.quotation_sections",
+        "e|tbl|sale.quotation_sections",
+        "n|rel|sale.quotation_sections",
+        "n|type|sale.quotation_sections",
+        "n|rel|sale.quotation_sections_pkey"
+      ],
+      "reads": [
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "order_items",
+        "section_title"
+      ],
+      "writes": [
+        "s|col|sale.order_items.section_title",
+        "n|col|sale.order_items.section_title",
+        "e|col|sale.order_items.section_title"
+      ],
+      "reads": [
+        "n|tbl|sale.order_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "order_items",
+        "note"
+      ],
+      "writes": [
+        "s|col|sale.order_items.note",
+        "n|col|sale.order_items.note",
+        "e|col|sale.order_items.note"
+      ],
+      "reads": [
+        "n|tbl|sale.order_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "quotation_items",
+        "section_id"
+      ],
+      "writes": [
+        "s|col|sale.quotation_items.section_id",
+        "n|col|sale.quotation_items.section_id",
+        "e|col|sale.quotation_items.section_id"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "quotation_items",
+        "note"
+      ],
+      "writes": [
+        "s|col|sale.quotation_items.note",
+        "n|col|sale.quotation_items.note",
+        "e|col|sale.quotation_items.note"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "quotations",
+        "net_discount_rate_bps"
+      ],
+      "writes": [
+        "s|col|sale.quotations.net_discount_rate_bps",
+        "n|col|sale.quotations.net_discount_rate_bps",
+        "e|col|sale.quotations.net_discount_rate_bps"
+      ],
+      "reads": [
+        "n|tbl|sale.quotations",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "quotations",
+        "net_discount_amount"
+      ],
+      "writes": [
+        "s|col|sale.quotations.net_discount_amount",
+        "n|col|sale.quotations.net_discount_amount",
+        "e|col|sale.quotations.net_discount_amount"
+      ],
+      "reads": [
+        "n|tbl|sale.quotations",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "quotation_items",
+        "quotation_items_section_id_idx"
+      ],
+      "writes": [
+        "s|idx|sale.quotation_items_section_id_idx",
+        "n|idx|sale.quotation_items_section_id_idx",
+        "e|idx|sale.quotation_items_section_id_idx",
+        "n|rel|sale.quotation_items_section_id_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_items",
+        "n|sch|sale",
+        "n|col|sale.quotation_items.section_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "quotation_sections",
+        "quotation_sections_quotation_sort_idx"
+      ],
+      "writes": [
+        "s|idx|sale.quotation_sections_quotation_sort_idx",
+        "n|idx|sale.quotation_sections_quotation_sort_idx",
+        "e|idx|sale.quotation_sections_quotation_sort_idx",
+        "n|rel|sale.quotation_sections_quotation_sort_idx"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_sections",
+        "n|sch|sale",
+        "n|col|sale.quotation_sections.quotation_id",
+        "n|col|sale.quotation_sections.sort_order"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "sale",
+        "quotation_items"
+      ],
+      "writes": [
+        "s|fk|sale.quotation_items.quotation_items_section_id_quotation_sections_id_fkey",
+        "n|fk|sale.quotation_items.quotation_items_section_id_quotation_sections_id_fkey",
+        "e|fk|sale.quotation_items.quotation_items_section_id_quotation_sections_id_fkey",
+        "n|con|sale.quotation_items.quotation_items_section_id_quotation_sections_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_items",
+        "n|sch|sale",
+        "n|tbl|sale.quotation_sections",
+        "n|sch|sale",
+        "n|col|sale.quotation_items.section_id",
+        "n|col|sale.quotation_sections.id",
+        "e|uniqueness|sale.quotation_sections.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "sale",
+        "quotation_sections"
+      ],
+      "writes": [
+        "s|fk|sale.quotation_sections.quotation_sections_quotation_id_quotations_id_fkey",
+        "n|fk|sale.quotation_sections.quotation_sections_quotation_id_quotations_id_fkey",
+        "e|fk|sale.quotation_sections.quotation_sections_quotation_id_quotations_id_fkey",
+        "n|con|sale.quotation_sections.quotation_sections_quotation_id_quotations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_sections",
+        "n|sch|sale",
+        "n|tbl|sale.quotations",
+        "n|sch|sale",
+        "n|col|sale.quotation_sections.quotation_id",
+        "n|col|sale.quotations.id",
+        "e|uniqueness|sale.quotations.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "quotations"
+      ],
+      "writes": [
+        "s|ck|sale.quotations.quotations_net_discount_rate_check",
+        "n|ck|sale.quotations.quotations_net_discount_rate_check",
+        "e|ck|sale.quotations.quotations_net_discount_rate_check",
+        "n|con|sale.quotations.quotations_net_discount_rate_check"
+      ],
+      "reads": [
+        "n|tbl|sale.quotations",
+        "n|sch|sale",
+        "n|col|sale.quotations.net_discount_rate_bps"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "sale",
+        "quotations"
+      ],
+      "writes": [
+        "s|ck|sale.quotations.quotations_net_discount_amount_check",
+        "n|ck|sale.quotations.quotations_net_discount_amount_check",
+        "e|ck|sale.quotations.quotations_net_discount_amount_check",
+        "n|con|sale.quotations.quotations_net_discount_amount_check"
+      ],
+      "reads": [
+        "n|tbl|sale.quotations",
+        "n|sch|sale",
+        "n|col|sale.quotations.net_discount_amount"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "name": "quotation_sections",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "order_items",
+        "name": "section_title",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "order_items",
+        "name": "note",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_items",
+        "name": "section_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_items",
+        "name": "note",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_sections",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_sections",
+        "name": "quotation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_sections",
+        "name": "title",
+        "type": "varchar(200)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_sections",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_sections",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_sections",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_sections",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotations",
+        "name": "net_discount_rate_bps",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotations",
+        "name": "net_discount_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_items",
+        "name": "quotation_items_section_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "section_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_sections",
+        "name": "quotation_sections_quotation_sort_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "quotation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sort_order",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_items",
+        "name": "quotation_items_section_id_quotation_sections_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "section_id"
+        ],
+        "schemaTo": "sale",
+        "tableTo": "quotation_sections",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_sections",
+        "name": "quotation_sections_quotation_id_quotations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "quotation_id"
+        ],
+        "schemaTo": "sale",
+        "tableTo": "quotations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotation_sections",
+        "name": "quotation_sections_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotations",
+        "name": "quotations_net_discount_rate_check",
+        "value": "net_discount_rate_bps >= 0 AND net_discount_rate_bps <= 10000",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "sale",
+        "table": "quotations",
+        "name": "quotations_net_discount_amount_check",
+        "value": "net_discount_amount >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -37,8 +37,12 @@ function PrintQuotationPage() {
 			{quotation.isError ? (
 				<ErrorState error={quotation.error} />
 			) : quotation.data && !profile.isPending ? (
-				<div className='mx-auto w-full max-w-4xl rounded-md border p-12 print:max-w-none print:border-0 print:p-0'>
-					<QuotationDocument quotation={quotation.data} profile={profile.data} />
+				// The preview is an A4 sheet: 210mm wide with the 18mm side margins of @page,
+				// so the columns wrap on screen exactly as they will on paper.
+				<div className='overflow-x-auto rounded-md border print:overflow-visible print:border-0'>
+					<div className='mx-auto w-[210mm] bg-white px-[18mm] py-[16mm] print:w-auto print:p-0'>
+						<QuotationDocument quotation={quotation.data} profile={profile.data} />
+					</div>
 				</div>
 			) : null}
 		</div>
