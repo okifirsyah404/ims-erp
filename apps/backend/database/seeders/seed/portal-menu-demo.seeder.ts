@@ -22,7 +22,8 @@ import { isProductionEnv } from '../../../config/providers/env';
 import { drizzleDB } from '../../../drizzle/db';
 import { organizations, users } from '../../../drizzle/schemas/auth.schema';
 import { employees } from '../../../drizzle/schemas/human-resource.schema';
-import { projects, tasks } from '../../../drizzle/schemas/project.schema';
+import { projects } from '../../../drizzle/schemas/project.schema';
+import { tasks } from '../../../drizzle/schemas/task.schema';
 import { SEED_ORGANIZATION_SLUG } from './organization.seeder';
 import { DEMO_PROJECT_CODE } from './project-demo.seeder';
 
@@ -144,11 +145,21 @@ async function ensureTask(projectId: string, userId: string, title: string): Pro
 		position: 60,
 		title,
 		stage: 'installation',
-		assigneeUserId: userId,
+		assigneeEmployeeId: await employeeOfUser(userId),
 		status: 'todo',
 		createdBy: userId,
 		createdAt: now,
 		updatedAt: now,
 	});
 	return 1;
+}
+
+/** ADR-0035: a task is assigned to the live employee of a login. */
+async function employeeOfUser(userId: string): Promise<string | null> {
+	const [row] = await drizzleDB
+		.select({ id: employees.id })
+		.from(employees)
+		.where(and(eq(employees.userId, userId), isNull(employees.deletedAt)))
+		.limit(1);
+	return row?.id ?? null;
 }

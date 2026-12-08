@@ -1,14 +1,12 @@
 import type { TTx } from '@drizzle/types';
 import type {
 	ProjectStage,
-	TaskStatus,
 	TCostInsert,
 	TCostSelect,
 	TEvidenceInsert,
 	TEvidenceSelect,
 	TProjectInsert,
 	TProjectSelect,
-	TTaskSelect,
 } from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import type { TProjectListQuery } from './project.contract';
@@ -18,37 +16,25 @@ export type TProjectCreateData = Omit<
 	'id' | 'stage' | 'status' | 'closedBy' | 'closedAt' | 'cancelledBy' | 'cancelledAt' | 'cancelReason' | 'createdAt' | 'updatedAt' | 'deletedAt'
 >;
 
-/** B-35: one task row for the due reminder. */
-export type TTaskDueRow = {
-	id: string;
-	title: string;
-	dueDate: string;
-	assigneeUserId: string;
-	projectId: string;
-	projectCode: string;
-};
-
-export type TTaskData = {
-	title: string;
-	stage: ProjectStage;
-	assigneeUserId: string | null;
-	dueDate: string | null;
-	/** B-45 (KL-9): optional field start time HH:MM. */
-	fieldStartTime?: string | null;
-};
-
 export type TProjectHeaderData = Pick<
 	TProjectInsert,
-	'picUserId' | 'siteName' | 'targetStartDate' | 'targetEndDate' | 'stage' | 'notes' | 'kind'
+	'picUserId' | 'targetStartDate' | 'targetEndDate' | 'stage' | 'notes' | 'kind' | 'attendanceRadiusMeters' | 'installationStartedAt' | 'installationFinishedAt'
 >;
 
 export type TProjectTransition =
 	| { status: 'closed'; stage: 'warranty'; closedBy: string; closedAt: Date }
 	| { status: 'cancelled'; cancelledBy: string; cancelledAt: Date; cancelReason: string };
 
+/**
+ * The caller's involvement: projects this user leads (`pic_user_id`) or the
+ * projects their employee holds a live task in (read from the task module by
+ * the service, ADR-0035).
+ */
+export type TProjectInvolvement = { userId: string; projectIds: string[] };
+
 export type TProjectPaginationRequest = TProjectListQuery & {
-	/** Only projects this user leads or has a live task in. */
-	involvedUserId?: string;
+	/** Only projects the caller is involved in. */
+	involved?: TProjectInvolvement;
 };
 
 /**
@@ -77,38 +63,24 @@ export interface IProjectRepository {
 	paginate(request: TProjectPaginationRequest): Promise<TPaginationResult<TProjectSelect>>;
 	/**
 	 * Dashboard counts over the same visibility rule as {@link paginate}:
-	 * pass `involvedUserId` and only projects that user leads or has a live
-	 * task in are counted.
+	 * pass `involved` and only projects the caller is involved in are counted.
 	 */
-	stats(request: { involvedUserId?: string; today: string }): Promise<TProjectStats>;
+	stats(request: { involved?: TProjectInvolvement; today: string }): Promise<TProjectStats>;
 	findById(id: string): Promise<TProjectSelect | null>;
 	/** A customer's live, not cancelled projects, newest first (portal, ERP-0022). */
 	listByCustomer(customerId: string): Promise<TProjectSelect[]>;
-	/** Whether the user leads the project or has a live task in it. */
-	isInvolved(projectId: string, userId: string): Promise<boolean>;
+	/** ADR-0035: ids of the live projects this user leads (task visibility). */
+	idsLedBy(userId: string): Promise<string[]>;
 	findLiveBySalesOrder(orderId: string): Promise<TProjectSelect | null>;
 	/** Which of these orders already have a live project. */
 	salesOrdersWithProject(salesOrderIds: string[]): Promise<Set<string>>;
-	/** Inserts the project and its default tasks in one transaction. */
-	/** `tx` joins the caller's transaction (number allocation, P7-5). */
-	create(data: TProjectCreateData, tasks: TTaskData[], tx?: TTx): Promise<TProjectSelect>;
-	/** B-44 (LK-4): project tasks each user marked done between two Jakarta dates. */
-	tasksDoneBy(userIds: string[], from: string, to: string): Promise<{ userId: string; count: number }[]>;
 	/**
-	 * M09-7 (KL-10): whether the user has a live `todo`/`in_progress` task in
-	 * a live `active` project (that project only, when `projectId` is given).
+	 * Inserts the project; `tx` joins the caller's transaction (number
+	 * allocation, P7-5) and `onCreated` runs inside the same transaction (the
+	 * default checklist through the task module, ADR-0035).
 	 */
-	hasActiveTask(userId: string, projectId?: string | null): Promise<boolean>;
-	/**
-	 * B-35: open (`todo`/`in_progress`) assigned tasks due on `dueDate` in a
-	 * live `active` project, with the project code for the reminder text.
-	 */
-	openTasksDueOn(dueDate: string): Promise<TTaskDueRow[]>;
-	/** M09-19: whether the user holds a live task (any status) in the live project. */
-	hasTaskInProject(userId: string, projectId: string): Promise<boolean>;
-	/** PK-10: active projects where the user holds an open task, by code. */
-	activeTaskProjects(userId: string): Promise<Array<{ id: string; code: string; title: string }>>;
-	update(id: string, data: TProjectHeaderData): Promise<TProjectSelect | null>;
+	create(data: TProjectCreateData, tx?: TTx, onCreated?: (project: TProjectSelect, tx: TTx) => Promise<unknown>): Promise<TProjectSelect>;
+	update(id: string, data: TProjectHeaderData, tx?: TTx): Promise<TProjectSelect | null>;
 	/** `tx` joins the caller's transaction (a creating order cancelled with its empty project, DB-3-6). */
 	transition(id: string, data: TProjectTransition, tx?: TTx): Promise<TProjectSelect | null>;
 	/**
@@ -120,17 +92,10 @@ export interface IProjectRepository {
 	findByIds(ids: string[]): Promise<TProjectSelect[]>;
 	/**
 	 * DB-3-6: whether work was recorded on the project: an evidence file, a
-	 * task that was started, done, assigned or dated, a BAST, a warranty, a
-	 * cost, a site visit or a licence contract of its creating order.
+	 * BAST, a warranty, a cost, a site visit or a licence contract of its
+	 * creating order (worked tasks are asked from the task module).
 	 */
 	hasWork(projectId: string, orderId: string | null, tx?: TTx): Promise<boolean>;
-
-	listTasks(projectId: string): Promise<TTaskSelect[]>;
-	findTask(projectId: string, taskId: string): Promise<TTaskSelect | null>;
-	addTask(projectId: string, actorUserId: string, data: TTaskData): Promise<TTaskSelect>;
-	updateTask(taskId: string, data: TTaskData): Promise<TTaskSelect | null>;
-	setTaskStatus(taskId: string, status: TaskStatus, actorUserId: string): Promise<TTaskSelect | null>;
-	removeTask(taskId: string, actorUserId: string): Promise<TTaskSelect | null>;
 
 	listEvidence(projectId: string): Promise<TEvidenceSelect[]>;
 	findEvidence(projectId: string, evidenceId: string): Promise<TEvidenceSelect | null>;

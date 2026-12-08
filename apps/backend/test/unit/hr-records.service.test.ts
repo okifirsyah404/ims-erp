@@ -27,11 +27,9 @@ import { LeaveService } from '../../src/app/human-resource/services/leave.servic
 import { HrPeopleService, worksOn } from '../../src/app/human-resource/services/people.service';
 import type { TAttendancePay } from '../../src/app/human-resource/utils/payroll-deduction';
 import { SalaryService } from '../../src/app/human-resource/services/salary.service';
-import { TaskService } from '../../src/app/human-resource/services/task.service';
 import { freelanceFields } from '../../src/app/human-resource/services/employee.mappers';
 import { FreelanceNotEligibleError, FreelanceRateError } from '../../src/app/human-resource/errors/hr.errors';
 import { employeeBaseSchema, updateEmployeeSchema } from '../../src/app/human-resource/contracts/hr.contract';
-import type { TEmployeeTaskSelect } from '@drizzle/schemas/human-resource.schema';
 import { isBusinessDate, jakartaTime, leaveDates, maskTail, netPay, periodRange, previousPeriod, toJakartaTime } from '../../src/app/human-resource/utils/hr';
 
 const E1 = '0190a1b2-0000-7000-8000-0000000000e1';
@@ -630,35 +628,6 @@ describe('slice 1: editing records', () => {
 		attendance.push({ id: 'leave-day', employeeId: E1, attendanceDate: '2026-11-11', status: 'leave', source: 'leave', leaveRequestId: 'lv' } as TAttendanceSelect);
 		await expect(service.update(scope, 'hr', 'leave-day', body({ date: '2026-11-11' }))).rejects.toMatchObject({ key: 'hr.attendance.leaveOwned' });
 		await expect(service.remove(scope, 'leave-day')).rejects.toMatchObject({ key: 'hr.attendance.leaveOwned' });
-	});
-});
-
-describe('slice 1: tasks', () => {
-	test('a task is soft deleted once; tasks of employees outside the scope are not found', async () => {
-		let tasks: TEmployeeTaskSelect[] = [
-			{ id: 't1', employeeId: E1, title: 'A', status: 'open' } as TEmployeeTaskSelect,
-			{ id: 't3', employeeId: E3, title: 'B', status: 'open' } as TEmployeeTaskSelect,
-		];
-		const service = new TaskService(
-			{
-				paginate: async () => ({ meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: 0, totalPages: 0 }, data: [] }),
-				findById: async (id) => tasks.find((row) => row.id === id) ?? null,
-				create: async () => {
-					throw new Error('unused');
-				},
-				update: async () => null,
-				softDelete: async (id) => {
-					const before = tasks.length;
-					tasks = tasks.filter((row) => row.id !== id);
-					return tasks.length < before;
-				},
-			},
-			people(),
-		);
-		expect(await service.remove(scope, 't1')).toEqual({ removed: true });
-		await expect(service.remove(scope, 't1')).rejects.toBeInstanceOf(HrNotFoundError);
-		await expect(service.remove(scope, 't3')).rejects.toBeInstanceOf(HrNotFoundError);
-		expect(tasks.map((row) => row.id)).toEqual(['t3']);
 	});
 });
 

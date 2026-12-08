@@ -1,13 +1,12 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
 import {
 	type MealZone,
-	projectSettings,
 	projects,
 	siteAttendances,
 	type TSiteAttendanceSelect,
 } from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
-import { and, asc, count, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
@@ -18,22 +17,13 @@ import type {
 	TSiteAttendanceData,
 } from '../contracts/site-attendance.repository.interface';
 
-/** Default radius when the setting is absent (grill decision: 100 m). */
-export const DEFAULT_SITE_RADIUS_METERS = 100;
-
-/** `project.settings` group/key holding the radius. */
-export const RADIUS_SETTING_GROUP = 'attendance';
-export const RADIUS_SETTING_KEY = 'site_radius_meters';
-
 /**
  * Drizzle implementation of {@link ISiteAttendanceRepository}.
  *
  * @remarks
- * The two spatial queries are the only PostGIS use in the codebase, and they
- * stay here: `distanceMeters` / `withinMeters` render `ST_Distance` /
- * `ST_DWithin` over a `geography` cast of the stored `numeric` columns, so the
- * 100 m rule is evaluated by the database rather than by the client or by a
- * hand-rolled haversine.
+ * Owns `project.site_attendances` only. The distance is measured by the
+ * location module (PostGIS on `location.addresses`) and the radius comes
+ * from the project and its sites (DB-3-3); no company-wide setting.
  */
 @injectable()
 export class SiteAttendanceRepository implements ISiteAttendanceRepository {
@@ -88,22 +78,6 @@ export class SiteAttendanceRepository implements ISiteAttendanceRepository {
 			.where(and(eq(siteAttendances.id, id), isNull(siteAttendances.deletedAt)))
 			.returning();
 		return row ?? null;
-	}
-
-	async radiusMeters(): Promise<number> {
-		const [row] = await this.database
-			.select({ value: projectSettings.settingValue })
-			.from(projectSettings)
-			.where(
-				and(
-					eq(projectSettings.settingGroup, RADIUS_SETTING_GROUP),
-					eq(projectSettings.settingKey, RADIUS_SETTING_KEY),
-					isNull(projectSettings.deletedAt),
-				),
-			)
-			.limit(1);
-		const parsed = Number(row?.value);
-		return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_SITE_RADIUS_METERS;
 	}
 
 	async findById(id: string): Promise<TSiteAttendanceSelect | null> {

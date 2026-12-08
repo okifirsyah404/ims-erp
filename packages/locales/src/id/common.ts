@@ -326,6 +326,7 @@ const common_: Record<keyof typeof common, string> = {
 	'sourceType.project_site_attendance': 'Kehadiran di lokasi',
 	'sourceType.project_task': 'Tugas proyek',
 	'sourceType.project_task_due': 'Tenggat tugas proyek',
+	'sourceType.task_due': 'Tenggat tugas',
 	'sourceType.purchase_order': 'Pesanan pembelian',
 	'sourceType.purchase_request': 'Permintaan pembelian',
 	'sourceType.purchase_return': 'Retur pembelian',

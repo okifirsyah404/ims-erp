@@ -902,6 +902,11 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 ## M07 Projects and After-Sales
 
 ### in progress
+- ERP-0330 Project detail (2026-12-08, **implemented, UAT valid**,
+  branch `feat/erp-0330-project-detail`): project sites with a map and an
+  own or project-wide attendance radius, the installation period filled by
+  the stages, warranty and licence cards on the project, contract detail
+  under the project, and all tasks in the new task module.
 - ERP-0328 One project per sales order (2026-12-08, **implemented, UAT
   valid**, branch `feat/erp-0328-project-per-sales-order`): every SO
   creates its project or joins the one its SPH names (renewals, add-ons);

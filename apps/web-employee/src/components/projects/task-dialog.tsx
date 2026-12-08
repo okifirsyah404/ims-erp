@@ -33,7 +33,7 @@ import {
 type TTaskDraft = {
 	title: string;
 	stage: TProjectStage;
-	assigneeUserId: string;
+	assigneeEmployeeId: string;
 	dueDate: string;
 };
 
@@ -42,7 +42,7 @@ function draftOf(task: TProjectTask | null): TTaskDraft {
 		title: task?.title ?? '',
 		// `warranty` is reached by closing a project, never by hand.
 		stage: task?.stage ?? 'installation',
-		assigneeUserId: task?.assigneeUserId ?? '',
+		assigneeEmployeeId: task?.assigneeEmployeeId ?? '',
 		dueDate: task?.dueDate ?? '',
 	};
 }
@@ -78,11 +78,11 @@ export function TaskDialog({
 			const body = {
 				title: draft.title.trim(),
 				stage: draft.stage,
-				assigneeUserId: draft.assigneeUserId || null,
+				assigneeEmployeeId: draft.assigneeEmployeeId || null,
 				dueDate: draft.dueDate || null,
 			};
 			return task
-				? updateProjectTask(projectId, task.id, body)
+				? updateProjectTask(task.id, body)
 				: addProjectTask(projectId, body);
 		},
 		onSuccess: async () => {
@@ -119,7 +119,7 @@ export function TaskDialog({
 							<Input
 								id='task-title'
 								required
-								maxLength={300}
+								maxLength={200}
 								value={draft.title}
 								onChange={(event) => setDraft({ ...draft, title: event.target.value })}
 							/>
@@ -154,9 +154,9 @@ export function TaskDialog({
 						<Field className='sm:col-span-2'>
 							<FieldLabel htmlFor='task-assignee'>{t('projects.assignee')}</FieldLabel>
 							<Select
-								value={draft.assigneeUserId || 'none'}
+								value={draft.assigneeEmployeeId || 'none'}
 								onValueChange={(value) =>
-									setDraft({ ...draft, assigneeUserId: value == null || value === 'none' ? '' : value })
+									setDraft({ ...draft, assigneeEmployeeId: value == null || value === 'none' ? '' : value })
 								}
 							>
 								<SelectTrigger id='task-assignee' className='w-full'>
@@ -164,14 +164,15 @@ export function TaskDialog({
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value='none'>{t('projects.unassigned')}</SelectItem>
-									{(staff.data?.workers ?? []).map((person) => (
-										<SelectItem key={person.userId} value={person.userId}>
+									{/* ADR-0035: only employees with a login can take a task. */}
+									{(staff.data?.workers ?? []).flatMap((person) => (person.employeeId ? [{ ...person, employeeId: person.employeeId }] : [])).map((person) => (
+										<SelectItem key={person.employeeId} value={person.employeeId}>
 											{person.name}
 										</SelectItem>
 									))}
 									{task?.assignee &&
-									!staff.data?.workers.some((person) => person.userId === task.assigneeUserId) ? (
-										<SelectItem value={task.assignee.userId}>{task.assignee.name}</SelectItem>
+									!staff.data?.workers.some((person) => person.employeeId === task.assigneeEmployeeId) ? (
+										<SelectItem value={task.assignee.id}>{task.assignee.name}</SelectItem>
 									) : null}
 								</SelectContent>
 							</Select>

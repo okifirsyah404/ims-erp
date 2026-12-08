@@ -12,7 +12,8 @@ import 'reflect-metadata';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TTicketMessageSelect, TTicketSelect } from '@drizzle/schemas/ticket.schema';
 import type { TWarrantySelect } from '@drizzle/schemas/project.schema';
-import type { TEvidenceSelect, THandoverSelect, TProjectSelect, TTaskSelect } from '@drizzle/schemas/project.schema';
+import type { TEvidenceSelect, THandoverSelect, TProjectSelect } from '@drizzle/schemas/project.schema';
+import type { TTaskSelect } from '@drizzle/schemas/task.schema';
 import { TicketNotFoundError, TicketStateError } from '../../src/app/ticket/errors/ticket.errors';
 import { TicketService } from '../../src/app/ticket/services/ticket.service';
 import { PortalProductNotFoundError } from '../../src/app/customer/errors/portal.errors';
@@ -187,17 +188,21 @@ describe('portal projects', () => {
 	const tasks = [
 		{ projectId: 'p1', title: 'Survey', stage: 'preparation', status: 'done', dueDate: '2026-11-02', doneAt: new Date() },
 		{ projectId: 'p1', title: 'Pasang', stage: 'installation', status: 'in_progress', dueDate: '2026-11-20', doneAt: null },
+		// ADR-0035: a cancelled task never reaches the customer portal.
+		{ projectId: 'p1', title: 'Batal', stage: 'installation', status: 'cancelled', dueDate: null, doneAt: null },
 	] as TTaskSelect[];
 	const service = new ProjectPortalService(
 		{
 			listByCustomer: async (customerId: string) => projects.filter((row) => row.customerId === customerId && row.status !== 'cancelled'),
 			findById: async (id: string) => projects.find((row) => row.id === id) ?? null,
-			listTasks: async (projectId: string) => tasks.filter((task) => task.projectId === projectId),
 			listEvidence: async (projectId: string) => evidence.filter((file) => file.projectId === projectId),
 		} as never,
 		{ list: async () => [{ id: 'b1', code: 'BAST-1', bastDate: '2026-11-25', workTitle: 'Swing gate', status: 'issued' }, { id: 'b2', code: 'BAST-2', bastDate: '2026-11-26', workTitle: 'X', status: 'cancelled' }] as THandoverSelect[] },
 		{ getUser: async (id: string) => ({ id, name: 'Andi PM' }) as never },
 		{ presignGet: (key: string) => `https://files/${key}?signed` },
+		undefined,
+		// ADR-0035: the checklist comes from the task module facade.
+		{ listByProject: async (projectId: string) => tasks.filter((task) => task.projectId === projectId) },
 	);
 
 	test("only the customer's live projects; another customer's or a cancelled one answers null", async () => {

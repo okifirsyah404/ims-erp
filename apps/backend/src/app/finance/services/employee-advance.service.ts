@@ -2,6 +2,8 @@ import { EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN } from '@app/human-resource/const
 import type { ExportedEmployeeService } from '@app/human-resource/services/exported-employee.service';
 import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
 import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
+import { EXPORTED_TASK_SERVICE_TOKEN } from '@app/task/constants/di';
+import type { ExportedTaskService } from '@app/task/services/exported-task.service';
 import type { TEmployeeAdvanceSelect, TExpenseSettlementSelect } from '@drizzle/schemas/finance.schema';
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -95,17 +97,26 @@ export class EmployeeAdvanceService {
 		@inject(POSTING_SERVICE_TOKEN) private readonly posting: Pick<PostingService, 'post'>,
 		@inject(EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN) private readonly employees: Pick<ExportedEmployeeService, 'findEmployeeById'>,
 		/**
-		 * KL-10: whether the employee's login has an open project task; M09-19:
-		 * a task in the chosen project and the project costs of travel lines.
+		 * KL-10: which of the employee's open-task projects are active; M09-19:
+		 * the project costs of travel lines.
 		 */
 		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
-		private readonly projects: Pick<ProjectLookupService, 'hasActiveTask'> &
-			Partial<Pick<ProjectLookupService, 'hasTaskInProject' | 'recordTravelCosts'>>,
+		private readonly projects: Pick<ProjectLookupService, 'activeProjectsOf'> & Partial<Pick<ProjectLookupService, 'recordTravelCosts'>>,
 		/** K1 (OB9): an owner self-approval is audited in the approval's transaction. */
 		@inject(FINANCE_AUDIT_WRITER_TOKEN) private readonly audit?: Pick<AuditWriter, 'recordInTx'>,
 		/** M09-19: travel lines from the portal (limits, receipts, accounts). */
 		@inject(TRAVEL_SETTING_SERVICE_TOKEN) private readonly travel?: Pick<TravelSettingService, 'prepareLines' | 'receiptUrl'>,
+		/** KL-10 / M09-19 (ADR-0035): the employee's tasks, through the task module facade. */
+		@inject(EXPORTED_TASK_SERVICE_TOKEN)
+		private readonly tasks?: Pick<ExportedTaskService, 'activeTaskProjects' | 'hasTaskInProject'>,
 	) {}
+
+	/** KL-10: the employee holds an open task in an active project (`projectId` only, when given). */
+	private async hasActiveTask(employeeId: string, projectId?: string | null): Promise<boolean> {
+		if (!this.tasks) return false;
+		const ids = (await this.tasks.activeTaskProjects(employeeId)).filter((id) => !projectId || id === projectId);
+		return ids.length > 0 && (await this.projects.activeProjectsOf(ids)).length > 0;
+	}
 
 	/**
 	 * The employee may hold a new advance: a live, not terminated employee of
@@ -122,7 +133,7 @@ export class EmployeeAdvanceService {
 		const employee = employeeId ? await this.employees.findEmployeeById(employeeId) : null;
 		if (!employeeId || !employee || employee.employmentStatus === 'terminated') throw new ExpenseClaimEmployeeError();
 		if (employee.organizationId && employee.organizationId !== organizationId) throw new ExpenseClaimEmployeeError();
-		if (!employee.userId || !(await this.projects.hasActiveTask(employee.userId, projectId))) throw new AdvanceNoActiveTaskError();
+		if (!(await this.hasActiveTask(employee.id, projectId))) throw new AdvanceNoActiveTaskError();
 		const unsettled = await this.repo.findDisbursedAdvanceOfEmployee(organizationId, employeeId, exceptAdvanceId);
 		if (unsettled) throw new AdvanceUnsettledError(unsettled.code);
 	}
@@ -521,7 +532,7 @@ export class EmployeeAdvanceService {
 		if (advance.status !== 'disbursed' || pending) throw new SettlementAdvanceError();
 		const projectId = advance.projectId ?? input.projectId;
 		if (!projectId) throw new TravelProjectRequiredError();
-		if (!advance.projectId && !(await this.projects.hasTaskInProject?.(employee.userId, projectId))) {
+		if (!advance.projectId && !(await this.tasks?.hasTaskInProject(employee.id, projectId))) {
 			throw new TravelNoProjectTaskError();
 		}
 		const lines = await this.travel.prepareLines(

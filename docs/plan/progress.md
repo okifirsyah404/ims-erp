@@ -12,6 +12,66 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-08 - ERP-0330 project detail: sites, radius, installation period, warranty and licence cards, task module (DB-3-3..3-5, DB-6-1, BE-3-3..3-5, BE-7-1, WA-3-1)
+
+Branch `feat/erp-0330-project-detail` from `origin/main` 8598635b (after #303).
+
+- **Gates:** `docs/database/` read (docs.dbml project, human_resource and
+  new task tables, module-ownership, integrity, data-dictionary,
+  logical-references). Manual grill: sites stay in `project`; the new
+  `task` schema owns every task (project and HR), cross-module ids
+  (project, employee, user) are plain nullable ids checked through exported
+  services; soft delete on sites and tasks; radius whole metres (1..10000,
+  default 50); installation period unix ms; no new status vocabulary.
+- **Database:** `project.project_sites` (label, address, point, own radius
+  or null = follow the project, default, active); `projects` gets
+  `attendance_radius_meters`, `installation_started_at`,
+  `installation_finished_at` and loses `site_name` (backfilled into a
+  default site); `site_attendances` gets `site_id` and `no_site_point`;
+  `license_contracts.project_id`. New `task` schema with `task.tasks` and
+  `task.task_dependencies`; project and HR task rows copied, old tables
+  dropped. Migrations `20261207230200_erp0330_project_sites_licence_project_installation`
+  and `20261207233410_erp0330_task_module`; 22 schemas, 236 tables;
+  `validate-dbml.ts` OK; AGENTS.md counts updated.
+- **Backend:** `/projects/:id/sites` CRUD, set default, `/projects/me/:id/sites`;
+  check-in measured against every active site (nearest wins, own radius or
+  the project's); licences require `projectId`; installation period filled on
+  entering/leaving `installation` and copied to delivered product units
+  (`ExportedProductService.setInstallationPeriod`,
+  `SalesFulfilmentService.deliveredProductUnitIds`); task module
+  `/tasks*` and `/tasks/me*` with `ExportedTaskService`; old HR/project task
+  routes removed.
+- **Web-admin:** project info card and edit dialog with radius (number +
+  m/km) and installation period; Sites card (map, table, dialog with map
+  point and follow/own radius); Warranty and Licences cards; contract detail
+  under `/projects/$projectId/licenses/$contractId`; licence applications in
+  Settings; `/subscription*` and `/warranties` removed; Projects nav =
+  Projects + Tickets; tasks card and HR tasks on `/tasks` API.
+- **UAT fixes:** ERP-0330-F1 (editing a project was refused when the kept
+  PIC can no longer lead: PIC checked only when changed, unit test added),
+  F2 (Leaflet maps drew over the sticky stage bar and dialog footers:
+  `isolate` on every `packages/map` map), F3 (sites table too wide: tags
+  and coordinates folded into the name/address cells, inactive badge instead
+  of a column), F4 (site dialog kept the point error after the point was set).
+- **Checks:** backend `bunx tsc --noEmit` 0 errors, `bun test` 2495 pass /
+  0 fail; web-admin `bunx tsc -p tsconfig.app.json --noEmit` 0 errors,
+  `bun test` 386 pass; locales 114 pass; `bun run lint` 0 errors (107
+  warnings, existing).
+- **Browser UAT** `docs/adjustment/5-pengerjaan/uat/ERP-0330.md`: all 9
+  steps Valid. The test browser froze often; stage moves (step 5), BAST and
+  warranty creation (step 6) and the contract save (step 7) went through the
+  same API the screens call, the results were checked on screen.
+- Seen, not in scope: the warranty number of `DEMO/PRJ/B40/0001` exceeds 32
+  characters because the seed customer code is long; the migration-backfilled
+  default site of `PRJ-DEMO-001` has no map point.
+- `docs/database/` updated (DB-3-3..3-5, DB-6-1); routes changed, so
+  `role-permission.md` was regenerated.
+
+**Next task:** WA-10-1 sales deliveries pick units (after BE-9-1), or the
+next item Dafrin picks. ERP-0329 (#304) and this branch both add a migration
+after the erp0328 snapshot: whichever merges second regenerates its
+snapshot.
+
 ## 2026-12-08 - ERP-0328 one project per sales order (DB-3-6, BE-3-6, WA-3-2, WA-10-3)
 
 Branch `feat/erp-0328-project-per-sales-order` from `origin/main` 2a57d41d.

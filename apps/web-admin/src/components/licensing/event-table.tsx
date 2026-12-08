@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
@@ -13,37 +12,11 @@ const PASSED = new Set(['ok', 'grace', 'scheduled']);
 
 type TResult = 'ok' | 'grace' | 'scheduled' | 'unknown' | 'expired' | 'not_started' | 'suspended' | 'terminated' | 'revoked' | 'seat_limit' | 'not_activated';
 
-/** The license event log: API calls from applications and staff overrides. */
-export function EventTable({ events, showContract }: { events: TLicenseEvent[]; showContract: boolean }) {
+/** The license event log of one contract: API calls from applications and staff overrides. */
+export function EventTable({ events }: { events: TLicenseEvent[] }) {
 	const { t, i18n } = useTranslation(['licensing', 'common']);
 
 	const columns = useMemo<ColumnDef<DataTableFeatures, TLicenseEvent, CellData>[]>(() => {
-		const contractColumn: ColumnDef<DataTableFeatures, TLicenseEvent, CellData>[] = showContract
-			? [
-					{
-						id: 'contract',
-						header: t('licensing:events.contract'),
-						cell: ({ row }) => (
-							<>
-								{row.original.licenseContractId ? (
-									<Link
-										to='/subscription/$contractId'
-										params={{ contractId: row.original.licenseContractId }}
-										className='hover:underline'
-									>
-										{row.original.contractCode}
-									</Link>
-								) : (
-									'—'
-								)}
-								{row.original.customerName && (
-									<div className='text-xs text-muted-foreground'>{row.original.customerName}</div>
-								)}
-							</>
-						),
-					},
-				]
-			: [];
 		return [
 			{
 				id: 'at',
@@ -73,7 +46,6 @@ export function EventTable({ events, showContract }: { events: TLicenseEvent[]; 
 					</Badge>
 				),
 			},
-			...contractColumn,
 			{
 				id: 'source',
 				header: t('licensing:events.source'),
@@ -99,7 +71,7 @@ export function EventTable({ events, showContract }: { events: TLicenseEvent[]; 
 				),
 			},
 		];
-	}, [i18n.language, showContract, t]);
+	}, [i18n.language, t]);
 
 	return <DataTable columns={columns} data={events} getRowId={(row) => row.id} />;
 }

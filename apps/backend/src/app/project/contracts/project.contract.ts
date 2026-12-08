@@ -1,11 +1,11 @@
 import { z } from 'zod';
+import { attendanceRadiusSchema } from './project-site.contract';
 import {
 	MANUAL_COST_CATEGORIES, COST_PAYMENT_SOURCES, TRANSPORT_KINDS,
 	EVIDENCE_KINDS,
 	PROJECT_KINDS,
 	PROJECT_STAGES,
 	PROJECT_STATUSES,
-	TASK_STATUSES,
 } from '@drizzle/schemas/project.schema';
 
 /**
@@ -30,13 +30,27 @@ export const updateProjectSchema = z.object({
 		.min(1)
 		.nullish()
 		.describe('User id of the person in charge; must be an organization member allowed to manage projects (`project:update`). Empty or null = not assigned yet (required only before closing)'),
-	siteName: optionalText(200, 'Name of the work site'),
 	targetStartDate: businessDate.describe('Planned start date, `YYYY-MM-DD`').nullish(),
 	targetEndDate: businessDate.describe('Planned end date, `YYYY-MM-DD`; not before the start date').nullish(),
 	stage: z
 		.enum(PROJECT_STAGES)
 		.describe('Work stage, one of the stages of the kind (`without_installation`: preparation, delivery, handover); `warranty` is reached only by closing the project, so it is stored as `handover`'),
 	notes: optionalText(4000, 'Internal notes'),
+	/** DB-3-3: the project radius; omitted = unchanged. */
+	attendanceRadiusMeters: attendanceRadiusSchema
+		.optional()
+		.describe('Site check-in radius in metres for every site without its own radius (default 50 on a new project); omitted keeps it. Sites with their own radius do not change'),
+	/** DB-3-5: the installation period; omitted = unchanged, null clears. */
+	installationStartedAt: z.coerce
+		.date()
+		.nullable()
+		.optional()
+		.describe('When the installation started (ISO 8601); omitted keeps it, null clears it. Set automatically when the project enters `installation`'),
+	installationFinishedAt: z.coerce
+		.date()
+		.nullable()
+		.optional()
+		.describe('When the installation finished (ISO 8601), not before the start; omitted keeps it, null clears it. Set automatically when the project leaves `installation`'),
 	/** DB-3-6: the kind; omitted = unchanged. */
 	kind: z
 		.enum(PROJECT_KINDS)
@@ -55,7 +69,7 @@ const projectOrderSchema = z.enum(['asc', 'desc']).default('desc');
 export const projectListQuerySchema = z.object({
 	page: z.coerce.number().int().min(1).default(1).describe('Page number, from 1'),
 	limit: z.coerce.number().int().min(1).max(100).default(20).describe('Rows per page, 1 to 100'),
-	search: z.string().trim().max(100).optional().describe('Text matched against project code, title, customer name, deal code and site name'),
+	search: z.string().trim().max(100).optional().describe('Text matched against project code, title, customer name and deal code'),
 	status: z.enum(PROJECT_STATUSES).optional().describe('Only projects with this status'),
 	stage: z.enum(PROJECT_STAGES).optional().describe('Only projects at this stage'),
 	/** B-40: one customer's projects (the customer page history). */
@@ -78,22 +92,6 @@ export const bastListQuerySchema = z.object({
 	sort: bastSortSchema.describe('Sort column'),
 	order: bastOrderSchema.describe('Sort direction'),
 });
-
-export const taskBodySchema = z.object({
-	title: z.string().trim().min(1).max(300).describe('What has to be done'),
-	stage: z.enum(PROJECT_STAGES).describe('Stage of the project the task belongs to'),
-	assigneeUserId: z.string().min(1).nullish().describe('User id of the assignee; a member who can work tasks or an active employee with a login'),
-	dueDate: businessDate.describe('Due date, `YYYY-MM-DD`').nullish(),
-	/** B-45 (KL-9): optional field start time HH:MM (Asia/Jakarta); lateness that day counts from it. */
-	fieldStartTime: z
-		.string()
-		.regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:MM')
-		.nullish()
-		.or(z.literal('').transform(() => null))
-		.describe('Optional field start time `HH:MM` (Asia/Jakarta); lateness that day counts from it. Empty string clears it'),
-});
-
-export const taskStatusSchema = z.object({ status: z.enum(TASK_STATUSES).describe('New status of the task') });
 
 /** Multipart: `file`, `kind`, optional `taskId` and `note`. */
 export const evidenceUploadSchema = z.object({
@@ -134,10 +132,9 @@ export const costFormFieldsSchema = costFieldsSchema.omit({ receipt: true });
 export const reasonSchema = z.object({ reason: z.string().trim().min(1).max(1000).describe('Why (kept on the record)') });
 
 export const projectIdParamSchema = z.object({ id: z.uuid().describe('Project id') });
-export const projectChildParamSchema = z.object({ id: z.uuid().describe('Project id'), childId: z.uuid().describe('Id of the task, evidence file or cost inside the project') });
+export const projectChildParamSchema = z.object({ id: z.uuid().describe('Project id'), childId: z.uuid().describe('Id of the evidence file or cost inside the project') });
 
 export type TUpdateProjectRequest = z.output<typeof updateProjectSchema>;
 export type TProjectListQuery = z.output<typeof projectListQuerySchema>;
-export type TTaskBodyRequest = z.output<typeof taskBodySchema>;
 export type TEvidenceUploadRequest = z.output<typeof evidenceUploadSchema>;
 export type TCostBodyRequest = z.output<typeof costBodySchema>;

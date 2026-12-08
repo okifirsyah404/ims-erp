@@ -82,11 +82,12 @@ export class LicensingRepository implements ILicensingRepository {
 	}
 
 	async paginateContracts(query: TContractListQuery & { dueBefore?: string }): Promise<TPaginationResult<TContractRow>> {
-		const { page, limit, search, status, customerId, dueBefore } = query;
+		const { page, limit, search, status, customerId, projectId, dueBefore } = query;
 		const where = and(
 			isNull(licenseContracts.deletedAt),
 			status ? eq(licenseContracts.status, status) : undefined,
 			customerId ? eq(licenseContracts.customerId, customerId) : undefined,
+			projectId ? eq(licenseContracts.projectId, projectId) : undefined,
 			dueBefore
 				? and(eq(licenseContracts.status, 'active'), isNotNull(licenseContracts.endDate), lte(licenseContracts.endDate, dueBefore))
 				: undefined,

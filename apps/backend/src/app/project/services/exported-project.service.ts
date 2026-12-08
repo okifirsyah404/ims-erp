@@ -1,13 +1,15 @@
 import { ORGANIZATION_SERVICE_TOKEN } from '@app/organization/constants/di';
 import type { OrganizationService } from '@app/organization/services/organization.service';
 import { type IPermissionResolver, PERMISSION_RESOLVER_TOKEN } from '@authorization/permission-resolver';
-import type { ProjectKind, ProjectStage, TProjectSelect } from '@drizzle/schemas/project.schema';
+import { PROJECT_KIND_STAGES, type ProjectKind, type ProjectStage, type TProjectSelect } from '@drizzle/schemas/project.schema';
 import type { TTx } from '@drizzle/types';
 import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
 import { LEAD_REPOSITORY_TOKEN, PROJECT_NUMBERING_SERVICE_TOKEN, PROJECT_REPOSITORY_TOKEN } from '../constants/di';
 import type { ILeadRepository } from '../contracts/lead.repository.interface';
-import type { IProjectRepository, TTaskData } from '../contracts/project.repository.interface';
+import type { IProjectRepository } from '../contracts/project.repository.interface';
+import { EXPORTED_TASK_SERVICE_TOKEN } from '@app/task/constants/di';
+import type { ExportedTaskService } from '@app/task/services/exported-task.service';
 import { EXPORTED_TICKET_SERVICE_TOKEN } from '@app/ticket/constants/di';
 import type { ExportedTicketService } from '@app/ticket/services/exported-ticket.service';
 import { ProjectNotJoinableError } from '../errors/project.errors';
@@ -42,21 +44,16 @@ export type TOrderRelease =
 	/** The creating order's project has work: the order cancel must be refused. */
 	| { outcome: 'blocked'; projectId: string };
 
-/** Default checklist of a new project, one task per stage of its kind (2026-11-04, DB-3-6). */
-export const DEFAULT_TASKS: Record<ProjectKind, { title: string; stage: ProjectStage }[]> = {
-	with_installation: [
-		{ title: 'Survei lokasi & jadwal pekerjaan', stage: 'preparation' },
-		{ title: 'Pengiriman barang ke lokasi (surat jalan)', stage: 'delivery' },
-		{ title: 'Instalasi perangkat', stage: 'installation' },
-		{ title: 'Uji fungsi sistem', stage: 'testing' },
-		{ title: 'Training operator', stage: 'training' },
-		{ title: 'BAST ditandatangani pelanggan', stage: 'handover' },
-	],
-	without_installation: [
-		{ title: 'Persiapan barang & jadwal pengiriman', stage: 'preparation' },
-		{ title: 'Pengiriman barang ke pelanggan (surat jalan)', stage: 'delivery' },
-		{ title: 'BAST ditandatangani pelanggan', stage: 'handover' },
-	],
+/** What the task module needs to know about the project of a project task (ADR-0035). */
+export type TTaskProject = {
+	id: string;
+	code: string;
+	title: string;
+	status: TProjectSelect['status'];
+	kind: ProjectKind;
+	picUserId: string | null;
+	/** The stages of the project's kind, in order. */
+	stages: readonly ProjectStage[];
 };
 
 /**
@@ -76,7 +73,7 @@ export class ExportedProjectService {
 		@inject(PROJECT_REPOSITORY_TOKEN)
 		private readonly projects: Pick<
 			IProjectRepository,
-			'create' | 'findById' | 'findByIds' | 'findLiveBySalesOrder' | 'addContractValue' | 'hasWork' | 'transition'
+			'create' | 'findById' | 'findByIds' | 'findLiveBySalesOrder' | 'addContractValue' | 'hasWork' | 'transition' | 'idsLedBy'
 		>,
 		@inject(LEAD_REPOSITORY_TOKEN) private readonly leads: Pick<ILeadRepository, 'findById'>,
 		@inject(PROJECT_NUMBERING_SERVICE_TOKEN) private readonly numbering: Pick<ProjectNumberingService, 'next'>,
@@ -84,6 +81,8 @@ export class ExportedProjectService {
 		@inject(PERMISSION_RESOLVER_TOKEN) private readonly permissions: Pick<IPermissionResolver, 'hasPermission'>,
 		/** A service ticket on the project counts as work (order cancel rule); optional for unit tests. */
 		@inject(EXPORTED_TICKET_SERVICE_TOKEN) private readonly tickets?: Pick<ExportedTicketService, 'hasProjectTickets'>,
+		/** ADR-0035: the default checklist and the worked-task check live in the task module (repository-only facade). */
+		@inject(EXPORTED_TASK_SERVICE_TOKEN) private readonly tasks?: Pick<ExportedTaskService, 'seedStageTasks' | 'hasWorkedTask'>,
 	) {}
 
 	/** First PIC: the lead owner when they may lead projects (`project:update`), else none. */
@@ -125,14 +124,14 @@ export class ExportedProjectService {
 				contractValue: order.grandTotal,
 				kind: order.projectKind,
 				picUserId,
-				siteName: null,
 				targetStartDate: null,
 				targetEndDate: null,
 				notes: null,
 				createdBy: actor.userId,
 			},
-			DEFAULT_TASKS[order.projectKind].map((task): TTaskData => ({ ...task, assigneeUserId: null, dueDate: null })),
 			tx,
+			// ADR-0035 (Q10): the default checklist, in the same transaction.
+			async (project, inner) => this.tasks?.seedStageTasks(project.id, order.projectKind, inner, actor.userId),
 		);
 	}
 
@@ -190,6 +189,7 @@ export class ExportedProjectService {
 			project.status !== 'active' ||
 			project.stage !== 'preparation' ||
 			(await this.projects.hasWork(project.id, order.id, tx)) ||
+			(this.tasks ? await this.tasks.hasWorkedTask(project.id, tx) : false) ||
 			(this.tickets ? await this.tickets.hasProjectTickets(project.id) : false)
 		) {
 			return { outcome: 'blocked', projectId: project.id };
@@ -200,6 +200,30 @@ export class ExportedProjectService {
 			tx,
 		);
 		return cancelled ? { outcome: 'cancelled', projectId: project.id } : { outcome: 'blocked', projectId: project.id };
+	}
+
+	/**
+	 * ADR-0035: the project of a project task (task module checks), or `null`
+	 * when missing or removed. No caller visibility; the task module applies
+	 * the project visibility rule itself.
+	 */
+	async taskProject(id: string): Promise<TTaskProject | null> {
+		const project = await this.projects.findById(id);
+		if (!project) return null;
+		return {
+			id: project.id,
+			code: project.code,
+			title: project.title,
+			status: project.status,
+			kind: project.kind,
+			picUserId: project.picUserId,
+			stages: PROJECT_KIND_STAGES[project.kind],
+		};
+	}
+
+	/** ADR-0035: the live projects a user leads (task list visibility). */
+	projectIdsLedBy(userId: string): Promise<string[]> {
+		return this.projects.idsLedBy(userId);
 	}
 
 	/** Project badges by id (sales document headers); unknown or removed ids are left out. */

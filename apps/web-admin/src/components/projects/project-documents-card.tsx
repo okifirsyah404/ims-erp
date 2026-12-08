@@ -12,14 +12,15 @@ import { EmptyState, ErrorState } from '@/components/empty-state';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 import { formatBusinessDate } from '@/lib/format';
-import { cancelBast, projectBastsQueryOptions, warrantyQueryOptions } from '@/lib/handover-api';
+import { cancelBast, projectBastsQueryOptions } from '@/lib/handover-api';
 import type { TProjectDetail } from '@/lib/project-api';
 import { usePermission } from '@/lib/use-permission';
 import { BastCreateDialog } from '@/components/projects/bast-create-dialog';
 
 /**
  * Hand-over documents of a project: its BASTs (several allowed, owner
- * decision 2026-11-06) and the warranty certificate, with print links.
+ * decision 2026-11-06) with print links. The warranty certificate has its
+ * own card (WA-3-1).
  */
 export function ProjectDocumentsCard({ project }: { project: TProjectDetail }) {
 	const { t, i18n } = useTranslation(['projects', 'common']);
@@ -28,9 +29,7 @@ export function ProjectDocumentsCard({ project }: { project: TProjectDetail }) {
 	const canUpdate = usePermission('project.update');
 	const [bastOpen, setBastOpen] = useState(false);
 	const basts = useQuery(projectBastsQueryOptions(project.id));
-	const warranty = useQuery(warrantyQueryOptions(project.id));
 	const active = project.status === 'active';
-	const hasIssued = (basts.data ?? []).some((bast) => bast.status === 'issued');
 
 	return (
 		<Card>
@@ -98,28 +97,6 @@ export function ProjectDocumentsCard({ project }: { project: TProjectDetail }) {
 						))}
 					</ul>
 				)}
-				<div className='flex flex-wrap items-center gap-3 border-t pt-4'>
-					<div className='min-w-48 flex-1'>
-						<div className='font-medium'>{t('projects:warranty.title')}</div>
-						<div className='text-xs text-muted-foreground'>
-							{warranty.data
-								? `${warranty.data.code} · ${formatBusinessDate(warranty.data.startDate, i18n.language)} – ${formatBusinessDate(warranty.data.endDate, i18n.language)}`
-								: hasIssued
-									? t('projects:warranty.notYet')
-									: t('projects:warranty.needsBast')}
-						</div>
-					</div>
-					{warranty.data && (
-						<Link to='/projects/$projectId/warranty/print' params={{ projectId: project.id }} className='hover:underline'>
-							{t('projects:documents.print')}
-						</Link>
-					)}
-					{project.status !== 'cancelled' && canUpdate && hasIssued && (
-						<Button size='sm' variant='outline' render={<Link to='/projects/$projectId/warranty' params={{ projectId: project.id }} />} nativeButton={false}>
-							{warranty.data ? t('projects:detail.edit') : t('projects:warranty.new')}
-						</Button>
-					)}
-				</div>
 			</CardContent>
 			<BastCreateDialog
 				open={bastOpen}

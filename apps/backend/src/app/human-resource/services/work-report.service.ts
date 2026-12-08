@@ -4,6 +4,8 @@ import { OWNER_ROLE } from '@shared/approval/maker-checker';
 import type { ExportedNotificationService } from '@app/notification/services/exported-notification.service';
 import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
 import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
+import { EXPORTED_TASK_SERVICE_TOKEN } from '@app/task/constants/di';
+import type { ExportedTaskService } from '@app/task/services/exported-task.service';
 import type { TEmployeeSelect, TWorkReportPhotoSelect, TWorkReportReviewSelect, TWorkReportSelect } from '@drizzle/schemas/human-resource.schema';
 import { type IObjectStorage, OBJECT_STORAGE_TOKEN } from '@providers/s3/object-storage';
 import { businessDateOf } from '@utils/business-date.util';
@@ -114,9 +116,12 @@ export class WorkReportService {
 		@inject(LEAVE_REPOSITORY_TOKEN) private readonly leave: Pick<ILeaveRepository, 'approvedHours'>,
 		@inject(OBJECT_STORAGE_TOKEN) private readonly storage: Pick<IObjectStorage, 'put' | 'presignGet'>,
 		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
-		private readonly projects: Pick<ProjectLookupService, 'getProject' | 'tasksDoneBy'>,
+		private readonly projects: Pick<ProjectLookupService, 'getProject'>,
 		@inject(EXPORTED_NOTIFICATION_SERVICE_TOKEN)
 		private readonly notifications?: Pick<ExportedNotificationService, 'notify'>,
+		/** ADR-0035: tasks done in a period (employee and project tasks), through the task module facade. */
+		@inject(EXPORTED_TASK_SERVICE_TOKEN)
+		private readonly tasks?: Pick<ExportedTaskService, 'doneCount'>,
 	) {}
 
 	// Portal (the caller's own reports) -------------------------------------
@@ -240,15 +245,15 @@ export class WorkReportService {
 	/** LK-4: the automatic figures and the stored summary/scores of a period. */
 	private async period(employee: TEmployeeSelect, periodType: 'week' | 'month', date: string, today: string): Promise<TWorkReportPeriod> {
 		const { start, end } = periodRange(periodType, date);
-		const [days, attendance, overtime, tasks, review, projectTasks] = await Promise.all([
+		const [days, attendance, overtime, done, review] = await Promise.all([
 			this.days(employee.id, start, end, today),
 			this.attendance.listBetween(start, end),
 			this.leave.approvedHours(start, end),
-			this.repository.doneTasks([employee.id], start, end),
+			this.tasks ? this.tasks.doneCount([employee.id], start, end) : Promise.resolve([]),
 			this.repository.findReview(employee.id, periodType, start),
-			employee.userId ? this.projects.tasksDoneBy([employee.userId], start, end) : Promise.resolve([]),
 		]);
 		const mine = attendance.filter((row) => row.employeeId === employee.id);
+		const doneByMe = done.find((row) => row.employeeId === employee.id);
 		const reports = days.flatMap((day) => (day.report ? [day.report] : []));
 		// A report filed on a Sunday counts as filed but does not add a working day (B-44-F2).
 		const scheduled = new Set(workingDays(start, end, today));
@@ -272,8 +277,8 @@ export class WorkReportService {
 				attendanceDays: mine.filter((row) => row.status === 'present').length,
 				leaveDays: mine.filter((row) => row.status === 'leave').length,
 				overtimeHours: overtime.find((row) => row.employeeId === employee.id)?.hours ?? 0,
-				tasksDone: tasks.find((row) => row.employeeId === employee.id)?.count ?? 0,
-				projectTasksDone: projectTasks.reduce((sum, row) => sum + row.count, 0),
+				tasksDone: doneByMe?.employeeTasks ?? 0,
+				projectTasksDone: doneByMe?.projectTasks ?? 0,
 			},
 			days,
 			review,

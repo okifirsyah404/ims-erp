@@ -1,19 +1,23 @@
-import type { TProjectSelect, TTaskSelect } from '@drizzle/schemas/project.schema';
+import type { TProjectSelect } from '@drizzle/schemas/project.schema';
+import { EXPORTED_TASK_SERVICE_TOKEN } from '@app/task/constants/di';
+import type { ExportedTaskService } from '@app/task/services/exported-task.service';
 import type { TPaginationResult } from '@ims-erp/common';
 import { inject, injectable } from 'tsyringe';
-import { PROJECT_REPOSITORY_TOKEN, PROJECT_SERVICE_TOKEN } from '../constants/di';
+import { PROJECT_INVOLVEMENT_SERVICE_TOKEN, PROJECT_REPOSITORY_TOKEN, PROJECT_SERVICE_TOKEN } from '../constants/di';
+import type { ProjectInvolvementService } from './project-involvement.service';
 import type { IProjectRepository, TProjectPaginationRequest } from '../contracts/project.repository.interface';
-import type { TEvidenceUploadRequest, TTaskBodyRequest } from '../contracts/project.contract';
+import type { TEvidenceUploadRequest } from '../contracts/project.contract';
 import type { TPortalActor } from './site-attendance.service';
 import type { ProjectService, TProjectContext, TProjectDetail } from './project.service';
-import { ProjectChildNotFoundError, ProjectForbiddenError, ProjectNotFoundError } from '../errors/project.errors';
+import { ProjectForbiddenError, ProjectNotFoundError } from '../errors/project.errors';
 
 /**
  * The employee portal's view of projects (Phase B).
  *
  * @remarks
  * Deliberately thin: the rules already live in {@link ProjectService}
- * (visibility, own-task-unless-manager, evidence sniffing, presigned URLs).
+ * (visibility, evidence sniffing, presigned URLs). Task writes moved to the
+ * task module (`/tasks/me`, ADR-0035).
  * This class only builds the caller's {@link TProjectContext} from the two
  * facts the portal has - the employee and the project's `pic_user_id` - and
  * narrows reads to "assigned to me".
@@ -28,11 +32,17 @@ export class PortalProjectService {
 	constructor(
 		@inject(PROJECT_REPOSITORY_TOKEN) private readonly repository: IProjectRepository,
 		@inject(PROJECT_SERVICE_TOKEN) private readonly service: ProjectService,
+		/** ADR-0035: PIC or a live task in the task module. */
+		@inject(PROJECT_INVOLVEMENT_SERVICE_TOKEN)
+		private readonly involvement: Pick<ProjectInvolvementService, 'of' | 'isInvolved'>,
+		/** ADR-0035: a non-PIC attaches evidence only to a task assigned to them. */
+		@inject(EXPORTED_TASK_SERVICE_TOKEN)
+		private readonly tasks: Pick<ExportedTaskService, 'findTask'>,
 	) {}
 
 	/** Projects the caller is involved in (PIC or has a live task). */
 	async list(actor: TPortalActor, query: TProjectPaginationRequest): Promise<TPaginationResult<TProjectSelect & { isPic: boolean }>> {
-		const result = await this.repository.paginate({ ...query, involvedUserId: actor.userId });
+		const result = await this.repository.paginate({ ...query, involved: await this.involvement.of(actor.userId) });
 		return {
 			meta: result.meta,
 			data: result.data.map((project) => ({ ...project, isPic: project.picUserId === actor.userId })),
@@ -42,7 +52,7 @@ export class PortalProjectService {
 	private async isPic(actor: TPortalActor, projectId: string): Promise<boolean> {
 		const project = await this.repository.findById(projectId);
 		if (!project) throw new ProjectNotFoundError();
-		if (!(await this.repository.isInvolved(projectId, actor.userId))) throw new ProjectNotFoundError();
+		if (!(await this.involvement.isInvolved(project, actor.userId))) throw new ProjectNotFoundError();
 		return project.picUserId === actor.userId;
 	}
 
@@ -70,45 +80,13 @@ export class PortalProjectService {
 		return { ...detail, costs: null, isPic: pic };
 	}
 
-	/** A task write needs the PIC row; the service still checks the assignee. */
-	private async requirePicContext(actor: TPortalActor, projectId: string): Promise<TProjectContext> {
-		const pic = await this.isPic(actor, projectId);
-		if (!pic) throw new ProjectForbiddenError('pic');
-		return this.context(actor, true);
-	}
-
-	addTask(actor: TPortalActor, projectId: string, body: TTaskBodyRequest): Promise<TTaskSelect> {
-		return this.requirePicContext(actor, projectId).then((ctx) => this.service.addTask(ctx, projectId, body));
-	}
-
-	updateTask(actor: TPortalActor, projectId: string, taskId: string, body: TTaskBodyRequest): Promise<TTaskSelect> {
-		return this.requirePicContext(actor, projectId).then((ctx) => this.service.updateTask(ctx, projectId, taskId, body));
-	}
-
-	removeTask(actor: TPortalActor, projectId: string, taskId: string): Promise<TTaskSelect> {
-		return this.requirePicContext(actor, projectId).then((ctx) => this.service.removeTask(ctx, projectId, taskId));
-	}
-
-	/**
-	 * Moves a task: the assignee on their own task, the PIC on anyone's.
-	 * `ProjectService` enforces the first half from `canAssignTasks`.
-	 */
-	async setTaskStatus(actor: TPortalActor, projectId: string, taskId: string, status: TaskStatus): Promise<TTaskSelect> {
-		const pic = await this.isPic(actor, projectId);
-		if (!pic) {
-			const task = await this.repository.findTask(projectId, taskId);
-			if (!task || task.assigneeUserId !== actor.userId) throw new ProjectChildNotFoundError('task');
-		}
-		return this.service.setTaskStatus(this.context(actor, pic), projectId, taskId, status);
-	}
-
 	async addEvidence(actor: TPortalActor, projectId: string, body: TEvidenceUploadRequest) {
 		const pic = await this.isPic(actor, projectId);
 		if (!pic) {
 			// A non-PIC may only attach evidence to their own task.
 			if (!body.taskId) throw new ProjectForbiddenError('evidence');
-			const task = await this.repository.findTask(projectId, body.taskId);
-			if (!task || task.assigneeUserId !== actor.userId) throw new ProjectForbiddenError('evidence');
+			const task = await this.tasks.findTask(body.taskId);
+			if (!task || task.projectId !== projectId || task.assigneeEmployeeId !== actor.employeeId) throw new ProjectForbiddenError('evidence');
 		}
 		return this.service.addEvidence(this.context(actor, pic), projectId, body);
 	}
@@ -119,5 +97,4 @@ export class PortalProjectService {
 	}
 }
 
-type TaskStatus = TTaskSelect['status'];
 

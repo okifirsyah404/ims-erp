@@ -1,3 +1,4 @@
+import { myContextQueryOptions } from '@/lib/portal-api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
@@ -66,6 +67,8 @@ export function ProjectDetailPage() {
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
 	const project = useQuery(myProjectQueryOptions(projectId));
+	/** ADR-0035: the caller's employee, to tell their own tasks. */
+	const { data: context } = useQuery(myContextQueryOptions);
 	// OG2: the PIC sees everyone's visits on the project; any other worker sees
 	// their own (the PIC-only route answered them 403 before).
 	const isPic = project.data?.isPic === true;
@@ -100,13 +103,13 @@ export function ProjectDetailPage() {
 				: t('projects.mealZoneNone');
 
 	const removeTask = useMutation({
-		mutationFn: (taskId: string) => removeProjectTask(projectId, taskId),
+		mutationFn: (taskId: string) => removeProjectTask(taskId),
 		onSuccess: refresh,
 		onError: (error) => toast.error(error instanceof Error ? error.message : ''),
 	});
 	const moveTask = useMutation({
 		mutationFn: ({ taskId, status }: { taskId: string; status: TProjectTaskStatus }) =>
-			setProjectTaskStatus(projectId, taskId, status),
+			setProjectTaskStatus(taskId, status),
 		onSuccess: refresh,
 		onError: (error) => toast.error(error instanceof Error ? error.message : ''),
 	});
@@ -181,7 +184,6 @@ export function ProjectDetailPage() {
 				</div>
 				<p className='text-sm text-muted-foreground'>
 					{detail.code} · {detail.customerName}
-					{detail.siteName ? ` · ${detail.siteName}` : ''}
 				</p>
 			</header>
 
@@ -208,7 +210,7 @@ export function ProjectDetailPage() {
 							) : (
 								<ul className='flex flex-col divide-y text-sm'>
 									{detail.tasks.map((task) => {
-										const mine = task.assigneeUserId === detail.picUserId ? false : true;
+										const mine = !!context && task.assigneeEmployeeId === context.employeeId;
 										const canMove = detail.isPic || mine;
 										return (
 											<li key={task.id} className='flex flex-wrap items-center gap-3 py-2'>
@@ -395,7 +397,7 @@ export function ProjectDetailPage() {
 									</p>
 								) : null}
 							</div>
-							<SelfieCapture onCapture={setSelfie} />
+							<SelfieCapture projectId={projectId} onCapture={setSelfie} />
 							<Field>
 								<FieldLabel htmlFor='meal-zone'>{t('projects.mealZone')}</FieldLabel>
 								<Select value={mealZone} onValueChange={(value) => setMealZone(value as TMealZone)}>
@@ -452,10 +454,10 @@ export function ProjectDetailPage() {
 											<span className='text-xs text-muted-foreground'>{mealZoneLabel(visit.mealZone)}</span>
 										</TableCell>
 										<TableCell>
-											{t('projects.distance', { distance: visit.distance.toFixed(0) })}
+											{visit.distance === null ? '—' : t('projects.distance', { distance: visit.distance.toFixed(0) })}
 											<br />
 											<span className='text-xs text-muted-foreground'>
-												{t('projects.radius', { radius: visit.radius })}
+												{visit.radius === null ? null : t('projects.radius', { radius: visit.radius })}
 											</span>
 										</TableCell>
 										<TableCell>

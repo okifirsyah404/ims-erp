@@ -12,7 +12,8 @@ export type TBastRow = THandoverSelect & { projectCode: string; customerName: st
 
 export type TBastPaginationRequest = TPaginationRequest & {
 	search?: string;
-	involvedUserId?: string;
+	/** Only BASTs/certificates of projects the caller is involved in (PIC or a live task, ADR-0035). */
+	involved?: { userId: string; projectIds: string[] };
 	sort?: 'code' | 'bastDate' | 'status' | 'createdAt';
 	order?: 'asc' | 'desc';
 };

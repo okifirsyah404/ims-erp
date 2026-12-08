@@ -6,7 +6,8 @@ import { registerProduct } from '@app/product';
 import { registerWarehouse } from '@app/warehouse';
 import { registerCustomer } from '@app/customer';
 import { registerProcurement } from '@app/procurement';
-import { registerLicenseDueSchedule, registerTaskDueSchedule, startLicenseDueWorker, startTaskDueWorker } from '@app/project';
+import { registerLicenseDueSchedule, startLicenseDueWorker } from '@app/project';
+import { registerTask, registerTaskDueSchedule, startTaskDueWorker } from '@app/task';
 import { registerLeadFollowUpSchedule, registerProject, startLeadFollowUpWorker } from '@app/project';
 import { registerTicket } from '@app/ticket';
 import { registerHumanResource } from '@app/human-resource';
@@ -95,6 +96,8 @@ registerAutomation(container);
 // service at resolve time; project (leads) needs customer and company.
 registerCustomer(container);
 registerProject(container);
+// ADR-0035: every task (employee and project tasks); read by project, finance and HR through its facade.
+registerTask(container);
 registerTicket(container);
 registerHumanResource(container);
 registerWebhook(container);
@@ -213,7 +216,7 @@ const payrollPayDayWorker = startPayrollPayDayWorker();
 const workReportReminderWorker = startWorkReportReminderWorker();
 // ERP-0254: daily investor installment reminders (H-7, H-0), same switch.
 const installmentDueWorker = startInstallmentDueWorker();
-// B-35: the morning reminder for project tasks due tomorrow, same switch.
+// B-35 / ADR-0035: the morning reminder for every task due tomorrow, same switch.
 const taskDueWorker = startTaskDueWorker();
 // ADR-0034 (DB-5-2): daily purge of business events older than 90 days, same switch.
 const eventRetentionWorker = startEventRetentionWorker();
@@ -287,8 +290,8 @@ if (installmentDueWorker) {
 }
 if (taskDueWorker) {
 	await registerTaskDueSchedule().then(
-		() => pinoLogger.info('project task due reminder schedule registered'),
-		(error: unknown) => pinoLogger.error({ err: error }, 'project task due reminder schedule not registered'),
+		() => pinoLogger.info('task due reminder schedule registered'),
+		(error: unknown) => pinoLogger.error({ err: error }, 'task due reminder schedule not registered'),
 	);
 }
 if (mailWorker) {

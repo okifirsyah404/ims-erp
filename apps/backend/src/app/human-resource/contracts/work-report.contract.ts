@@ -100,6 +100,4 @@ export interface IWorkReportRepository {
 		patch: Partial<Omit<TWorkReportReviewInsert, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>>,
 		tx?: TTx,
 	): Promise<TWorkReportReviewSelect>;
-	/** HR tasks marked done between two dates, per employee. */
-	doneTasks(employeeIds: string[], from: string, to: string): Promise<{ employeeId: string; count: number }[]>;
 }

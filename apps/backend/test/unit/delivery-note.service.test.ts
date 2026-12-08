@@ -45,6 +45,9 @@ let inProgress: number;
 let registered: { code: string; sourceId: string; issuedOn?: string | null }[];
 let voided: string[];
 let service: DeliveryNoteService;
+/** BE-3-5: the live project of the order (null = none) and what was copied to the units. */
+let liveProject: Record<string, unknown> | null;
+let installCopies: Array<{ unitIds: string[]; period: unknown; previous: unknown }>;
 
 const allocate = (lines: { orderItemId: string; quantity: string }[], release: boolean) => {
 	for (const [index, line] of lines.entries()) {
@@ -90,6 +93,7 @@ beforeEach(() => {
 			hasLiveNotes: async () => false,
 			shippedValues: async () => [],
 			shippedLines: async () => [],
+			shippedProductUnitIds: async () => [],
 			findShipmentBySerial: async () => null,
 			async recordUnits(lineId: string, rows: readonly unknown[]) {
 				recordedUnits.push({ lineId, units: rows.length });
@@ -149,6 +153,10 @@ beforeEach(() => {
 		},
 		{
 			getProduct: async (id: string) => ({ id, isSerialized: id === 'item-s', isStockTracked: true, warrantyMonths: id === 'item-s' ? 12 : null }) as never,
+			setInstallationPeriod: async (unitIds: string[], period: unknown, previous: unknown) => {
+				installCopies.push({ unitIds, period, previous });
+				return unitIds.length;
+			},
 		},
 		{
 			/**
@@ -198,7 +206,11 @@ beforeEach(() => {
 				return 1;
 			},
 		},
+		undefined,
+		{ liveProjectOfOrder: async () => liveProject as never },
 	);
+	liveProject = null;
+	installCopies = [];
 });
 
 const body = (lines: unknown[], extra: Record<string, unknown> = {}) =>
@@ -274,6 +286,22 @@ describe('delivery notes', () => {
 		await expect(service.cancel('wh', note.id, 'x')).rejects.toBeInstanceOf(DeliveryNoteStateError);
 		const delivered = await service.deliver(note.id, { receiverName: 'Pak Budi', receivedAt: null });
 		expect(delivered).toMatchObject({ status: 'delivered', receiverName: 'Pak Budi' });
+	});
+
+	test('BE-3-5: a late delivery gives the project installation period to the delivered units (empty values only)', async () => {
+		const note = await service.create('wh', body([{ orderItemId: LINE_S, quantity: 2, serialNumbers: ['SN1', 'SN2'] }]));
+		liveProject = { id: 'proj-1', installationStartedAt: new Date('2026-12-01T01:00:00Z'), installationFinishedAt: null };
+		await service.ship({ userId: 'wh', organizationId: 'org' }, note.id);
+		expect(installCopies).toEqual([
+			{ unitIds: ['pu-SN1', 'pu-SN2'], period: { startedAt: new Date('2026-12-01T01:00:00Z'), finishedAt: null }, previous: null },
+		]);
+	});
+
+	test('BE-3-5: without a project period nothing is copied', async () => {
+		const note = await service.create('wh', body([{ orderItemId: LINE_S, quantity: 1, serialNumbers: ['SN3'] }]));
+		liveProject = { id: 'proj-1', installationStartedAt: null, installationFinishedAt: null };
+		await service.ship({ userId: 'wh', organizationId: 'org' }, note.id);
+		expect(installCopies).toEqual([]);
 	});
 
 	test('a serial sold elsewhere since the note was prepared fails the shipment', async () => {

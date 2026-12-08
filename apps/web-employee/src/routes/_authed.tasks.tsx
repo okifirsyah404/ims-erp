@@ -11,12 +11,13 @@ import { taskStatusLabel } from '@/lib/labels';
 import { myTasksQueryOptions, setMyTaskStatus, type TTaskStatus } from '@/lib/portal-api';
 
 const VARIANTS: Record<TTaskStatus, 'default' | 'secondary' | 'outline'> = {
-	open: 'secondary',
+	todo: 'secondary',
+	in_progress: 'secondary',
 	done: 'default',
 	cancelled: 'outline',
 };
 
-/** `/tasks` — HR tasks assigned to the caller; open tasks can be closed. */
+/** `/tasks` — the caller's tasks outside projects (`/tasks/me`, ADR-0035); open tasks can be closed. */
 export function TasksPage() {
 	const { t } = useTranslation('employee');
 	const queryClient = useQueryClient();
@@ -51,8 +52,8 @@ export function TasksPage() {
 								<CardContent className='flex flex-wrap items-start justify-between gap-3 p-4'>
 									<div className='space-y-1'>
 										<p className='font-medium'>{task.title}</p>
-										{task.notes ? (
-											<p className='text-sm text-muted-foreground'>{task.notes}</p>
+										{task.description ? (
+											<p className='text-sm text-muted-foreground'>{task.description}</p>
 										) : null}
 										{task.dueDate ? (
 											<p className='text-xs text-muted-foreground'>
@@ -64,7 +65,7 @@ export function TasksPage() {
 										<Badge variant={VARIANTS[task.status]}>
 											{taskStatusLabel(t, task.status)}
 										</Badge>
-										{task.status === 'open' ? (
+										{task.status === 'todo' || task.status === 'in_progress' ? (
 											<Button
 												size='sm'
 												onClick={() => mutation.mutate({ id: task.id, status: 'done' })}
@@ -76,7 +77,7 @@ export function TasksPage() {
 											<Button
 												size='sm'
 												variant='outline'
-												onClick={() => mutation.mutate({ id: task.id, status: 'open' })}
+												onClick={() => mutation.mutate({ id: task.id, status: 'todo' })}
 												disabled={mutation.isPending}
 											>
 												{t('tasks.reopen')}

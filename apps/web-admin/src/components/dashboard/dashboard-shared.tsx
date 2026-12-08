@@ -73,7 +73,7 @@ export function Figure({
 	);
 }
 
-/** Widget shell: title, optional description, and a link to the source list. */
+/** Widget shell: title, optional description, and an optional link to the source list. */
 export function Widget({
 	title,
 	description,
@@ -83,9 +83,10 @@ export function Widget({
 }: {
 	title: string;
 	description?: string;
-	to: string;
-	/** `nav:item.*` key for the "View all" link title. */
-	titleKeyLink: QualifiedNavKey;
+	/** Source list; omitted = no "View all" link (no such list exists). */
+	to?: string;
+	/** `nav:item.*` key for the "View all" link title; required with `to`. */
+	titleKeyLink?: QualifiedNavKey;
 	children: ReactNode;
 }) {
 	const { t } = useTranslation(['dashboard', 'nav']);
@@ -94,16 +95,18 @@ export function Widget({
 			<CardHeader>
 				<CardTitle>{title}</CardTitle>
 				{description && <CardDescription>{description}</CardDescription>}
-				<CardAction>
-					<Link
-						to={to}
-						title={t(titleKeyLink)}
-						aria-label={`${t('action.viewAll')} · ${t(titleKeyLink)}`}
-						className='inline-flex min-h-8 items-center text-xs font-normal whitespace-nowrap text-muted-foreground hover:text-foreground'
-					>
-						{t('action.viewAll')}
-					</Link>
-				</CardAction>
+				{to && titleKeyLink ? (
+					<CardAction>
+						<Link
+							to={to}
+							title={t(titleKeyLink)}
+							aria-label={`${t('action.viewAll')} · ${t(titleKeyLink)}`}
+							className='inline-flex min-h-8 items-center text-xs font-normal whitespace-nowrap text-muted-foreground hover:text-foreground'
+						>
+							{t('action.viewAll')}
+						</Link>
+					</CardAction>
+				) : null}
 			</CardHeader>
 			<CardContent className='flex flex-col gap-2'>{children}</CardContent>
 		</Card>

@@ -31,12 +31,10 @@ import { Route as AuthedProductsIndexRouteImport } from './routes/_authed/produc
 import { Route as AuthedProjectsIndexRouteImport } from './routes/_authed/projects/index'
 import { Route as AuthedReportsIndexRouteImport } from './routes/_authed/reports/index'
 import { Route as AuthedSalesIndexRouteImport } from './routes/_authed/sales/index'
-import { Route as AuthedSubscriptionIndexRouteImport } from './routes/_authed/subscription/index'
 import { Route as AuthedTicketsIndexRouteImport } from './routes/_authed/tickets/index'
 import { Route as AuthedTicketsTicketIdRouteImport } from './routes/_authed/tickets/$ticketId'
 import { Route as AuthedWarehousesIndexRouteImport } from './routes/_authed/warehouses/index'
 import { Route as AuthedWarehousesWarehouseIdRouteImport } from './routes/_authed/warehouses/$warehouseId'
-import { Route as AuthedWarrantiesIndexRouteImport } from './routes/_authed/warranties/index'
 import { Route as PrintEmploymentAgreementsDocumentIdRouteImport } from './routes/print/employment-agreements.$documentId'
 import { Route as PrintFinancialReportsKindRouteImport } from './routes/print/financial-reports.$kind'
 import { Route as PrintInvoicesInvoiceIdRouteImport } from './routes/print/invoices.$invoiceId'
@@ -121,14 +119,11 @@ import { Route as AuthedSalesReturnsIndexRouteImport } from './routes/_authed/sa
 import { Route as AuthedSettingsCodeNumbersIndexRouteImport } from './routes/_authed/settings/code-numbers/index'
 import { Route as AuthedSettingsCompanyIndexRouteImport } from './routes/_authed/settings/company/index'
 import { Route as AuthedSettingsDocumentsIndexRouteImport } from './routes/_authed/settings/documents/index'
+import { Route as AuthedSettingsLicenseApplicationsIndexRouteImport } from './routes/_authed/settings/license-applications/index'
 import { Route as AuthedSettingsOrganizationsIndexRouteImport } from './routes/_authed/settings/organizations/index'
 import { Route as AuthedSettingsPaymentGatewaysIndexRouteImport } from './routes/_authed/settings/payment-gateways/index'
 import { Route as AuthedSettingsPayrollIndexRouteImport } from './routes/_authed/settings/payroll/index'
 import { Route as AuthedSettingsTravelIndexRouteImport } from './routes/_authed/settings/travel/index'
-import { Route as AuthedSubscriptionContractIdIndexRouteImport } from './routes/_authed/subscription/$contractId/index'
-import { Route as AuthedSubscriptionContractIdEditRouteImport } from './routes/_authed/subscription/$contractId/edit'
-import { Route as AuthedSubscriptionActivationsIndexRouteImport } from './routes/_authed/subscription/activations/index'
-import { Route as AuthedSubscriptionApplicationsIndexRouteImport } from './routes/_authed/subscription/applications/index'
 import { Route as AuthedDocumentsSignaturesRequestIdPlaceRouteImport } from './routes/_authed/documents/signatures/$requestId/place'
 import { Route as AuthedFinanceExpensesClaimIdIndexRouteImport } from './routes/_authed/finance/expenses/$claimId/index'
 import { Route as AuthedFinanceInvestorsPayablesIndexRouteImport } from './routes/_authed/finance/investors/payables/index'
@@ -179,6 +174,7 @@ import { Route as AuthedFinanceInvestorsProfitSharingSettingsIndexRouteImport } 
 import { Route as AuthedFinanceInvestorsRegistryInvestorIdIndexRouteImport } from './routes/_authed/finance/investors/registry/$investorId/index'
 import { Route as AuthedProjectsProjectIdBastBastIdIndexRouteImport } from './routes/_authed/projects/$projectId/bast/$bastId/index'
 import { Route as AuthedProjectsProjectIdBastBastIdPrintRouteImport } from './routes/_authed/projects/$projectId/bast/$bastId/print'
+import { Route as AuthedProjectsProjectIdLicensesContractIdIndexRouteImport } from './routes/_authed/projects/$projectId/licenses/$contractId/index'
 import { Route as AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRouteImport } from './routes/_authed/sales/invoices/$invoiceId/receipts/$receiptId/print'
 
 const AuthedRoute = AuthedRouteImport.update({
@@ -292,11 +288,6 @@ const AuthedSalesIndexRoute = AuthedSalesIndexRouteImport.update({
   path: '/sales/',
   getParentRoute: () => AuthedRoute,
 } as any)
-const AuthedSubscriptionIndexRoute = AuthedSubscriptionIndexRouteImport.update({
-  id: '/subscription/',
-  path: '/subscription/',
-  getParentRoute: () => AuthedRoute,
-} as any)
 const AuthedTicketsIndexRoute = AuthedTicketsIndexRouteImport.update({
   id: '/tickets/',
   path: '/tickets/',
@@ -318,11 +309,6 @@ const AuthedWarehousesWarehouseIdRoute =
     path: '/warehouses/$warehouseId',
     getParentRoute: () => AuthedRoute,
   } as any)
-const AuthedWarrantiesIndexRoute = AuthedWarrantiesIndexRouteImport.update({
-  id: '/warranties/',
-  path: '/warranties/',
-  getParentRoute: () => AuthedRoute,
-} as any)
 const PrintEmploymentAgreementsDocumentIdRoute =
   PrintEmploymentAgreementsDocumentIdRouteImport.update({
     id: '/print/employment-agreements/$documentId',
@@ -807,6 +793,12 @@ const AuthedSettingsDocumentsIndexRoute =
     path: '/settings/documents/',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedSettingsLicenseApplicationsIndexRoute =
+  AuthedSettingsLicenseApplicationsIndexRouteImport.update({
+    id: '/settings/license-applications/',
+    path: '/settings/license-applications/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedSettingsOrganizationsIndexRoute =
   AuthedSettingsOrganizationsIndexRouteImport.update({
     id: '/settings/organizations/',
@@ -829,30 +821,6 @@ const AuthedSettingsTravelIndexRoute =
   AuthedSettingsTravelIndexRouteImport.update({
     id: '/settings/travel/',
     path: '/settings/travel/',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedSubscriptionContractIdIndexRoute =
-  AuthedSubscriptionContractIdIndexRouteImport.update({
-    id: '/subscription/$contractId/',
-    path: '/subscription/$contractId/',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedSubscriptionContractIdEditRoute =
-  AuthedSubscriptionContractIdEditRouteImport.update({
-    id: '/subscription/$contractId/edit',
-    path: '/subscription/$contractId/edit',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedSubscriptionActivationsIndexRoute =
-  AuthedSubscriptionActivationsIndexRouteImport.update({
-    id: '/subscription/activations/',
-    path: '/subscription/activations/',
-    getParentRoute: () => AuthedRoute,
-  } as any)
-const AuthedSubscriptionApplicationsIndexRoute =
-  AuthedSubscriptionApplicationsIndexRouteImport.update({
-    id: '/subscription/applications/',
-    path: '/subscription/applications/',
     getParentRoute: () => AuthedRoute,
   } as any)
 const AuthedDocumentsSignaturesRequestIdPlaceRoute =
@@ -1155,6 +1123,12 @@ const AuthedProjectsProjectIdBastBastIdPrintRoute =
     path: '/projects/$projectId/bast/$bastId/print',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedProjectsProjectIdLicensesContractIdIndexRoute =
+  AuthedProjectsProjectIdLicensesContractIdIndexRouteImport.update({
+    id: '/projects/$projectId/licenses/$contractId/',
+    path: '/projects/$projectId/licenses/$contractId/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute =
   AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRouteImport.update({
     id: '/sales/invoices/$invoiceId/receipts/$receiptId/print',
@@ -1191,10 +1165,8 @@ export interface FileRoutesByFullPath {
   '/projects/': typeof AuthedProjectsIndexRoute
   '/reports/': typeof AuthedReportsIndexRoute
   '/sales/': typeof AuthedSalesIndexRoute
-  '/subscription/': typeof AuthedSubscriptionIndexRoute
   '/tickets/': typeof AuthedTicketsIndexRoute
   '/warehouses/': typeof AuthedWarehousesIndexRoute
-  '/warranties/': typeof AuthedWarrantiesIndexRoute
   '/assets/borrowings/$borrowingId': typeof AuthedAssetsBorrowingsBorrowingIdRoute
   '/assets/register/$assetId': typeof AuthedAssetsRegisterAssetIdRoute
   '/crm/customers/$customerId': typeof AuthedCrmCustomersCustomerIdRoute
@@ -1209,7 +1181,6 @@ export interface FileRoutesByFullPath {
   '/procurement/suppliers/$supplierId': typeof AuthedProcurementSuppliersSupplierIdRoute
   '/products/$productId/edit': typeof AuthedProductsProductIdEditRoute
   '/sales/orders/$orderId': typeof AuthedSalesOrdersOrderIdRoute
-  '/subscription/$contractId/edit': typeof AuthedSubscriptionContractIdEditRoute
   '/admin/audit/': typeof AuthedAdminAuditIndexRoute
   '/admin/company/': typeof AuthedAdminCompanyIndexRoute
   '/admin/users/': typeof AuthedAdminUsersIndexRoute
@@ -1275,13 +1246,11 @@ export interface FileRoutesByFullPath {
   '/settings/code-numbers/': typeof AuthedSettingsCodeNumbersIndexRoute
   '/settings/company/': typeof AuthedSettingsCompanyIndexRoute
   '/settings/documents/': typeof AuthedSettingsDocumentsIndexRoute
+  '/settings/license-applications/': typeof AuthedSettingsLicenseApplicationsIndexRoute
   '/settings/organizations/': typeof AuthedSettingsOrganizationsIndexRoute
   '/settings/payment-gateways/': typeof AuthedSettingsPaymentGatewaysIndexRoute
   '/settings/payroll/': typeof AuthedSettingsPayrollIndexRoute
   '/settings/travel/': typeof AuthedSettingsTravelIndexRoute
-  '/subscription/$contractId/': typeof AuthedSubscriptionContractIdIndexRoute
-  '/subscription/activations/': typeof AuthedSubscriptionActivationsIndexRoute
-  '/subscription/applications/': typeof AuthedSubscriptionApplicationsIndexRoute
   '/documents/signatures/$requestId/place': typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   '/hr/employees/$employeeId/edit': typeof AuthedHrEmployeesEmployeeIdEditRoute
   '/hr/work-reports/$employeeId/print': typeof AuthedHrWorkReportsEmployeeIdPrintRoute
@@ -1332,6 +1301,7 @@ export interface FileRoutesByFullPath {
   '/finance/investors/profit-sharing/settings/': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
   '/finance/investors/registry/$investorId/': typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   '/projects/$projectId/bast/$bastId/': typeof AuthedProjectsProjectIdBastBastIdIndexRoute
+  '/projects/$projectId/licenses/$contractId/': typeof AuthedProjectsProjectIdLicensesContractIdIndexRoute
   '/sales/invoices/$invoiceId/receipts/$receiptId/print': typeof AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute
 }
 export interface FileRoutesByTo {
@@ -1363,10 +1333,8 @@ export interface FileRoutesByTo {
   '/projects': typeof AuthedProjectsIndexRoute
   '/reports': typeof AuthedReportsIndexRoute
   '/sales': typeof AuthedSalesIndexRoute
-  '/subscription': typeof AuthedSubscriptionIndexRoute
   '/tickets': typeof AuthedTicketsIndexRoute
   '/warehouses': typeof AuthedWarehousesIndexRoute
-  '/warranties': typeof AuthedWarrantiesIndexRoute
   '/assets/borrowings/$borrowingId': typeof AuthedAssetsBorrowingsBorrowingIdRoute
   '/assets/register/$assetId': typeof AuthedAssetsRegisterAssetIdRoute
   '/crm/customers/$customerId': typeof AuthedCrmCustomersCustomerIdRoute
@@ -1381,7 +1349,6 @@ export interface FileRoutesByTo {
   '/procurement/suppliers/$supplierId': typeof AuthedProcurementSuppliersSupplierIdRoute
   '/products/$productId/edit': typeof AuthedProductsProductIdEditRoute
   '/sales/orders/$orderId': typeof AuthedSalesOrdersOrderIdRoute
-  '/subscription/$contractId/edit': typeof AuthedSubscriptionContractIdEditRoute
   '/admin/audit': typeof AuthedAdminAuditIndexRoute
   '/admin/company': typeof AuthedAdminCompanyIndexRoute
   '/admin/users': typeof AuthedAdminUsersIndexRoute
@@ -1447,13 +1414,11 @@ export interface FileRoutesByTo {
   '/settings/code-numbers': typeof AuthedSettingsCodeNumbersIndexRoute
   '/settings/company': typeof AuthedSettingsCompanyIndexRoute
   '/settings/documents': typeof AuthedSettingsDocumentsIndexRoute
+  '/settings/license-applications': typeof AuthedSettingsLicenseApplicationsIndexRoute
   '/settings/organizations': typeof AuthedSettingsOrganizationsIndexRoute
   '/settings/payment-gateways': typeof AuthedSettingsPaymentGatewaysIndexRoute
   '/settings/payroll': typeof AuthedSettingsPayrollIndexRoute
   '/settings/travel': typeof AuthedSettingsTravelIndexRoute
-  '/subscription/$contractId': typeof AuthedSubscriptionContractIdIndexRoute
-  '/subscription/activations': typeof AuthedSubscriptionActivationsIndexRoute
-  '/subscription/applications': typeof AuthedSubscriptionApplicationsIndexRoute
   '/documents/signatures/$requestId/place': typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   '/hr/employees/$employeeId/edit': typeof AuthedHrEmployeesEmployeeIdEditRoute
   '/hr/work-reports/$employeeId/print': typeof AuthedHrWorkReportsEmployeeIdPrintRoute
@@ -1504,6 +1469,7 @@ export interface FileRoutesByTo {
   '/finance/investors/profit-sharing/settings': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
   '/finance/investors/registry/$investorId': typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   '/projects/$projectId/bast/$bastId': typeof AuthedProjectsProjectIdBastBastIdIndexRoute
+  '/projects/$projectId/licenses/$contractId': typeof AuthedProjectsProjectIdLicensesContractIdIndexRoute
   '/sales/invoices/$invoiceId/receipts/$receiptId/print': typeof AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute
 }
 export interface FileRoutesById {
@@ -1537,10 +1503,8 @@ export interface FileRoutesById {
   '/_authed/projects/': typeof AuthedProjectsIndexRoute
   '/_authed/reports/': typeof AuthedReportsIndexRoute
   '/_authed/sales/': typeof AuthedSalesIndexRoute
-  '/_authed/subscription/': typeof AuthedSubscriptionIndexRoute
   '/_authed/tickets/': typeof AuthedTicketsIndexRoute
   '/_authed/warehouses/': typeof AuthedWarehousesIndexRoute
-  '/_authed/warranties/': typeof AuthedWarrantiesIndexRoute
   '/_authed/assets/borrowings/$borrowingId': typeof AuthedAssetsBorrowingsBorrowingIdRoute
   '/_authed/assets/register/$assetId': typeof AuthedAssetsRegisterAssetIdRoute
   '/_authed/crm/customers/$customerId': typeof AuthedCrmCustomersCustomerIdRoute
@@ -1555,7 +1519,6 @@ export interface FileRoutesById {
   '/_authed/procurement/suppliers/$supplierId': typeof AuthedProcurementSuppliersSupplierIdRoute
   '/_authed/products/$productId/edit': typeof AuthedProductsProductIdEditRoute
   '/_authed/sales/orders/$orderId': typeof AuthedSalesOrdersOrderIdRoute
-  '/_authed/subscription/$contractId/edit': typeof AuthedSubscriptionContractIdEditRoute
   '/_authed/admin/audit/': typeof AuthedAdminAuditIndexRoute
   '/_authed/admin/company/': typeof AuthedAdminCompanyIndexRoute
   '/_authed/admin/users/': typeof AuthedAdminUsersIndexRoute
@@ -1621,13 +1584,11 @@ export interface FileRoutesById {
   '/_authed/settings/code-numbers/': typeof AuthedSettingsCodeNumbersIndexRoute
   '/_authed/settings/company/': typeof AuthedSettingsCompanyIndexRoute
   '/_authed/settings/documents/': typeof AuthedSettingsDocumentsIndexRoute
+  '/_authed/settings/license-applications/': typeof AuthedSettingsLicenseApplicationsIndexRoute
   '/_authed/settings/organizations/': typeof AuthedSettingsOrganizationsIndexRoute
   '/_authed/settings/payment-gateways/': typeof AuthedSettingsPaymentGatewaysIndexRoute
   '/_authed/settings/payroll/': typeof AuthedSettingsPayrollIndexRoute
   '/_authed/settings/travel/': typeof AuthedSettingsTravelIndexRoute
-  '/_authed/subscription/$contractId/': typeof AuthedSubscriptionContractIdIndexRoute
-  '/_authed/subscription/activations/': typeof AuthedSubscriptionActivationsIndexRoute
-  '/_authed/subscription/applications/': typeof AuthedSubscriptionApplicationsIndexRoute
   '/_authed/documents/signatures/$requestId/place': typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   '/_authed/hr/employees/$employeeId_/edit': typeof AuthedHrEmployeesEmployeeIdEditRoute
   '/_authed/hr/work-reports/$employeeId/print': typeof AuthedHrWorkReportsEmployeeIdPrintRoute
@@ -1678,6 +1639,7 @@ export interface FileRoutesById {
   '/_authed/finance/investors/profit-sharing/settings/': typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
   '/_authed/finance/investors/registry/$investorId/': typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   '/_authed/projects/$projectId/bast/$bastId/': typeof AuthedProjectsProjectIdBastBastIdIndexRoute
+  '/_authed/projects/$projectId/licenses/$contractId/': typeof AuthedProjectsProjectIdLicensesContractIdIndexRoute
   '/_authed/sales/invoices/$invoiceId/receipts/$receiptId/print': typeof AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute
 }
 export interface FileRouteTypes {
@@ -1711,10 +1673,8 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/reports/'
     | '/sales/'
-    | '/subscription/'
     | '/tickets/'
     | '/warehouses/'
-    | '/warranties/'
     | '/assets/borrowings/$borrowingId'
     | '/assets/register/$assetId'
     | '/crm/customers/$customerId'
@@ -1729,7 +1689,6 @@ export interface FileRouteTypes {
     | '/procurement/suppliers/$supplierId'
     | '/products/$productId/edit'
     | '/sales/orders/$orderId'
-    | '/subscription/$contractId/edit'
     | '/admin/audit/'
     | '/admin/company/'
     | '/admin/users/'
@@ -1795,13 +1754,11 @@ export interface FileRouteTypes {
     | '/settings/code-numbers/'
     | '/settings/company/'
     | '/settings/documents/'
+    | '/settings/license-applications/'
     | '/settings/organizations/'
     | '/settings/payment-gateways/'
     | '/settings/payroll/'
     | '/settings/travel/'
-    | '/subscription/$contractId/'
-    | '/subscription/activations/'
-    | '/subscription/applications/'
     | '/documents/signatures/$requestId/place'
     | '/hr/employees/$employeeId/edit'
     | '/hr/work-reports/$employeeId/print'
@@ -1852,6 +1809,7 @@ export interface FileRouteTypes {
     | '/finance/investors/profit-sharing/settings/'
     | '/finance/investors/registry/$investorId/'
     | '/projects/$projectId/bast/$bastId/'
+    | '/projects/$projectId/licenses/$contractId/'
     | '/sales/invoices/$invoiceId/receipts/$receiptId/print'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -1883,10 +1841,8 @@ export interface FileRouteTypes {
     | '/projects'
     | '/reports'
     | '/sales'
-    | '/subscription'
     | '/tickets'
     | '/warehouses'
-    | '/warranties'
     | '/assets/borrowings/$borrowingId'
     | '/assets/register/$assetId'
     | '/crm/customers/$customerId'
@@ -1901,7 +1857,6 @@ export interface FileRouteTypes {
     | '/procurement/suppliers/$supplierId'
     | '/products/$productId/edit'
     | '/sales/orders/$orderId'
-    | '/subscription/$contractId/edit'
     | '/admin/audit'
     | '/admin/company'
     | '/admin/users'
@@ -1967,13 +1922,11 @@ export interface FileRouteTypes {
     | '/settings/code-numbers'
     | '/settings/company'
     | '/settings/documents'
+    | '/settings/license-applications'
     | '/settings/organizations'
     | '/settings/payment-gateways'
     | '/settings/payroll'
     | '/settings/travel'
-    | '/subscription/$contractId'
-    | '/subscription/activations'
-    | '/subscription/applications'
     | '/documents/signatures/$requestId/place'
     | '/hr/employees/$employeeId/edit'
     | '/hr/work-reports/$employeeId/print'
@@ -2024,6 +1977,7 @@ export interface FileRouteTypes {
     | '/finance/investors/profit-sharing/settings'
     | '/finance/investors/registry/$investorId'
     | '/projects/$projectId/bast/$bastId'
+    | '/projects/$projectId/licenses/$contractId'
     | '/sales/invoices/$invoiceId/receipts/$receiptId/print'
   id:
     | '__root__'
@@ -2056,10 +2010,8 @@ export interface FileRouteTypes {
     | '/_authed/projects/'
     | '/_authed/reports/'
     | '/_authed/sales/'
-    | '/_authed/subscription/'
     | '/_authed/tickets/'
     | '/_authed/warehouses/'
-    | '/_authed/warranties/'
     | '/_authed/assets/borrowings/$borrowingId'
     | '/_authed/assets/register/$assetId'
     | '/_authed/crm/customers/$customerId'
@@ -2074,7 +2026,6 @@ export interface FileRouteTypes {
     | '/_authed/procurement/suppliers/$supplierId'
     | '/_authed/products/$productId/edit'
     | '/_authed/sales/orders/$orderId'
-    | '/_authed/subscription/$contractId/edit'
     | '/_authed/admin/audit/'
     | '/_authed/admin/company/'
     | '/_authed/admin/users/'
@@ -2140,13 +2091,11 @@ export interface FileRouteTypes {
     | '/_authed/settings/code-numbers/'
     | '/_authed/settings/company/'
     | '/_authed/settings/documents/'
+    | '/_authed/settings/license-applications/'
     | '/_authed/settings/organizations/'
     | '/_authed/settings/payment-gateways/'
     | '/_authed/settings/payroll/'
     | '/_authed/settings/travel/'
-    | '/_authed/subscription/$contractId/'
-    | '/_authed/subscription/activations/'
-    | '/_authed/subscription/applications/'
     | '/_authed/documents/signatures/$requestId/place'
     | '/_authed/hr/employees/$employeeId_/edit'
     | '/_authed/hr/work-reports/$employeeId/print'
@@ -2197,6 +2146,7 @@ export interface FileRouteTypes {
     | '/_authed/finance/investors/profit-sharing/settings/'
     | '/_authed/finance/investors/registry/$investorId/'
     | '/_authed/projects/$projectId/bast/$bastId/'
+    | '/_authed/projects/$projectId/licenses/$contractId/'
     | '/_authed/sales/invoices/$invoiceId/receipts/$receiptId/print'
   fileRoutesById: FileRoutesById
 }
@@ -2370,13 +2320,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSalesIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/subscription/': {
-      id: '/_authed/subscription/'
-      path: '/subscription'
-      fullPath: '/subscription/'
-      preLoaderRoute: typeof AuthedSubscriptionIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
     '/_authed/tickets/': {
       id: '/_authed/tickets/'
       path: '/tickets'
@@ -2403,13 +2346,6 @@ declare module '@tanstack/react-router' {
       path: '/warehouses/$warehouseId'
       fullPath: '/warehouses/$warehouseId'
       preLoaderRoute: typeof AuthedWarehousesWarehouseIdRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/warranties/': {
-      id: '/_authed/warranties/'
-      path: '/warranties'
-      fullPath: '/warranties/'
-      preLoaderRoute: typeof AuthedWarrantiesIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/print/employment-agreements/$documentId': {
@@ -3000,6 +2936,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSettingsDocumentsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/settings/license-applications/': {
+      id: '/_authed/settings/license-applications/'
+      path: '/settings/license-applications'
+      fullPath: '/settings/license-applications/'
+      preLoaderRoute: typeof AuthedSettingsLicenseApplicationsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/settings/organizations/': {
       id: '/_authed/settings/organizations/'
       path: '/settings/organizations'
@@ -3026,34 +2969,6 @@ declare module '@tanstack/react-router' {
       path: '/settings/travel'
       fullPath: '/settings/travel/'
       preLoaderRoute: typeof AuthedSettingsTravelIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/subscription/$contractId/': {
-      id: '/_authed/subscription/$contractId/'
-      path: '/subscription/$contractId'
-      fullPath: '/subscription/$contractId/'
-      preLoaderRoute: typeof AuthedSubscriptionContractIdIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/subscription/$contractId/edit': {
-      id: '/_authed/subscription/$contractId/edit'
-      path: '/subscription/$contractId/edit'
-      fullPath: '/subscription/$contractId/edit'
-      preLoaderRoute: typeof AuthedSubscriptionContractIdEditRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/subscription/activations/': {
-      id: '/_authed/subscription/activations/'
-      path: '/subscription/activations'
-      fullPath: '/subscription/activations/'
-      preLoaderRoute: typeof AuthedSubscriptionActivationsIndexRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/subscription/applications/': {
-      id: '/_authed/subscription/applications/'
-      path: '/subscription/applications'
-      fullPath: '/subscription/applications/'
-      preLoaderRoute: typeof AuthedSubscriptionApplicationsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/documents/signatures/$requestId/place': {
@@ -3406,6 +3321,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedProjectsProjectIdBastBastIdPrintRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/projects/$projectId/licenses/$contractId/': {
+      id: '/_authed/projects/$projectId/licenses/$contractId/'
+      path: '/projects/$projectId/licenses/$contractId'
+      fullPath: '/projects/$projectId/licenses/$contractId/'
+      preLoaderRoute: typeof AuthedProjectsProjectIdLicensesContractIdIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/sales/invoices/$invoiceId/receipts/$receiptId/print': {
       id: '/_authed/sales/invoices/$invoiceId/receipts/$receiptId/print'
       path: '/sales/invoices/$invoiceId/receipts/$receiptId/print'
@@ -3451,10 +3373,8 @@ interface AuthedRouteChildren {
   AuthedProjectsIndexRoute: typeof AuthedProjectsIndexRoute
   AuthedReportsIndexRoute: typeof AuthedReportsIndexRoute
   AuthedSalesIndexRoute: typeof AuthedSalesIndexRoute
-  AuthedSubscriptionIndexRoute: typeof AuthedSubscriptionIndexRoute
   AuthedTicketsIndexRoute: typeof AuthedTicketsIndexRoute
   AuthedWarehousesIndexRoute: typeof AuthedWarehousesIndexRoute
-  AuthedWarrantiesIndexRoute: typeof AuthedWarrantiesIndexRoute
   AuthedAssetsBorrowingsBorrowingIdRoute: typeof AuthedAssetsBorrowingsBorrowingIdRoute
   AuthedAssetsRegisterAssetIdRoute: typeof AuthedAssetsRegisterAssetIdRoute
   AuthedCrmCustomersCustomerIdRoute: typeof AuthedCrmCustomersCustomerIdRoute
@@ -3469,7 +3389,6 @@ interface AuthedRouteChildren {
   AuthedProcurementSuppliersSupplierIdRoute: typeof AuthedProcurementSuppliersSupplierIdRoute
   AuthedProductsProductIdEditRoute: typeof AuthedProductsProductIdEditRoute
   AuthedSalesOrdersOrderIdRoute: typeof AuthedSalesOrdersOrderIdRoute
-  AuthedSubscriptionContractIdEditRoute: typeof AuthedSubscriptionContractIdEditRoute
   AuthedAssetsBorrowingsIndexRoute: typeof AuthedAssetsBorrowingsIndexRoute
   AuthedAssetsCategoriesIndexRoute: typeof AuthedAssetsCategoriesIndexRoute
   AuthedAssetsDisposalsIndexRoute: typeof AuthedAssetsDisposalsIndexRoute
@@ -3532,13 +3451,11 @@ interface AuthedRouteChildren {
   AuthedSettingsCodeNumbersIndexRoute: typeof AuthedSettingsCodeNumbersIndexRoute
   AuthedSettingsCompanyIndexRoute: typeof AuthedSettingsCompanyIndexRoute
   AuthedSettingsDocumentsIndexRoute: typeof AuthedSettingsDocumentsIndexRoute
+  AuthedSettingsLicenseApplicationsIndexRoute: typeof AuthedSettingsLicenseApplicationsIndexRoute
   AuthedSettingsOrganizationsIndexRoute: typeof AuthedSettingsOrganizationsIndexRoute
   AuthedSettingsPaymentGatewaysIndexRoute: typeof AuthedSettingsPaymentGatewaysIndexRoute
   AuthedSettingsPayrollIndexRoute: typeof AuthedSettingsPayrollIndexRoute
   AuthedSettingsTravelIndexRoute: typeof AuthedSettingsTravelIndexRoute
-  AuthedSubscriptionContractIdIndexRoute: typeof AuthedSubscriptionContractIdIndexRoute
-  AuthedSubscriptionActivationsIndexRoute: typeof AuthedSubscriptionActivationsIndexRoute
-  AuthedSubscriptionApplicationsIndexRoute: typeof AuthedSubscriptionApplicationsIndexRoute
   AuthedDocumentsSignaturesRequestIdPlaceRoute: typeof AuthedDocumentsSignaturesRequestIdPlaceRoute
   AuthedHrEmployeesEmployeeIdEditRoute: typeof AuthedHrEmployeesEmployeeIdEditRoute
   AuthedHrWorkReportsEmployeeIdPrintRoute: typeof AuthedHrWorkReportsEmployeeIdPrintRoute
@@ -3589,6 +3506,7 @@ interface AuthedRouteChildren {
   AuthedFinanceInvestorsProfitSharingSettingsIndexRoute: typeof AuthedFinanceInvestorsProfitSharingSettingsIndexRoute
   AuthedFinanceInvestorsRegistryInvestorIdIndexRoute: typeof AuthedFinanceInvestorsRegistryInvestorIdIndexRoute
   AuthedProjectsProjectIdBastBastIdIndexRoute: typeof AuthedProjectsProjectIdBastBastIdIndexRoute
+  AuthedProjectsProjectIdLicensesContractIdIndexRoute: typeof AuthedProjectsProjectIdLicensesContractIdIndexRoute
   AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute: typeof AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute
 }
 
@@ -3611,10 +3529,8 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedProjectsIndexRoute: AuthedProjectsIndexRoute,
   AuthedReportsIndexRoute: AuthedReportsIndexRoute,
   AuthedSalesIndexRoute: AuthedSalesIndexRoute,
-  AuthedSubscriptionIndexRoute: AuthedSubscriptionIndexRoute,
   AuthedTicketsIndexRoute: AuthedTicketsIndexRoute,
   AuthedWarehousesIndexRoute: AuthedWarehousesIndexRoute,
-  AuthedWarrantiesIndexRoute: AuthedWarrantiesIndexRoute,
   AuthedAssetsBorrowingsBorrowingIdRoute:
     AuthedAssetsBorrowingsBorrowingIdRoute,
   AuthedAssetsRegisterAssetIdRoute: AuthedAssetsRegisterAssetIdRoute,
@@ -3632,7 +3548,6 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedProcurementSuppliersSupplierIdRoute,
   AuthedProductsProductIdEditRoute: AuthedProductsProductIdEditRoute,
   AuthedSalesOrdersOrderIdRoute: AuthedSalesOrdersOrderIdRoute,
-  AuthedSubscriptionContractIdEditRoute: AuthedSubscriptionContractIdEditRoute,
   AuthedAssetsBorrowingsIndexRoute: AuthedAssetsBorrowingsIndexRoute,
   AuthedAssetsCategoriesIndexRoute: AuthedAssetsCategoriesIndexRoute,
   AuthedAssetsDisposalsIndexRoute: AuthedAssetsDisposalsIndexRoute,
@@ -3701,17 +3616,13 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSettingsCodeNumbersIndexRoute: AuthedSettingsCodeNumbersIndexRoute,
   AuthedSettingsCompanyIndexRoute: AuthedSettingsCompanyIndexRoute,
   AuthedSettingsDocumentsIndexRoute: AuthedSettingsDocumentsIndexRoute,
+  AuthedSettingsLicenseApplicationsIndexRoute:
+    AuthedSettingsLicenseApplicationsIndexRoute,
   AuthedSettingsOrganizationsIndexRoute: AuthedSettingsOrganizationsIndexRoute,
   AuthedSettingsPaymentGatewaysIndexRoute:
     AuthedSettingsPaymentGatewaysIndexRoute,
   AuthedSettingsPayrollIndexRoute: AuthedSettingsPayrollIndexRoute,
   AuthedSettingsTravelIndexRoute: AuthedSettingsTravelIndexRoute,
-  AuthedSubscriptionContractIdIndexRoute:
-    AuthedSubscriptionContractIdIndexRoute,
-  AuthedSubscriptionActivationsIndexRoute:
-    AuthedSubscriptionActivationsIndexRoute,
-  AuthedSubscriptionApplicationsIndexRoute:
-    AuthedSubscriptionApplicationsIndexRoute,
   AuthedDocumentsSignaturesRequestIdPlaceRoute:
     AuthedDocumentsSignaturesRequestIdPlaceRoute,
   AuthedHrEmployeesEmployeeIdEditRoute: AuthedHrEmployeesEmployeeIdEditRoute,
@@ -3803,6 +3714,8 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedFinanceInvestorsRegistryInvestorIdIndexRoute,
   AuthedProjectsProjectIdBastBastIdIndexRoute:
     AuthedProjectsProjectIdBastBastIdIndexRoute,
+  AuthedProjectsProjectIdLicensesContractIdIndexRoute:
+    AuthedProjectsProjectIdLicensesContractIdIndexRoute,
   AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute:
     AuthedSalesInvoicesInvoiceIdReceiptsReceiptIdPrintRoute,
 }

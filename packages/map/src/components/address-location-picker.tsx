@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import L from "leaflet"
 import {
+  Circle,
   MapContainer,
   Marker,
   TileLayer,
@@ -76,6 +77,14 @@ export const markerIcon = L.icon({
   shadowSize: [41, 41],
 })
 
+/** Style of a check-in radius circle (theme-neutral blue, light fill). */
+export const RADIUS_PATH_OPTIONS = {
+  color: "#2563eb",
+  weight: 1.5,
+  fillColor: "#3b82f6",
+  fillOpacity: 0.12,
+}
+
 function MapClickHandler({
   onPick,
   disabled,
@@ -126,10 +135,16 @@ export function AddressLocationPicker({
   disabled = false,
   className,
   mapHeight = "20rem",
+  radiusMeters = null,
 }: {
   value: TAddressLocationValue
   onChange: (next: TAddressLocationValue) => void
   labels: TAddressLocationPickerLabels
+  /**
+   * Radius in metres drawn as an `L.circle` around the pin (project sites),
+   * redrawn whenever it changes. Null or omitted = no circle.
+   */
+  radiusMeters?: number | null
   /** Region combobox (province → village) rendered above the map. */
   children?: ReactNode
   disabled?: boolean
@@ -235,7 +250,7 @@ export function AddressLocationPicker({
       <Field className="min-w-0">
         <FieldLabel>{labels.map}</FieldLabel>
         <div
-          className="overflow-hidden rounded-lg border"
+          className="isolate overflow-hidden rounded-lg border"
           style={{ height: mapHeight }}
         >
           <MapContainer
@@ -254,6 +269,14 @@ export function AddressLocationPicker({
               disabled={disabled}
             />
             <Recenter latitude={value.latitude} longitude={value.longitude} />
+            {hasPoint && radiusMeters !== null && radiusMeters > 0 ? (
+              <Circle
+                center={[value.latitude as number, value.longitude as number]}
+                radius={radiusMeters}
+                pathOptions={RADIUS_PATH_OPTIONS}
+                interactive={false}
+              />
+            ) : null}
             {hasPoint ? (
               <Marker
                 position={[value.latitude as number, value.longitude as number]}

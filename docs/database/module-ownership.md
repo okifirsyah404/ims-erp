@@ -25,7 +25,7 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
   silently not counted:
   `Logical reference to <target>.id. Cross-module FK intentionally omitted.
   Validated through the <Module> module contract.`
-- 244 such logical reference columns exist across 31 targets (re-derived on each run of `gen-logical-references.ts` and checked by `validate-dbml.ts`; counted 2026-12-02).
+- 254 such logical reference columns exist across 32 targets (re-derived on each run of `gen-logical-references.ts` and checked by `validate-dbml.ts`; counted 2026-12-08, ERP-0330).
 - Every one of them is a **nullable** plain id column (ADR-0014); presence is
   a service-layer fact, enforced by the owning module's contract method, not
   by the database.
@@ -33,11 +33,11 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
 - Cross-module reads and writes go through the owning module's exported
   service contract. Another module's repository is never imported.
 
-## The 21 modules
+## The 22 modules
 
-Counts re-derived from `docs.dbml` on 2026-12-06 (ERP-0316, `Table` and
-`Ref:` lines per schema); `validate-dbml.ts` printed `parsed: 236 tables, 196
-refs` (its ref count also includes inline refs).
+Counts re-derived from `docs.dbml` on 2026-12-08 (ERP-0330, DB-6-1: the new
+`task` schema; `Table` and `Ref:` lines per schema); `validate-dbml.ts` printed
+`parsed: 236 tables, 197 refs` (its ref count also includes inline refs).
 
 | # | Module | Schema | Tables | Refs |
 |---|---|---|---|---|
@@ -54,15 +54,16 @@ refs` (its ref count also includes inline refs).
 | 11 | Finance | `finance` | 37 | 37 |
 | 12 | Tax | `tax` | 9 | 4 |
 | 13 | Payment | `payment` | 5 | 2 |
-| 14 | Project | `project` | 29 | 22 |
+| 14 | Project | `project` | 28 | 23 |
 | 15 | Ticket | `ticket` | 6 | 4 |
-| 16 | Human Resource | `human_resource` | 17 | 17 |
+| 16 | Human Resource | `human_resource` | 16 | 16 |
 | 17 | Document | `document` | 12 | 10 |
 | 18 | Notification | `notification` | 2 | 1 |
 | 19 | Audit | `audit` | 1 | 0 |
 | 20 | Automation | `automation` | 5 | 2 |
 | 21 | Investor | `investor` | 10 | 11 |
-| | **Total** | **21 schemas** | **236** | **195** |
+| 22 | Task | `task` | 2 | 2 |
+| | **Total** | **22 schemas** | **236** | **197** |
 
 The `webhook` module (ADR-0024 Q38) has **no schema and no tables**: it owns
 the inbound provider HTTP edge and hands every call to `payment` through its
@@ -70,8 +71,8 @@ exported webhook service (the WhatsApp provider was removed by ADR-0034).
 
 Table and `Ref:` counts are re-derived from `docs.dbml` on every validation run
 (`validate-dbml.ts`), and the cross-module references are in
-`logical-references.md` (244 logical reference columns, 31 targets, 0
-cross-module `Ref:`, 2026-12-02).
+`logical-references.md` (254 logical reference columns, 32 targets, 0
+cross-module `Ref:`, 2026-12-08).
 ## Module profiles
 
 Source of truth for every table is `docs.dbml`; this section states who owns
@@ -447,7 +448,7 @@ no central code-number module.
 
 ### 14. Project - `project` (was `projects`; absorbs leads, licensing, warranty)
 
-- **Owns** projects and their tasks, phases, milestones, costs, evidence,
+- **Owns** projects and their phases, milestones, costs, evidence,
   handover, daily reports, site assignments, site attendance (field check-ins
   with PostGIS radius verification), KPIs, changes, work plans, leads
   and lead activities/attachments, warranties, and the license tables
@@ -458,22 +459,30 @@ no central code-number module.
   and margin of a project for the investor project-fund settlement, ERP-0254
   (provisional rule R-3, reviewed by Dafrin), `activeProjectOptions` - the inventory stock screens'
   project picker, B-29; `verifiedSiteDays` - accepted site check-ins for
-  HR's freelance pay recap, B-45; `tasksDoneBy` - project tasks done per
-  assignee for HR's weekly/monthly work report, B-44; M09-18:
+  HR's freelance pay recap, B-45; `activeProjectsOf` - which of the given
+  projects are live and `active` (HR's employee portal and finance's advance
+  rule keep the employee's task projects from the task module with it,
+  ADR-0035); M09-18:
   `recordLaborCosts` / `voidLaborCosts` - the `costs` rows of category
   `labor` a freelance wage writes and voids inside HR's transaction, carrying
   HR's accrual journal; `ProjectService.voidCost` refuses a `labor` row and the
-  cost form cannot pick that category; M09-19: `hasTaskInProject` - whether
-  a user holds a task (any status) in a project, checked by finance before an
-  employee files travel costs for it, and `recordTravelCosts` - one `costs`
+  cost form cannot pick that category; M09-19: `recordTravelCosts` - one `costs`
   row per travel line of an approved settlement or claim, written inside
   finance's approval transaction with finance's journal, `source_type`
   `expense_settlement` / `expense_claim` and payment source
   `employee_advance` / `employee_claim`; `ProjectService.voidCost` refuses a
   row with `source_type`).
-  B-45: a task assignee holds `task:update` or is an active employee with a
-  login (`ExportedEmployeeService.activeWorkers`, labelled with placement and
-  employment type); `project.tasks.field_start_time` (KL-9).
+  ADR-0035: tasks moved to the `task` module. The project reads its
+  checklist (detail, customer portal), seeds the stage tasks of a new project
+  (inside the order transaction) and asks for worked tasks (order cancel)
+  only through `ExportedTaskService`; visibility "PIC or a live task" goes
+  through `ProjectInvolvementService` (caller login -> employee through
+  `ExportedEmployeeService.findEmployeeByUserId`, then
+  `ExportedTaskService.taskProjectIds`). `evidence.task_id` is a logical
+  reference into `task.tasks`, checked with `ExportedTaskService.findTask`.
+  For the task module `ExportedProjectService` adds `taskProject` (code,
+  status, kind, PIC and the kind's stages of a project) and
+  `projectIdsLedBy`.
   The
   service-ticket warranty check (`WarrantyService.check`, B-30) reads the
   project certificate, then the unit's own warranty end
@@ -510,10 +519,13 @@ no central code-number module.
 ### 16. Human Resource - `human_resource` (was `hr`)
 
 - **Owns** employees and addresses, attendance, leave types/requests,
-  overtime, tasks, salaries and salary records, schedules, settings, and the
+  overtime, salaries and salary records, schedules, settings, and the
   employee work reports (B-44: `work_reports`, `work_report_photos`,
-  `work_report_reviews`; `work_reports.project_id` / `task_id` are logical
-  references to `project`, checked with `ProjectLookupService.getProject`).
+  `work_report_reviews`; `work_reports.project_id` is a logical reference to
+  `project`, checked with `ProjectLookupService.getProject`; `task_id` one to
+  `task.tasks`, ADR-0035). Tasks done in a period come from
+  `ExportedTaskService.doneCount`; the employee portal's active task projects
+  from `ExportedTaskService.activeTaskProjects` + `ProjectLookupService.activeProjectsOf`.
 - **Contract**: `ExportedEmployeeService` (`findEmployeeById`,
   `findEmployeeByUserId`, `activeWorkers` - B-45 task assignee picker).
   B-45: `employees.placement` (office/field), `employment_type` `freelance`
@@ -607,6 +619,30 @@ no central code-number module.
   `/investors` (admin, `erp+session`) and
   `/investors/portal/v1` (guard `investor-portal`: app role `investor`, active
   investor row).
+
+### 22. Task - `task` (new, ADR-0035, DB-6-1 / BE-7-1)
+
+- **Owns** `tasks` (employee tasks with `project_id` null and project
+  checklist tasks with `stage`, `position`, `field_start_time`; statuses
+  `todo | in_progress | done | cancelled`) and the target-only
+  `task_dependencies` (moved from `project`). Was
+  `human_resource.employee_tasks` and `project.tasks`; the data copy
+  (`20261207233410_erp0330_task_module`) kept every id. Company-wide: no
+  `organization_id`.
+- **Cross-module ids** (nullable, ADR-0014): `tasks.project_id` (checked
+  through `ExportedProjectService.taskProject`: exists, visible, active, the
+  stage is one of its kind) and `tasks.assignee_employee_id` (checked through
+  `ExportedEmployeeService.findEmployeeById`: active; with a login for a
+  project task, B-45); `done_by`, `created_by`, `deleted_by` are `auth.users`
+  ids.
+- **Contract**: `ExportedTaskService` (repository-only, so project, finance
+  and HR read tasks without a service cycle): `seedStageTasks`,
+  `listByProject`, `findTask`, `progressOf`, `hasActiveTask`,
+  `hasTaskInProject`, `doneCount`, `activeTaskProjects`, `taskProjectIds`,
+  `fieldStartTime`, `hasWorkedTask`. HTTP: `/tasks` (guard `erp`,
+  `task:read|create|update|assign`) and `/tasks/me` (guard
+  `employee-portal`). The `task-due` queue reminds the assignee of every open
+  task due tomorrow (`project.task_due` / `task.due`).
 
 ### Not a schema: `webhook`
 

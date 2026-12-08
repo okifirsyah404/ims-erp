@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { TASK_STATUSES } from '@drizzle/schemas/human-resource.schema';
 import { periodSchema } from './hr-records.contract';
 
 /**
@@ -72,17 +71,9 @@ export const myOvertimeListQuerySchema = z.object({
 	period: periodSchema.optional().describe('Only this month, `YYYY-MM`'),
 });
 
-export const myTaskListQuerySchema = z.object({
-	...page,
-	status: z.enum(TASK_STATUSES).optional().describe('Only tasks in this status'),
-});
-
-export const myTaskStatusSchema = z.object({ status: z.enum(TASK_STATUSES).describe('open, done or cancelled') });
-
 export type TMyProfileUpdate = z.output<typeof myProfileUpdateSchema>;
 export type TMyLeaveBody = z.output<typeof myLeaveBodySchema>;
 export type TMyOvertimeBody = z.output<typeof myOvertimeBodySchema>;
 export type TMyAttendanceListQuery = z.output<typeof myAttendanceListQuerySchema>;
 export type TMyLeaveListQuery = z.output<typeof myLeaveListQuerySchema>;
 export type TMyOvertimeListQuery = z.output<typeof myOvertimeListQuerySchema>;
-export type TMyTaskListQuery = z.output<typeof myTaskListQuerySchema>;

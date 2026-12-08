@@ -6,7 +6,7 @@ import { attendances, employeeSalaries, employees, overtimeRequests, schedules }
 import { projects, siteAttendances } from '../../../drizzle/schemas/project.schema';
 import { isProductionEnv } from '../../../config/providers/env';
 import { SEED_ORGANIZATION_SLUG } from './organization.seeder';
-import { DEMO_PROJECT_CODE, DEMO_SITE_RADIUS_METERS } from './project-demo.seeder';
+import { DEMO_PROJECT_CODE, DEMO_SITE_RADIUS_METERS, demoOfficeSiteId } from './project-demo.seeder';
 
 const logger = pino({
 	timestamp: false,
@@ -185,6 +185,7 @@ export async function seedPayrollAttendanceDemo(): Promise<void> {
 		.where(and(eq(projects.code, DEMO_PROJECT_CODE), isNull(projects.deletedAt)))
 		.limit(1);
 	if (project?.picUserId) {
+		const demoSiteId = await demoOfficeSiteId(project.id);
 		await drizzleDB.insert(siteAttendances).values({
 			organizationId: organization.id,
 			projectId: project.id,
@@ -196,6 +197,8 @@ export async function seedPayrollAttendanceDemo(): Promise<void> {
 			longitude: '106.8271530',
 			distanceMeters: '25.00',
 			radiusMeters: DEMO_SITE_RADIUS_METERS,
+			// ERP-0330: measured against the demo office site.
+			siteId: demoSiteId,
 			status: 'verified',
 			selfieKey: 'demo/b39/selfie-placeholder.jpg',
 			selfieContentType: 'image/jpeg',

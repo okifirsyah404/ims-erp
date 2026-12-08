@@ -99,9 +99,6 @@ export const REQUEST_STATUSES = [
 ] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
-export const TASK_STATUSES = ['open', 'done', 'cancelled'] as const;
-export type TaskStatus = (typeof TASK_STATUSES)[number];
-
 export const SALARY_STATUSES = ['draft', 'approved'] as const;
 export type SalaryStatus = (typeof SALARY_STATUSES)[number];
 
@@ -364,39 +361,6 @@ export const overtimeRequests = humanResourceSchema.table(
 		),
 		check('overtime_requests_hours_check', sql`hours > 0 AND hours <= 24`),
 		check('overtime_requests_times_check', sql`(start_time IS NULL) = (end_time IS NULL)`),
-	],
-);
-
-/* ------------------------------------------------------------------------ *
- * human_resource.employee_tasks
- * ------------------------------------------------------------------------ */
-
-export const employeeTasks = humanResourceSchema.table(
-	'employee_tasks',
-	{
-		id: id(),
-		employeeId: uuid('employee_id')
-			.notNull()
-			.references(() => employees.id, { onDelete: 'restrict' }),
-		title: varchar('title', { length: 200 }).notNull(),
-		description: text('description'),
-		dueDate: date('due_date'),
-		status: text('status').$type<TaskStatus>().notNull().default('open'),
-		doneAt: unixTimestampNullable('done_at'),
-		/** Logical reference to auth.users.id — cross-module FK omitted. */
-		createdBy: text('created_by'),
-		...timestamps,
-	},
-	(table) => [
-		index('employee_tasks_employee_id_idx').on(table.employeeId),
-		index('employee_tasks_status_idx').on(table.status),
-		// BE-1: default list sort, plus the due date a user sorts by.
-		index('employee_tasks_created_at_idx').on(table.createdAt),
-		index('employee_tasks_due_date_idx').on(table.dueDate),
-		check(
-			'employee_tasks_status_check',
-			sql`status IN ('open', 'done', 'cancelled')`,
-		),
 	],
 );
 
@@ -750,7 +714,7 @@ export const workReports = humanResourceSchema.table(
 		workDone: text('work_done').notNull(),
 		/** Logical reference to project.projects.id — cross-module FK omitted. */
 		projectId: uuid('project_id'),
-		/** Logical reference to project.tasks.id — cross-module FK omitted. */
+		/** Logical reference to task.tasks.id (ADR-0035) — cross-module FK omitted. */
 		taskId: uuid('task_id'),
 		hoursWorked: numeric('hours_worked', { precision: 5, scale: 2 }).notNull().default('0'),
 		obstacles: text('obstacles'),
@@ -876,10 +840,8 @@ export type TLeaveRequestSelect = typeof leaveRequests.$inferSelect;
 export type TLeaveRequestInsert = typeof leaveRequests.$inferInsert;
 export type TOvertimeRequestSelect = typeof overtimeRequests.$inferSelect;
 export type TOvertimeRequestInsert = typeof overtimeRequests.$inferInsert;
-export type TEmployeeTaskSelect = typeof employeeTasks.$inferSelect;
 export type TScheduleSelect = typeof schedules.$inferSelect;
 export type TScheduleInsert = typeof schedules.$inferInsert;
-export type TEmployeeTaskInsert = typeof employeeTasks.$inferInsert;
 export type TEmployeeSalarySelect = typeof employeeSalaries.$inferSelect;
 export type TEmployeeSalaryInsert = typeof employeeSalaries.$inferInsert;
 export type TEmployeeSalaryRecordSelect =

@@ -4708,3 +4708,18 @@ baris harga 0 dicetak kosong.
   menjadi "SO ‹kode› dibatalkan: ‹alasan›".
 - Dua commit spec yang tertinggal dari squash PR #302 (ganti nama jenis +
   UI/UX, label cetak SPH) dibawa di branch ini.
+
+## 2026-12-08 - ERP-0330 detail proyek: kode selesai, UAT Valid
+
+- Branch `feat/erp-0330-project-detail`. Database (DB-3-3, DB-3-4, DB-3-5,
+  DB-6-1), backend (BE-3-3, BE-3-4, BE-3-5, BE-7-1) dan web-admin (WA-3-1,
+  bagian Proyek di Side Nav) selesai: lokasi proyek dengan peta dan radius
+  (ikut proyek atau sendiri), radius proyek bawaan 50 m, periode instalasi
+  terisi dari tahap, kartu Garansi dan Lisensi di detail proyek, kontrak di
+  bawah proyek, semua tugas di modul `task` baru.
+- UAT browser `5-pengerjaan/uat/ERP-0330.md`: 9 langkah Valid. Temuan
+  ERP-0330-F1 (ubah proyek ditolak karena PIC lama), F2 (peta menutupi bar
+  tahap dan tombol Simpan), F3 (tabel lokasi terlalu lebar), F4 (pesan titik
+  tidak hilang) sudah diperbaiki.
+- Catatan di luar tugas: nomor garansi proyek `DEMO/PRJ/B40/0001` gagal
+  karena kode pelanggan seed terlalu panjang.

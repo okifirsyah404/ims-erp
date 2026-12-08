@@ -483,7 +483,8 @@ const hr = {
 	'documents.status.void': 'Void',
 	'documents.status.expired': 'Expired',
 	'documents.status.archived': 'Archived',
-	'taskStatus.open': 'Open',
+	'taskStatus.todo': 'To do',
+	'taskStatus.in_progress': 'In progress',
 	'taskStatus.done': 'Done',
 	'taskStatus.cancelled': 'Cancelled',
 

@@ -67,6 +67,8 @@ export interface IDeliveryNoteRepository {
 	shippedValues(orderId: string): Promise<TShippedNoteValue[]>;
 	/** Lines of the order's shipped / delivered notes, oldest first. */
 	shippedLines(orderId: string): Promise<TDeliveryNoteItemSelect[]>;
+	/** BE-3-5: ids of the product units recorded on the shipped / delivered notes of these orders. */
+	shippedProductUnitIds(orderIds: string[]): Promise<string[]>;
 	/** The latest shipped / delivered line carrying this serial, with its order and customer. */
 	findShipmentBySerial(serialNumber: string): Promise<TSerialShipment | null>;
 }

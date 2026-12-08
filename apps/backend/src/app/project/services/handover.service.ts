@@ -1,3 +1,5 @@
+import { PROJECT_INVOLVEMENT_SERVICE_TOKEN } from '../constants/di';
+import type { ProjectInvolvementService } from './project-involvement.service';
 import { PROJECT_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import { COMPANY_SERVICE_TOKEN } from '@app/company';
 import type { CompanyService } from '@app/company';
@@ -12,7 +14,8 @@ import type { THandoverSelect, TProjectSelect } from '@drizzle/schemas/project.s
 import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
 import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
-import { HANDOVER_REPOSITORY_TOKEN, PROJECT_SERVICE_TOKEN } from '../constants/di';
+import { HANDOVER_REPOSITORY_TOKEN, PROJECT_SERVICE_TOKEN, PROJECT_SITE_SERVICE_TOKEN } from '../constants/di';
+import type { ProjectSiteService } from './project-site.service';
 import type { TBastBodyRequest } from '../contracts/handover.contract';
 import type { IHandoverRepository, TBastData, TBastRow } from '../contracts/handover.repository.interface';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -47,6 +50,12 @@ export class HandoverService {
 		/** P7-5: document number + write in one transaction; optional for unit tests built by hand. */
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
+		/** DB-3-3: the site name of the BAST comes from the project's default site. */
+		@inject(PROJECT_SITE_SERVICE_TOKEN)
+		private readonly sites?: Pick<ProjectSiteService, 'siteName'>,
+		/** ADR-0035: PIC or a live task in the task module. */
+		@inject(PROJECT_INVOLVEMENT_SERVICE_TOKEN)
+		private readonly involvement?: Pick<ProjectInvolvementService, 'of'>,
 	) {}
 
 	// Contract for After-Sales -------------------------------------------------
@@ -64,8 +73,9 @@ export class HandoverService {
 	// BAST ---------------------------------------------------------------------
 
 	/** BASTs across the projects visible to the caller. */
-	listAll(ctx: TProjectContext, query: { page: number; limit: number; search?: string }): Promise<TPaginationResult<TBastRow>> {
-		return this.basts.paginate({ ...query, involvedUserId: ctx.canViewAll ? undefined : ctx.actorUserId });
+	async listAll(ctx: TProjectContext, query: { page: number; limit: number; search?: string }): Promise<TPaginationResult<TBastRow>> {
+		const involved = ctx.canViewAll ? undefined : ((await this.involvement?.of(ctx.actorUserId)) ?? { userId: ctx.actorUserId, projectIds: [] });
+		return this.basts.paginate({ ...query, involved });
 	}
 
 	async list(ctx: TProjectContext, projectId: string): Promise<THandoverSelect[]> {
@@ -87,11 +97,12 @@ export class HandoverService {
 		// matching prefill is simply blank.
 		const orderId = project.orderId;
 		const picUserId = project.picUserId;
-		const [order, lines, profile, pic] = await Promise.all([
+		const [order, lines, profile, pic, siteName] = await Promise.all([
 			orderId ? this.sales.getOrder(orderId) : Promise.resolve(null),
 			orderId ? this.sales.orderLines(orderId) : Promise.resolve([]),
 			this.profile.get(),
 			picUserId ? this.users.getUser(picUserId) : Promise.resolve(null),
+			this.sites ? this.sites.siteName(project.id) : Promise.resolve(null),
 		]);
 		const items = lines.map((line) => ({
 			description: line.name,
@@ -108,7 +119,7 @@ export class HandoverService {
 			secondPartyTitle: 'Project Manager',
 			contractNumber: order?.customerPoNumber ?? null,
 			workTitle: project.title,
-			projectName: project.siteName,
+			projectName: siteName,
 			items: items.length > 0 ? items : [{ description: project.title, volume: '1 Lot', remarks: BAST_ITEM_REMARK }],
 			scope: DEFAULT_BAST_SCOPE,
 		};

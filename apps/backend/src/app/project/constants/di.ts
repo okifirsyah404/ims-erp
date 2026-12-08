@@ -8,6 +8,7 @@
  * and resolutions type-check against the contract.
  */
 import type { InjectionToken } from 'tsyringe';
+import type { ProjectInvolvementService } from '../services/project-involvement.service';
 import type { IApiKeyIssuer } from '../adapters/better-auth-api-keys';
 import type { IHandoverRepository } from '../contracts/handover.repository.interface';
 import type {
@@ -20,6 +21,8 @@ import type { ILicenseApiRepository } from '../contracts/license-api.contract';
 import type { ILicensingRepository } from '../contracts/licensing.contract';
 import type { IProjectRepository } from '../contracts/project.repository.interface';
 import type { ISiteAttendanceRepository } from '../contracts/site-attendance.repository.interface';
+import type { IProjectSiteRepository } from '../contracts/project-site.repository.interface';
+import type { ProjectSiteService } from '../services/project-site.service';
 import type { IWarrantyRepository } from '../contracts/warranty.contract';
 import type { ProjectCodeNumberingRepository } from '../repositories/code-numbering.repository';
 import type { HandoverService } from '../services/handover.service';
@@ -59,6 +62,9 @@ export const PROJECT_SERVICE_TOKEN: InjectionToken<ProjectService> = Symbol('PRO
 export const PORTAL_PROJECT_SERVICE_TOKEN: InjectionToken<PortalProjectService> = Symbol('PORTAL_PROJECT_SERVICE_TOKEN');
 
 /** Field attendance at project sites (Phase B): PostGIS radius check, selfie. */
+/** DB-3-3: the site locations of a project (`project.project_sites` + location addresses). */
+export const PROJECT_SITE_REPOSITORY_TOKEN: InjectionToken<IProjectSiteRepository> = Symbol('PROJECT_SITE_REPOSITORY');
+export const PROJECT_SITE_SERVICE_TOKEN: InjectionToken<ProjectSiteService> = Symbol('PROJECT_SITE_SERVICE');
 export const SITE_ATTENDANCE_REPOSITORY_TOKEN: InjectionToken<ISiteAttendanceRepository> = Symbol('SITE_ATTENDANCE_REPOSITORY');
 export const SITE_ATTENDANCE_SERVICE_TOKEN: InjectionToken<SiteAttendanceService> = Symbol('SITE_ATTENDANCE_SERVICE');
 /** B-48 (BP-2): daily meal allowance from verified site visits. */
@@ -99,3 +105,6 @@ export const PROJECT_CODE_NUMBERING_REPOSITORY_TOKEN: InjectionToken<ProjectCode
 export const PROJECT_NUMBERING_SERVICE_TOKEN: InjectionToken<ProjectNumberingService> =
 	Symbol('PROJECT_NUMBERING_SERVICE');
 
+
+/** ADR-0035: who leads or works on which project (PIC or a live task in the task module). */
+export const PROJECT_INVOLVEMENT_SERVICE_TOKEN: InjectionToken<ProjectInvolvementService> = Symbol('PROJECT_INVOLVEMENT_SERVICE');

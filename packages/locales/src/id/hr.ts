@@ -483,7 +483,8 @@ const hr_ = {
 	'documents.status.void': 'Dibatalkan',
 	'documents.status.expired': 'Kedaluwarsa',
 	'documents.status.archived': 'Diarsipkan',
-	'taskStatus.open': 'Terbuka',
+	'taskStatus.todo': 'Belum dikerjakan',
+	'taskStatus.in_progress': 'Sedang dikerjakan',
 	'taskStatus.done': 'Selesai',
 	'taskStatus.cancelled': 'Dibatalkan',
 

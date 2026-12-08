@@ -67,7 +67,8 @@ const employee = {
 	'tasks.markDone': 'Mark done',
 	'tasks.reopen': 'Reopen',
 	'tasks.due': 'Due {{date}}',
-	'tasks.status.open': 'Open',
+	'tasks.status.todo': 'To do',
+	'tasks.status.in_progress': 'In progress',
 	'tasks.status.done': 'Done',
 	'tasks.status.cancelled': 'Cancelled',
 
@@ -146,6 +147,7 @@ const employee = {
 	'projects.task.todo': 'To do',
 	'projects.task.in_progress': 'In progress',
 	'projects.task.done': 'Done',
+	'projects.task.cancelled': 'Cancelled',
 	'projects.tasks': 'Tasks',
 	'projects.noTasks': 'No task yet',
 	'projects.addTask': 'Add task',

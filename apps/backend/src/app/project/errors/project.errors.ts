@@ -49,12 +49,11 @@ export class ProjectPicRequiredError extends AppError {
 	}
 }
 
-/** The chosen person cannot lead projects or work tasks. */
+/** The chosen person cannot lead projects. */
 export class ProjectStaffError extends AppError {
-	constructor(kind: 'pic' | 'assignee') {
+	constructor(kind: 'pic') {
 		const messages = {
 			pic: 'The PIC must be a member who can manage projects',
-			assignee: 'Tasks can only go to members who can work on tasks',
 		};
 		super(422, `projects.staff.${kind}` as const, messages[kind]);
 	}
@@ -83,9 +82,8 @@ export class ProjectChildNotFoundError extends AppError {
 
 /** Only the assignee (or `task:assign`) moves a task; only the uploader (or a manager) removes a file. */
 export class ProjectForbiddenError extends AppError {
-	constructor(kind: 'task' | 'evidence' | 'pic') {
+	constructor(kind: 'evidence' | 'pic') {
 		const messages = {
-			task: 'Only the assignee or a project manager can update this task',
 			evidence: 'Only the uploader or a project manager can remove this file',
 			pic: 'Only the project person in charge can do this',
 		};
@@ -146,28 +144,46 @@ export class BastNotFoundError extends AppError {
 
 // Field attendance (employee portal Phase B) -------------------------------
 
-/** The project has no site coordinates, so no radius can be checked. */
-export class ProjectSiteCoordinatesError extends AppError {
+/** DB-3-3: the project site does not exist in this project (or was removed). */
+export class ProjectSiteNotFoundError extends AppError {
 	constructor() {
-		super(
-			422,
-			'projects.siteCoordinates' as const,
-			'This project has no site coordinates; ask an administrator to fill its site address',
-		);
+		super(404, 'projects.siteNotFound', 'Site not found in this project');
+	}
+}
+
+/** DB-3-3: the site has no address yet, so it cannot be the default site. */
+export class ProjectSiteAddressError extends AppError {
+	constructor() {
+		super(422, 'projects.siteAddress', 'This site has no address yet; edit it and set the address and the map point');
+	}
+}
+
+/** DB-3-3: a project or site radius outside 1..max metres (the service check behind the request schema). */
+export class ProjectRadiusError extends AppError {
+	constructor(max: number) {
+		super(422, 'projects.radius', `The radius must be a whole number of metres from 1 to ${max}`, { max });
+	}
+}
+
+/** DB-3-5: the installation cannot finish before it starts. */
+export class ProjectInstallationPeriodError extends AppError {
+	constructor() {
+		super(422, 'projects.installationPeriod', 'The installation cannot finish before it starts');
 	}
 }
 
 /**
- * The phone is outside the site radius (OG1 check-in, PK-1 check-out): the
- * visit is refused and nothing is stored (PH-PORTAL, Dafrin 2026-12-01).
+ * The phone is outside the radius of every active site (OG1 check-in, PK-1
+ * check-out): the visit is refused and nothing is stored (PH-PORTAL, Dafrin
+ * 2026-12-01). BE-3-3: the message names the nearest site and its radius.
  */
 export class SiteOutOfRangeError extends AppError {
-	constructor(kind: 'checkIn' | 'checkOut', distance: number, radius: number, project: string) {
+	constructor(kind: 'checkIn' | 'checkOut', distance: number, radius: number, project: string, site: string) {
 		super(
 			422,
 			`projects.siteAttendance.outOfRange.${kind}` as const,
-			`You are ${Math.round(distance)} m from ${project} (limit ${radius} m)`,
-			{ distance: Math.round(distance), radius, project },
+			`You are ${Math.round(distance)} m from ${site} (${project}, limit ${radius} m)`,
+			{ distance: Math.round(distance), radius, project, site },
 		);
 	}
 }

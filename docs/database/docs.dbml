@@ -1,6 +1,6 @@
 Project "ENTRAGATE ERP" {
   database_type: 'PostgreSQL'
-  Note: "Canonical persistence contract for ENTRAGATE ERP (ADR-0024 baseline v2). 21 Postgres schemas for 23 modules: 21 modules own one schema each (product and warehouse were split out of inventory by ADR-0026; investor was added by ADR-0033), `auth` is shared by the `user` and `organization` modules because Better Auth owns it, and the `webhook` module owns no schema at all. Module isolation is a hard rule: a Ref may only connect tables owned by the same schema, and every module owns exactly one schema. Cross-module links are nullable logical id columns plus a column note (ADR-0014), never a foreign key. Datetimes are unix milliseconds in bigint. Money is exact integer IDR minor units in bigint plus a currency_code column. Tenant scope is organization_id (text, references auth.organizations.id logically). Soft delete is deleted_at (bigint, nullable) on every business table except append-only ledgers and projections, which document their exemption in their table note. Status vocabularies are text guarded by Checks blocks, never native enums. Document numbering is one `<schema>.code_numberings` table per schema that allocates codes (ADR-0024 Q6) - there is no shared code_number schema. Partial unique indexes for soft-deleted codes are implemented directly in the Drizzle schema files, which DBML cannot express. Composite tenant foreign keys are not used: the tenant match of a row and the rows it references is enforced by the owning module's resolve/assert contract methods. Better Auth owned tables (auth.users, auth.sessions, auth.accounts, auth.verifications, auth.organizations, auth.members, auth.invitations, auth.passkeys, auth.apikeys) are the exception to the soft-delete rule: only auth.users and auth.organizations carry deleted_at, the rest are hard deleted by Better Auth itself, so their tables must never gain a deleted_at column nor be queried with one. Tables marked `status: target` in their Note are listed by the owner but not built yet (ADR-0024 Q22)."
+  Note: "Canonical persistence contract for ENTRAGATE ERP (ADR-0024 baseline v2). 22 Postgres schemas for 24 modules: 22 modules own one schema each (product and warehouse were split out of inventory by ADR-0026; investor was added by ADR-0033; task was added by ADR-0035), `auth` is shared by the `user` and `organization` modules because Better Auth owns it, and the `webhook` module owns no schema at all. Module isolation is a hard rule: a Ref may only connect tables owned by the same schema, and every module owns exactly one schema. Cross-module links are nullable logical id columns plus a column note (ADR-0014), never a foreign key. Datetimes are unix milliseconds in bigint. Money is exact integer IDR minor units in bigint plus a currency_code column. Tenant scope is organization_id (text, references auth.organizations.id logically). Soft delete is deleted_at (bigint, nullable) on every business table except append-only ledgers and projections, which document their exemption in their table note. Status vocabularies are text guarded by Checks blocks, never native enums. Document numbering is one `<schema>.code_numberings` table per schema that allocates codes (ADR-0024 Q6) - there is no shared code_number schema. Partial unique indexes for soft-deleted codes are implemented directly in the Drizzle schema files, which DBML cannot express. Composite tenant foreign keys are not used: the tenant match of a row and the rows it references is enforced by the owning module's resolve/assert contract methods. Better Auth owned tables (auth.users, auth.sessions, auth.accounts, auth.verifications, auth.organizations, auth.members, auth.invitations, auth.passkeys, auth.apikeys) are the exception to the soft-delete rule: only auth.users and auth.organizations carry deleted_at, the rest are hard deleted by Better Auth itself, so their tables must never gain a deleted_at column nor be queried with one. Tables marked `status: target` in their Note are listed by the owner but not built yet (ADR-0024 Q22)."
 }
 
 TableGroup "Identity" {
@@ -183,7 +183,6 @@ TableGroup "Payment" {
 
 TableGroup "Project" {
   project.projects
-  project.tasks
   project.evidence
   project.costs
   project.handover
@@ -199,7 +198,6 @@ TableGroup "Project" {
   project.license_api_keys
   project.types
   project.phases
-  project.task_dependencies
   project.milestones
   project.daily_reports
   project.site_assignments
@@ -227,7 +225,6 @@ TableGroup "Human Resource" {
   human_resource.leave_types
   human_resource.leave_requests
   human_resource.overtime_requests
-  human_resource.employee_tasks
   human_resource.employee_salaries
   human_resource.employee_salary_records
   human_resource.schedules
@@ -246,6 +243,11 @@ TableGroup "Investor" {
   investor.project_fund_settlements
   investor.reports
   investor.code_numberings
+}
+
+TableGroup "Task" {
+  task.tasks
+  task.task_dependencies
 }
 
 TableGroup "Document" {
@@ -4840,7 +4842,9 @@ Table project.projects {
   lead_id uuid [note: "Logical reference to project.leads.id, the lead that produced the deal."]
   customer_name text [not null, note: "Snapshot of the customer name."]
   title text [not null]
-  site_name varchar(200)
+  attendance_radius_meters integer [not null, default: 50, note: "DB-3-3 (ERP-0330): site check-in radius in metres for every site of the project without its own radius (project.project_sites.attendance_radius_meters). The unit (m / km) is presentation only. The service caps it at 10000 m."]
+  installation_started_at bigint [note: "DB-3-5 (ERP-0330): when the installation started (unix ms). Set when the project enters the installation stage; editable."]
+  installation_finished_at bigint [note: "DB-3-5 (ERP-0330): when the installation finished (unix ms). Set when the project leaves the installation stage; editable. Both are copied to the product units delivered for the project (product.product_units, through the product contract; a unit value edited by hand is kept)."]
   contract_value bigint [not null, default: 0, note: "The creating order's grand total incl. VAT, plus the totals of the live orders that joined the project (IDR minor units)."]
   project_kind text [not null, default: 'with_installation', note: "DB-3-6 (ERP-0328): with_installation (preparation, delivery, installation, testing, training, handover, warranty; closes with function test, training and signed BAST) or without_installation (preparation, delivery, handover, warranty; closes with a signed BAST). Taken from the creating order; changeable by project:update under the kind-change rules."]
   pic_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted. Must hold project:update. Null until assigned (first PIC = the lead owner when they hold project:update); required before closing."]
@@ -4874,41 +4878,35 @@ Table project.projects {
     `project_kind IN ('with_installation', 'without_installation')`
     `contract_value >= 0`
     `target_end_date IS NULL OR target_start_date IS NULL OR target_end_date >= target_start_date`
+    `attendance_radius_meters > 0`
+    `installation_finished_at IS NULL OR installation_started_at IS NULL OR installation_finished_at >= installation_started_at`
   }
 }
 
-Table project.tasks {
+Table project.project_sites {
   id uuid [pk, default: `uuidv7()`]
-  project_id uuid [not null, note: "Same-module reference to project.projects.id; no FK by design (module-ownership §9), validated by the Projects service."]
-  position integer [not null, default: 0]
-  title text [not null]
-  stage text [not null]
-  assignee_user_id text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted. Must hold task:update or be an active employee with a login (B-45, KL-9)."]
-  due_date date
-  field_start_time varchar(5) [note: "B-45 (KL-9): optional field start time HH:MM (Asia/Jakarta); lateness that day is measured from it to the site check-in."]
-  status text [not null, default: 'todo']
-  done_by text [note: "Logical reference to auth.users.id."]
-  done_at bigint
-  created_by text [note: "Logical reference to auth.users.id."]
-  deleted_by text [note: "Logical reference to auth.users.id."]
+  project_id uuid [not null, note: "The project the site belongs to."]
+  address_id uuid [note: "Logical reference to location.addresses.id (owner_type = 'project', owner_id = project_id, tags include 'site'). Cross-module FK intentionally omitted. Validated through the Location module contract (AddressService). The address carries the point and the default tag."]
+  label varchar(100) [not null, note: "Site name shown to staff (e.g. 'Gedung A')."]
+  attendance_radius_meters integer [note: "Own check-in radius in metres; NULL = follows project.projects.attendance_radius_meters. Effective radius = coalesce(site, project). The service caps it at 10000 m."]
+  is_active boolean [not null, default: true, note: "Inactive sites are not measured at check-in."]
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Checklist task of a project (was projects.project_tasks); a new project gets one task per stage up to handover."
+  Note: "DB-3-3 (ERP-0330): the site locations of a project, each with an address and a map point. Check-in measures against every active site with a point and records the nearest accepted one on project.site_attendances.site_id. Created with its location.addresses row in one service transaction."
   Indexes {
-    (project_id, position) [name: 'tasks_project_position_idx']
-    assignee_user_id [name: 'tasks_assignee_user_id_idx']
+    project_id [name: 'project_sites_project_id_idx']
+    (project_id, address_id) [unique, name: 'project_sites_address_uq', note: 'WHERE deleted_at IS NULL']
   }
   Checks {
-    `status IN ('todo', 'in_progress', 'done')`
-    `stage IN ('preparation', 'delivery', 'installation', 'testing', 'training', 'handover', 'warranty')`
+    `attendance_radius_meters IS NULL OR attendance_radius_meters > 0`
   }
 }
 
 Table project.evidence {
   id uuid [pk, default: `uuidv7()`]
   project_id uuid [not null]
-  task_id uuid [note: "Same-module reference to project.tasks.id; no FK by design."]
+  task_id uuid [note: "Logical reference to task.tasks.id. Cross-module FK intentionally omitted. Validated through the Task module contract (ExportedTaskService)."]
   kind text [not null]
   storage_key text [not null, note: "Object storage key; files are read through short-lived presigned URLs."]
   file_name varchar(200) [not null]
@@ -5165,6 +5163,7 @@ Table project.license_contracts {
   license_application_id uuid [not null]
   package_name varchar(200) [note: "Edition / plan as sold."]
   order_id uuid [note: "Logical reference to sale.orders.id. Cross-module FK intentionally omitted. Validated through the Sale module contract. Billing stays in the sales flow."]
+  project_id uuid [note: "DB-3-4 (ERP-0330): the project the contract belongs to. Required by the service on every new contract (customer and order come from the project) and copied to a renewal; NULL only for rows that could not be backfilled. Cannot change on update."]
   start_date date
   end_date date [note: "Null = perpetual. Expired and due are derived from it, never stored."]
   billing_cycle text [not null, default: 'annual']
@@ -5182,9 +5181,10 @@ Table project.license_contracts {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "Licensing contract with a customer, company-wide. Was licensing.license_contracts; sales_order_id renamed order_id. A renewal is a new draft contract; activating it marks the old one renewed. Grace period after end_date: 7 days, derived, never stored."
+  Note: "Licensing contract with a customer, company-wide. Was licensing.license_contracts; sales_order_id renamed order_id. The contract belongs to a project (project_id, DB-3-4); a renewal copies the project. A renewal is a new draft contract; activating it marks the old one renewed. Grace period after end_date: 7 days, derived, never stored."
   Indexes {
     customer_id [name: 'license_contracts_customer_id_idx']
+    project_id [name: 'license_contracts_project_id_idx']
     license_application_id [name: 'license_contracts_application_id_idx']
     status [name: 'license_contracts_status_idx']
     end_date [name: 'license_contracts_end_date_idx']
@@ -5339,26 +5339,6 @@ Table project.phases {
   }
 }
 
-Table project.task_dependencies {
-  id uuid [pk, default: `uuidv7()`]
-  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
-  task_id uuid [not null]
-  depends_on_task_id uuid [not null]
-  dependency_type text [not null, default: 'finish_to_start']
-  lag_days integer [not null, default: 0]
-  created_at bigint [not null]
-  updated_at bigint
-  deleted_at bigint
-  Note: "status: target. Dependency between two tasks of the same project."
-  Indexes {
-    (task_id, depends_on_task_id) [unique, name: 'task_dependencies_uq']
-  }
-  Checks {
-    `dependency_type IN ('finish_to_start', 'start_to_start', 'finish_to_finish', 'start_to_finish')`
-    `task_id <> depends_on_task_id`
-  }
-}
-
 Table project.milestones {
   id uuid [pk, default: `uuidv7()`]
   organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
@@ -5388,7 +5368,7 @@ Table project.daily_reports {
   organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
   code varchar(32) [not null]
   project_id uuid [not null]
-  task_id uuid
+  task_id uuid [note: "Logical reference to task.tasks.id. Cross-module FK intentionally omitted. Validated through the Task module contract (ExportedTaskService)."]
   technician_employee_id uuid [note: "Logical reference to human_resource.employees.id. Cross-module FK intentionally omitted. Validated through the Human Resource module contract."]
   report_date date [not null]
   work_description text
@@ -5550,6 +5530,7 @@ Table project.site_attendances {
   id uuid [pk, default: `uuidv7()`]
   organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted."]
   project_id uuid [not null, note: "Same-module reference to project.projects.id (validated by the service, no FK by design)."]
+  site_id uuid [note: "DB-3-3 (ERP-0330): the project site the visit was measured against (the nearest accepted active site). NULL for a visit on a project without a site point (no_site_point) and for rows from before sites existed that could not be matched."]
   employee_id uuid [not null, note: "Logical reference to human_resource.employees.id. Cross-module FK intentionally omitted."]
   user_id text [not null, note: "Logical reference to auth.users.id; the device owner who checked in."]
   business_date date [not null, note: "Jakarta business date of the check-in."]
@@ -5560,9 +5541,10 @@ Table project.site_attendances {
   accuracy_meters numeric(8,2) [note: "Device-reported GPS accuracy in metres."]
   check_out_latitude numeric(10,7)
   check_out_longitude numeric(10,7)
-  distance_meters numeric(10,2) [not null, note: "Metres from the project site at check-in, computed by PostGIS (ST_Distance on geography)."]
-  radius_meters integer [not null, note: "Radius in force at check-in (project.settings site_radius_meters, default 100)."]
-  status text [not null, note: "verified when the phone was inside the radius, out_of_range otherwise; the row is kept either way."]
+  distance_meters numeric(10,2) [note: "Metres from the site at check-in, computed by PostGIS (ST_Distance on geography) in the location module. NULL when no_site_point."]
+  radius_meters integer [note: "Snapshot of the effective radius at check-in: coalesce(project_sites.attendance_radius_meters, projects.attendance_radius_meters). A later radius change does not rewrite it. NULL when no_site_point. Rows from before ERP-0330 keep their 100 m snapshot."]
+  no_site_point boolean [not null, default: false, note: "B-49 (DB-3-3, ERP-0330): the project had no active site with a point at check-in; the visit was accepted (selfie and GPS kept) and is flagged for review. site_id, distance_meters and radius_meters are NULL then."]
+  status text [not null, note: "verified when the visit was accepted (inside the radius, or no_site_point), out_of_range only on rows from before refusals (2026-12-01)."]
   selfie_key text [not null, note: "Object-storage key of the mandatory check-in selfie."]
   selfie_content_type varchar(100) [not null]
   note varchar(500)
@@ -5570,16 +5552,19 @@ Table project.site_attendances {
   created_at bigint [not null]
   updated_at bigint [not null]
   deleted_at bigint
-  Note: "One row per site check-in by an employee (employee portal Phase B). PostGIS supplies the distance and the radius test; coordinates stay plain numeric columns so every other reader needs no GIS type. Unique (project_id, employee_id, business_date) among live rows: one visit per site per day."
+  Note: "One row per site check-in by an employee (employee portal Phase B). PostGIS supplies the distance (location module, AddressService.measureDistances); the service accepts the nearest active site whose distance is within its effective radius. Coordinates stay plain numeric columns so every other reader needs no GIS type. Unique (project_id, employee_id, business_date) among live rows: one visit per project per employee per day, whichever site was used."
   Indexes {
     (project_id, business_date) [name: 'site_attendances_project_date_idx']
+    site_id [name: 'site_attendances_site_id_idx']
     (employee_id, business_date) [name: 'site_attendances_employee_date_idx']
     organization_id [name: 'site_attendances_organization_id_idx']
     (project_id, employee_id, business_date) [unique, name: 'site_attendances_day_uq', note: 'WHERE deleted_at IS NULL']
   }
   Checks {
     `status IN ('verified', 'out_of_range')`
-    `distance_meters >= 0 AND radius_meters > 0`
+    `(distance_meters IS NULL OR distance_meters >= 0) AND (radius_meters IS NULL OR radius_meters > 0)`
+    `NOT no_site_point OR (site_id IS NULL AND distance_meters IS NULL AND radius_meters IS NULL)`
+    `no_site_point OR (distance_meters IS NOT NULL AND radius_meters IS NOT NULL)`
     `check_out_at IS NULL OR check_out_at >= check_in_at`
     `latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180`
     `meal_zone IS NULL OR meal_zone IN ('in_town', 'out_of_town')`
@@ -5632,6 +5617,9 @@ Ref: project.warranties.project_id > project.projects.id [delete: restrict]
 Ref: project.warranties.handover_id > project.handover.id [delete: restrict]
 Ref: project.license_contracts.license_application_id > project.license_applications.id [delete: restrict]
 Ref: project.license_contracts.renewed_from_contract_id > project.license_contracts.id [delete: set null]
+Ref: project.license_contracts.project_id > project.projects.id [delete: restrict]
+Ref: project.project_sites.project_id > project.projects.id [delete: restrict]
+Ref: project.site_attendances.site_id > project.project_sites.id [delete: restrict]
 Ref: project.license_keys.license_contract_id > project.license_contracts.id [delete: restrict]
 Ref: project.license_activations.license_key_id > project.license_keys.id [delete: restrict]
 Ref: project.license_events.license_key_id > project.license_keys.id [delete: restrict]
@@ -5639,8 +5627,6 @@ Ref: project.license_events.license_contract_id > project.license_contracts.id [
 Ref: project.license_events.license_api_key_id > project.license_api_keys.id [delete: restrict]
 Ref: project.license_api_keys.license_application_id > project.license_applications.id [delete: restrict]
 Ref: project.phases.project_id > project.projects.id [delete: cascade]
-Ref: project.task_dependencies.task_id > project.tasks.id [delete: cascade]
-Ref: project.task_dependencies.depends_on_task_id > project.tasks.id [delete: restrict]
 Ref: project.milestones.project_id > project.projects.id [delete: cascade]
 Ref: project.daily_reports.project_id > project.projects.id [delete: cascade]
 Ref: project.site_assignments.project_id > project.projects.id [delete: cascade]
@@ -5991,7 +5977,7 @@ Table human_resource.work_reports {
   report_date date [not null, note: "Jakarta business date the report covers. Filled on the day or caught up at most 2 days later (B-44, LK-3)."]
   work_done text [not null, note: "What the employee worked on (LK-2)."]
   project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted. Validated through the Project module contract."]
-  task_id uuid [note: "Logical reference to project.tasks.id. Cross-module FK intentionally omitted. Validated through the Project module contract."]
+  task_id uuid [note: "Logical reference to task.tasks.id. Cross-module FK intentionally omitted. Validated through the Task module contract (ExportedTaskService)."]
   hours_worked numeric(5,2) [not null, default: 0]
   obstacles text
   plan_tomorrow text
@@ -6061,30 +6047,6 @@ Table human_resource.work_report_reviews {
     `score_timeliness IS NULL OR score_timeliness BETWEEN 1 AND 5`
     `score_quality IS NULL OR score_quality BETWEEN 1 AND 5`
     `score_completeness IS NULL OR score_completeness BETWEEN 1 AND 5`
-  }
-}
-
-Table human_resource.employee_tasks {
-  id uuid [pk, default: `uuidv7()`]
-  employee_id uuid [not null]
-  title varchar(200) [not null]
-  description text
-  due_date date
-  status text [not null, default: 'open']
-  done_at bigint
-  created_by text [note: "Logical reference to auth.users.id."]
-  created_at bigint [not null]
-  updated_at bigint [not null]
-  deleted_at bigint
-  Note: "Simple task assigned to an employee outside projects; project tasks live in project.tasks."
-  Indexes {
-    employee_id [name: 'employee_tasks_employee_id_idx']
-    status [name: 'employee_tasks_status_idx']
-    created_at [name: 'employee_tasks_created_at_idx']
-    due_date [name: 'employee_tasks_due_date_idx']
-  }
-  Checks {
-    `status IN ('open', 'done', 'cancelled')`
   }
 }
 
@@ -6321,7 +6283,6 @@ Ref: human_resource.attendances.leave_request_id > human_resource.leave_requests
 Ref: human_resource.leave_requests.leave_type_id > human_resource.leave_types.id [delete: restrict]
 Ref: human_resource.leave_requests.employee_id > human_resource.employees.id [delete: restrict]
 Ref: human_resource.overtime_requests.employee_id > human_resource.employees.id [delete: restrict]
-Ref: human_resource.employee_tasks.employee_id > human_resource.employees.id [delete: restrict]
 Ref: human_resource.employee_salaries.employee_id > human_resource.employees.id [delete: cascade]
 Ref: human_resource.employee_salary_records.employee_id > human_resource.employees.id [delete: restrict]
 Ref: human_resource.schedules.employee_id > human_resource.employees.id [delete: restrict]
@@ -6702,6 +6663,71 @@ Ref: investor.profit_sharing_lines.agreement_id > investor.agreements.id [delete
 Ref: investor.project_fund_settlements.agreement_id > investor.agreements.id [delete: restrict]
 Ref: investor.project_fund_settlements.investor_id > investor.investors.id [delete: restrict]
 Ref: investor.project_fund_settlements.period_id > investor.profit_sharing_periods.id [delete: restrict]
+
+// ---------------------------------------------------------------------------
+// MODULE: Task  (schema: task, new; ADR-0035). Every task of the ERP: employee
+// tasks outside projects (project_id null) and the checklist tasks of a
+// project (project_id set, with stage, position and field start time). Was
+// human_resource.employee_tasks and project.tasks (DB-6-1, ids kept).
+// Company-wide: no organization_id (single organization, ADR-0031). Project
+// and employee links are nullable logical ids checked through the project and
+// human resource contracts; same-module references are real FKs.
+// ---------------------------------------------------------------------------
+
+Table task.tasks {
+  id uuid [pk, default: `uuidv7()`]
+  project_id uuid [note: "Logical reference to project.projects.id. Cross-module FK intentionally omitted. Validated through the Project module contract (ExportedProjectService). Null = an employee task outside projects."]
+  assignee_employee_id uuid [note: "Logical reference to human_resource.employees.id. Cross-module FK intentionally omitted. Validated through the Human Resource module contract: an active employee (with a login for a project task, B-45)."]
+  title varchar(200) [not null]
+  description text
+  due_date date [note: "Jakarta business date; the task-due queue reminds the assignee the day before."]
+  stage text [note: "Project stage the task belongs to; only with a project."]
+  position integer [note: "Order inside the project checklist; only with a project."]
+  field_start_time varchar(5) [note: "B-45 (KL-9): optional field start time HH:MM (Asia/Jakarta); only with a project. Lateness that day is measured from it to the site check-in."]
+  status text [not null, default: 'todo']
+  done_by text [note: "Logical reference to auth.users.id. Who marked the task done."]
+  done_at bigint
+  created_by text [note: "Logical reference to auth.users.id."]
+  deleted_by text [note: "Logical reference to auth.users.id."]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "One task of an employee or of a project (ADR-0035). A new project gets one task per stage of its kind. Done stamps done_by and done_at; any other status clears them."
+  Indexes {
+    (project_id, position) [name: 'tasks_project_position_idx']
+    assignee_employee_id [name: 'tasks_assignee_employee_id_idx']
+    (status, due_date) [name: 'tasks_status_due_date_idx']
+    created_at [name: 'tasks_created_at_idx']
+  }
+  Checks {
+    `status IN ('todo', 'in_progress', 'done', 'cancelled')`
+    `stage IS NULL OR stage IN ('preparation', 'delivery', 'installation', 'testing', 'training', 'handover', 'warranty')`
+    `project_id IS NOT NULL OR (stage IS NULL AND position IS NULL AND field_start_time IS NULL)`
+  }
+}
+
+Table task.task_dependencies {
+  id uuid [pk, default: `uuidv7()`]
+  organization_id text [note: "Logical reference to auth.organizations.id. Cross-module FK intentionally omitted. Validated through the Identity module contract."]
+  task_id uuid [not null]
+  depends_on_task_id uuid [not null]
+  dependency_type text [not null, default: 'finish_to_start']
+  lag_days integer [not null, default: 0]
+  created_at bigint [not null]
+  updated_at bigint
+  deleted_at bigint
+  Note: "status: target. Dependency between two tasks of the same project (moved from project by ADR-0035)."
+  Indexes {
+    (task_id, depends_on_task_id) [unique, name: 'task_dependencies_uq']
+  }
+  Checks {
+    `dependency_type IN ('finish_to_start', 'start_to_start', 'finish_to_finish', 'start_to_finish')`
+    `task_id <> depends_on_task_id`
+  }
+}
+
+Ref: task.task_dependencies.task_id > task.tasks.id [delete: cascade]
+Ref: task.task_dependencies.depends_on_task_id > task.tasks.id [delete: restrict]
 
 // ---------------------------------------------------------------------------
 // MODULE: Document  (schema: document). Registry + issuance: business documents

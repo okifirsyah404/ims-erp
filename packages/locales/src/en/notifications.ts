@@ -50,6 +50,8 @@ const notifications = {
 	'template.project.taskAssigned.body': 'You were given the task {{title}} on project {{projectCode}}, due {{dueDate}}. Open it from Projects.',
 	'template.project.taskDue.title': 'Task due tomorrow: {{title}}',
 	'template.project.taskDue.body': 'The task {{title}} on project {{projectCode}} is due on {{dueDate}}.',
+	'template.task.due.title': 'Task due tomorrow: {{title}}',
+	'template.task.due.body': 'The task {{title}} is due on {{dueDate}}.',
 	'template.automation.businessEvent.leadCreated.title': 'New lead {{reference}}',
 	'template.automation.businessEvent.leadCreated.body': 'A new lead {{reference}} was recorded for you.',
 	'template.automation.businessEvent.leadFollowUpDue.title': 'Follow up lead {{reference}}',

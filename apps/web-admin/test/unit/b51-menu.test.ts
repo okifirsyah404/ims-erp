@@ -97,16 +97,19 @@ describe('B-51 menu clean-up', () => {
 		// staff member (WA-4-2): +1 for every role; MCP is integration:manage only.
 		// WA-8-8 / WA-8-9 (ERP-0322): receive and issue left the menu for dialogs
 		// on the Stock page (-2 for the warehouse role).
+		// WA-3-1 (ERP-0330): the Warranty leaf left the menu (-1 with project.read)
+		// and the three Subscription leaves became one Settings leaf, Licence
+		// applications (-2 with license.read).
 		expect(menuOf(['warehouse'], { isPic: true }).keys).toHaveLength(18);
-		expect(menuOf(['operations_manager']).keys).toHaveLength(25);
-		expect(menuOf(['sales']).keys).toHaveLength(19);
+		expect(menuOf(['operations_manager']).keys).toHaveLength(24);
+		expect(menuOf(['sales']).keys).toHaveLength(17);
 		expect(menuOf(['purchasing']).keys).toHaveLength(20);
-		expect(menuOf(['project_manager']).keys).toHaveLength(19);
-		expect(menuOf(['customer_service']).keys).toHaveLength(13);
+		expect(menuOf(['project_manager']).keys).toHaveLength(18);
+		expect(menuOf(['customer_service']).keys).toHaveLength(10);
 		expect(menuOf(['hr']).keys).toHaveLength(15);
 		expect(menuOf(['marketing']).keys).toHaveLength(10);
-		expect(menuOf(['finance']).keys).toHaveLength(62);
-		expect(menuOf(['freelancer']).keys).toHaveLength(9);
+		expect(menuOf(['finance']).keys).toHaveLength(59);
+		expect(menuOf(['freelancer']).keys).toHaveLength(8);
 	});
 });
 

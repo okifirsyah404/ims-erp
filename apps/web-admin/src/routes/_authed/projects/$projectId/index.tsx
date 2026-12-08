@@ -9,10 +9,11 @@ import { Badge } from '@ims-erp/ui/components/badge';
 import { Button } from '@ims-erp/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
+import { DateTimePicker } from '@ims-erp/ui/components/datetime-picker';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@ims-erp/ui/components/dialog';
+import { ScrollDialogContent } from '@/components/scroll-dialog-content';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@ims-erp/ui/components/dropdown-menu';
 import { FieldGroup } from '@ims-erp/ui/components/field';
-import { Input } from '@ims-erp/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ims-erp/ui/components/tooltip';
@@ -33,10 +34,16 @@ import { ProjectMealAllowanceCard } from '@/components/projects/project-meal-all
 import { ProjectSalesSection } from '@/components/projects/project-sales-section';
 import { ProjectTasksCard } from '@/components/projects/project-tasks-card';
 import { ProjectTicketsCard } from '@/components/projects/project-tickets-card';
+import { ProjectLicensesCard } from '@/components/projects/project-licenses-card';
+import { ProjectSitesCard } from '@/components/projects/project-sites-card';
+import { ProjectWarrantyCard } from '@/components/projects/project-warranty-card';
+import { RadiusInput } from '@/components/projects/radius-input';
+import { useRadiusErrorText } from '@/components/projects/use-radius-error-text';
+import { formatRadius, radiusFromMeters, radiusToMeters, type TRadiusDraft, validateRadius } from '@/lib/attendance-radius';
 import { toast } from '@/components/toast';
 import { authClient } from '@/lib/auth-client';
 import { focusControl } from '@/lib/form-validation';
-import { formatBusinessDate, formatIdr } from '@/lib/format';
+import { formatBusinessDate, formatDateTime, formatIdr, toDateTimeInput } from '@/lib/format';
 import {
 	cancelProject,
 	closeProject,
@@ -71,7 +78,6 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 function inputOf(project: TProjectDetail): TProjectInput {
 	return {
 		picUserId: project.picUserId,
-		siteName: project.siteName,
 		targetStartDate: project.targetStartDate,
 		targetEndDate: project.targetEndDate,
 		notes: project.notes,
@@ -98,7 +104,7 @@ function initials(name: string): string {
  */
 function backwardBlocked(project: TProjectDetail): boolean {
 	if (INSTALLATION_STAGES.includes(project.stage) || project.stage === 'warranty') return true;
-	const installationTasks = new Set(project.tasks.filter((task) => INSTALLATION_STAGES.includes(task.stage)).map((task) => task.id));
+	const installationTasks = new Set(project.tasks.filter((task) => task.stage !== null && INSTALLATION_STAGES.includes(task.stage)).map((task) => task.id));
 	return project.evidence.some((file) => file.kind === 'testing' || file.kind === 'training' || (file.taskId != null && installationTasks.has(file.taskId)));
 }
 
@@ -127,10 +133,15 @@ function ProjectEditDialog({
 	const initial = inputOf(project);
 	const [picUserId, setPicUserId] = useState(project.picUserId ?? '');
 	const [stage, setStage] = useState<TProjectStage>(initial.stage);
-	const [siteName, setSiteName] = useState(project.siteName ?? '');
 	const [targetStartDate, setTargetStartDate] = useState(project.targetStartDate ?? '');
 	const [targetEndDate, setTargetEndDate] = useState(project.targetEndDate ?? '');
 	const [notes, setNotes] = useState(project.notes ?? '');
+	const [radius, setRadius] = useState<TRadiusDraft>(() => radiusFromMeters(project.attendanceRadiusMeters));
+	const initialStart = toDateTimeInput(project.installationStartedAt);
+	const initialEnd = toDateTimeInput(project.installationFinishedAt);
+	const [installStart, setInstallStart] = useState(initialStart);
+	const [installEnd, setInstallEnd] = useState(initialEnd);
+	const radiusError = useRadiusErrorText();
 	const [errors, setErrors] = useState<TFormErrors>({});
 	const [formMessage, setFormMessage] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -149,12 +160,17 @@ function ProjectEditDialog({
 				targetStartDate && targetEndDate && targetEndDate < targetStartDate
 					? t('common:formError.dateOrder', { label: t('projects:field.targetEnd'), other: t('projects:field.targetStart') })
 					: undefined,
+			'edit-radius': radiusError(validateRadius(radius), t('projects:field.attendanceRadius')),
+			'edit-install-end':
+				installStart && installEnd && installEnd < installStart
+					? t('common:formError.dateOrder', { label: t('projects:field.installationEnd'), other: t('projects:field.installationStart') })
+					: undefined,
 		};
 	}
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>
-			<DialogContent className='sm:max-w-xl'>
+			<ScrollDialogContent className='sm:max-w-xl'>
 				<form
 					noValidate
 					className='flex flex-col gap-4'
@@ -166,11 +182,15 @@ function ProjectEditDialog({
 						try {
 							await updateProject(project.id, {
 								picUserId: picUserId || null,
-								siteName: siteName.trim() || null,
 								targetStartDate: targetStartDate || null,
 								targetEndDate: targetEndDate || null,
 								stage,
 								notes: notes.trim() || null,
+								// Whole metres; the unit is never sent (DB-3-3).
+								attendanceRadiusMeters: radiusToMeters(radius) ?? project.attendanceRadiusMeters,
+								// Sent only when edited: the picker has minute precision, so an untouched value is left as stored.
+								...(installStart !== initialStart ? { installationStartedAt: installStart ? new Date(installStart).toISOString() : null } : {}),
+								...(installEnd !== initialEnd ? { installationFinishedAt: installEnd ? new Date(installEnd).toISOString() : null } : {}),
 							});
 							await onSaved();
 						} catch (cause) {
@@ -203,15 +223,29 @@ function ProjectEditDialog({
 								</SelectContent>
 							</Select>
 						</FormField>
-						<FormField id='edit-site' label={t('projects:field.site')} optional className='sm:col-span-2'>
-							<Input id='edit-site' maxLength={200} value={siteName} onChange={(event) => setSiteName(event.target.value)} />
-						</FormField>
 						<FormField id='edit-start' label={t('projects:field.targetStart')} optional>
 							<DatePicker id='edit-start' value={targetStartDate} onChange={setTargetStartDate} />
 						</FormField>
 						<FormField id='edit-end' label={t('projects:field.targetEnd')} optional error={errors['edit-end']}>
 							<DatePicker id='edit-end' min={targetStartDate || undefined} value={targetEndDate} onChange={setTargetEndDate} />
 						</FormField>
+						<FormField
+							id='edit-radius'
+							label={t('projects:field.attendanceRadius')}
+							required
+							className='sm:col-span-2'
+							description={t('projects:radius.projectHint')}
+							error={errors['edit-radius']}
+						>
+							<RadiusInput id='edit-radius' value={radius} onChange={setRadius} invalid={Boolean(errors['edit-radius'])} />
+						</FormField>
+						<FormField id='edit-install-start' label={t('projects:field.installationStart')} optional>
+							<DateTimePicker id='edit-install-start' value={installStart} onChange={setInstallStart} />
+						</FormField>
+						<FormField id='edit-install-end' label={t('projects:field.installationEnd')} optional error={errors['edit-install-end']}>
+							<DateTimePicker id='edit-install-end' min={installStart ? installStart.slice(0, 10) : undefined} value={installEnd} onChange={setInstallEnd} />
+						</FormField>
+						<p className='text-sm text-muted-foreground sm:col-span-2'>{t('projects:installation.hint')}</p>
 						<FormField id='edit-notes' label={t('projects:field.notes')} optional className='sm:col-span-2'>
 							<Textarea id='edit-notes' rows={3} maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} />
 						</FormField>
@@ -225,7 +259,7 @@ function ProjectEditDialog({
 						</Button>
 					</DialogFooter>
 				</form>
-			</DialogContent>
+			</ScrollDialogContent>
 		</Dialog>
 	);
 }
@@ -563,12 +597,25 @@ function ProjectDetailPage() {
 							</span>
 						)}
 					</Detail>
-					<Detail label={t('projects:field.site')}>{data.siteName}</Detail>
 					<Detail label={t('projects:field.targetStart')}>
 						{data.targetStartDate ? formatBusinessDate(data.targetStartDate, i18n.language) : null}
 					</Detail>
 					<Detail label={t('projects:field.targetEnd')}>
 						{data.targetEndDate ? formatBusinessDate(data.targetEndDate, i18n.language) : null}
+					</Detail>
+					<Detail label={t('projects:field.attendanceRadius')}>
+						{formatRadius(data.attendanceRadiusMeters, i18n.language)}
+						<div className='text-xs text-muted-foreground'>{t('projects:radius.infoHint')}</div>
+					</Detail>
+					<Detail label={t('projects:field.installationPeriod')}>
+						{data.installationStartedAt || data.installationFinishedAt ? (
+							<>
+								{data.installationStartedAt ? formatDateTime(data.installationStartedAt, i18n.language) : '…'} –{' '}
+								{data.installationFinishedAt ? formatDateTime(data.installationFinishedAt, i18n.language) : t('projects:installation.ongoing')}
+							</>
+						) : (
+							t('projects:installation.notStarted')
+						)}
 					</Detail>
 					{data.costs && <Detail label={t('projects:field.contractValue')}>{formatIdr(data.contractValue)}</Detail>}
 					<div className='sm:col-span-3'>
@@ -579,10 +626,13 @@ function ProjectDetailPage() {
 
 			<StageBar project={data} canClose={canClose} onClose={() => setDialog('close')} />
 			<ProjectSalesSection project={data} />
+			<ProjectSitesCard project={data} />
 			<ProjectTicketsCard project={data} />
 			<ProjectTasksCard project={data} actorUserId={session?.user.id} />
 			<ProjectEvidenceCard project={data} actorUserId={session?.user.id} />
 			<ProjectDocumentsCard project={data} />
+			<ProjectWarrantyCard project={data} />
+			<ProjectLicensesCard project={data} />
 			{data.costs && <ProjectCostsCard project={{ ...data, costs: data.costs }} />}
 			{data.costs && <ProjectMealAllowanceCard projectId={data.id} allowance={data.costs.mealAllowance} />}
 

@@ -17,9 +17,12 @@ import {
 	EXPORTED_PROJECT_SERVICE_TOKEN,
 	PROJECT_NUMBERING_SERVICE_TOKEN,
 	PROJECT_PORTAL_SERVICE_TOKEN,
+	PROJECT_INVOLVEMENT_SERVICE_TOKEN,
 	PROJECT_REPOSITORY_TOKEN,
 	PROJECT_SERVICE_TOKEN,
 	PORTAL_PROJECT_SERVICE_TOKEN,
+	PROJECT_SITE_REPOSITORY_TOKEN,
+	PROJECT_SITE_SERVICE_TOKEN,
 	SITE_ATTENDANCE_REPOSITORY_TOKEN,
 	SITE_ATTENDANCE_SERVICE_TOKEN,
 	MEAL_ALLOWANCE_SERVICE_TOKEN,
@@ -35,6 +38,7 @@ import { LeadAttachmentRepository } from './repositories/lead-attachment.reposit
 import { LeadRepository, LeadItemRepository } from './repositories/lead.repository';
 import { LicenseApiRepository } from './repositories/license-api.repository';
 import { LicensingRepository } from './repositories/licensing.repository';
+import { ProjectInvolvementService } from './services/project-involvement.service';
 import { ProjectRepository } from './repositories/project.repository';
 import { WarrantyRepository } from './repositories/warranty.repository';
 import { HandoverService } from './services/handover.service';
@@ -50,6 +54,8 @@ import { PortalProjectService } from './services/portal-project.service';
 import { MealAllowanceService } from './services/meal-allowance.service';
 import { SiteAttendanceService } from './services/site-attendance.service';
 import { SiteAttendanceRepository } from './repositories/site-attendance.repository';
+import { ProjectSiteRepository } from './repositories/project-site.repository';
+import { ProjectSiteService } from './services/project-site.service';
 import { WarrantyService } from './services/warranty.service';
 import { WebsiteInquiryService } from './services/website-inquiry.service';
 
@@ -75,8 +81,11 @@ export function registerProject(container: DependencyContainer): void {
 
 	// Projects and handovers.
 	container.register(PROJECT_REPOSITORY_TOKEN, { useClass: ProjectRepository });
+	container.register(PROJECT_INVOLVEMENT_SERVICE_TOKEN, { useClass: ProjectInvolvementService });
 	container.register(PROJECT_SERVICE_TOKEN, { useClass: ProjectService });
 	container.register(PORTAL_PROJECT_SERVICE_TOKEN, { useClass: PortalProjectService });
+	container.register(PROJECT_SITE_REPOSITORY_TOKEN, { useClass: ProjectSiteRepository });
+	container.register(PROJECT_SITE_SERVICE_TOKEN, { useClass: ProjectSiteService });
 	container.register(SITE_ATTENDANCE_REPOSITORY_TOKEN, { useClass: SiteAttendanceRepository });
 	container.register(SITE_ATTENDANCE_SERVICE_TOKEN, { useClass: SiteAttendanceService });
 	container.register(MEAL_ALLOWANCE_SERVICE_TOKEN, { useClass: MealAllowanceService });

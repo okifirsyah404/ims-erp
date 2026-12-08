@@ -1,6 +1,6 @@
 /**
  * Public entry point of the human-resource module: ERP-0034 employees and the M08 stage
- * 1 employee records (attendance, leave, overtime, tasks, salary summary).
+ * 1 employee records (attendance, leave, overtime, salary summary; tasks moved to the task module, ADR-0035).
  * `src/app/app.ts` mounts `.use(hrModule())`.
  */
 import Elysia from 'elysia';
@@ -13,7 +13,6 @@ import { HrPeopleController } from './controllers/people.controller';
 import { SalaryController } from './controllers/salary.controller';
 import { FreelancePayController } from './controllers/freelance-pay.controller';
 import { WorkReportController } from './controllers/work-report.controller';
-import { TaskController } from './controllers/task.controller';
 import { ScheduleController } from './controllers/schedule.controller';
 import { SalaryPeriodController } from './controllers/salary-period.controller';
 import { PayrollSettingsController } from './controllers/payroll-settings.controller';
@@ -51,7 +50,6 @@ export function humanResourceModule() {
 		.use(HrPeopleController.plugin())
 		.use(AttendanceController.plugin())
 		.use(LeaveController.plugin())
-		.use(TaskController.plugin())
 		.use(ScheduleController.plugin())
 		.use(SalaryController.plugin())
 		// B-45 (KL-4): freelance pay recap.

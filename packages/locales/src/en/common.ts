@@ -329,6 +329,7 @@ const common = {
 	'sourceType.project_site_attendance': 'Site attendance',
 	'sourceType.project_task': 'Project task',
 	'sourceType.project_task_due': 'Project task due',
+	'sourceType.task_due': 'Task due',
 	'sourceType.purchase_order': 'Purchase order',
 	'sourceType.purchase_request': 'Purchase request',
 	'sourceType.purchase_return': 'Purchase return',

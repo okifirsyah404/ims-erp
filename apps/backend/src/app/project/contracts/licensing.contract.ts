@@ -42,10 +42,18 @@ export const applicationBodySchema = z.object({
 });
 
 export const contractBodySchema = z.object({
-	customerId: z.uuid(),
+	/** DB-3-4: required; the customer (and the order when none is sent) come from the project. */
+	projectId: z.uuid().describe('Project the contract belongs to (live, not cancelled); cannot change on update'),
+	customerId: z
+		.uuid()
+		.nullish()
+		.describe("Customer; taken from the project when omitted, and must be the project's customer when sent"),
 	licenseApplicationId: z.uuid(),
 	packageName: optionalText(200),
-	orderId: z.uuid().nullish(),
+	orderId: z
+		.uuid()
+		.nullish()
+		.describe('Sales order the contract is billed through; when omitted the order that created the project. Must be an order of the project'),
 	startDate: z.iso.date().nullish(),
 	endDate: z.iso.date().nullish(),
 	billingCycle: z.enum(BILLING_CYCLES),
@@ -75,6 +83,8 @@ export const contractListQuerySchema = z.object({
 	search: z.string().trim().max(100).optional(),
 	status: z.enum(CONTRACT_STATUSES).optional(),
 	customerId: z.uuid().optional(),
+	/** DB-3-4: one project's contracts (the project detail licences card). */
+	projectId: z.uuid().optional().describe("Only this project's contracts"),
 	/** Only active contracts ending within this many days (ended ones included). */
 	dueWithinDays: z.coerce.number().int().min(0).max(366).optional(),
 	sort: contractSortSchema,

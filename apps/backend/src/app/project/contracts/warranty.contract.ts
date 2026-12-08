@@ -57,7 +57,8 @@ export type TWarrantyRow = TWarrantySelect & { projectCode: string; customerName
 
 export type TWarrantyPaginationRequest = TPaginationRequest & {
 	search?: string;
-	involvedUserId?: string;
+	/** Only BASTs/certificates of projects the caller is involved in (PIC or a live task, ADR-0035). */
+	involved?: { userId: string; projectIds: string[] };
 	sort?: 'code' | 'issueDate' | 'startDate' | 'endDate' | 'createdAt';
 	order?: 'asc' | 'desc';
 };

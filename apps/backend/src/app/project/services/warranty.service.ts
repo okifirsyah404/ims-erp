@@ -1,3 +1,5 @@
+import { PROJECT_INVOLVEMENT_SERVICE_TOKEN } from '../constants/di';
+import type { ProjectInvolvementService } from './project-involvement.service';
 import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { ExportedCustomerService } from '@app/customer/services/exported-customer.service';
 import { PROJECT_NUMBERING_SERVICE_TOKEN } from '../constants/di';
@@ -24,7 +26,8 @@ import type { TPaginationResult } from '@ims-erp/common';
 import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
 import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
-import { WARRANTY_REPOSITORY_TOKEN } from '../constants/di';
+import { PROJECT_SITE_SERVICE_TOKEN, WARRANTY_REPOSITORY_TOKEN } from '../constants/di';
+import type { ProjectSiteService } from './project-site.service';
 import type {
 	IWarrantyRepository,
 	TWarrantyBodyRequest,
@@ -97,6 +100,12 @@ export class WarrantyService {
 		/** B-30, BE-11-1: a product unit's own warranty date and the catalog's standard warranty months. */
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
 		private readonly products?: Pick<ExportedProductService, 'productsById' | 'resolveProductUnitBySerial'>,
+		/** DB-3-3: the certificate's project location is the project's default site. */
+		@inject(PROJECT_SITE_SERVICE_TOKEN)
+		private readonly sites?: Pick<ProjectSiteService, 'siteName'>,
+		/** ADR-0035: PIC or a live task in the task module. */
+		@inject(PROJECT_INVOLVEMENT_SERVICE_TOKEN)
+		private readonly involvement?: Pick<ProjectInvolvementService, 'of'>,
 	) {}
 
 	/** The project's certificate, or `null`. */
@@ -106,8 +115,9 @@ export class WarrantyService {
 	}
 
 	/** Certificates across the projects visible to the caller. */
-	list(ctx: TProjectContext, query: TWarrantyListQuery): Promise<TPaginationResult<TWarrantyRow>> {
-		return this.certificates.paginate({ ...query, involvedUserId: ctx.canViewAll ? undefined : ctx.actorUserId });
+	async list(ctx: TProjectContext, query: TWarrantyListQuery): Promise<TPaginationResult<TWarrantyRow>> {
+		const involved = ctx.canViewAll ? undefined : ((await this.involvement?.of(ctx.actorUserId)) ?? { userId: ctx.actorUserId, projectIds: [] });
+		return this.certificates.paginate({ ...query, involved });
 	}
 
 	/** Prefilled fields: shipped devices with their serials, the profile's texts. */
@@ -143,7 +153,7 @@ export class WarrantyService {
 			months: DEFAULT_WARRANTY_MONTHS,
 			productSummary: project.title,
 			projectName: project.title,
-			projectLocation: project.siteName,
+			projectLocation: this.sites ? await this.sites.siteName(project.id) : null,
 			projectOwner: project.customerName,
 			items,
 			coverage: textOrDefault(profile?.warrantyCoverage, DEFAULT_WARRANTY_COVERAGE),

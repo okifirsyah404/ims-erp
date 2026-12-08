@@ -57,8 +57,10 @@ export function attendanceStatusLabel(t: TFunction<'employee'>, status: string):
 
 export function taskStatusLabel(t: TFunction<'employee'>, status: string): string {
 	switch (status) {
-		case 'open':
-			return t('tasks.status.open');
+		case 'todo':
+			return t('tasks.status.todo');
+		case 'in_progress':
+			return t('tasks.status.in_progress');
 		case 'done':
 			return t('tasks.status.done');
 		case 'cancelled':

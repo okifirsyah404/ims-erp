@@ -13,17 +13,14 @@ export type TSiteAttendanceData = Omit<
 >;
 
 /**
- * Persistence port of `project.site_attendances` and the radius setting.
+ * Persistence port of `project.site_attendances`.
  *
  * @remarks
  * The site point and the PostGIS distance live in the location module's
- * address service now; this repository owns only its own table and the radius
- * setting.
+ * address service, the radius on the project and its sites (DB-3-3); this
+ * repository owns only its own table.
  */
 export interface ISiteAttendanceRepository {
-	/** `project.settings.site_radius_meters`, default 100. */
-	radiusMeters(): Promise<number>;
-
 	findById(id: string): Promise<TSiteAttendanceSelect | null>;
 	/**
 	 * B-45 (KL-4): accepted check-ins (`verified`, live) of the given employees

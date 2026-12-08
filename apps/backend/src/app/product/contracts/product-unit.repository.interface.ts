@@ -31,8 +31,8 @@ export interface IProductUnitRepository {
 	paginate(productModelId: string, query: TUnitListQuery): Promise<TPaginationResult<TProductUnitSelect>>;
 	/** One live unit by id. */
 	findById(unitId: string): Promise<TProductUnitSelect | null>;
-	/** BE-10-1: live units by id. */
-	findByIds(unitIds: string[]): Promise<TProductUnitSelect[]>;
+	/** BE-10-1: live units by id; `tx` reads inside the caller's transaction (BE-3-5). */
+	findByIds(unitIds: string[], tx?: TTx): Promise<TProductUnitSelect[]>;
 	/** BE-11-1: the live unit with exactly this serial number. */
 	findBySerial(serialNumber: string): Promise<TProductUnitSelect | null>;
 	/** Whether a live unit already uses the serial number. */
@@ -47,8 +47,8 @@ export interface IProductUnitRepository {
 	unitValueByWarehouse(warehouseIds?: string[]): Promise<TUnitWarehouseValue[]>;
 	/** Inserts a unit; `tx` joins the caller's transaction (create with a first unit). */
 	create(data: TProductUnitCreateData, tx?: TTx): Promise<TProductUnitSelect>;
-	/** Applies a partial update to a live unit. */
-	update(unitId: string, data: TProductUnitUpdateData): Promise<TProductUnitSelect | null>;
+	/** Applies a partial update to a live unit; `tx` joins the caller's transaction (BE-3-5). */
+	update(unitId: string, data: TProductUnitUpdateData, tx?: TTx): Promise<TProductUnitSelect | null>;
 	/** Live units of a model in any status (archive guard). */
 	countLive(productModelId: string): Promise<number>;
 	/** Units `in_stock` per model, all warehouses (`unitsInStock`). */

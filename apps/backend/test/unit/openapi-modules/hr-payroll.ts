@@ -1,12 +1,11 @@
 import type { Elysia } from 'elysia';
 import type { TOpenApiModule } from './types';
 
-/** OpenAPI phase 14b: leave, tasks, work reports, salaries, salary periods, payslips, payroll settings and freelance pay. */
+/** OpenAPI phase 14b: leave, work reports, salaries, salary periods, payslips, payroll settings and freelance pay. */
 export const hrPayroll: TOpenApiModule = {
 	name: 'hr-payroll',
 	load: async () => {
 		const { LeaveController } = await import('../../../src/app/human-resource/controllers/leave.controller');
-		const { TaskController } = await import('../../../src/app/human-resource/controllers/task.controller');
 		const { WorkReportController } = await import('../../../src/app/human-resource/controllers/work-report.controller');
 		const { SalaryController } = await import('../../../src/app/human-resource/controllers/salary.controller');
 		const { SalaryPeriodController } = await import('../../../src/app/human-resource/controllers/salary-period.controller');
@@ -15,7 +14,6 @@ export const hrPayroll: TOpenApiModule = {
 		const { FreelancePayController } = await import('../../../src/app/human-resource/controllers/freelance-pay.controller');
 		return [
 			LeaveController.plugin(),
-			TaskController.plugin(),
 			WorkReportController.plugin(),
 			SalaryController.plugin(),
 			SalaryPeriodController.plugin(),

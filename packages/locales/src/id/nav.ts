@@ -33,11 +33,8 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.invoices': 'Faktur',
 	'item.downPayments': 'Uang Muka',
 	'item.receipts': 'Kuitansi',
-	'item.subscription': 'Langganan & Lisensi',
 	'item.apiKeys': 'Kunci API',
 	'item.licenseApplications': 'Aplikasi',
-	'item.licenseContracts': 'Kontrak lisensi',
-	'item.activations': 'Validasi & Aktivasi',
 	'item.apiDocs': 'Dokumentasi API',
 	'item.mcp': 'MCP',
 	'item.webhooks': 'Webhook',
@@ -58,7 +55,6 @@ const nav_: Record<keyof typeof nav, string> = {
 	'item.disposals': 'Penghapusan Aset',
 	'item.projects': 'Proyek',
 	'item.tickets': 'Tiket',
-	'item.warranty': 'Garansi',
 	'item.hrTasks': 'Tugas',
 	'item.more': 'Lainnya',
 	'item.hrScheduleAttendance': 'Jadwal & Kehadiran',
@@ -172,6 +168,7 @@ const nav_: Record<keyof typeof nav, string> = {
 	'hint.profitSharingSettings': 'Persentase investor, cadangan, dan kas minimum; versi baru berlaku di awal periode berikutnya',
 	'hint.investorReports': 'Ringkasan tahunan perusahaan yang diterbitkan ke portal investor',
 	'hint.cashBank': 'Akun kas dan bank, mutasi, dan saldonya; batalkan mutasi manual yang salah dengan alasan',
+	'breadcrumb.licenseContract': 'Kontrak lisensi',
 };
 
 export default nav_;

@@ -27,6 +27,7 @@ import { organizationModule } from './organization';
 import { paymentModule } from './payment';
 import { procurementModule } from './procurement';
 import { projectModule } from './project';
+import { taskModule } from './task';
 import { ticketModule } from './ticket';
 import { humanResourceModule } from './human-resource';
 import { webhookModule } from './webhook';
@@ -150,6 +151,7 @@ export function createApp() {
 			.use(customerModule())
 			// Leads and the website inquiry API (ADR-0024 Q12).
 			.use(projectModule())
+			.use(taskModule())
 			.use(ticketModule())
 			.use(humanResourceModule())
 			.use(webhookModule())

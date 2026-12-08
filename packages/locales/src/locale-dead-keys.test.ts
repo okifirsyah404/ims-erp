@@ -83,6 +83,8 @@ const DYNAMIC_PREFIXES = [
 	'finance:postingRules.discriminator.',
 	'finance:adjustments.memoStatus.',
 	'projects:costs.paymentSource.',
+	// WA-3-1: the m / km options of the radius unit select.
+	'projects:radius.unitOption.',
 	// U-21/U-22: overtime pay rule, work report summary, period presets and score labels.
 	'hr:overtime.rule.',
 	'hr:workReports.summary.',
