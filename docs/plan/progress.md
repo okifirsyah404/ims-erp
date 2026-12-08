@@ -80,8 +80,10 @@ human_resource/task), so no snapshot was regenerated: `drizzle-kit check`
 "Everything's fine", `generate` "No schema changes"; `gen-logical-references`
 + `validate-dbml.ts` OK (237 tables). Backend `tsc` 0 errors, `bun test`
 2503 pass / 0 fail (one earlier run had 1 failure that did not reproduce in
-two reruns); web-admin `tsc` 0 errors, 391 pass; locales 114 pass. Not
-re-applied to the dev DB (Docker was down).
+two reruns); web-admin `tsc` 0 errors, 391 pass; locales 114 pass. ERP-0329
+migration
+applied to the dev DB: `drizzle-kit migrate` "migrations applied successfully",
+`sale.quotation_sections` and `project.project_sites` both readable.
 
 ## 2026-12-08 - ERP-0329 SPH format: sections, line detail, net discount (DB-11-1, BE-12-1, WA-10-2)
 
