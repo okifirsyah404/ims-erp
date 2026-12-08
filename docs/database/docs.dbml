@@ -2190,10 +2190,12 @@ Table sale.quotations {
   vat_enabled boolean [not null, default: true]
   vat_rate_bps integer [not null, default: 0, note: "VAT rate snapshot in basis points (1100 = 11%); 0 when VAT is off. Taken from the dated PPN rate of the tax master on the quotation date (OC4)."]
   vat_rate_reason varchar(500) [note: "Why this document uses a VAT rate other than the tax master's (required then, OC4); null when the master rate applies."]
-  subtotal bigint [not null, default: 0]
-  discount_total bigint [not null, default: 0]
-  tax_total bigint [not null, default: 0]
-  grand_total bigint [not null, default: 0]
+  subtotal bigint [not null, default: 0, note: "Sum of round(quantity x unit_price) over every line, before any discount. DB-11-1 (ERP-0329): the printed sub total (sum of the section totals) is subtotal minus the line discounts; subtotal - discount_total is the total after discount (the VAT base) on quotations and on the orders that copy them."]
+  net_discount_rate_bps integer [not null, default: 0, note: "DB-11-1 (ERP-0329): net discount on the sub total in basis points (500 = 5%), 0-10000. Never a float."]
+  net_discount_amount bigint [not null, default: 0, note: "DB-11-1 (ERP-0329): printed sub total (sum of the line totals) x net_discount_rate_bps / 10000, rounded half-even to the sen (IDR minor units). One amount on the sub total, never spread over the lines."]
+  discount_total bigint [not null, default: 0, note: "Sum of the line discounts plus net_discount_amount."]
+  tax_total bigint [not null, default: 0, note: "VAT on the total after discount (subtotal - discount_total)."]
+  grand_total bigint [not null, default: 0, note: "subtotal - discount_total + tax_total."]
   currency_code varchar(3) [not null, default: 'IDR']
   notes text
   terms text
@@ -2229,21 +2231,39 @@ Table sale.quotations {
     `project_kind IN ('with_installation', 'without_installation')`
     `revision >= 0`
     `vat_rate_bps >= 0 AND vat_rate_bps <= 10000`
+    `net_discount_rate_bps >= 0 AND net_discount_rate_bps <= 10000`
     `subtotal >= 0`
+    `net_discount_amount >= 0`
     `discount_total >= 0`
     `tax_total >= 0`
     `grand_total >= 0`
   }
 }
 
+Table sale.quotation_sections {
+  id uuid [pk, default: `uuidv7()`]
+  quotation_id uuid [not null]
+  title varchar(200) [not null, default: '', note: "Section title printed as a bar above its lines (e.g. SOFTWARE PARKING SYSTEM); empty for an untitled section."]
+  sort_order integer [not null, default: 0]
+  created_at bigint [not null]
+  updated_at bigint [not null]
+  deleted_at bigint
+  Note: "DB-11-1 (ERP-0329): titled group of quotation lines, company-wide like its header. Section totals are computed from the lines, never stored. A quotation without titles has one untitled section (the migration backfilled one per existing quotation). Replaced with the lines on every edit; revisions copy them."
+  Indexes {
+    (quotation_id, sort_order) [name: 'quotation_sections_quotation_sort_idx']
+  }
+}
+
 Table sale.quotation_items {
   id uuid [pk, default: `uuidv7()`]
   quotation_id uuid [not null]
+  section_id uuid [not null, note: "DB-11-1 (ERP-0329): the section of the same quotation this line is grouped in."]
   item_type text [note: "ADR-0036 (ERP-0316): product | component | material. Null together with item_id for a line without a catalog item. Backfilled from product.products.product_kind."]
   item_id uuid [note: "ADR-0036 (ERP-0316): catalog item of the type in item_type: product.product_models.id, inventory.component_models.id or inventory.materials.id. Polymorphic logical reference, cross-module FK intentionally omitted; validated through the Product module contract (product) or the Inventory module contract (component, material). Backfilled from the legacy product_id (the catalogs kept the product.products ids), which ERP-0320 (phase I6) dropped."]
   sku varchar(64)
   name text [not null, note: "Product name snapshot (printed bold)."]
   specification text [note: "Multi-line specification printed under the name."]
+  note varchar(200) [note: "DB-11-1 (ERP-0329): detail column of the SPH (e.g. optional, Civil material)."]
   image_object_key text [note: "Snapshot of the product photo when the line was priced."]
   unit varchar(32) [not null, note: "One of the fixed product units."]
   quantity numeric(18,3) [not null, default: 1]
@@ -2258,6 +2278,7 @@ Table sale.quotation_items {
   Indexes {
     (item_type, item_id) [name: 'quotation_items_item_idx']
     (quotation_id, sort_order) [name: 'quotation_items_quotation_sort_idx']
+    section_id [name: 'quotation_items_section_id_idx']
   }
   Checks {
     `item_type IS NULL OR item_type IN ('product', 'component', 'material')`
@@ -2353,6 +2374,8 @@ Table sale.order_items {
   sku varchar(64)
   name text [not null]
   specification text
+  section_title varchar(200) [note: "DB-11-1 (ERP-0329): title of the SPH section the line was copied from (empty or null when untitled); lets the order print group the same way."]
+  note varchar(200) [note: "DB-11-1 (ERP-0329): detail/note copied from the SPH line."]
   unit varchar(32) [not null]
   quantity numeric(18,3) [not null, default: 1]
   unit_price bigint [not null, default: 0]
@@ -2865,6 +2888,8 @@ Table sale.code_numberings {
 }
 
 Ref: sale.quotation_items.quotation_id > sale.quotations.id [delete: cascade]
+Ref: sale.quotation_sections.quotation_id > sale.quotations.id [delete: cascade]
+Ref: sale.quotation_items.section_id > sale.quotation_sections.id [delete: cascade]
 Ref: sale.quotations.previous_revision_id > sale.quotations.id [delete: restrict]
 Ref: sale.quotation_status_history.quotation_id > sale.quotations.id [delete: cascade]
 Ref: sale.discount_requests.quotation_id > sale.quotations.id [delete: cascade]

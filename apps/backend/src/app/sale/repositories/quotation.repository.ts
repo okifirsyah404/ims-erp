@@ -3,9 +3,11 @@ import type { TTx } from '@drizzle/types';
 import {
 	type QuotationStatus,
 	quotationItems,
+	quotationSections,
 	quotations,
 	quotationStatusHistory,
 	type TQuotationItemSelect,
+	type TQuotationSectionSelect,
 	type TQuotationSelect,
 	type TQuotationStatusHistorySelect,
 } from '@drizzle/schemas/sale.schema';
@@ -20,10 +22,11 @@ import { inject, injectable } from 'tsyringe';
 import type {
 	IQuotationRepository,
 	TQuotationHeaderData,
-	TQuotationItemData,
 	TQuotationPaginationRequest,
+	TQuotationSectionData,
 	TQuotationTransitionPatch,
 } from '../contracts/quotation.repository.interface';
+import { copySections } from '../utils/quotation-sections';
 
 /** Drizzle implementation of {@link IQuotationRepository}. */
 @injectable()
@@ -49,16 +52,46 @@ export class QuotationRepository implements IQuotationRepository {
 		return and(eq(quotations.id, id), isNull(quotations.deletedAt));
 	}
 
-	private async insertItems(tx: TTx, quotationId: string, items: TQuotationItemData[], now: Date) {
-		await tx.insert(quotationItems).values(
-			items.map((item, index) => ({
-				...item,
-				quotationId,
-				sortOrder: index,
-				createdAt: now,
-				updatedAt: now,
-			})),
-		);
+	/**
+	 * DB-11-1: writes the sections in order and their lines with one
+	 * `sortOrder` running over the whole quotation. `keep` holds the ids of
+	 * live sections of this quotation that are updated in place.
+	 */
+	private async insertSections(
+		tx: TTx,
+		quotationId: string,
+		sections: TQuotationSectionData[],
+		now: Date,
+		keep: ReadonlySet<string> = new Set(),
+	) {
+		let position = 0;
+		for (const [index, section] of sections.entries()) {
+			let sectionId: string;
+			if (section.id && keep.has(section.id)) {
+				sectionId = section.id;
+				await tx
+					.update(quotationSections)
+					.set({ title: section.title, sortOrder: index, updatedAt: now })
+					.where(eq(quotationSections.id, sectionId));
+			} else {
+				const [row] = await tx
+					.insert(quotationSections)
+					.values({ quotationId, title: section.title, sortOrder: index, createdAt: now, updatedAt: now })
+					.returning({ id: quotationSections.id });
+				sectionId = row.id;
+			}
+			if (section.items.length === 0) continue;
+			await tx.insert(quotationItems).values(
+				section.items.map((item) => ({
+					...item,
+					quotationId,
+					sectionId,
+					sortOrder: position++,
+					createdAt: now,
+					updatedAt: now,
+				})),
+			);
+		}
 	}
 
 	private async log(
@@ -151,6 +184,14 @@ export class QuotationRepository implements IQuotationRepository {
 			.orderBy(asc(quotationItems.sortOrder));
 	}
 
+	findSections(quotationId: string): Promise<TQuotationSectionSelect[]> {
+		return this.database
+			.select()
+			.from(quotationSections)
+			.where(and(eq(quotationSections.quotationId, quotationId), isNull(quotationSections.deletedAt)))
+			.orderBy(asc(quotationSections.sortOrder), asc(quotationSections.id));
+	}
+
 	findRevisions(baseCode: string): Promise<TQuotationSelect[]> {
 		return this.database
 			.select()
@@ -169,7 +210,7 @@ export class QuotationRepository implements IQuotationRepository {
 
 	create(
 		header: TQuotationHeaderData & { code: string; createdBy: string },
-		items: TQuotationItemData[],
+		sections: TQuotationSectionData[],
 		outer?: TTx,
 	): Promise<TQuotationSelect> {
 		return (outer ?? this.database).transaction(async (tx) => {
@@ -178,13 +219,13 @@ export class QuotationRepository implements IQuotationRepository {
 				.insert(quotations)
 				.values({ ...header, baseCode: header.code, revision: 0, status: 'draft', createdAt: now, updatedAt: now })
 				.returning();
-			await this.insertItems(tx, row.id, items, now);
+			await this.insertSections(tx, row.id, sections, now);
 			await this.log(tx, row.id, null, 'draft', header.createdBy, now);
 			return row;
 		});
 	}
 
-	replaceDraft(id: string, header: TQuotationHeaderData, items: TQuotationItemData[]): Promise<TQuotationSelect | null> {
+	replaceDraft(id: string, header: TQuotationHeaderData, sections: TQuotationSectionData[]): Promise<TQuotationSelect | null> {
 		return this.database.transaction(async (tx) => {
 			const now = new Date();
 			const [row] = await tx
@@ -193,9 +234,26 @@ export class QuotationRepository implements IQuotationRepository {
 				.where(and(this.live(id), eq(quotations.status, 'draft')))
 				.returning();
 			if (!row) return null;
-			// Draft lines are replaced as a whole; nothing references them yet.
-			await tx.delete(quotationItems).where(eq(quotationItems.quotationId, id));
-			await this.insertItems(tx, id, items, now);
+			// Draft lines are replaced as a whole (soft delete); nothing references them yet.
+			await tx
+				.update(quotationItems)
+				.set({ deletedAt: now, updatedAt: now })
+				.where(and(eq(quotationItems.quotationId, id), isNull(quotationItems.deletedAt)));
+			// DB-11-1: sections named by id stay (same id), the others are soft-deleted.
+			const live = await tx
+				.select({ id: quotationSections.id })
+				.from(quotationSections)
+				.where(and(eq(quotationSections.quotationId, id), isNull(quotationSections.deletedAt)));
+			const requested = new Set(sections.flatMap((section) => (section.id ? [section.id] : [])));
+			const keep = new Set(live.map((section) => section.id).filter((sectionId) => requested.has(sectionId)));
+			const dropped = live.map((section) => section.id).filter((sectionId) => !keep.has(sectionId));
+			if (dropped.length > 0) {
+				await tx
+					.update(quotationSections)
+					.set({ deletedAt: now, updatedAt: now })
+					.where(inArray(quotationSections.id, dropped));
+			}
+			await this.insertSections(tx, id, sections, now, keep);
 			return row;
 		});
 	}
@@ -279,17 +337,18 @@ export class QuotationRepository implements IQuotationRepository {
 					updatedAt: now,
 				})
 				.returning();
+			// DB-11-1: the revision copies the sections (titles, order) and every line with its note.
+			const sections = await tx
+				.select()
+				.from(quotationSections)
+				.where(and(eq(quotationSections.quotationId, id), isNull(quotationSections.deletedAt)))
+				.orderBy(asc(quotationSections.sortOrder), asc(quotationSections.id));
 			const items = await tx
 				.select()
 				.from(quotationItems)
 				.where(and(eq(quotationItems.quotationId, id), isNull(quotationItems.deletedAt)))
 				.orderBy(asc(quotationItems.sortOrder));
-			await this.insertItems(
-				tx,
-				row.id,
-				items.map(({ id: _i, quotationId: _q, sortOrder: _s, createdAt: _c, updatedAt: _u, deletedAt: _d, ...item }) => item),
-				now,
-			);
+			await this.insertSections(tx, row.id, copySections(sections, items), now);
 			await this.log(tx, row.id, null, 'draft', actorUserId, now, `revision of ${old.code}`);
 			return row;
 		});

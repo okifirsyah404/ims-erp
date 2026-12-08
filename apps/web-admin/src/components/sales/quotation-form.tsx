@@ -38,7 +38,18 @@ import {
 	SelectValue,
 } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
-import { Info, Search } from 'lucide-react';
+import { ArrowRightLeft, ChevronRight, Info, Plus, Search, Trash2 } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@ims-erp/ui/components/collapsible';
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuGroup,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuTrigger,
+} from '@ims-erp/ui/components/dropdown-menu';
+import { useConfirm } from '@/components/confirm-dialog';
+import { bpsToPercent, formatBps, percentToBps } from '@/lib/investor-api';
 import { EmptyState } from '@/components/empty-state';
 import { OptionCombobox, type TComboOption } from '@/components/form/option-combobox';
 import { PROJECT_KIND_HINT, PROJECT_KIND_ICON, PROJECT_KIND_LABEL } from '@/components/projects/project-kind-meta';
@@ -51,6 +62,7 @@ import {
 	percentDiscount,
 	previewLineTotal,
 	previewTotals,
+	type TQuotationLineInput,
 	type TQuotationDetail,
 	type TQuotationInput,
 	vatRateQueryOptions,
@@ -85,7 +97,15 @@ type TLineDraft = {
 	/** FU3: the discount is typed in rupiah or as a percent of the line. */
 	discountMode: 'amount' | 'percent';
 	discountPercent: string;
+	/** WA-10-2: the DETAIL column of the SPH (up to 200 characters). */
+	note: string;
 };
+
+/** WA-10-2: a titled group of lines while it is being edited; `id` keeps a saved section. */
+type TSectionDraft = { key: string; id: string | null; title: string; lines: TLineDraft[] };
+
+/** BE-12-1: the server takes at most this many sections. */
+const MAX_SECTIONS = 50;
 
 type TScheduleDraft = { key: string; label: string; percent: string };
 
@@ -127,7 +147,7 @@ export function QuotationForm({
 	onSubmit: (input: TQuotationInput & { leadId?: string | null }) => void;
 	onCancel: () => void;
 }) {
-	const { t } = useTranslation(['sales', 'projects', 'common']);
+	const { t, i18n } = useTranslation(['sales', 'projects', 'common']);
 	const [customerId, setCustomerId] = useState(quotation?.customerId ?? initialCustomerId ?? '');
 	// BE-3-6: the kind of the project the order runs as, and an optional existing project to join.
 	const [projectKind, setProjectKind] = useState<TProjectKind>(quotation?.projectKind ?? 'with_installation');
@@ -157,48 +177,64 @@ export function QuotationForm({
 			percent: String(term.percentBps / 100),
 		})),
 	);
-	const [lines, setLines] = useState<TLineDraft[]>(
-		!quotation && initialTicket
-			? [
+	const confirm = useConfirm();
+	const [sections, setSections] = useState<TSectionDraft[]>(() =>
+		quotation
+			? quotation.sections.map((section) => ({
+					key: newKey(),
+					id: section.id,
+					title: section.title,
+					lines: section.items.map((item) => ({
+						key: newKey(),
+						itemType: item.itemType,
+						itemId: item.itemId,
+						sku: item.sku,
+						name: item.name,
+						specification: item.specification ?? '',
+						unit: item.unit,
+						quantity: String(Number(item.quantity)),
+						unitPrice: minorToRupiah(item.unitPrice),
+						discount: item.discountAmount ? minorToRupiah(item.discountAmount) : '',
+						discountMode: 'amount' as const,
+						discountPercent: '',
+						note: item.note ?? '',
+					})),
+				}))
+			: [
 					{
 						key: newKey(),
-						itemType: null,
-						itemId: null,
-						sku: null,
-						name: initialTicket.lineName,
-						specification: '',
-						unit: 'paket',
-						quantity: '1',
-						unitPrice: minorToRupiah(initialTicket.unitPriceMinor),
-						discount: '',
-						discountMode: 'amount',
-						discountPercent: '',
+						id: null,
+						title: '',
+						lines: initialTicket
+							? [
+									{
+										key: newKey(),
+										itemType: null,
+										itemId: null,
+										sku: null,
+										name: initialTicket.lineName,
+										specification: '',
+										unit: 'paket',
+										quantity: '1',
+										unitPrice: minorToRupiah(initialTicket.unitPriceMinor),
+										discount: '',
+										discountMode: 'amount',
+										discountPercent: '',
+										note: '',
+									},
+								]
+							: [],
 					},
-				]
-			: (quotation?.items ?? []).map((item) => ({
-			key: newKey(),
-			itemType: item.itemType,
-			itemId: item.itemId,
-			sku: item.sku,
-			name: item.name,
-			specification: item.specification ?? '',
-			unit: item.unit,
-			quantity: String(Number(item.quantity)),
-			unitPrice: minorToRupiah(item.unitPrice),
-			discount: item.discountAmount ? minorToRupiah(item.discountAmount) : '',
-			discountMode: 'amount' as const,
-			discountPercent: '',
-		})),
+				],
 	);
-	const [itemSearch, setItemSearch] = useState('');
-	const deferredItemSearch = useDeferredValue(itemSearch.trim());
+	// WA-10-2: sections the user folded away (a lone section is never folded).
+	const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+	// WA-10-2: net discount on the sub total, typed as a percent; empty = 0.
+	const [netDiscountPercent, setNetDiscountPercent] = useState(
+		quotation && quotation.netDiscountRateBps > 0 ? bpsToPercent(quotation.netDiscountRateBps) : '',
+	);
 
 	const customer = useQuery({ ...customerQueryOptions(customerId), enabled: customerId !== '' });
-	const items = useQuery({
-		queryKey: ['inventory', 'items', 'quotation-picker', deferredItemSearch] as const,
-		queryFn: () => listProducts({ search: deferredItemSearch || undefined, activeOnly: true, limit: 20 }),
-		enabled: deferredItemSearch !== '',
-	});
 
 	const chosen = customer.data;
 
@@ -231,46 +267,125 @@ export function QuotationForm({
 	const shownVatPercent = vatPercent === '' ? masterPercent : vatPercent;
 	const vatRateBps = Math.round(Number(shownVatPercent || '0') * 100);
 	const vatDiffers = vatEnabled && !!masterVat.data && vatRateBps !== masterVat.data.rateBps;
+	// Exact string → basis points (5.25 → 525); null while the typed text is not a valid 0–100 percent.
+	const netDiscountBps = netDiscountPercent.trim() === '' ? 0 : percentToBps(netDiscountPercent);
 	const grossOf = (line: TLineDraft) =>
 		previewLineTotal({ quantity: line.quantity, unitPrice: line.unitPrice === '' ? null : rupiahToMinor(line.unitPrice), discountAmount: 0 });
 	const discountOf = (line: TLineDraft) =>
 		line.discountMode === 'percent' ? percentDiscount(grossOf(line), line.discountPercent) : rupiahToMinor(line.discount);
-	const inputLines = lines.map((line) => ({
+	const toInput = (line: TLineDraft): TQuotationLineInput => ({
 		itemType: line.itemType,
 		itemId: line.itemId,
 		name: line.name.trim() || null,
 		specification: line.specification.trim() || null,
+		note: line.note.trim() || null,
 		unit: line.unit,
 		quantity: line.quantity,
 		unitPrice: line.unitPrice === '' ? null : rupiahToMinor(line.unitPrice),
 		discountAmount: discountOf(line),
-	}));
-	const totals = previewTotals(inputLines, vatEnabled, vatRateBps);
+	});
+	const sectionInputs = sections.map((section) => section.lines.map(toInput));
+	const totals = previewTotals(sectionInputs, vatEnabled, vatRateBps, netDiscountBps ?? 0);
 	const scheduleTotal = schedule.reduce((sum, term) => sum + Math.round(Number(term.percent || '0') * 100), 0);
 	const scheduleValid = schedule.length === 0 || scheduleTotal === 10_000;
+	const multiSection = sections.length > 1;
+	/** The name of a section on screen: its title, or "Section n" while untitled. */
+	const sectionLabel = (section: TSectionDraft, index: number) =>
+		section.title.trim() || t('sales:form.sectionNumber', { number: index + 1 });
 
+	const patchSection = (key: string, patch: (section: TSectionDraft) => TSectionDraft) =>
+		setSections((current) => current.map((section) => (section.key === key ? patch(section) : section)));
 	const patchLine = (key: string, patch: Partial<TLineDraft>) =>
-		setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)));
+		setSections((current) =>
+			current.map((section) => ({
+				...section,
+				lines: section.lines.map((line) => (line.key === key ? { ...line, ...patch } : line)),
+			})),
+		);
 
-	function addItem(item: TProduct) {
-		setLines((current) => [
-			...current,
-			{
-				key: newKey(),
-				itemType: item.productKind,
-				itemId: item.id,
-				sku: item.sku,
-				name: item.name,
-				specification: item.specification ?? '',
-				unit: item.unitLabel,
-				quantity: '1',
-				unitPrice: minorToRupiah(item.sellingPrice),
-				discount: '',
-				discountMode: 'amount',
-				discountPercent: '',
-			},
-		]);
-		setItemSearch('');
+	function addLine(sectionKey: string, line: TLineDraft) {
+		patchSection(sectionKey, (section) => ({ ...section, lines: [...section.lines, line] }));
+	}
+
+	function addItem(sectionKey: string, item: TProduct) {
+		addLine(sectionKey, {
+			key: newKey(),
+			itemType: item.productKind,
+			itemId: item.id,
+			sku: item.sku,
+			name: item.name,
+			specification: item.specification ?? '',
+			unit: item.unitLabel,
+			quantity: '1',
+			unitPrice: minorToRupiah(item.sellingPrice),
+			discount: '',
+			discountMode: 'amount',
+			discountPercent: '',
+			note: '',
+		});
+	}
+
+	function addCustomLine(sectionKey: string) {
+		addLine(sectionKey, {
+			key: newKey(),
+			itemType: null,
+			itemId: null,
+			sku: null,
+			name: '',
+			specification: '',
+			unit: 'paket',
+			quantity: '1',
+			unitPrice: '',
+			discount: '',
+			discountMode: 'amount',
+			discountPercent: '',
+			note: '',
+		});
+	}
+
+	function removeLine(lineKey: string) {
+		setSections((current) =>
+			current.map((section) => ({ ...section, lines: section.lines.filter((line) => line.key !== lineKey) })),
+		);
+	}
+
+	/** WA-10-2 "Move to section": the line goes to the end of the target section. */
+	function moveLine(lineKey: string, targetKey: string) {
+		setSections((current) => {
+			const line = current.flatMap((section) => section.lines).find((row) => row.key === lineKey);
+			if (!line) return current;
+			return current.map((section) => {
+				const kept = section.lines.filter((row) => row.key !== lineKey);
+				return { ...section, lines: section.key === targetKey ? [...kept, line] : kept };
+			});
+		});
+	}
+
+	function addSection() {
+		setSections((current) => [...current, { key: newKey(), id: null, title: '', lines: [] }]);
+	}
+
+	/** An empty section goes at once; one with lines asks first (its lines go with it). */
+	async function removeSection(section: TSectionDraft, index: number) {
+		if (section.lines.length > 0) {
+			const ok = await confirm({
+				title: t('sales:form.removeSectionConfirm', { section: sectionLabel(section, index) }),
+				description: t('sales:form.removeSectionHint'),
+				confirmLabel: t('sales:form.removeSection'),
+				destructive: true,
+			});
+			if (!ok) return;
+		}
+		setSections((current) => current.filter((row) => row.key !== section.key));
+	}
+
+	function toggleSection(key: string, open: boolean) {
+		setCollapsed((current) => {
+			const next = new Set(current);
+			if (open) next.delete(key);
+			else next.add(key);
+			return next;
+		});
 	}
 
 	/** The form's own checks, in field order (the first one gets the cursor). */
@@ -284,18 +399,29 @@ export function QuotationForm({
 		else if (quotationDate && validUntil < quotationDate) {
 			next['quotation-valid-until'] = t('common:formError.dateOrder', { label: t('sales:quotation.validUntil'), other: t('sales:quotation.date') });
 		}
-		lines.forEach((line, index) => {
-			const of = (label: string) => `${label} (${t('sales:form.lineNumber', { number: index + 1 })})`;
-			if (!line.name.trim()) next[`line-name-${line.key}`] = required(of(t('sales:line.name')));
-			if (!(Number(line.quantity) > 0)) {
-				next[`line-qty-${line.key}`] = line.quantity.trim()
-					? t('common:formError.min', { label: of(t('sales:line.quantity')), min: '0.001' })
-					: required(of(t('sales:line.quantity')));
+		sections.forEach((section, sectionIndex) => {
+			section.lines.forEach((line, index) => {
+				const number = t('sales:form.lineNumber', { number: index + 1 });
+				const where = multiSection ? t('sales:form.lineInSection', { section: sectionLabel(section, sectionIndex), line: number }) : number;
+				const of = (label: string) => `${label} (${where})`;
+				if (!line.name.trim()) next[`line-name-${line.key}`] = required(of(t('sales:line.name')));
+				if (!(Number(line.quantity) > 0)) {
+					next[`line-qty-${line.key}`] = line.quantity.trim()
+						? t('common:formError.min', { label: of(t('sales:line.quantity')), min: '0.001' })
+						: required(of(t('sales:line.quantity')));
+				}
+				if (line.unitPrice === '') next[`line-price-${line.key}`] = required(of(t('sales:line.unitPrice')));
+			});
+			if (section.lines.length === 0) {
+				next[`section-search-${section.key}`] = multiSection
+					? t('sales:form.sectionNoLines', { section: sectionLabel(section, sectionIndex) })
+					: t('sales:form.noLines');
 			}
-			if (line.unitPrice === '') next[`line-price-${line.key}`] = required(of(t('sales:line.unitPrice')));
 		});
-		if (lines.length === 0) next['quotation-item-search'] = t('sales:form.noLines');
 		if (vatDiffers && !vatReason.trim()) next['quotation-vat-reason'] = required(t('sales:quotation.vatReason'));
+		if (netDiscountBps === null) {
+			next['quotation-net-discount'] = t('common:formError.invalidFormatExample', { label: t('sales:quotation.netDiscount'), example: '5.25' });
+		}
 		schedule.forEach((term, index) => {
 			if (!term.label.trim()) next[`schedule-label-${term.key}`] = required(`${t('sales:form.scheduleLabel')} ${index + 1}`);
 			if (!(Number(term.percent) > 0)) next[`schedule-percent-${term.key}`] = required(`${t('sales:form.schedulePercent')} ${index + 1}`);
@@ -308,11 +434,210 @@ export function QuotationForm({
 
 	const summary: TSummaryItem[] = Object.entries(errors).map(([id, text]) => ({ id, text }));
 
-	function addCustomLine() {
-		setLines((current) => [
-			...current,
-			{ key: newKey(), itemType: null, itemId: null, sku: null, name: '', specification: '', unit: 'paket', quantity: '1', unitPrice: '', discount: '', discountMode: 'amount', discountPercent: '' },
-		]);
+	/** One line of a section, with its "Move to section" and remove actions. */
+	function renderLine(section: TSectionDraft, line: TLineDraft, index: number) {
+		const input = toInput(line);
+		return (
+			<div key={line.key} className='grid gap-3 rounded-md border p-3 sm:grid-cols-6'>
+				<div className='flex items-center justify-between gap-2 sm:col-span-6'>
+					<span className='text-sm font-medium'>
+						{t('sales:form.lineNumber', { number: index + 1 })}
+						{line.sku ? ` · ${line.sku}` : ` · ${t('sales:form.customLine')}`}
+					</span>
+					<div className='flex items-center gap-1'>
+						{multiSection && (
+							<DropdownMenu>
+								<DropdownMenuTrigger render={<Button type='button' variant='ghost' size='sm' />}>
+									<ArrowRightLeft aria-hidden='true' />
+									{t('sales:form.moveToSection')}
+								</DropdownMenuTrigger>
+								<DropdownMenuContent align='end' className='w-56'>
+									<DropdownMenuGroup>
+										<DropdownMenuLabel>{t('sales:form.moveToSection')}</DropdownMenuLabel>
+										{sections.map((target, targetIndex) =>
+											target.key === section.key ? null : (
+												<DropdownMenuItem key={target.key} onClick={() => moveLine(line.key, target.key)}>
+													{sectionLabel(target, targetIndex)}
+												</DropdownMenuItem>
+											),
+										)}
+									</DropdownMenuGroup>
+								</DropdownMenuContent>
+							</DropdownMenu>
+						)}
+						<Button type='button' variant='ghost' size='sm' onClick={() => removeLine(line.key)}>
+							{t('sales:form.removeLine')}
+						</Button>
+					</div>
+				</div>
+				<Field className='sm:col-span-6' data-invalid={errors[`line-name-${line.key}`] ? true : undefined}>
+					<FieldLabel htmlFor={`line-name-${line.key}`} required>
+						{t('sales:line.name')}
+					</FieldLabel>
+					<Input
+						id={`line-name-${line.key}`}
+						maxLength={300}
+						aria-invalid={errors[`line-name-${line.key}`] ? true : undefined}
+						value={line.name}
+						onChange={(e) => patchLine(line.key, { name: e.target.value })}
+					/>
+					{errors[`line-name-${line.key}`] && <FieldError>{errors[`line-name-${line.key}`]}</FieldError>}
+				</Field>
+				<Field className='sm:col-span-6'>
+					<FieldLabel htmlFor={`line-spec-${line.key}`} optional>{t('sales:line.specification')}</FieldLabel>
+					<Textarea
+						id={`line-spec-${line.key}`}
+						rows={2}
+						maxLength={4000}
+						value={line.specification}
+						onChange={(e) => patchLine(line.key, { specification: e.target.value })}
+					/>
+				</Field>
+				<Field className='sm:col-span-6'>
+					<FieldLabel htmlFor={`line-note-${line.key}`} optional>{t('sales:line.note')}</FieldLabel>
+					<Input
+						id={`line-note-${line.key}`}
+						maxLength={200}
+						value={line.note}
+						onChange={(e) => patchLine(line.key, { note: e.target.value })}
+					/>
+					<FieldDescription>{t('sales:line.noteHint')}</FieldDescription>
+				</Field>
+				<Field data-invalid={errors[`line-qty-${line.key}`] ? true : undefined}>
+					<FieldLabel htmlFor={`line-qty-${line.key}`} required>
+						{t('sales:line.quantity')}
+					</FieldLabel>
+					<Input
+						id={`line-qty-${line.key}`}
+						type='number'
+						aria-invalid={errors[`line-qty-${line.key}`] ? true : undefined}
+						min='0.001'
+						step='0.001'
+						inputMode='decimal'
+						value={line.quantity}
+						onChange={(e) => patchLine(line.key, { quantity: e.target.value })}
+					/>
+					{errors[`line-qty-${line.key}`] && <FieldError>{errors[`line-qty-${line.key}`]}</FieldError>}
+				</Field>
+				<Field>
+					<FieldLabel htmlFor={`line-unit-${line.key}`} required>
+						{t('sales:line.unit')}
+					</FieldLabel>
+					<Select
+						value={line.unit}
+						onValueChange={(value: string | null) => patchLine(line.key, { unit: value as TItemUnitLabel })}
+					>
+						<SelectTrigger id={`line-unit-${line.key}`} className='w-full'>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							{ITEM_UNIT_LABELS.map((unit) => (
+								<SelectItem key={unit} value={unit}>
+									{unit}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				</Field>
+				<Field className='sm:col-span-2' data-invalid={errors[`line-price-${line.key}`] ? true : undefined}>
+					<FieldLabel htmlFor={`line-price-${line.key}`} required>
+						{t('sales:line.unitPrice')}
+					</FieldLabel>
+					<MoneyInput
+						id={`line-price-${line.key}`}
+						aria-invalid={errors[`line-price-${line.key}`] ? true : undefined}
+						value={line.unitPrice}
+						onValueChange={(value) => patchLine(line.key, { unitPrice: value })}
+					/>
+					{errors[`line-price-${line.key}`] && <FieldError>{errors[`line-price-${line.key}`]}</FieldError>}
+				</Field>
+				<Field className='sm:col-span-2'>
+					<FieldLabel htmlFor={`line-discount-${line.key}`} optional>
+						{line.discountMode === 'percent' ? t('sales:line.discountPercent') : t('sales:line.discount')}
+					</FieldLabel>
+					<div className='flex gap-2'>
+						<Select
+							value={line.discountMode}
+							onValueChange={(value) => {
+								// Switching keeps the same discount: the percent fills the rupiah and back.
+								if (value === 'amount') patchLine(line.key, { discountMode: 'amount', discount: minorToRupiah(discountOf(line)) });
+								else if (value === 'percent') patchLine(line.key, { discountMode: 'percent' });
+							}}
+						>
+							<SelectTrigger className='w-20' aria-label={t('sales:line.discountMode')}>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value='amount'>Rp</SelectItem>
+								<SelectItem value='percent'>%</SelectItem>
+							</SelectContent>
+						</Select>
+						{line.discountMode === 'percent' ? (
+							<Input
+								id={`line-discount-${line.key}`}
+								type='number'
+								min='0'
+								max='100'
+								step='0.01'
+								inputMode='decimal'
+								value={line.discountPercent}
+								onChange={(e) => patchLine(line.key, { discountPercent: e.target.value })}
+							/>
+						) : (
+							<MoneyInput
+								id={`line-discount-${line.key}`}
+								value={line.discount}
+								onValueChange={(value) => patchLine(line.key, { discount: value })}
+							/>
+						)}
+					</div>
+					{line.discountMode === 'percent' ? (
+						<FieldDescription>{t('sales:line.discountComputedHint', { amount: formatIdr(discountOf(line)) })}</FieldDescription>
+					) : null}
+				</Field>
+				<div className='flex items-baseline justify-end gap-2 text-sm sm:col-span-6'>
+					<span className='text-muted-foreground'>{t('sales:line.total')}</span>
+					<span className='font-medium'>{formatIdr(previewLineTotal(input))}</span>
+				</div>
+			</div>
+		);
+	}
+
+	/** A section's title input, lines and pickers (the body of its card). */
+	function renderSectionBody(section: TSectionDraft, index: number) {
+		return (
+			<div className='flex flex-col gap-4'>
+				{section.lines.length === 0 && !errors[`section-search-${section.key}`] && (
+					<p className='text-sm text-muted-foreground'>{t('sales:form.noLines')}</p>
+				)}
+				{section.lines.map((line, lineIndex) => renderLine(section, line, lineIndex))}
+				<LinePicker
+					id={`section-search-${section.key}`}
+					error={errors[`section-search-${section.key}`]}
+					label={multiSection ? t('sales:form.addItemTo', { section: sectionLabel(section, index) }) : t('sales:form.addItem')}
+					onPick={(item) => addItem(section.key, item)}
+					onCustom={() => addCustomLine(section.key)}
+				/>
+			</div>
+		);
+	}
+
+	function renderSectionTitle(section: TSectionDraft, index: number) {
+		return (
+			<Field className='min-w-[14rem] flex-[1_1_18rem]'>
+				<FieldLabel htmlFor={`section-title-${section.key}`} optional>
+					{t('sales:form.sectionTitle')}
+				</FieldLabel>
+				<Input
+					id={`section-title-${section.key}`}
+					maxLength={200}
+					value={section.title}
+					placeholder={multiSection ? t('sales:form.sectionNumber', { number: index + 1 }) : undefined}
+					onChange={(e) => patchSection(section.key, (row) => ({ ...row, title: e.target.value }))}
+				/>
+				{!multiSection && <FieldDescription>{t('sales:form.sectionTitleHint')}</FieldDescription>}
+			</Field>
+		);
 	}
 
 	return (
@@ -324,7 +649,12 @@ export function QuotationForm({
 				const found = validate();
 				setErrors(found);
 				const first = Object.keys(found)[0];
-				if (first) return focusControl(first);
+				if (first) {
+					// A folded section hides its fields: unfold all, then move the cursor.
+					setCollapsed(new Set());
+					requestAnimationFrame(() => focusControl(first));
+					return;
+				}
 				onSubmit({
 					customerId,
 					// The billed company is the chosen person's (a contact of it), if any.
@@ -348,7 +678,14 @@ export function QuotationForm({
 					vatRateReason: vatDiffers ? vatReason.trim() || null : null,
 					notes: notes.trim() || null,
 					terms: terms.trim() || null,
-					lines: inputLines,
+					netDiscountRateBps: netDiscountBps ?? 0,
+					// WA-10-2: a quotation without titles sends one untitled section.
+					sections: sections.map((section, index) => ({
+						id: section.id,
+						title: section.title.trim(),
+						sortOrder: index,
+						items: sectionInputs[index]!,
+					})),
 				});
 			}}
 		>
@@ -539,194 +876,68 @@ export function QuotationForm({
 					<CardTitle>{t('sales:form.lines')}</CardTitle>
 				</CardHeader>
 				<CardContent className='flex flex-col gap-4'>
-					{lines.length === 0 && !errors['quotation-item-search'] && <p className='text-sm text-muted-foreground'>{t('sales:form.noLines')}</p>}
-					{lines.map((line, index) => (
-						<div key={line.key} className='grid gap-3 rounded-md border p-3 sm:grid-cols-6'>
-							<div className='flex items-center justify-between sm:col-span-6'>
-								<span className='text-sm font-medium'>
-									{t('sales:form.lineNumber', { number: index + 1 })}
-									{line.sku ? ` · ${line.sku}` : ` · ${t('sales:form.customLine')}`}
-								</span>
-								<Button
-									type='button'
-									variant='ghost'
-									size='sm'
-									onClick={() => setLines((current) => current.filter((row) => row.key !== line.key))}
+					{multiSection ? (
+						sections.map((section, index) => {
+							const open = !collapsed.has(section.key);
+							return (
+								<Collapsible
+									key={section.key}
+									open={open}
+									onOpenChange={(next) => toggleSection(section.key, next)}
+									className='rounded-lg border'
 								>
-									{t('sales:form.removeLine')}
-								</Button>
-							</div>
-							<Field className='sm:col-span-6' data-invalid={errors[`line-name-${line.key}`] ? true : undefined}>
-								<FieldLabel htmlFor={`line-name-${line.key}`} required>
-									{t('sales:line.name')}
-								</FieldLabel>
-								<Input
-									id={`line-name-${line.key}`}
-									maxLength={300}
-									aria-invalid={errors[`line-name-${line.key}`] ? true : undefined}
-									value={line.name}
-									onChange={(e) => patchLine(line.key, { name: e.target.value })}
-								/>
-								{errors[`line-name-${line.key}`] && <FieldError>{errors[`line-name-${line.key}`]}</FieldError>}
-							</Field>
-							<Field className='sm:col-span-6'>
-								<FieldLabel htmlFor={`line-spec-${line.key}`} optional>{t('sales:line.specification')}</FieldLabel>
-								<Textarea
-									id={`line-spec-${line.key}`}
-									rows={2}
-									maxLength={4000}
-									value={line.specification}
-									onChange={(e) => patchLine(line.key, { specification: e.target.value })}
-								/>
-							</Field>
-							<Field data-invalid={errors[`line-qty-${line.key}`] ? true : undefined}>
-								<FieldLabel htmlFor={`line-qty-${line.key}`} required>
-									{t('sales:line.quantity')}
-								</FieldLabel>
-								<Input
-									id={`line-qty-${line.key}`}
-									type='number'
-									aria-invalid={errors[`line-qty-${line.key}`] ? true : undefined}
-									min='0.001'
-									step='0.001'
-									inputMode='decimal'
-									value={line.quantity}
-									onChange={(e) => patchLine(line.key, { quantity: e.target.value })}
-								/>
-								{errors[`line-qty-${line.key}`] && <FieldError>{errors[`line-qty-${line.key}`]}</FieldError>}
-							</Field>
-							<Field>
-								<FieldLabel htmlFor={`line-unit-${line.key}`} required>
-									{t('sales:line.unit')}
-								</FieldLabel>
-								<Select
-									value={line.unit}
-									onValueChange={(value: string | null) => patchLine(line.key, { unit: value as TItemUnitLabel })}
-								>
-									<SelectTrigger id={`line-unit-${line.key}`} className='w-full'>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										{ITEM_UNIT_LABELS.map((unit) => (
-											<SelectItem key={unit} value={unit}>
-												{unit}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</Field>
-							<Field className='sm:col-span-2' data-invalid={errors[`line-price-${line.key}`] ? true : undefined}>
-								<FieldLabel htmlFor={`line-price-${line.key}`} required>
-									{t('sales:line.unitPrice')}
-								</FieldLabel>
-								<MoneyInput
-									id={`line-price-${line.key}`}
-									aria-invalid={errors[`line-price-${line.key}`] ? true : undefined}
-									value={line.unitPrice}
-									onValueChange={(value) => patchLine(line.key, { unitPrice: value })}
-								/>
-								{errors[`line-price-${line.key}`] && <FieldError>{errors[`line-price-${line.key}`]}</FieldError>}
-							</Field>
-							<Field>
-								<FieldLabel htmlFor={`line-discount-${line.key}`} optional>
-									{line.discountMode === 'percent' ? t('sales:line.discountPercent') : t('sales:line.discount')}
-								</FieldLabel>
-								<div className='flex gap-2'>
-									<Select
-										value={line.discountMode}
-										onValueChange={(value) => {
-											// Switching keeps the same discount: the percent fills the rupiah and back.
-											if (value === 'amount') patchLine(line.key, { discountMode: 'amount', discount: minorToRupiah(discountOf(line)) });
-											else if (value === 'percent') patchLine(line.key, { discountMode: 'percent' });
-										}}
-									>
-										<SelectTrigger className='w-20' aria-label={t('sales:line.discountMode')}>
-											<SelectValue />
-										</SelectTrigger>
-										<SelectContent>
-											<SelectItem value='amount'>Rp</SelectItem>
-											<SelectItem value='percent'>%</SelectItem>
-										</SelectContent>
-									</Select>
-									{line.discountMode === 'percent' ? (
-										<Input
-											id={`line-discount-${line.key}`}
-											type='number'
-											min='0'
-											max='100'
-											step='0.01'
-											inputMode='decimal'
-											value={line.discountPercent}
-											onChange={(e) => patchLine(line.key, { discountPercent: e.target.value })}
-										/>
-									) : (
-										<MoneyInput
-											id={`line-discount-${line.key}`}
-											value={line.discount}
-											onValueChange={(value) => patchLine(line.key, { discount: value })}
-										/>
-									)}
-								</div>
-								{line.discountMode === 'percent' ? (
-									<FieldDescription>{t('sales:line.discountComputedHint', { amount: formatIdr(discountOf(line)) })}</FieldDescription>
-								) : null}
-							</Field>
-							<div className='flex flex-col justify-end text-right text-sm'>
-								<span className='text-muted-foreground'>{t('sales:line.total')}</span>
-								<span className='font-medium'>{formatIdr(previewLineTotal(inputLines[index]!))}</span>
-							</div>
-						</div>
-					))}
-
-					<div
-						className='flex flex-col gap-2 rounded-md border border-dashed p-3'
-						data-invalid={errors['quotation-item-search'] ? true : undefined}
-					>
-						<FieldLabel htmlFor='quotation-item-search'>{t('sales:form.addItem')}</FieldLabel>
-						<InputGroup>
-							<InputGroupAddon align='inline-start'>
-								<Search aria-hidden='true' />
-							</InputGroupAddon>
-							<InputGroupInput
-								id='quotation-item-search'
-								type='search'
-								value={itemSearch}
-								placeholder={t('sales:form.itemSearchHint')}
-								aria-invalid={errors['quotation-item-search'] ? true : undefined}
-								onChange={(e) => setItemSearch(e.target.value)}
-							/>
-						</InputGroup>
-						{errors['quotation-item-search'] && <FieldError>{errors['quotation-item-search']}</FieldError>}
-						{deferredItemSearch !== '' && (
-							<ul className='flex max-h-56 flex-col overflow-y-auto rounded-md border'>
-								{(items.data?.data ?? []).map((item) => (
-									<li key={item.id}>
-										<button
-											type='button'
-											className='flex w-full justify-between gap-4 px-3 py-2 text-left text-sm hover:bg-muted'
-											onClick={() => addItem(item)}
+									<div className='flex flex-wrap items-end gap-3 p-3'>
+										<CollapsibleTrigger
+											render={
+												<Button
+													type='button'
+													variant='ghost'
+													size='icon'
+													aria-label={t('sales:form.toggleSection', { section: sectionLabel(section, index) })}
+												/>
+											}
 										>
-											<span>
-												<span className='font-medium'>{item.name}</span>
-												<span className='text-muted-foreground'> · {item.sku}</span>
+											<ChevronRight className={`transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden='true' />
+										</CollapsibleTrigger>
+										{renderSectionTitle(section, index)}
+										<div className='ml-auto flex shrink-0 items-center gap-3 pb-1.5 text-sm'>
+											<span className='max-w-[16rem] truncate text-muted-foreground'>
+												{t('sales:form.sectionTotal', { section: sectionLabel(section, index) })}
 											</span>
-											<span className='text-muted-foreground'>{formatIdr(item.sellingPrice)}</span>
-										</button>
-									</li>
-								))}
-								{items.data?.data.length === 0 && (
-									<li>
-										<EmptyState title={t('sales:form.noItems')} size='sm' />
-									</li>
-								)}
-							</ul>
-						)}
+											<span className='font-medium'>{formatIdr(totals.sectionTotals[index] ?? 0)}</span>
+											<Button
+												type='button'
+												variant='ghost'
+												size='icon'
+												aria-label={t('sales:form.removeSection')}
+												title={t('sales:form.removeSection')}
+												onClick={() => void removeSection(section, index)}
+											>
+												<Trash2 aria-hidden='true' />
+											</Button>
+										</div>
+									</div>
+									{!open && errors[`section-search-${section.key}`] && (
+										<p className='px-3 pb-3 text-sm text-destructive'>{errors[`section-search-${section.key}`]}</p>
+									)}
+									<CollapsibleContent className='border-t p-3'>{renderSectionBody(section, index)}</CollapsibleContent>
+								</Collapsible>
+							);
+						})
+					) : (
+						<>
+							{renderSectionTitle(sections[0]!, 0)}
+							{renderSectionBody(sections[0]!, 0)}
+						</>
+					)}
+					{sections.length < MAX_SECTIONS && (
 						<div>
-							<Button type='button' variant='outline' size='sm' onClick={addCustomLine}>
-								{t('sales:form.addCustomLine')}
+							<Button type='button' variant='outline' size='sm' onClick={addSection}>
+								<Plus aria-hidden='true' />
+								{t('sales:form.addSection')}
 							</Button>
 						</div>
-					</div>
+					)}
 				</CardContent>
 			</Card>
 
@@ -785,6 +996,30 @@ export function QuotationForm({
 								)}
 							</Field>
 						)}
+						<Field data-invalid={errors['quotation-net-discount'] ? true : undefined}>
+							<FieldLabel htmlFor='quotation-net-discount' optional>
+								{t('sales:quotation.netDiscount')}
+							</FieldLabel>
+							<Input
+								id='quotation-net-discount'
+								type='number'
+								min='0'
+								max='100'
+								step='0.01'
+								inputMode='decimal'
+								placeholder='0'
+								aria-invalid={errors['quotation-net-discount'] ? true : undefined}
+								value={netDiscountPercent}
+								onChange={(e) => setNetDiscountPercent(e.target.value)}
+							/>
+							{errors['quotation-net-discount'] ? (
+								<FieldError>{errors['quotation-net-discount']}</FieldError>
+							) : (
+								<FieldDescription>
+									{t('sales:form.netDiscountHint', { amount: formatIdr(totals.netDiscountAmount) })}
+								</FieldDescription>
+							)}
+						</Field>
 						<div className='flex flex-col gap-2'>
 							<span className='text-sm font-medium'>{t('sales:quotation.schedule')}</span>
 							{schedule.map((term) => (
@@ -853,18 +1088,35 @@ export function QuotationForm({
 						</div>
 					</FieldGroup>
 					<dl className='flex flex-col gap-1 text-sm'>
+						{multiSection &&
+							sections.map((section, index) => (
+								<div key={section.key} className='flex justify-between gap-4 text-muted-foreground'>
+									<dt>{sectionLabel(section, index)}</dt>
+									<dd>{formatIdr(totals.sectionTotals[index] ?? 0)}</dd>
+								</div>
+							))}
 						<div className='flex justify-between'>
 							<dt>{t('sales:quotation.subtotal')}</dt>
-							<dd>{formatIdr(totals.subtotal)}</dd>
+							<dd>{formatIdr(totals.sectionsSubtotal)}</dd>
 						</div>
-						<div className='flex justify-between'>
-							<dt>{t('sales:quotation.discount')}</dt>
-							<dd>− {formatIdr(totals.discountTotal)}</dd>
-						</div>
-						<div className='flex justify-between'>
-							<dt>{t('sales:quotation.vat')}</dt>
-							<dd>{formatIdr(totals.taxTotal)}</dd>
-						</div>
+						{(netDiscountBps ?? 0) > 0 && (
+							<>
+								<div className='flex justify-between'>
+									<dt>{t('sales:quotation.netDiscountAt', { percent: formatBps(netDiscountBps, i18n.language) })}</dt>
+									<dd>− {formatIdr(totals.netDiscountAmount)}</dd>
+								</div>
+								<div className='flex justify-between'>
+									<dt>{t('sales:quotation.totalAfterDiscount')}</dt>
+									<dd>{formatIdr(totals.totalAfterDiscount)}</dd>
+								</div>
+							</>
+						)}
+						{vatEnabled && (
+							<div className='flex justify-between'>
+								<dt>{t('sales:detail.vatAt', { percent: vatRateBps / 100 })}</dt>
+								<dd>{formatIdr(totals.taxTotal)}</dd>
+							</div>
+						)}
 						<div className='flex justify-between border-t pt-1 text-base font-bold'>
 							<dt>{t('sales:quotation.grandTotal')}</dt>
 							<dd>{formatIdr(totals.grandTotal)}</dd>
@@ -911,6 +1163,85 @@ export function QuotationForm({
 				</CardFooter>
 			</Card>
 		</form>
+	);
+}
+
+/**
+ * WA-10-2: "Add item" of one section — search the active catalog items, or
+ * add a custom text line. Its own component so every section keeps its own
+ * search.
+ */
+function LinePicker({
+	id,
+	label,
+	error,
+	onPick,
+	onCustom,
+}: {
+	id: string;
+	label: string;
+	error: string | undefined;
+	onPick: (item: TProduct) => void;
+	onCustom: () => void;
+}) {
+	const { t } = useTranslation(['sales']);
+	const [search, setSearch] = useState('');
+	const deferred = useDeferredValue(search.trim());
+	const items = useQuery({
+		queryKey: ['inventory', 'items', 'quotation-picker', deferred] as const,
+		queryFn: () => listProducts({ search: deferred || undefined, activeOnly: true, limit: 20 }),
+		enabled: deferred !== '',
+	});
+	return (
+		<div className='flex flex-col gap-2 rounded-md border border-dashed p-3' data-invalid={error ? true : undefined}>
+			<FieldLabel htmlFor={id}>{label}</FieldLabel>
+			<InputGroup>
+				<InputGroupAddon align='inline-start'>
+					<Search aria-hidden='true' />
+				</InputGroupAddon>
+				<InputGroupInput
+					id={id}
+					type='search'
+					value={search}
+					placeholder={t('sales:form.itemSearchHint')}
+					aria-invalid={error ? true : undefined}
+					onChange={(e) => setSearch(e.target.value)}
+				/>
+			</InputGroup>
+			{error && <FieldError>{error}</FieldError>}
+			{deferred !== '' && (
+				<ul className='flex max-h-56 flex-col overflow-y-auto rounded-md border'>
+					{(items.data?.data ?? []).map((item) => (
+						<li key={item.id}>
+							<button
+								type='button'
+								className='flex w-full justify-between gap-4 px-3 py-2 text-left text-sm hover:bg-muted'
+								onClick={() => {
+									onPick(item);
+									setSearch('');
+								}}
+							>
+								<span>
+									<span className='font-medium'>{item.name}</span>
+									<span className='text-muted-foreground'> · {item.sku}</span>
+								</span>
+								<span className='text-muted-foreground'>{formatIdr(item.sellingPrice)}</span>
+							</button>
+						</li>
+					))}
+					{items.data?.data.length === 0 && (
+						<li>
+							<EmptyState title={t('sales:form.noItems')} size='sm' />
+						</li>
+					)}
+				</ul>
+			)}
+			<div>
+				<Button type='button' variant='outline' size='sm' onClick={onCustom}>
+					{t('sales:form.addCustomLine')}
+				</Button>
+			</div>
+		</div>
 	);
 }
 

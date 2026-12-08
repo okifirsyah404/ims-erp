@@ -330,6 +330,12 @@ no central code-number module.
   `ExportedInvoiceService.findById`. An invoice without an order (B-42)
   checks and snapshots its customer through `ExportedCustomerService`
   (`getActiveCustomer`, `getSnapshot`, `activeCustomerOptions`).
+- DB-11-1 / BE-12-1 (ERP-0329): `quotation_sections` (titled groups of
+  quotation lines, intra-module FK, soft delete; totals computed, never
+  stored), `quotation_items.section_id` / `note`,
+  `quotations.net_discount_rate_bps` / `net_discount_amount`, and
+  `order_items.section_title` / `note` copied from the SPH line. No
+  cross-module reference added.
 - DB-3-6 / BE-3-6 (ERP-0328): `quotations.project_kind` / `orders.project_kind`
   (`with_installation | without_installation`) and the logical references
   `quotations.project_id` (the existing project a renewal or add-on joins,

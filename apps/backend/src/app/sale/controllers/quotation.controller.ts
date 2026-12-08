@@ -43,7 +43,7 @@ const NOT_FOUND = 'Quotation not found, or not visible to the caller (`sales.quo
 
 /** Errors of a body that builds a quotation (create and replace-draft). */
 const BUILD_ERRORS =
-	'The customer, company or a line item is missing or inactive (`sales.customerUnavailable`, `sales.itemUnavailable`), the lead does not exist (`sales.leadNotFound`), a line discount exceeds its line (`sales.discountTooLarge`), or a VAT rate other than the tax master’s has no `vatRateReason` (`sales.quotationVatReason`), or the named `projectId` is not a live project of the same customer (`projects.notJoinable`, BE-3-6)';
+	'The customer, company or a line item is missing or inactive (`sales.customerUnavailable`, `sales.itemUnavailable`), the lead does not exist (`sales.leadNotFound`), a line discount exceeds its line (`sales.discountTooLarge`), the net discount rate is outside 0–10000 basis points (`sales.quotationNetDiscountRate`), or a VAT rate other than the tax master’s has no `vatRateReason` (`sales.quotationVatReason`), or the named `projectId` is not a live project of the same customer (`projects.notJoinable`, BE-3-6)';
 
 /**
  * REST controller for quotations (`/sales/quotations`, ADR-0011 step 3c).
@@ -121,7 +121,7 @@ export class QuotationController {
 					summary: 'Get a quotation',
 					exposed: 'getQuotation',
 					description:
-						'One quotation with its priced lines (with short-lived photo URLs), every revision, the status history, the creator and approver, and for a Deal (`won`) SPH its live sales order. Visibility follows the list rules; a quotation the caller may not see answers 404.',
+						'One quotation with its sections (title, computed total) and their priced lines (note, short-lived photo URL), the summary (`sectionsSubtotal`, `netDiscountAmount`, `totalAfterDiscount`, `taxTotal`, `grandTotal`), every revision, the status history, the creator and approver, and for a Deal (`won`) SPH its live sales order. Visibility follows the list rules; a quotation the caller may not see answers 404.',
 					permission: ['quotation:read'],
 					params: quotationIdParamSchema,
 					response: quotationDetailSchema,
@@ -137,7 +137,7 @@ export class QuotationController {
 					detail: routeDoc({
 						summary: 'Create a draft quotation',
 						description:
-							'Creates a quotation in status `draft` and numbers it at once (an abandoned draft keeps its number). Customer and line data are snapshotted so later master-data edits never change the SPH; totals are computed server-side from the lines. The VAT rate defaults to the tax master’s rate on the quotation date; another rate needs a reason. The number, the draft and its entry in the document registry commit together. When `ticketId` is sent the SPH bills that paid service ticket.',
+							'Creates a quotation in status `draft` and numbers it at once (an abandoned draft keeps its number). Lines come grouped in `sections` (a quotation without titles sends one section with an empty title). Customer and line data are snapshotted so later master-data edits never change the SPH; totals are computed server-side from the lines: line total = quantity × unit price − line discount, sub total = sum of the sections, net discount = sub total × `netDiscountRateBps` (half-even to the sen), VAT on the total after discount. The VAT rate defaults to the tax master’s rate on the quotation date; another rate needs a reason. The number, the draft and its entry in the document registry commit together. When `ticketId` is sent the SPH bills that paid service ticket.',
 						permission: ['quotation:create'],
 						body: quotationBodySchema,
 						status: 201,
@@ -159,7 +159,7 @@ export class QuotationController {
 					detail: routeDoc({
 						summary: 'Replace a draft quotation',
 						description:
-							'Replaces the header and every line of a quotation that is still a `draft`, re-snapshotting the customer and recomputing the totals. Any other status must be revised with `POST /sales/quotations/{id}/revisions` instead. The ticket link is set on create only.',
+							'Replaces the header, the sections and every line of a quotation that is still a `draft` (a section sent with its `id` keeps it; sections left out and the old lines are soft-deleted), re-snapshotting the customer and recomputing the totals. Any other status must be revised with `POST /sales/quotations/{id}/revisions` instead. The ticket link is set on create only.',
 						permission: ['quotation:update'],
 						params: quotationIdParamSchema,
 						body: quotationBodySchema,
@@ -216,7 +216,7 @@ export class QuotationController {
 					summary: 'Revise a quotation',
 					exposed: 'reviseQuotation',
 					description:
-						'Supersedes a `submitted`, `approved`, `rejected`, `sent` or `lost` quotation and opens its next draft revision (`<base code>-R<n>`) as a copy of it. The returned row is the new draft. A draft cannot be revised (edit it instead), only the latest revision can, and a Deal (`won`) SPH or one with a live sales order cannot.',
+						'Supersedes a `submitted`, `approved`, `rejected`, `sent` or `lost` quotation and opens its next draft revision (`<base code>-R<n>`) as a copy of it, sections, line notes and net discount included. The returned row is the new draft. A draft cannot be revised (edit it instead), only the latest revision can, and a Deal (`won`) SPH or one with a live sales order cannot.',
 					permission: ['quotation:update'],
 					params: quotationIdParamSchema,
 					response: quotationSchema,

@@ -48,6 +48,7 @@ const api: Record<keyof typeof en, string> = {
 	'location.addressOwnerInvalid': 'Jenis pemilik alamat tidak dikenal.',
 
 	'sales.quotationVatReason': 'Tarif PPN di master pajak {{percent}}%. Isi alasan bila memakai tarif lain.',
+	'sales.quotationNetDiscountRate': 'Diskon net harus antara 0% dan 100%.',
 	'sales.quotationNotFound': 'Penawaran tidak ditemukan',
 	'procurement.supplierNotFound': 'Pemasok tidak ditemukan',
 	'procurement.supplierTaxIdTaken': 'NPWP {{taxId}} sudah dipakai pemasok lain',

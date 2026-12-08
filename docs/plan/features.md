@@ -382,6 +382,9 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 
 ## M02 CRM and Sales
 
+### implemented (SPH format)
+- ERP-0329 SPH format (2026-12-08, **implemented, UAT valid**, branch `feat/erp-0329-sph-format`): SPH lines grouped in titled sections with their totals, a detail column per line, a net discount percent on the sub total, the summary order of the owner's sample, and a print with the sample's fixed labels and terbilang beside the summary; revisions and sales orders keep sections and details.
+
 ### implemented (follow-ups)
 - ERP-0277 U-18 searchable employee picker (2026-12-06, **done**, branch `feat/erp-0277-u18-pemilih-karyawan`): every employee field and filter on the HR pages is a type-to-search box (name or code) instead of a long dropdown. Browser UAT valid.
 - ERP-0278 U-14 employee page (2026-12-06, **done**, PR #292): roles as checkboxes without a default, personal data in the edit form and on `/accounts`, Detail action, archived filter with Restore, the employee export works again, tidier edit form and wider bank dialog.

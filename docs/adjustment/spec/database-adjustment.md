@@ -54,7 +54,7 @@ several schemas go in `DB-1 General`, unless one schema clearly owns them.
 | **DB-10** | **[Ticket](#db-10-ticket)** | | | |
 | DB-10-1 | [Ticket unit references](#db-10-1-ticket-unit-references) | `product_unit_id` / `component_unit_id` on `ticket.tickets` replace `item_serial_id` | [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | implemented (ERP-0316: columns added; ERP-0319: `item_serial_id` dropped) |
 | **DB-11** | **[Sale](#db-11-sale)** | | | |
-| DB-11-1 | [Quotation item groups, line note and net discount](#db-11-1-quotation-item-groups-line-note-and-net-discount) | `sale.quotation_sections`, `section_id`/`note` on quotation items, net discount rate on quotations, section title/note on order items | [BE-12-1](backend-adjustment.md#be-12-1-quotation-item-groups-and-net-discount) | not started |
+| DB-11-1 | [Quotation item groups, line note and net discount](#db-11-1-quotation-item-groups-line-note-and-net-discount) | `sale.quotation_sections`, `section_id`/`note` on quotation items, net discount rate on quotations, section title/note on order items | [BE-12-1](backend-adjustment.md#be-12-1-quotation-item-groups-and-net-discount) | implemented (ERP-0329, 2026-12-08, UAT valid) |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status

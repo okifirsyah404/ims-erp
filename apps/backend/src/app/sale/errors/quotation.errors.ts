@@ -44,6 +44,13 @@ export class QuotationVatReasonRequiredError extends AppError {
 	}
 }
 
+/** DB-11-1: the net discount rate is outside 0–10000 basis points (0–100%). */
+export class QuotationNetDiscountRateError extends AppError {
+	constructor() {
+		super(422, 'sales.quotationNetDiscountRate', 'The net discount must be between 0% and 100%');
+	}
+}
+
 export class QuotationDiscountTooLargeError extends AppError {
 	constructor(line: number) {
 		super(422, 'sales.discountTooLarge', `Line ${line}: the discount exceeds the line amount`, { line });

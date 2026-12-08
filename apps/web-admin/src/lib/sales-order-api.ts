@@ -69,6 +69,10 @@ export type TSalesOrderItem = {
 	sku: string | null;
 	name: string;
 	specification: string | null;
+	/** BE-12-1: title of the SPH section the line came from (empty = untitled; null before ERP-0329). */
+	sectionTitle: string | null;
+	/** BE-12-1: detail/note copied from the SPH line. */
+	note: string | null;
 	unit: string;
 	quantity: string;
 	unitPrice: number;

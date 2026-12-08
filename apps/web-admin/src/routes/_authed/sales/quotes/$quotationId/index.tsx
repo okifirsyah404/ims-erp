@@ -38,6 +38,7 @@ import { toast } from '@/components/toast';
 import { useConfirm } from '@/components/confirm-dialog';
 import { authClient } from '@/lib/auth-client';
 import { formatBusinessDate, formatDateTime, formatIdr, formatNumber } from '@/lib/format';
+import { formatBps } from '@/lib/investor-api';
 import {
 	decideQuotation,
 	markQuotationLost,
@@ -51,6 +52,7 @@ import {
 	submitQuotation,
 	type TQuotation,
 	type TQuotationItem,
+	type TQuotationSection,
 	type TQuotationLostReason,
 } from '@/lib/quotation-api';
 import { createSalesOrder } from '@/lib/sales-order-api';
@@ -84,6 +86,11 @@ function QuotationItemsTable({ items, language }: { items: TQuotationItem[]; lan
 						{row.original.specification && (
 							<div className='whitespace-pre-line text-xs text-muted-foreground'>{row.original.specification}</div>
 						)}
+						{row.original.note && (
+							<div className='text-xs'>
+								<span className='text-muted-foreground'>{t('sales:line.note')}:</span> {row.original.note}
+							</div>
+						)}
 					</>
 				),
 			},
@@ -116,6 +123,30 @@ function QuotationItemsTable({ items, language }: { items: TQuotationItem[]; lan
 	);
 
 	return <DataTable columns={columns} data={items} getRowId={(row) => row.id} />;
+}
+
+/** WA-10-2: the quotation's sections, read-only: title, lines and section total (one untitled section = a flat list). */
+function QuotationSections({ sections, language }: { sections: TQuotationSection[]; language: string }) {
+	const { t } = useTranslation(['sales']);
+	if (sections.length === 1 && sections[0]!.title === '') {
+		return <QuotationItemsTable items={sections[0]!.items} language={language} />;
+	}
+	return (
+		<div className='flex flex-col'>
+			{sections.map((section, index) => (
+				<section key={section.id} aria-label={section.title || t('sales:form.sectionNumber', { number: index + 1 })} className='border-b'>
+					<h3 className='bg-muted/50 px-4 py-2 text-sm font-semibold'>
+						{section.title || t('sales:form.sectionNumber', { number: index + 1 })}
+					</h3>
+					<QuotationItemsTable items={section.items} language={language} />
+					<div className='flex justify-end gap-4 px-4 py-2 text-sm font-medium'>
+						<span>{t('sales:form.sectionTotal', { section: section.title || t('sales:form.sectionNumber', { number: index + 1 }) })}</span>
+						<span>{formatIdr(section.total)}</span>
+					</div>
+				</section>
+			))}
+		</div>
+	);
 }
 
 function QuotationDetailPage() {
@@ -350,16 +381,31 @@ function QuotationDetailPage() {
 
 			<Card className='gap-0 py-0'>
 				<CardContent className='p-0'>
-					<QuotationItemsTable items={data.items} language={i18n.language === 'en' ? 'en-GB' : 'id-ID'} />
+					<QuotationSections sections={data.sections} language={i18n.language === 'en' ? 'en-GB' : 'id-ID'} />
 					<dl className='ml-auto flex max-w-sm flex-col gap-1 p-4 text-sm'>
+						{data.sections.length > 1 &&
+							data.sections.map((section, index) => (
+								<div key={section.id} className='flex justify-between gap-4 text-muted-foreground'>
+									<dt>{section.title || t('sales:form.sectionNumber', { number: index + 1 })}</dt>
+									<dd>{formatIdr(section.total)}</dd>
+								</div>
+							))}
 						<div className='flex justify-between'>
 							<dt>{t('sales:quotation.subtotal')}</dt>
-							<dd>{formatIdr(data.subtotal)}</dd>
+							<dd>{formatIdr(data.sectionsSubtotal)}</dd>
 						</div>
-						<div className='flex justify-between'>
-							<dt>{t('sales:quotation.discount')}</dt>
-							<dd>− {formatIdr(data.discountTotal)}</dd>
-						</div>
+						{data.netDiscountRateBps > 0 && (
+							<>
+								<div className='flex justify-between'>
+									<dt>{t('sales:quotation.netDiscountAt', { percent: formatBps(data.netDiscountRateBps, i18n.language) })}</dt>
+									<dd>− {formatIdr(data.netDiscountAmount)}</dd>
+								</div>
+								<div className='flex justify-between'>
+									<dt>{t('sales:quotation.totalAfterDiscount')}</dt>
+									<dd>{formatIdr(data.totalAfterDiscount)}</dd>
+								</div>
+							</>
+						)}
 						<div className='flex justify-between'>
 							<dt>
 								{data.vatEnabled

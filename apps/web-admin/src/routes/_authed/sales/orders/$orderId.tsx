@@ -55,9 +55,17 @@ function OrderItemsTable({ items, language }: { items: TSalesOrderItem[]; langua
 				header: t('sales:line.name'),
 				cell: ({ row }) => (
 					<>
+						{row.original.sectionTitle && (
+							<div className='text-xs font-medium uppercase text-muted-foreground'>{row.original.sectionTitle}</div>
+						)}
 						<div className='font-medium'>{row.original.name}</div>
 						{row.original.specification && (
 							<div className='whitespace-pre-line text-xs text-muted-foreground'>{row.original.specification}</div>
+						)}
+						{row.original.note && (
+							<div className='text-xs'>
+								<span className='text-muted-foreground'>{t('sales:line.note')}:</span> {row.original.note}
+							</div>
 						)}
 					</>
 				),

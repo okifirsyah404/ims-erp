@@ -55,6 +55,7 @@ const api = {
 
 	'sales.quotationNotFound': 'Quotation not found',
 	'sales.quotationVatReason': 'The VAT rate in the tax master is {{percent}}%. Give a reason for using a different rate.',
+	'sales.quotationNetDiscountRate': 'The net discount must be between 0% and 100%.',
 	'procurement.supplierNotFound': 'Supplier not found',
 	'procurement.supplierTaxIdTaken': 'NPWP {{taxId}} is already used by another supplier',
 	'procurement.supplierCodeTaken': 'Supplier code {{code}} is already used',

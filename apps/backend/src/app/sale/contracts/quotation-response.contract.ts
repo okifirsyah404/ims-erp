@@ -41,10 +41,12 @@ export const quotationSchema = z
 		vatEnabled: z.boolean(),
 		vatRateBps: z.number().int().describe('VAT rate in basis points (1100 = 11%)'),
 		vatRateReason: z.string().nullable().describe('Why the rate differs from the tax master’s; null when it does not'),
-		subtotal: docMoney('Sum of the line totals before VAT'),
-		discountTotal: docMoney(),
-		taxTotal: docMoney('VAT amount'),
-		grandTotal: docMoney('Total including VAT'),
+		subtotal: docMoney('Sum of quantity × unit price over every line, before any discount (stored cache)'),
+		netDiscountRateBps: z.number().int().describe('Net discount on the sub total in basis points (500 = 5%), 0–10000'),
+		netDiscountAmount: docMoney('Net discount: sectionsSubtotal × netDiscountRateBps, half-even to the sen'),
+		discountTotal: docMoney('Line discounts plus the net discount'),
+		taxTotal: docMoney('VAT on the total after discount'),
+		grandTotal: docMoney('Total after discount plus VAT'),
 		currencyCode: z.string().describe('Always `IDR`'),
 		notes: z.string().nullable(),
 		terms: z.string().nullable().describe('Terms and conditions printed on the SPH'),
@@ -69,6 +71,8 @@ export const quotationViewSchema = quotationSchema
 	.extend({
 		expiresAt: z.number().nullable().describe('Unix milliseconds of 23:59:59.999 WIB on `validUntil`; null = open-ended'),
 		expired: z.boolean().describe('Past `expiresAt` while still open (informational, not a status)'),
+		sectionsSubtotal: docMoney('Sum of the section totals (line totals after their discounts): the printed "Sub total"'),
+		totalAfterDiscount: docMoney('`sectionsSubtotal − netDiscountAmount`: the VAT base'),
 	})
 	.describe('A quotation as listed, with its validity')
 	.meta({ id: 'SalesQuotationView' });
@@ -78,28 +82,46 @@ export const quotationItemSchema = z
 	.object({
 		id: docId('Line id'),
 		quotationId: docId(),
+		sectionId: docId('Section the line is grouped in'),
 		itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036); null for a line without a catalog item'),
 		itemId: z.string().nullable().describe('Catalog item id of `itemType`; null for a line without a catalog item'),
 		sku: z.string().nullable(),
 		name: z.string(),
 		specification: z.string().nullable(),
+		note: z.string().nullable().describe('Detail/note printed in the DETAIL column'),
 		imageObjectKey: z.string().nullable().describe('Storage key of the snapshotted photo'),
 		unit: z.string(),
 		quantity: z.string().describe('Decimal string with up to three decimals'),
 		unitPrice: docMoney('Price per unit, in minor units'),
 		discountAmount: docMoney('Discount on the whole line'),
 		lineTotal: docMoney('`quantity × unitPrice − discountAmount`'),
-		sortOrder: z.number().int(),
+		sortOrder: z.number().int().describe('Print position over the whole quotation'),
 		...rowTimestampsShape,
 		imageUrl: z.string().nullable().describe('Short-lived URL of the line photo'),
 	})
 	.describe('A quotation line')
 	.meta({ id: 'SalesQuotationLine' });
 
+/** DB-11-1: a titled group of lines with its computed total. */
+export const quotationSectionSchema = z
+	.object({
+		id: docId('Section id'),
+		quotationId: docId(),
+		title: z.string().describe('Section title; empty for an untitled section'),
+		sortOrder: z.number().int().describe('Position of the section'),
+		...rowTimestampsShape,
+		total: docMoney('Sum of the line totals of the section (computed, never stored)'),
+		items: z.array(quotationItemSchema).describe('Lines of the section, in print order'),
+	})
+	.describe('A quotation section')
+	.meta({ id: 'SalesQuotationSection' });
+
 /** `data` of `GET /sales/quotations/:id`. */
 export const quotationDetailSchema = quotationViewSchema
 	.extend({
-		items: z.array(quotationItemSchema),
+		sections: z
+			.array(quotationSectionSchema)
+			.describe('Sections in print order, each with its lines and total (a quotation without titles has one untitled section)'),
 		revisions: z
 			.array(
 				z.object({
@@ -123,7 +145,7 @@ export const quotationDetailSchema = quotationViewSchema
 			.nullable()
 			.describe('The project of the live order of a Deal (`won`) SPH; before that, the existing project the SPH names (`projectId`); null otherwise'),
 	})
-	.describe('A quotation with its lines, revisions and status history')
+	.describe('A quotation with its sections and lines, revisions and status history')
 	.meta({ id: 'SalesQuotationDetail' });
 
 /** `data` of `GET /sales/quotations/vat-rate`. */

@@ -4,7 +4,7 @@ import { drizzleDB } from '../../../drizzle/db';
 import { customers } from '../../../drizzle/schemas/customer.schema';
 import { projects } from '../../../drizzle/schemas/project.schema';
 import { tasks } from '../../../drizzle/schemas/task.schema';
-import { orderItems, orders, quotationItems, quotations } from '../../../drizzle/schemas/sale.schema';
+import { orderItems, orders, quotationItems, quotationSections, quotations } from '../../../drizzle/schemas/sale.schema';
 import { isProductionEnv } from '../../../config/providers/env';
 import { DEMO_DEALS, DEMO_TASKS, demoTotals, VAT_BPS } from './project-per-order-demo.data';
 
@@ -101,9 +101,14 @@ export async function seedProjectPerOrderDemo(): Promise<void> {
 					updatedAt: now,
 				})
 				.returning({ id: quotations.id });
+			// DB-11-1: one untitled section holds the single line.
+			const [section] = await tx
+				.insert(quotationSections)
+				.values({ quotationId: quotation!.id, title: '', sortOrder: 0, createdAt: now, updatedAt: now })
+				.returning({ id: quotationSections.id });
 			const [quotationLine] = await tx
 				.insert(quotationItems)
-				.values({ quotationId: quotation!.id, name: deal.line, unit: 'paket', quantity: '1', unitPrice: deal.base, discountAmount: 0, lineTotal: deal.base, createdAt: now, updatedAt: now })
+				.values({ quotationId: quotation!.id, sectionId: section!.id, name: deal.line, unit: 'paket', quantity: '1', unitPrice: deal.base, discountAmount: 0, lineTotal: deal.base, createdAt: now, updatedAt: now })
 				.returning({ id: quotationItems.id });
 			const [order] = await tx
 				.insert(orders)
@@ -131,6 +136,7 @@ export async function seedProjectPerOrderDemo(): Promise<void> {
 				orderId: order!.id,
 				quotationItemId: quotationLine!.id,
 				name: deal.line,
+				sectionTitle: '',
 				unit: 'paket',
 				quantity: '1',
 				unitPrice: deal.base,

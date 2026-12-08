@@ -68,9 +68,71 @@ Branch `feat/erp-0330-project-detail` from `origin/main` 8598635b (after #303).
   `role-permission.md` was regenerated.
 
 **Next task:** WA-10-1 sales deliveries pick units (after BE-9-1), or the
-next item Dafrin picks. ERP-0329 (#304) and this branch both add a migration
-after the erp0328 snapshot: whichever merges second regenerates its
-snapshot.
+next item Dafrin picks.
+
+**Merge with main after #304 (ERP-0329), 2026-12-08:** conflicts in
+AGENTS.md (counts now 22 schemas, 237 tables), the project-per-order demo
+seeder imports (`tasks` from `task.schema` + `quotationSections`),
+`progress.md`, `backlog.md` and `catatan-progres.md` (both entries kept).
+Both migration chains start at the erp0328 snapshot; drizzle-kit 1.0 diff
+snapshots commute (0329 touches only `sale`, 0330 only project/
+human_resource/task), so no snapshot was regenerated: `drizzle-kit check`
+"Everything's fine", `generate` "No schema changes"; `gen-logical-references`
++ `validate-dbml.ts` OK (237 tables). Backend `tsc` 0 errors, `bun test`
+2503 pass / 0 fail (one earlier run had 1 failure that did not reproduce in
+two reruns); web-admin `tsc` 0 errors, 391 pass; locales 114 pass. Not
+re-applied to the dev DB (Docker was down).
+
+## 2026-12-08 - ERP-0329 SPH format: sections, line detail, net discount (DB-11-1, BE-12-1, WA-10-2)
+
+Branch `feat/erp-0329-sph-format` from `origin/main` 8598635b (after #303).
+Owner decision (Dafrin, 2026-12-07): the SPH follows the sample workbook
+format (sections with "Total <section>", a detail column, a net discount
+percent on the sub total, the summary order, fixed print labels, terbilang
+beside the summary).
+
+- **Gates:** `docs/database/` read (docs.dbml sale tables,
+  module-ownership, integrity, data-dictionary). Manual grill: everything in
+  the `sale` schema, no cross-module reference; company-wide (ADR-0011, no
+  `organization_id`); `quotation_sections` soft-deleted; money bigint
+  minor units through `@ims-erp/common/money`; the rate in basis points; no
+  new status vocabulary.
+- **Database:** new `sale.quotation_sections`; `section_id` (not null
+  after backfill) and `note` on `quotation_items`;
+  `net_discount_rate_bps` (0-10000) and `net_discount_amount` on
+  `quotations`; `section_title` and `note` on `order_items`. Migration
+  `20261207213520_erp0329_quotation_sections_and_net_discount` (backfill:
+  one untitled section per quotation) applied to the dev DB; `drizzle-kit
+  check` fine, `generate --explain` no changes; `validate-dbml.ts` OK (237
+  tables); AGENTS.md table count updated.
+- **Backend:** `sections` replaces the flat `lines` in quotation
+  requests/responses; totals per BE-12-1 (net discount half-even on the sum
+  of section totals, VAT on the total after discount; stored `subtotal`
+  stays gross and `discount_total` = line discounts + net discount, so
+  orders and invoices keep their tax base); revisions copy sections, notes
+  and the rate; orders copy section title and note per line; draft update
+  soft-deletes replaced lines; error key `sales.quotationNetDiscountRate`
+  (en/id). Seeder: demo SPH `DEMO/QT/ERP0329/0001` with two sections and a
+  5% net discount (second seed run inserts 0).
+- **Web-admin:** SPH form with section cards (title, total, add item per
+  section, add/remove section, move line to section), line detail field,
+  net discount (%) with live preview; detail page by section with the new
+  summary; print per the sample (fixed labels, section bars and totals,
+  terbilang left of the summary, zero-priced lines empty, A4-wide preview);
+  order detail shows section title and note.
+- **Checks:** backend `bunx tsc --noEmit` 0 errors, `bun test` 2465 pass /
+  0 fail; web-admin `bunx tsc -p tsconfig.app.json --noEmit` 0 errors,
+  `bun test` 383 pass; locales 114 pass; `bun run lint` 0 errors.
+- **Browser UAT** `docs/adjustment/5-pengerjaan/uat/ERP-0329.md`: all 8
+  steps Valid. Fixes: ERP-0329-F1 (print preview narrower than A4, columns
+  overlapping) and ERP-0329-F2 (section title input squeezed, line amount
+  fields overlapping).
+- `docs/database/` updated (DB-11-1); no route or guard change, so
+  `role-permission.md` is unchanged. Open: the `quotation.*` webhook
+  payloads do not carry the net discount fields yet.
+
+**Next task:** WA-10-1 sales deliveries pick units (after BE-9-1), or the
+next item Dafrin picks.
 
 ## 2026-12-08 - ERP-0328 one project per sales order (DB-3-6, BE-3-6, WA-3-2, WA-10-3)
 
