@@ -10,16 +10,16 @@ import { ErrorState } from '@/components/empty-state';
 import { TaskFormDialog } from '@/components/hr/task-form-dialog';
 import { SectionSkeleton } from '@/components/page-skeleton';
 import { formatBusinessDate, formatDate, todayBusinessDate } from '@/lib/format';
-import { tasksQueryOptions, type TTask } from '@/lib/hr-records-api';
+import { isOpenTask, tasksQueryOptions, type TTask } from '@/lib/task-api';
 import { usePermission } from '@/lib/use-permission';
 
-/** How many open and done tasks the card lists. */
-const OPEN_LIMIT = 50;
+/** How many open (to do or in progress) and done tasks the card lists. */
+const OPEN_LIMIT = 200;
 const DONE_LIMIT = 5;
 
 /** Whether an open task is past its due date (business dates compare as text). */
 export function isOverdue(task: Pick<TTask, 'status' | 'dueDate'>, today: string): boolean {
-	return task.status === 'open' && task.dueDate !== null && task.dueDate < today;
+	return isOpenTask(task.status) && task.dueDate !== null && task.dueDate < today;
 }
 
 /**
@@ -37,9 +37,12 @@ export function EmployeeTasksCard({ employeeId }: { employeeId: string }) {
 	const canCreate = usePermission('task.create');
 	const [adding, setAdding] = useState(false);
 	const today = todayBusinessDate();
-	const open = useQuery(tasksQueryOptions({ employeeId, status: 'open', sort: 'dueDate', order: 'asc', limit: OPEN_LIMIT }));
-	const done = useQuery(tasksQueryOptions({ employeeId, status: 'done', sort: 'createdAt', order: 'desc', limit: DONE_LIMIT }));
-	const openTasks = open.data?.data ?? [];
+	// ADR-0035: the employee's tasks outside projects; open = to do or in progress.
+	const open = useQuery(tasksQueryOptions({ assigneeEmployeeId: employeeId, hasProject: false, sort: 'dueDate', order: 'asc', limit: OPEN_LIMIT }));
+	const done = useQuery(
+		tasksQueryOptions({ assigneeEmployeeId: employeeId, hasProject: false, status: 'done', sort: 'createdAt', order: 'desc', limit: DONE_LIMIT }),
+	);
+	const openTasks = (open.data?.data ?? []).filter((task) => isOpenTask(task.status));
 	const overdue = openTasks.filter((task) => isOverdue(task, today)).length;
 
 	return (
@@ -47,7 +50,7 @@ export function EmployeeTasksCard({ employeeId }: { employeeId: string }) {
 			<CardHeader>
 				<CardTitle>{t('hr:tasks.employeeSection')}</CardTitle>
 				<CardDescription className='flex flex-wrap gap-2 pt-1'>
-					<Badge variant='secondary'>{t('hr:tasks.countOpen', { count: open.data?.meta.total ?? 0 })}</Badge>
+					<Badge variant='secondary'>{t('hr:tasks.countOpen', { count: openTasks.length })}</Badge>
 					<Badge variant={overdue > 0 ? 'destructive' : 'outline'}>{t('hr:tasks.countOverdue', { count: overdue })}</Badge>
 					<Badge variant='outline'>{t('hr:tasks.countDone', { count: done.data?.meta.total ?? 0 })}</Badge>
 				</CardDescription>
@@ -62,7 +65,7 @@ export function EmployeeTasksCard({ employeeId }: { employeeId: string }) {
 			</CardHeader>
 			<CardContent className='grid gap-4 text-sm md:grid-cols-2'>
 				<section className='flex flex-col gap-2'>
-					<h3 className='font-medium'>{t('hr:taskStatus.open')}</h3>
+					<h3 className='font-medium'>{t('hr:taskStatus.todo')}</h3>
 					{open.isPending && <SectionSkeleton lines={3} />}
 					{open.isError && <ErrorState error={open.error} size='sm' />}
 					{!open.isPending && !open.isError && openTasks.length === 0 && <p className='text-muted-foreground'>{t('hr:tasks.noneOpen')}</p>}

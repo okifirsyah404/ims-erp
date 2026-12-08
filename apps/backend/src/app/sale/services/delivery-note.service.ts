@@ -101,7 +101,7 @@ export class DeliveryNoteService {
 		@inject(STOCK_SERVICE_TOKEN)
 		private readonly stock: Pick<StockService, 'postMovement' | 'resolveScope'>,
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
-		private readonly items: Pick<ExportedProductService, 'getProduct'>,
+		private readonly items: Pick<ExportedProductService, 'getProduct'> & Partial<Pick<ExportedProductService, 'setInstallationPeriod'>>,
 		/** Unit custody stayed in inventory when the product master moved (ADR-0026). */
 		@inject(SERIAL_UNIT_SERVICE_TOKEN)
 		private readonly units: Pick<SerialUnitService, 'inStockSerials' | 'sellUnits' | 'averageCostOf'>,
@@ -337,6 +337,8 @@ export class DeliveryNoteService {
 
 		await this.transactions.run(async (tx) => {
 			const cogs: Array<{ itemType: string; itemId: string; value: number }> = [];
+			/** BE-3-5: product units this note delivers (late delivery takes the project's period). */
+			const deliveredUnitIds: string[] = [];
 			const shipped = await this.notes.markShipped(id, actor.userId, tx);
 			if (!shipped) throw new DeliveryNoteStateError('ship');
 			for (const [index, line] of lines.entries()) {
@@ -385,6 +387,7 @@ export class DeliveryNoteService {
 					);
 					if (missing.length > 0) throw new DeliveryNoteLineError('notInStock', index + 1);
 					await this.notes.recordUnits(line.id, units, tx);
+					deliveredUnitIds.push(...units.flatMap((unit) => (unit.productUnitId ? [unit.productUnitId] : [])));
 					// Specific identification (owner decision 2026-12-07): COGS is the
 					// cost of the units that left.
 					if (movementId) {
@@ -426,6 +429,16 @@ export class DeliveryNoteService {
 							.map((line) => ({ role: 'inventory', debit: 0, credit: line.value, itemType: line.itemType, itemId: line.itemId })),
 					],
 				});
+			}
+			// BE-3-5: a delivery of an order whose project already has an
+			// installation period gives it to the delivered units (empty values only).
+			if (project && (project.installationStartedAt || project.installationFinishedAt) && deliveredUnitIds.length > 0) {
+				await this.items.setInstallationPeriod?.(
+					deliveredUnitIds,
+					{ startedAt: project.installationStartedAt ?? null, finishedAt: project.installationFinishedAt ?? null },
+					null,
+					tx,
+				);
 			}
 			await this.orders.markInProgress(note.orderId, actor.userId, `delivery note ${note.code} shipped`, tx);
 			// ERP-0044: the surat jalan is registered once it actually ships,

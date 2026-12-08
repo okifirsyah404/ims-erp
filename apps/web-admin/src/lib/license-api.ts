@@ -1,4 +1,4 @@
-import type { TApiPaginatedResponse, TApiResponse, TPaginationResult } from '@ims-erp/common';
+import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { organizationHeaders } from './organization-store';
@@ -19,12 +19,6 @@ export const BILLING_CYCLES = ['monthly', 'quarterly', 'semi_annual', 'annual', 
 export type TBillingCycle = (typeof BILLING_CYCLES)[number];
 export const APPLICATION_SOURCES = ['third_party', 'own'] as const;
 export type TApplicationSource = (typeof APPLICATION_SOURCES)[number];
-
-/** Days ahead the due list looks (the server's default window). */
-export const DUE_WITHIN_DAYS = 30;
-
-/** Days an ended license keeps working with a warning (owner decision, M03 stage 2). */
-export const GRACE_DAYS = 7;
 
 export const CONTRACT_STATUS_VARIANT: Record<TContractStatus, 'default' | 'secondary' | 'outline' | 'destructive'> = {
 	draft: 'outline',
@@ -57,6 +51,8 @@ export type TLicenseContract = {
 	applicationSource: TApplicationSource;
 	packageName: string | null;
 	orderId: string | null;
+	/** DB-3-4: the project the contract belongs to (null only on old rows). */
+	projectId: string | null;
 	/** `YYYY-MM-DD` (Asia/Jakarta). */
 	startDate: string | null;
 	/** Null = perpetual. */
@@ -124,12 +120,16 @@ export type TLicenseContractDetail = TLicenseContract & {
 	/** B-14 (T-2): the date the keys move to the activated renewal; null when nothing waits. */
 	keySwitchOn: string | null;
 	events: TLicenseEvent[];
-	/** BE-3-6: the live project of the contract's order; the renewal SPH joins it. */
-	projectId: string | null;
 };
 
 export type TContractInput = {
-	customerId: string;
+	/**
+	 * BE-3-4 (ERP-0330): the project the contract belongs to; the customer (and
+	 * the order when none is sent) come from it. Cannot change on update.
+	 */
+	projectId: string;
+	/** Must be the project's customer when sent. */
+	customerId?: string | null;
 	licenseApplicationId: string;
 	packageName: string | null;
 	orderId: string | null;
@@ -162,7 +162,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<TApiRespons
 const send = async <T>(path: string, method: string, body?: unknown): Promise<T> =>
 	(await request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) })).data as T;
 
-export function contractsQueryOptions(params: { page?: number; limit?: number; search?: string; status?: TContractStatus; dueWithinDays?: number; customerId?: string }) {
+export function contractsQueryOptions(params: {
+	page?: number;
+	limit?: number;
+	search?: string;
+	status?: TContractStatus;
+	dueWithinDays?: number;
+	customerId?: string;
+	/** BE-3-4: one project's contracts. */
+	projectId?: string;
+}) {
 	return queryOptions({
 		queryKey: ['licenses', 'list', params] as const,
 		queryFn: async () => {
@@ -197,20 +206,6 @@ export function licenseSummaryQueryOptions(enabled: boolean) {
 		queryKey: ['licenses', 'summary'] as const,
 		queryFn: async () => (await request<TLicenseSummary>('/projects/licenses/summary')).data as TLicenseSummary,
 		enabled,
-	});
-}
-
-export function eventsQueryOptions(params: { page?: number; contractId?: string }) {
-	return queryOptions({
-		queryKey: ['licenses', 'events', params] as const,
-		queryFn: async (): Promise<TPaginationResult<TLicenseEvent>> => {
-			const search = new URLSearchParams();
-			for (const [key, value] of Object.entries(params)) {
-				if (value !== undefined && value !== '') search.set(key, String(value));
-			}
-			const envelope = (await request<TLicenseEvent[]>(`/projects/licenses/events${search.size ? `?${search}` : ''}`)) as TApiPaginatedResponse<TLicenseEvent>;
-			return { meta: envelope.pagination, data: envelope.data };
-		},
 	});
 }
 

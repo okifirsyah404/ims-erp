@@ -520,7 +520,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-996 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+998 routes across 24 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -870,11 +870,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/code-numberings` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
 | PUT | `/human-resources/code-numberings/:codeType` | app admin, or org member + permission | `code_number:update` | app admin; `owner` |
 | POST | `/human-resources/code-numberings/:codeType/preview` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
-| GET | `/human-resources/employee-tasks` | org member + permission | `task:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
-| POST | `/human-resources/employee-tasks` | org member + permission | `task:create` | `owner`, `operations_manager`, `project_manager`, `hr` |
-| DELETE | `/human-resources/employee-tasks/:id` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
-| PUT | `/human-resources/employee-tasks/:id` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
-| POST | `/human-resources/employee-tasks/:id/status` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
 | GET | `/human-resources/employees` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
 | POST | `/human-resources/employees` | org member + permission | `employee:create` | `owner`, `hr` |
 | DELETE | `/human-resources/employees/:id` | org member + permission | `employee:archive` | `owner`, `hr` |
@@ -926,8 +921,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/me/profile` | no guard macro | - | - |
 | PATCH | `/human-resources/me/profile` | no guard macro | - | - |
 | GET | `/human-resources/me/schedule` | no guard macro | - | - |
-| GET | `/human-resources/me/tasks` | no guard macro | - | - |
-| POST | `/human-resources/me/tasks/:id/status` | no guard macro | - | - |
 | GET | `/human-resources/me/work-reports` | no guard macro | - | - |
 | PUT | `/human-resources/me/work-reports` | no guard macro | - | - |
 | POST | `/human-resources/me/work-reports/:id/photos` | no guard macro | - | - |
@@ -1356,10 +1349,11 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | DELETE | `/projects/:id/evidence/:childId` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
 | GET | `/projects/:id/sales-summary` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | PATCH | `/projects/:id/site-attendance/:childId/meal-zone` | org member + permission | `project:read_cost` `project:assign` | `owner`, `project_manager` |
-| POST | `/projects/:id/tasks` | org member + permission | `task:create` | `owner`, `operations_manager`, `project_manager`, `hr` |
-| DELETE | `/projects/:id/tasks/:childId` | org member + permission | `task:assign` | `owner`, `operations_manager`, `project_manager` |
-| PUT | `/projects/:id/tasks/:childId` | org member + permission | `task:assign` | `owner`, `operations_manager`, `project_manager` |
-| POST | `/projects/:id/tasks/:childId/status` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| GET | `/projects/:id/sites` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
+| POST | `/projects/:id/sites` | org member + permission | `project:update` | `owner`, `operations_manager`, `project_manager` |
+| DELETE | `/projects/:id/sites/:siteId` | org member + permission | `project:update` | `owner`, `operations_manager`, `project_manager` |
+| PATCH | `/projects/:id/sites/:siteId` | org member + permission | `project:update` | `owner`, `operations_manager`, `project_manager` |
+| POST | `/projects/:id/sites/:siteId/default` | org member + permission | `project:update` | `owner`, `operations_manager`, `project_manager` |
 | POST | `/projects/api/v1/licenses/activate` | no guard macro | - | - |
 | POST | `/projects/api/v1/licenses/deactivate` | no guard macro | - | - |
 | POST | `/projects/api/v1/licenses/validate` | no guard macro | - | - |
@@ -1398,19 +1392,15 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/projects/licenses/applications/:id/retire` | org member + permission | `license:create` | `owner`, `sales` |
 | GET | `/projects/licenses/events` | org member + permission | `license:read` | `owner`, `sales`, `finance`, `customer_service` |
 | GET | `/projects/licenses/summary` | org member + permission | `license:read` | `owner`, `sales`, `finance`, `customer_service` |
+| GET | `/projects/me/:id/sites` | no guard macro | - | - |
 | GET | `/projects/me/projects` | no guard macro | - | - |
 | GET | `/projects/me/projects/:id` | no guard macro | - | - |
 | POST | `/projects/me/projects/:id/evidence` | no guard macro | - | - |
 | DELETE | `/projects/me/projects/:id/evidence/:childId` | no guard macro | - | - |
 | GET | `/projects/me/projects/:id/site-attendance` | no guard macro | - | - |
-| POST | `/projects/me/projects/:id/tasks` | no guard macro | - | - |
-| DELETE | `/projects/me/projects/:id/tasks/:childId` | no guard macro | - | - |
-| PUT | `/projects/me/projects/:id/tasks/:childId` | no guard macro | - | - |
-| POST | `/projects/me/projects/:id/tasks/:childId/status` | no guard macro | - | - |
 | GET | `/projects/me/site-attendance` | no guard macro | - | - |
 | POST | `/projects/me/site-attendance/:id/check-out` | no guard macro | - | - |
 | POST | `/projects/me/site-attendance/check-in` | no guard macro | - | - |
-| GET | `/projects/me/site-attendance/radius` | no guard macro | - | - |
 | GET | `/projects/me/staff` | no guard macro | - | - |
 | POST | `/projects/public/v1/contact` | public API key | - | - |
 | POST | `/projects/public/v1/demo` | public API key | - | - |
@@ -1509,6 +1499,23 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/suppliers/people/:id/addresses` | org member + permission | `supplier:update` | `owner`, `purchasing` |
 | DELETE | `/suppliers/people/:id/addresses/:addressId` | org member + permission | `supplier:update` | `owner`, `purchasing` |
 | PATCH | `/suppliers/people/:id/addresses/:addressId` | org member + permission | `supplier:update` | `owner`, `purchasing` |
+
+### task
+
+| Method | Path | Guard | Requirement | Who |
+| --- | --- | --- | --- | --- |
+| GET | `/tasks` | org member + permission | `task:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| POST | `/tasks` | org member + permission | `task:create` | `owner`, `operations_manager`, `project_manager`, `hr` |
+| DELETE | `/tasks/:id` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| GET | `/tasks/:id` | org member + permission | `task:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| PUT | `/tasks/:id` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| POST | `/tasks/:id/assign` | org member + permission | `task:assign` | `owner`, `operations_manager`, `project_manager` |
+| POST | `/tasks/:id/status` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| GET | `/tasks/me` | no guard macro | - | - |
+| POST | `/tasks/me` | no guard macro | - | - |
+| DELETE | `/tasks/me/:id` | no guard macro | - | - |
+| PUT | `/tasks/me/:id` | no guard macro | - | - |
+| POST | `/tasks/me/:id/status` | no guard macro | - | - |
 
 ### tax
 

@@ -7,7 +7,7 @@
  * Same-schema references between project tables are plain ids validated by the
  * service (module-ownership §9), except the ones the database can express.
  *
- * Target-only tables (`types`, `phases`, `task_dependencies`, `milestones`,
+ * Target-only tables (`types`, `phases`, `milestones`,
  * `daily_reports`, `site_assignments`, `kpi_definitions`, `kpi_evaluations`,
  * `changes`, `work_plans`) are defined in `docs.dbml` only (Q22).
  */
@@ -67,11 +67,13 @@ export const PROJECT_KIND_STAGES: Record<ProjectKind, readonly ProjectStage[]> =
 	without_installation: ['preparation', 'delivery', 'handover', 'warranty'],
 };
 
+/** DB-3-3: the project radius when none is given (metres). */
+export const DEFAULT_ATTENDANCE_RADIUS_METERS = 50;
+/** DB-3-3: the largest project or site radius the API accepts (10 km), so a typo cannot make every check-in valid. */
+export const MAX_ATTENDANCE_RADIUS_METERS = 10_000;
+
 export const PROJECT_STATUSES = ['active', 'closed', 'cancelled'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
-
-export const TASK_STATUSES = ['todo', 'in_progress', 'done'] as const;
-export type TaskStatus = (typeof TASK_STATUSES)[number];
 
 export const EVIDENCE_KINDS = [
 	'testing',
@@ -262,7 +264,7 @@ const timestamps = {
 };
 
 /* ------------------------------------------------------------------------ *
- * project.projects / tasks / evidence / costs / handover / addresses
+ * project.projects / evidence / costs / handover / addresses
  * ------------------------------------------------------------------------ */
 
 export const projects = projectSchema.table(
@@ -285,7 +287,12 @@ export const projects = projectSchema.table(
 		}),
 		customerName: text('customer_name').notNull(),
 		title: text('title').notNull(),
-		siteName: varchar('site_name', { length: 200 }),
+		/** DB-3-3: radius in metres of every site without its own (default 50, max {@link MAX_ATTENDANCE_RADIUS_METERS} in the service). */
+		attendanceRadiusMeters: integer('attendance_radius_meters').notNull().default(DEFAULT_ATTENDANCE_RADIUS_METERS),
+		/** DB-3-5: set when the project enters `installation`; editable. */
+		installationStartedAt: unixTimestampNullable('installation_started_at'),
+		/** DB-3-5: set when the project leaves `installation`; editable. Both are copied to the delivered product units. */
+		installationFinishedAt: unixTimestampNullable('installation_finished_at'),
 		contractValue: bigint('contract_value', { mode: 'number' })
 			.notNull()
 			.default(0),
@@ -335,40 +342,45 @@ export const projects = projectSchema.table(
 			'projects_dates_check',
 			sql`${table.targetEndDate} IS NULL OR ${table.targetStartDate} IS NULL OR ${table.targetEndDate} >= ${table.targetStartDate}`,
 		),
+		check('projects_attendance_radius_check', sql`${table.attendanceRadiusMeters} > 0`),
+		check(
+			'projects_installation_check',
+			sql`${table.installationFinishedAt} IS NULL OR ${table.installationStartedAt} IS NULL OR ${table.installationFinishedAt} >= ${table.installationStartedAt}`,
+		),
 	],
 );
 
-export const tasks = projectSchema.table(
-	'tasks',
+/**
+ * The site locations of a project (DB-3-3). The point lives on the
+ * `location.addresses` row (`owner_type = 'project'`, tag `site`); the
+ * effective radius is `coalesce(site, project)`.
+ */
+export const projectSites = projectSchema.table(
+	'project_sites',
 	{
 		id: uuid('id')
 			.primaryKey()
 			.default(sql`uuidv7()`),
-		/** Same-module reference to project.projects.id (no FK by design). */
-		projectId: uuid('project_id').notNull(),
-		position: integer('position').notNull().default(0),
-		title: text('title').notNull(),
-		stage: text('stage').$type<ProjectStage>().notNull(),
-		/** Logical reference to auth.users.id; holds `task:update` or is an active employee with a login (B-45). */
-		assigneeUserId: text('assignee_user_id'),
-		dueDate: date('due_date'),
-		/** B-45 (KL-9): optional field start time HH:MM (Asia/Jakarta). */
-		fieldStartTime: varchar('field_start_time', { length: 5 }),
-		status: text('status').$type<TaskStatus>().notNull().default('todo'),
-		doneBy: text('done_by'),
-		doneAt: unixTimestampNullable('done_at'),
-		createdBy: text('created_by'),
-		deletedBy: text('deleted_by'),
+		projectId: uuid('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'restrict' }),
+		/** Logical reference to location.addresses.id — cross-module FK omitted. */
+		addressId: uuid('address_id'),
+		label: varchar('label', { length: 100 }).notNull(),
+		/** Own radius in metres; `null` follows the project radius. */
+		attendanceRadiusMeters: integer('attendance_radius_meters'),
+		isActive: boolean('is_active').notNull().default(true),
 		...timestamps,
 	},
 	(table) => [
-		index('tasks_project_position_idx').on(table.projectId, table.position),
-		index('tasks_assignee_user_id_idx').on(table.assigneeUserId),
+		index('project_sites_project_id_idx').on(table.projectId),
+		uniqueIndex('project_sites_address_uq')
+			.on(table.projectId, table.addressId)
+			.where(sql`deleted_at IS NULL`),
 		check(
-			'tasks_status_check',
-			sql`${table.status} IN ('todo', 'in_progress', 'done')`,
+			'project_sites_attendance_radius_check',
+			sql`${table.attendanceRadiusMeters} IS NULL OR ${table.attendanceRadiusMeters} > 0`,
 		),
-		check('tasks_stage_check', stageCheck('stage')),
 	],
 );
 
@@ -379,7 +391,7 @@ export const evidence = projectSchema.table(
 			.primaryKey()
 			.default(sql`uuidv7()`),
 		projectId: uuid('project_id').notNull(),
-		/** Same-module reference to project.tasks.id (no FK by design). */
+		/** Logical reference to task.tasks.id (ADR-0035) — cross-module FK omitted. */
 		taskId: uuid('task_id'),
 		kind: text('kind').$type<EvidenceKind>().notNull(),
 		storageKey: text('storage_key').notNull(),
@@ -764,6 +776,8 @@ export const licenseContracts = projectSchema.table(
 		packageName: varchar('package_name', { length: 200 }),
 		/** Logical reference to sale.orders.id — billing stays in the sales flow. */
 		orderId: uuid('order_id'),
+		/** DB-3-4: the project the contract belongs to; required by the service, copied on renewal. */
+		projectId: uuid('project_id').references((): AnyPgColumn => projects.id, { onDelete: 'restrict' }),
 		startDate: date('start_date'),
 		/** Null = perpetual. */
 		endDate: date('end_date'),
@@ -796,6 +810,7 @@ export const licenseContracts = projectSchema.table(
 			.on(table.code)
 			.where(sql`deleted_at IS NULL`),
 		index('license_contracts_customer_id_idx').on(table.customerId),
+		index('license_contracts_project_id_idx').on(table.projectId),
 		index('license_contracts_application_id_idx').on(
 			table.licenseApplicationId,
 		),
@@ -1023,6 +1038,8 @@ export const siteAttendances = projectSchema.table(
 			.default(sql`uuidv7()`),
 		organizationId: text('organization_id'),		/** Same-module reference to project.projects.id (no FK by design). */
 		projectId: uuid('project_id').notNull(),
+		/** DB-3-3: the nearest accepted site; `null` with `noSitePoint` or on unmatched old rows. */
+		siteId: uuid('site_id').references(() => projectSites.id, { onDelete: 'restrict' }),
 		/** Logical reference to human_resource.employees.id - cross-module FK omitted. */
 		employeeId: uuid('employee_id').notNull(),
 		/** Logical reference to auth.users.id - cross-module FK omitted. */
@@ -1035,9 +1052,12 @@ export const siteAttendances = projectSchema.table(
 		accuracyMeters: numeric('accuracy_meters', { precision: 8, scale: 2 }),
 		checkOutLatitude: numeric('check_out_latitude', { precision: 10, scale: 7 }),
 		checkOutLongitude: numeric('check_out_longitude', { precision: 10, scale: 7 }),
-		/** Metres from the site at check-in, computed with PostGIS. */
-		distanceMeters: numeric('distance_meters', { precision: 10, scale: 2 }).notNull(),
-		radiusMeters: integer('radius_meters').notNull(),
+		/** Metres from the site at check-in, computed with PostGIS; `null` with `noSitePoint`. */
+		distanceMeters: numeric('distance_meters', { precision: 10, scale: 2 }),
+		/** Effective radius snapshot at check-in; `null` with `noSitePoint`. */
+		radiusMeters: integer('radius_meters'),
+		/** B-49: accepted without a site point, flagged for review. */
+		noSitePoint: boolean('no_site_point').notNull().default(false),
 		status: text('status').$type<SiteAttendanceStatus>().notNull(),
 		selfieKey: text('selfie_key').notNull(),
 		selfieContentType: varchar('selfie_content_type', { length: 100 }).notNull(),
@@ -1053,6 +1073,7 @@ export const siteAttendances = projectSchema.table(
 	(table) => [
 		index('site_attendances_project_date_idx').on(table.projectId, table.businessDate),
 		index('site_attendances_employee_date_idx').on(table.employeeId, table.businessDate),
+		index('site_attendances_site_id_idx').on(table.siteId),
 		index('site_attendances_organization_id_idx').on(table.organizationId),
 		check(
 			'site_attendances_status_check',
@@ -1060,7 +1081,15 @@ export const siteAttendances = projectSchema.table(
 		),
 		check(
 			'site_attendances_distance_check',
-			sql`distance_meters >= 0 AND radius_meters > 0`,
+			sql`(distance_meters IS NULL OR distance_meters >= 0) AND (radius_meters IS NULL OR radius_meters > 0)`,
+		),
+		check(
+			'site_attendances_no_site_point_check',
+			sql`NOT no_site_point OR (site_id IS NULL AND distance_meters IS NULL AND radius_meters IS NULL)`,
+		),
+		check(
+			'site_attendances_measured_check',
+			sql`no_site_point OR (distance_meters IS NOT NULL AND radius_meters IS NOT NULL)`,
 		),
 		check(
 			'site_attendances_times_check',
@@ -1081,8 +1110,6 @@ export const siteAttendances = projectSchema.table(
 
 export type TProjectSelect = typeof projects.$inferSelect;
 export type TProjectInsert = typeof projects.$inferInsert;
-export type TTaskSelect = typeof tasks.$inferSelect;
-export type TTaskInsert = typeof tasks.$inferInsert;
 export type TEvidenceSelect = typeof evidence.$inferSelect;
 export type TEvidenceInsert = typeof evidence.$inferInsert;
 export type TCostSelect = typeof costs.$inferSelect;
@@ -1113,6 +1140,8 @@ export type TLicenseEventSelect = typeof licenseEvents.$inferSelect;
 export type TLicenseEventInsert = typeof licenseEvents.$inferInsert;
 export type TProjectSettingSelect = typeof projectSettings.$inferSelect;
 export type TProjectSettingInsert = typeof projectSettings.$inferInsert;
+export type TProjectSiteSelect = typeof projectSites.$inferSelect;
+export type TProjectSiteInsert = typeof projectSites.$inferInsert;
 export type TSiteAttendanceSelect = typeof siteAttendances.$inferSelect;
 export type TSiteAttendanceInsert = typeof siteAttendances.$inferInsert;
 export type TProjectCodeNumberingSelect =

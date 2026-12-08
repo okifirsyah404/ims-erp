@@ -49,7 +49,7 @@ const bastBody = (date = '2025-12-24') => ({
 });
 
 beforeEach(() => {
-	project = { id: PROJECT, status: 'active', orderId: 'so-1', customerId: 'cust-1', customerName: 'PT ADHI', title: 'Swing gate & parkir', siteName: 'OIKN', picUserId: 'pm' } as TProjectSelect;
+	project = { id: PROJECT, status: 'active', orderId: 'so-1', customerId: 'cust-1', customerName: 'PT ADHI', title: 'Swing gate & parkir', picUserId: 'pm' } as TProjectSelect;
 	basts = [];
 	certificates = [];
 	numbers = [];

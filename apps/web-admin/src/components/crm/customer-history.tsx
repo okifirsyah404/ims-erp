@@ -225,10 +225,19 @@ function LicenseRows({ customerId }: { customerId: string }) {
 			toRows={(data) =>
 				data.data.map((row) => ({
 					id: row.id,
-					link: (
-						<Link to='/subscription/$contractId' params={{ contractId: row.id }} className={linkClass}>
+					// WA-3-1: the contract detail lives under its project; an old row without one is plain text.
+					link: row.projectId ? (
+						<Link
+							to='/projects/$projectId/licenses/$contractId'
+							params={{ projectId: row.projectId, contractId: row.id }}
+							className={linkClass}
+						>
 							{row.code} · {row.applicationName}
 						</Link>
+					) : (
+						<span>
+							{row.code} · {row.applicationName}
+						</span>
 					),
 					date: row.endDate,
 					status: t(`licensing:status.${row.status}`),

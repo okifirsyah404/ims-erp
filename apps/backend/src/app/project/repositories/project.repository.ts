@@ -2,7 +2,6 @@ import type { TTx } from '@drizzle/types';
 import { DRIZZLE_TOKEN } from '@di/provider';
 import { likePattern } from '@drizzle/search';
 import {
-	type TaskStatus,
 	PROJECT_STAGES,
 	costs,
 	evidence,
@@ -10,13 +9,12 @@ import {
 	licenseContracts,
 	projects,
 	siteAttendances,
-	tasks,
 	warranties,
 } from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import { orderByColumns } from '@utils/sort-order.util';
-import { and, asc, count, desc, eq, exists, ilike, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import type {
@@ -26,7 +24,7 @@ import type {
 	TProjectPaginationRequest,
 	TProjectStats,
 	TProjectTransition,
-	TTaskData,
+	TProjectInvolvement,
 } from '../contracts/project.repository.interface';
 
 /** Drizzle implementation of {@link IProjectRepository}. */
@@ -38,41 +36,26 @@ export class ProjectRepository implements IProjectRepository {
 		return and(eq(projects.id, id), isNull(projects.deletedAt));
 	}
 
-	/** The user leads the project or has a live task in it. */
-	private involved(userId: string) {
-		return or(
-			eq(projects.picUserId, userId),
-			exists(
-				this.database
-					.select({ id: tasks.id })
-					.from(tasks)
-					.where(
-						and(
-							eq(tasks.projectId, projects.id),
-							eq(tasks.assigneeUserId, userId),
-							isNull(tasks.deletedAt),
-						),
-					),
-			),
-		);
+	/** The user leads the project or their employee has a live task in it (ids from the task module). */
+	private involved({ userId, projectIds }: TProjectInvolvement) {
+		return projectIds.length > 0 ? or(eq(projects.picUserId, userId), inArray(projects.id, projectIds)) : eq(projects.picUserId, userId);
 	}
 
 	async paginate(request: TProjectPaginationRequest): Promise<TPaginationResult<(typeof projects.$inferSelect)>> {
-		const { page, limit, search, status, stage, involvedUserId, customerId, kind, sort, order } = request;
+		const { page, limit, search, status, stage, involved, customerId, kind, sort, order } = request;
 		const where = and(
 			isNull(projects.deletedAt),
 			status ? eq(projects.status, status) : undefined,
 			customerId ? eq(projects.customerId, customerId) : undefined,
 			kind ? eq(projects.kind, kind) : undefined,
 			stage ? eq(projects.stage, stage) : undefined,
-			involvedUserId ? this.involved(involvedUserId) : undefined,
+			involved ? this.involved(involved) : undefined,
 			search
 				? or(
 						ilike(projects.code, likePattern(search)),
 						ilike(projects.title, likePattern(search)),
 						ilike(projects.customerName, likePattern(search)),
 						ilike(projects.orderCode, likePattern(search)),
-						ilike(projects.siteName, likePattern(search)),
 					)
 				: undefined,
 		);
@@ -116,10 +99,10 @@ export class ProjectRepository implements IProjectRepository {
 		return row ?? null;
 	}
 
-	async stats(request: { involvedUserId?: string; today: string }): Promise<TProjectStats> {
+	async stats(request: { involved?: TProjectInvolvement; today: string }): Promise<TProjectStats> {
 		const visible = and(
 			isNull(projects.deletedAt),
-			request.involvedUserId ? this.involved(request.involvedUserId) : undefined,
+			request.involved ? this.involved(request.involved) : undefined,
 		);
 		const [byStatus, byStage, [overdueRow]] = await Promise.all([
 			this.database
@@ -157,13 +140,12 @@ export class ProjectRepository implements IProjectRepository {
 		};
 	}
 
-	async isInvolved(projectId: string, userId: string): Promise<boolean> {
-		const [row] = await this.database
+	async idsLedBy(userId: string): Promise<string[]> {
+		const rows = await this.database
 			.select({ id: projects.id })
 			.from(projects)
-			.where(and(this.live(projectId), this.involved(userId)))
-			.limit(1);
-		return !!row;
+			.where(and(eq(projects.picUserId, userId), isNull(projects.deletedAt)));
+		return rows.map((row) => row.id);
 	}
 
 	async findLiveBySalesOrder(orderId: string) {
@@ -189,25 +171,14 @@ export class ProjectRepository implements IProjectRepository {
 		return ids;
 	}
 
-	create(data: TProjectCreateData, taskRows: TTaskData[], outer?: TTx) {
+	create(data: TProjectCreateData, outer?: TTx, onCreated?: (project: typeof projects.$inferSelect, tx: TTx) => Promise<unknown>) {
 		return (outer ?? this.database).transaction(async (tx) => {
 			const now = new Date();
 			const [project] = await tx
 				.insert(projects)
 				.values({ ...data, createdAt: now, updatedAt: now })
 				.returning();
-			if (taskRows.length > 0) {
-				await tx.insert(tasks).values(
-					taskRows.map((task, position) => ({
-						...task,
-						projectId: project.id,
-						position,
-						createdBy: data.createdBy,
-						createdAt: now,
-						updatedAt: now,
-					})),
-				);
-			}
+			if (onCreated) await onCreated(project, tx);
 			return project;
 		});
 	}
@@ -234,21 +205,6 @@ export class ProjectRepository implements IProjectRepository {
 		const any = async (query: Promise<{ id: string }[]>) => (await query).length > 0;
 		const checks = await Promise.all([
 			any(db.select({ id: evidence.id }).from(evidence).where(and(eq(evidence.projectId, projectId), isNull(evidence.deletedAt))).limit(1)),
-			// A default checklist task nobody touched is not work; one that was
-			// started, done, assigned or dated is.
-			any(
-				db
-					.select({ id: tasks.id })
-					.from(tasks)
-					.where(
-						and(
-							eq(tasks.projectId, projectId),
-							isNull(tasks.deletedAt),
-							or(ne(tasks.status, 'todo'), sql`${tasks.assigneeUserId} IS NOT NULL`, sql`${tasks.dueDate} IS NOT NULL`),
-						),
-					)
-					.limit(1),
-			),
 			any(db.select({ id: handover.id }).from(handover).where(and(eq(handover.projectId, projectId), isNull(handover.deletedAt))).limit(1)),
 			any(db.select({ id: warranties.id }).from(warranties).where(and(eq(warranties.projectId, projectId), isNull(warranties.deletedAt))).limit(1)),
 			any(db.select({ id: costs.id }).from(costs).where(and(eq(costs.projectId, projectId), isNull(costs.deletedAt))).limit(1)),
@@ -266,8 +222,8 @@ export class ProjectRepository implements IProjectRepository {
 		return checks.some(Boolean);
 	}
 
-	async update(id: string, data: TProjectHeaderData) {
-		const [row] = await this.database
+	async update(id: string, data: TProjectHeaderData, tx?: TTx) {
+		const [row] = await (tx ?? this.database)
 			.update(projects)
 			.set({ ...data, updatedAt: new Date() })
 			.where(and(this.live(id), eq(projects.status, 'active')))
@@ -280,164 +236,6 @@ export class ProjectRepository implements IProjectRepository {
 			.update(projects)
 			.set({ ...data, updatedAt: new Date() })
 			.where(and(this.live(id), eq(projects.status, 'active')))
-			.returning();
-		return row ?? null;
-	}
-
-	// Tasks ------------------------------------------------------------------
-
-	listTasks(projectId: string) {
-		return this.database
-			.select()
-			.from(tasks)
-			.where(and(eq(tasks.projectId, projectId), isNull(tasks.deletedAt)))
-			.orderBy(asc(tasks.position), asc(tasks.id));
-	}
-
-	async findTask(projectId: string, taskId: string) {
-		const [row] = await this.database
-			.select()
-			.from(tasks)
-			.where(and(eq(tasks.id, taskId), eq(tasks.projectId, projectId), isNull(tasks.deletedAt)))
-			.limit(1);
-		return row ?? null;
-	}
-
-	async tasksDoneBy(userIds: string[], from: string, to: string) {
-		if (userIds.length === 0) return [];
-		const rows = await this.database
-			.select({ userId: tasks.doneBy, value: count() })
-			.from(tasks)
-			.where(
-				and(
-					inArray(tasks.doneBy, userIds),
-					eq(tasks.status, 'done'),
-					sql`${tasks.doneAt} >= ${new Date(`${from}T00:00:00+07:00`).getTime()}`,
-					sql`${tasks.doneAt} <= ${new Date(`${to}T23:59:59.999+07:00`).getTime()}`,
-					isNull(tasks.deletedAt),
-				),
-			)
-			.groupBy(tasks.doneBy);
-		return rows.flatMap((row) => (row.userId ? [{ userId: row.userId, count: Number(row.value) }] : []));
-	}
-
-	async hasActiveTask(userId: string, projectId?: string | null) {
-		const [row] = await this.database
-			.select({ id: tasks.id })
-			.from(tasks)
-			.innerJoin(projects, eq(projects.id, tasks.projectId))
-			.where(
-				and(
-					eq(tasks.assigneeUserId, userId),
-					inArray(tasks.status, ['todo', 'in_progress']),
-					isNull(tasks.deletedAt),
-					eq(projects.status, 'active'),
-					isNull(projects.deletedAt),
-					projectId ? eq(projects.id, projectId) : undefined,
-				),
-			)
-			.limit(1);
-		return !!row;
-	}
-
-	async openTasksDueOn(dueDate: string) {
-		const rows = await this.database
-			.select({
-				id: tasks.id,
-				title: tasks.title,
-				dueDate: tasks.dueDate,
-				assigneeUserId: tasks.assigneeUserId,
-				projectId: projects.id,
-				projectCode: projects.code,
-			})
-			.from(tasks)
-			.innerJoin(projects, eq(projects.id, tasks.projectId))
-			.where(
-				and(
-					eq(tasks.dueDate, dueDate),
-					inArray(tasks.status, ['todo', 'in_progress']),
-					isNull(tasks.deletedAt),
-					sql`${tasks.assigneeUserId} IS NOT NULL`,
-					eq(projects.status, 'active'),
-					isNull(projects.deletedAt),
-				),
-			)
-			.orderBy(projects.code, tasks.position);
-		return rows.map((row) => ({ ...row, dueDate: row.dueDate ?? dueDate, assigneeUserId: row.assigneeUserId ?? '' }));
-	}
-
-	async hasTaskInProject(userId: string, projectId: string) {
-		const [row] = await this.database
-			.select({ id: tasks.id })
-			.from(tasks)
-			.innerJoin(projects, eq(projects.id, tasks.projectId))
-			.where(
-				and(
-					eq(tasks.assigneeUserId, userId),
-					eq(tasks.projectId, projectId),
-					isNull(tasks.deletedAt),
-					isNull(projects.deletedAt),
-				),
-			)
-			.limit(1);
-		return !!row;
-	}
-
-	async activeTaskProjects(userId: string) {
-		return this.database
-			.selectDistinct({ id: projects.id, code: projects.code, title: projects.title })
-			.from(tasks)
-			.innerJoin(projects, eq(projects.id, tasks.projectId))
-			.where(
-				and(
-					eq(tasks.assigneeUserId, userId),
-					inArray(tasks.status, ['todo', 'in_progress']),
-					isNull(tasks.deletedAt),
-					eq(projects.status, 'active'),
-					isNull(projects.deletedAt),
-				),
-			)
-			.orderBy(projects.code);
-	}
-
-	async addTask(projectId: string, actorUserId: string, data: TTaskData) {
-		const [{ next }] = await this.database
-			.select({ next: sql<number>`coalesce(max(${tasks.position}) + 1, 0)` })
-			.from(tasks)
-			.where(eq(tasks.projectId, projectId));
-		const now = new Date();
-		const [row] = await this.database
-			.insert(tasks)
-			.values({ ...data, projectId, position: Number(next), createdBy: actorUserId, createdAt: now, updatedAt: now })
-			.returning();
-		return row;
-	}
-
-	async updateTask(taskId: string, data: TTaskData) {
-		const [row] = await this.database
-			.update(tasks)
-			.set({ ...data, updatedAt: new Date() })
-			.where(and(eq(tasks.id, taskId), isNull(tasks.deletedAt)))
-			.returning();
-		return row ?? null;
-	}
-
-	async setTaskStatus(taskId: string, status: TaskStatus, actorUserId: string) {
-		const done = status === 'done';
-		const [row] = await this.database
-			.update(tasks)
-			.set({ status, doneBy: done ? actorUserId : null, doneAt: done ? new Date() : null, updatedAt: new Date() })
-			.where(and(eq(tasks.id, taskId), isNull(tasks.deletedAt)))
-			.returning();
-		return row ?? null;
-	}
-
-	async removeTask(taskId: string, actorUserId: string) {
-		const now = new Date();
-		const [row] = await this.database
-			.update(tasks)
-			.set({ deletedAt: now, deletedBy: actorUserId, updatedAt: now })
-			.where(and(eq(tasks.id, taskId), isNull(tasks.deletedAt)))
 			.returning();
 		return row ?? null;
 	}

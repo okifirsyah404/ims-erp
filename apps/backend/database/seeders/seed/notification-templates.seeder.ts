@@ -155,6 +155,14 @@ export const NOTIFICATION_TEMPLATE_SEEDS: ReadonlyArray<{
 		variables: ['title', 'projectCode', 'dueDate'],
 	},
 	{
+		// ADR-0035 (Q11): the morning reminder for an employee task (no project) due tomorrow.
+		code: 'task.due',
+		name: 'Task due',
+		subjectTemplate: 'Task due tomorrow: {{title}}',
+		bodyTemplate: 'The task {{title}} is due on {{dueDate}}.',
+		variables: ['title', 'dueDate'],
+	},
+	{
 		// ADR-0034 (BE-6-1): lead, follow-up, licence, bill, ticket and approval notices
 		// that used to go through n8n. The client words it per topic.
 		code: 'automation.business_event',

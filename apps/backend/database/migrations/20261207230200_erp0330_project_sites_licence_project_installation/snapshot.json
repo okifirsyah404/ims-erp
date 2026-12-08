@@ -1,0 +1,942 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "440ecd0e-7f6a-4fd3-91b5-d59c6ebd4a1c",
+  "prevIds": [
+    "e64d35e3-9f72-40e1-a8a3-a7edf86f9fdd"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "project",
+        "project_sites"
+      ],
+      "writes": [
+        "s|tbl|project.project_sites",
+        "n|tbl|project.project_sites",
+        "e|tbl|project.project_sites",
+        "n|rel|project.project_sites",
+        "n|type|project.project_sites",
+        "n|rel|project.project_sites_pkey"
+      ],
+      "reads": [
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "license_contracts",
+        "project_id"
+      ],
+      "writes": [
+        "s|col|project.license_contracts.project_id",
+        "n|col|project.license_contracts.project_id",
+        "e|col|project.license_contracts.project_id"
+      ],
+      "reads": [
+        "n|tbl|project.license_contracts",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "projects",
+        "attendance_radius_meters"
+      ],
+      "writes": [
+        "s|col|project.projects.attendance_radius_meters",
+        "n|col|project.projects.attendance_radius_meters",
+        "e|col|project.projects.attendance_radius_meters"
+      ],
+      "reads": [
+        "n|tbl|project.projects",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "projects",
+        "installation_started_at"
+      ],
+      "writes": [
+        "s|col|project.projects.installation_started_at",
+        "n|col|project.projects.installation_started_at",
+        "e|col|project.projects.installation_started_at"
+      ],
+      "reads": [
+        "n|tbl|project.projects",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "projects",
+        "installation_finished_at"
+      ],
+      "writes": [
+        "s|col|project.projects.installation_finished_at",
+        "n|col|project.projects.installation_finished_at",
+        "e|col|project.projects.installation_finished_at"
+      ],
+      "reads": [
+        "n|tbl|project.projects",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "site_attendances",
+        "site_id"
+      ],
+      "writes": [
+        "s|col|project.site_attendances.site_id",
+        "n|col|project.site_attendances.site_id",
+        "e|col|project.site_attendances.site_id"
+      ],
+      "reads": [
+        "n|tbl|project.site_attendances",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "site_attendances",
+        "no_site_point"
+      ],
+      "writes": [
+        "s|col|project.site_attendances.no_site_point",
+        "n|col|project.site_attendances.no_site_point",
+        "e|col|project.site_attendances.no_site_point"
+      ],
+      "reads": [
+        "n|tbl|project.site_attendances",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "projects",
+        "site_name"
+      ],
+      "writes": [
+        "s|col|project.projects.site_name",
+        "n|col|project.projects.site_name",
+        "e|col|project.projects.site_name"
+      ],
+      "reads": [
+        "n|tbl|project.projects",
+        "n|sch|project"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "site_attendances",
+        "distance_meters"
+      ],
+      "writes": [
+        "s|colprop|project.site_attendances.distance_meters.notNull"
+      ],
+      "reads": [
+        "n|tbl|project.site_attendances",
+        "n|sch|project",
+        "n|col|project.site_attendances.distance_meters"
+      ],
+      "sqlHash": "d57d333399aae4b6"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "project",
+        "site_attendances",
+        "radius_meters"
+      ],
+      "writes": [
+        "s|colprop|project.site_attendances.radius_meters.notNull"
+      ],
+      "reads": [
+        "n|tbl|project.site_attendances",
+        "n|sch|project",
+        "n|col|project.site_attendances.radius_meters"
+      ],
+      "sqlHash": "75d073b5346acde4"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "project",
+        "license_contracts",
+        "license_contracts_project_id_idx"
+      ],
+      "writes": [
+        "s|idx|project.license_contracts_project_id_idx",
+        "n|idx|project.license_contracts_project_id_idx",
+        "e|idx|project.license_contracts_project_id_idx",
+        "n|rel|project.license_contracts_project_id_idx"
+      ],
+      "reads": [
+        "n|tbl|project.license_contracts",
+        "n|sch|project",
+        "n|col|project.license_contracts.project_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "project",
+        "project_sites",
+        "project_sites_project_id_idx"
+      ],
+      "writes": [
+        "s|idx|project.project_sites_project_id_idx",
+        "n|idx|project.project_sites_project_id_idx",
+        "e|idx|project.project_sites_project_id_idx",
+        "n|rel|project.project_sites_project_id_idx"
+      ],
+      "reads": [
+        "n|tbl|project.project_sites",
+        "n|sch|project",
+        "n|col|project.project_sites.project_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "project",
+        "project_sites",
+        "project_sites_address_uq"
+      ],
+      "writes": [
+        "s|idx|project.project_sites_address_uq",
+        "n|idx|project.project_sites_address_uq",
+        "e|idx|project.project_sites_address_uq",
+        "n|rel|project.project_sites_address_uq"
+      ],
+      "reads": [
+        "n|tbl|project.project_sites",
+        "n|sch|project",
+        "n|col|project.project_sites.project_id",
+        "n|col|project.project_sites.address_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "project",
+        "site_attendances",
+        "site_attendances_site_id_idx"
+      ],
+      "writes": [
+        "s|idx|project.site_attendances_site_id_idx",
+        "n|idx|project.site_attendances_site_id_idx",
+        "e|idx|project.site_attendances_site_id_idx",
+        "n|rel|project.site_attendances_site_id_idx"
+      ],
+      "reads": [
+        "n|tbl|project.site_attendances",
+        "n|sch|project",
+        "n|col|project.site_attendances.site_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "project",
+        "license_contracts"
+      ],
+      "writes": [
+        "s|fk|project.license_contracts.license_contracts_project_id_projects_id_fkey",
+        "n|fk|project.license_contracts.license_contracts_project_id_projects_id_fkey",
+        "e|fk|project.license_contracts.license_contracts_project_id_projects_id_fkey",
+        "n|con|project.license_contracts.license_contracts_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|project.license_contracts",
+        "n|sch|project",
+        "n|tbl|project.projects",
+        "n|sch|project",
+        "n|col|project.license_contracts.project_id",
+        "n|col|project.projects.id",
+        "e|uniqueness|project.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "project",
+        "project_sites"
+      ],
+      "writes": [
+        "s|fk|project.project_sites.project_sites_project_id_projects_id_fkey",
+        "n|fk|project.project_sites.project_sites_project_id_projects_id_fkey",
+        "e|fk|project.project_sites.project_sites_project_id_projects_id_fkey",
+        "n|con|project.project_sites.project_sites_project_id_projects_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|project.project_sites",
+        "n|sch|project",
+        "n|tbl|project.projects",
+        "n|sch|project",
+        "n|col|project.project_sites.project_id",
+        "n|col|project.projects.id",
+        "e|uniqueness|project.projects.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "project",
+        "site_attendances"
+      ],
+      "writes": [
+        "s|fk|project.site_attendances.site_attendances_site_id_project_sites_id_fkey",
+        "n|fk|project.site_attendances.site_attendances_site_id_project_sites_id_fkey",
+        "e|fk|project.site_attendances.site_attendances_site_id_project_sites_id_fkey",
+        "n|con|project.site_attendances.site_attendances_site_id_project_sites_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|project.site_attendances",
+        "n|sch|project",
+        "n|tbl|project.project_sites",
+        "n|sch|project",
+        "n|col|project.site_attendances.site_id",
+        "n|col|project.project_sites.id",
+        "e|uniqueness|project.project_sites.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "projects"
+      ],
+      "writes": [
+        "s|ck|project.projects.projects_attendance_radius_check",
+        "n|ck|project.projects.projects_attendance_radius_check",
+        "e|ck|project.projects.projects_attendance_radius_check",
+        "n|con|project.projects.projects_attendance_radius_check"
+      ],
+      "reads": [
+        "n|tbl|project.projects",
+        "n|sch|project",
+        "n|col|project.projects.attendance_radius_meters"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "projects"
+      ],
+      "writes": [
+        "s|ck|project.projects.projects_installation_check",
+        "n|ck|project.projects.projects_installation_check",
+        "e|ck|project.projects.projects_installation_check",
+        "n|con|project.projects.projects_installation_check"
+      ],
+      "reads": [
+        "n|tbl|project.projects",
+        "n|sch|project",
+        "n|col|project.projects.installation_finished_at",
+        "n|col|project.projects.installation_started_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "site_attendances"
+      ],
+      "writes": [
+        "s|ck|project.site_attendances.site_attendances_no_site_point_check",
+        "n|ck|project.site_attendances.site_attendances_no_site_point_check",
+        "e|ck|project.site_attendances.site_attendances_no_site_point_check",
+        "n|con|project.site_attendances.site_attendances_no_site_point_check"
+      ],
+      "reads": [
+        "n|tbl|project.site_attendances",
+        "n|sch|project",
+        "n|col|project.site_attendances.no_site_point",
+        "n|col|project.site_attendances.site_id",
+        "n|col|project.site_attendances.distance_meters",
+        "n|col|project.site_attendances.radius_meters"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "site_attendances"
+      ],
+      "writes": [
+        "s|ck|project.site_attendances.site_attendances_measured_check",
+        "n|ck|project.site_attendances.site_attendances_measured_check",
+        "e|ck|project.site_attendances.site_attendances_measured_check",
+        "n|con|project.site_attendances.site_attendances_measured_check"
+      ],
+      "reads": [
+        "n|tbl|project.site_attendances",
+        "n|sch|project",
+        "n|col|project.site_attendances.no_site_point",
+        "n|col|project.site_attendances.distance_meters",
+        "n|col|project.site_attendances.radius_meters"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "project",
+        "site_attendances"
+      ],
+      "writes": [
+        "s|ck|project.site_attendances.site_attendances_distance_check"
+      ],
+      "reads": [
+        "n|tbl|project.site_attendances",
+        "n|sch|project",
+        "n|col|project.site_attendances.distance_meters",
+        "n|col|project.site_attendances.radius_meters",
+        "e|col|project.site_attendances.distance_meters",
+        "e|col|project.site_attendances.radius_meters"
+      ],
+      "sqlHash": "7dc13721e2f44771"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "name": "project_sites",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "license_contracts",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "address_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "label",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "attendance_radius_meters",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "is_active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "projects",
+        "name": "attendance_radius_meters",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "50",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "projects",
+        "name": "installation_started_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "projects",
+        "name": "installation_finished_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "site_attendances",
+        "name": "site_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "site_attendances",
+        "name": "no_site_point",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "license_contracts",
+        "name": "license_contracts_project_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "project_sites_project_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "project_sites_address_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "address_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "site_attendances",
+        "name": "site_attendances_site_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "site_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "license_contracts",
+        "name": "license_contracts_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "project",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "project_sites_project_id_projects_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "project",
+        "tableTo": "projects",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "site_attendances",
+        "name": "site_attendances_site_id_project_sites_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "site_id"
+        ],
+        "schemaTo": "project",
+        "tableTo": "project_sites",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "project_sites_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "project_sites",
+        "name": "project_sites_attendance_radius_check",
+        "value": "\"attendance_radius_meters\" IS NULL OR \"attendance_radius_meters\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "projects",
+        "name": "projects_attendance_radius_check",
+        "value": "\"attendance_radius_meters\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "projects",
+        "name": "projects_installation_check",
+        "value": "\"installation_finished_at\" IS NULL OR \"installation_started_at\" IS NULL OR \"installation_finished_at\" >= \"installation_started_at\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "site_attendances",
+        "name": "site_attendances_no_site_point_check",
+        "value": "NOT no_site_point OR (site_id IS NULL AND distance_meters IS NULL AND radius_meters IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "project",
+        "table": "site_attendances",
+        "name": "site_attendances_measured_check",
+        "value": "no_site_point OR (distance_meters IS NOT NULL AND radius_meters IS NOT NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"project\",\"projects\",\"site_name\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"project\",\"site_attendances\",\"distance_meters\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"project\",\"site_attendances\",\"radius_meters\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"project\",\"site_attendances\",\"site_attendances_distance_check\"]",
+      "set": {
+        "value": "(distance_meters IS NULL OR distance_meters >= 0) AND (radius_meters IS NULL OR radius_meters > 0)"
+      }
+    }
+  ]
+}

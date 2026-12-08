@@ -125,9 +125,9 @@ export class ProductUnitRepository implements IProductUnitRepository {
 		return row ?? null;
 	}
 
-	async findByIds(unitIds: string[]): Promise<TProductUnitSelect[]> {
+	async findByIds(unitIds: string[], tx?: TTx): Promise<TProductUnitSelect[]> {
 		if (unitIds.length === 0) return [];
-		return this.database
+		return (tx ?? this.database)
 			.select()
 			.from(productUnits)
 			.where(and(inArray(productUnits.id, unitIds), isNull(productUnits.deletedAt)));
@@ -235,9 +235,9 @@ async serialsIn(modelId: string, warehouseId: string, statuses: readonly string[
 		return row as TProductUnitSelect;
 	}
 
-	async update(unitId: string, data: TProductUnitUpdateData): Promise<TProductUnitSelect | null> {
+	async update(unitId: string, data: TProductUnitUpdateData, tx?: TTx): Promise<TProductUnitSelect | null> {
 		if (Object.keys(data).length === 0) return this.findById(unitId);
-		const [row] = await this.database
+		const [row] = await (tx ?? this.database)
 			.update(productUnits)
 			.set({ ...data, updatedAt: new Date() } as never)
 			.where(and(eq(productUnits.id, unitId), isNull(productUnits.deletedAt)))

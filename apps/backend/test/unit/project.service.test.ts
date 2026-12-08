@@ -1,7 +1,8 @@
 /**
  * Projects (M07 part 1, ADR-0011 step 6a): created with their sales order
  * (BE-3-6, ERP-0328) with the default checklist of their kind, record
- * visibility, the closing evidence rule per kind, task and file permissions,
+ * visibility (PIC or a live task in the task module, ADR-0035), the closing
+ * evidence rule per kind, file permissions,
  * and costs only with `project:read_cost` (direct costs + shipped material
  * value). Also the project contract Sale uses (`ExportedProjectService`):
  * create, join, release, kind change and the sales summary.
@@ -11,8 +12,9 @@ import type {
 	TCostSelect,
 	TEvidenceSelect,
 	TProjectSelect,
-	TTaskSelect,
 } from '@drizzle/schemas/project.schema';
+import type { TTaskSelect } from '@drizzle/schemas/task.schema';
+import { DEFAULT_STAGE_TASKS } from '../../src/app/task/utils/stage-tasks';
 import { PROJECT_STAGES } from '@drizzle/schemas/project.schema';
 import type { TOrderSelect } from '@drizzle/schemas/sale.schema';
 import type { IProjectRepository } from '../../src/app/project/contracts/project.repository.interface';
@@ -21,7 +23,6 @@ import {
 	ProjectCostLaborError,
 	ProjectEvidenceMissingError,
 	ProjectFileError,
-	ProjectForbiddenError,
 	ProjectKindChangeBlockedError,
 	ProjectNotActiveError,
 	ProjectNotFoundError,
@@ -75,13 +76,43 @@ const order = {
 	createdAt: new Date(),
 } as unknown as TOrderSelect;
 
+/** ADR-0035: the task module facade over the `tasks` store; employee `e-<user>` is the login `<user>`. */
+function fakeTasks() {
+	const live = (task: TTaskSelect) => !task.deletedAt;
+	return {
+		async seedStageTasks(projectId: string, kind: keyof typeof DEFAULT_STAGE_TASKS) {
+			DEFAULT_STAGE_TASKS[kind].forEach((task, position) =>
+				tasks.push({ ...task, id: crypto.randomUUID(), projectId, position, status: 'todo', assigneeEmployeeId: null, dueDate: null, deletedAt: null } as TTaskSelect),
+			);
+			return DEFAULT_STAGE_TASKS[kind].length;
+		},
+		listByProject: async (projectId: string) => tasks.filter((task) => task.projectId === projectId && live(task)),
+		findTask: async (id: string) => tasks.find((task) => task.id === id && live(task)) ?? null,
+		hasWorkedTask: async (projectId: string) =>
+			tasks.some((task) => task.projectId === projectId && live(task) && (task.status !== 'todo' || !!task.assigneeEmployeeId || !!task.dueDate)),
+		taskProjectIds: async (employeeId: string) =>
+			[...new Set(tasks.filter((task) => task.assigneeEmployeeId === employeeId && live(task) && task.projectId).map((task) => task.projectId!))],
+	};
+}
+
+/** ADR-0035: PIC or a live task (`e-<user>`). */
+function fakeInvolvement() {
+	const facade = fakeTasks();
+	const of = async (userId: string) => ({ userId, projectIds: await facade.taskProjectIds(`e-${userId}`) });
+	return {
+		of,
+		isInvolved: async (project: { id: string; picUserId: string | null }, userId: string) =>
+			project.picUserId === userId || (await of(userId)).projectIds.includes(project.id),
+	};
+}
+
 function fakeRepository(): IProjectRepository {
 	const live = (id: string) => rows.find((row) => row.id === id && !row.deletedAt) ?? null;
 	return {
 		async paginate(request) {
 			const data = rows.filter(
 				(row) =>
-					(!request.involvedUserId || row.picUserId === request.involvedUserId) &&
+					(!request.involved || row.picUserId === request.involved.userId || request.involved.projectIds.includes(row.id)) &&
 					(!request.customerId || row.customerId === request.customerId),
 			);
 			return { meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: data.length, totalPages: 1 }, data };
@@ -89,11 +120,9 @@ function fakeRepository(): IProjectRepository {
 		async stats(request) {
 			// Same visibility rule as `paginate`: PIC or a live task. Overdue =
 			// active project whose target date has passed.
-			const involved = (id: string, userId: string) =>
-				rows.find((row) => row.id === id)?.picUserId === userId ||
-				tasks.some((task) => task.projectId === id && task.assigneeUserId === userId && !task.deletedAt);
+			const involved = request.involved;
 			const visible = rows.filter(
-				(row) => !row.deletedAt && (!request.involvedUserId || involved(row.id, request.involvedUserId)),
+				(row) => !row.deletedAt && (!involved || row.picUserId === involved.userId || involved.projectIds.includes(row.id)),
 			);
 			const active = visible.filter((row) => row.status === 'active');
 			return {
@@ -106,17 +135,14 @@ function fakeRepository(): IProjectRepository {
 		},
 		findById: async (id) => live(id),
 		listByCustomer: async (customerId) => rows.filter((row) => row.customerId === customerId && !row.deletedAt && row.status !== 'cancelled'),
-		isInvolved: async (projectId, userId) =>
-			live(projectId)?.picUserId === userId || tasks.some((task) => task.projectId === projectId && task.assigneeUserId === userId && !task.deletedAt),
+		idsLedBy: async (userId) => rows.filter((row) => row.picUserId === userId && !row.deletedAt).map((row) => row.id),
 		findLiveBySalesOrder: async (orderId) => rows.find((row) => row.orderId === orderId && row.status !== 'cancelled') ?? null,
 		salesOrdersWithProject: async (ids) =>
 			new Set(rows.flatMap((row) => (row.orderId !== null && ids.includes(row.orderId) && row.status !== 'cancelled' ? [row.orderId] : []))),
-		async create(data, defaults) {
+		async create(data, tx, onCreated) {
 			const project = { kind: 'with_installation', ...data, id: crypto.randomUUID(), stage: 'preparation', status: 'active', deletedAt: null } as TProjectSelect;
 			rows.push(project);
-			defaults.forEach((task, position) =>
-				tasks.push({ ...task, id: crypto.randomUUID(), projectId: project.id, position, status: 'todo' } as TTaskSelect),
-			);
+			if (onCreated) await onCreated(project, (tx ?? {}) as never);
 			return project;
 		},
 		async update(id, data) {
@@ -132,41 +158,11 @@ function fakeRepository(): IProjectRepository {
 		findByIds: async (ids) => rows.filter((row) => ids.includes(row.id) && !row.deletedAt),
 		hasWork: async (projectId) =>
 			evidence.some((file) => file.projectId === projectId && !file.deletedAt) ||
-			costs.some((cost) => cost.projectId === projectId) ||
-			tasks.some((task) => task.projectId === projectId && !task.deletedAt && (task.status !== 'todo' || !!task.assigneeUserId || !!task.dueDate)),
+			costs.some((cost) => cost.projectId === projectId),
 		async transition(id, data) {
 			const project = live(id);
 			if (!project || project.status !== 'active') return null;
 			return Object.assign(project, data);
-		},
-		listTasks: async (projectId) => tasks.filter((task) => task.projectId === projectId && !task.deletedAt),
-		findTask: async (projectId, taskId) => tasks.find((task) => task.id === taskId && task.projectId === projectId && !task.deletedAt) ?? null,
-		tasksDoneBy: async () => [],
-		hasActiveTask: async () => false,
-		hasTaskInProject: async () => false,
-		activeTaskProjects: async () => [],
-		openTasksDueOn: async (dueDate) =>
-			tasks
-				.filter((task) => task.dueDate === dueDate && task.assigneeUserId && !task.deletedAt && task.status !== 'done')
-				.flatMap((task) => {
-					const project = live(task.projectId);
-					return project && project.status === 'active'
-						? [{ id: task.id, title: task.title, dueDate, assigneeUserId: task.assigneeUserId!, projectId: project.id, projectCode: project.code }]
-						: [];
-				}),
-		async addTask(projectId, actor, data) {
-			const task = { ...data, id: crypto.randomUUID(), projectId, position: tasks.length, status: 'todo', createdBy: actor } as TTaskSelect;
-			tasks.push(task);
-			return task;
-		},
-		async updateTask(taskId, data) {
-			return Object.assign(tasks.find((task) => task.id === taskId)!, data);
-		},
-		async setTaskStatus(taskId, status, actor) {
-			return Object.assign(tasks.find((task) => task.id === taskId)!, { status, doneBy: status === 'done' ? actor : null });
-		},
-		async removeTask(taskId, actor) {
-			return Object.assign(tasks.find((task) => task.id === taskId)!, { deletedAt: new Date(), deletedBy: actor });
 		},
 		listEvidence: async (projectId) => evidence.filter((file) => file.projectId === projectId && !file.deletedAt),
 		findEvidence: async (projectId, id) => evidence.find((file) => file.id === id && file.projectId === projectId && !file.deletedAt) ?? null,
@@ -240,6 +236,7 @@ beforeEach(() => {
 		organizations,
 		permissions as never,
 		{ hasProjectTickets: async (projectId: string) => ticketsOnProject.has(projectId) },
+		fakeTasks() as never,
 	);
 	service = new ProjectService(
 		fakeRepository(),
@@ -284,8 +281,16 @@ beforeEach(() => {
 		{ invoicesOfOrders: async () => orderInvoices as never },
 		{ getNameMap: async (ids: string[]) => new Map(ids.map((id) => [id, `Gudang ${id}`])) },
 		{ findById: async (id: string) => (leads[id] ?? null) as never },
+		undefined,
+		fakeTasks(),
+		fakeInvolvement(),
 	);
 });
+
+/** Gives a checklist task to a login's employee (the task module's write, ADR-0035). */
+const assign = (task: TTaskSelect, userId: string) => {
+	task.assigneeEmployeeId = `e-${userId}`;
+};
 
 /** B-48: the one live employee the HR contract double knows. */
 const EMP_BUDI = '0196f5a0-0000-7000-8000-0000000000b4';
@@ -310,7 +315,6 @@ const createProject = async (overrides: Partial<TOrderForProject> = {}) => {
 	const project = await exported.createForOrder(forOrder(overrides), { userId: 'pm', organizationId: 'org' });
 	return service.update(pm, project.id, {
 		picUserId: 'pm',
-		siteName: 'Lobi',
 		targetStartDate: '2026-11-10',
 		targetEndDate: '2099-12-31',
 		stage: 'preparation',
@@ -319,55 +323,6 @@ const createProject = async (overrides: Partial<TOrderForProject> = {}) => {
 };
 const upload = (kind: 'testing' | 'training' | 'bast', bytes: Uint8Array<ArrayBuffer> = PNG) =>
 	service.addEvidence(pm, rows[0]!.id, { file: new File([bytes], `${kind}.png`, { type: 'image/png' }), kind });
-
-describe('B-35 project task notifications', () => {
-	test('assigning a task notifies the assignee; an edit without a new assignee or a self-assignment does not', async () => {
-		const project = await createProject();
-		const task = await service.addTask(pm, project.id, { title: 'Pasang reader', stage: 'installation', assigneeUserId: 'tech', dueDate: '2026-12-05' });
-		expect(notified).toEqual([
-			expect.objectContaining({
-				userIds: ['tech'],
-				templateCode: 'project.task_assigned',
-				variables: { title: 'Pasang reader', projectCode: project.code, dueDate: '2026-12-05' },
-				sourceId: task.id,
-			}),
-		]);
-
-		// Same assignee, new title and date: silent.
-		await service.updateTask(pm, project.id, task.id, { title: 'Pasang reader lobi', stage: 'installation', assigneeUserId: 'tech', dueDate: '2026-12-06' });
-		expect(notified).toHaveLength(1);
-		// Unassigned, then the PM assigns it to themselves: still silent.
-		await service.updateTask(pm, project.id, task.id, { title: 'Pasang reader lobi', stage: 'installation', assigneeUserId: null, dueDate: null });
-		await service.updateTask(pm, project.id, task.id, { title: 'Pasang reader lobi', stage: 'installation', assigneeUserId: 'pm', dueDate: null });
-		expect(notified).toHaveLength(1);
-		// Handed to the technician again: notified, with "-" for no due date.
-		await service.updateTask(pm, project.id, task.id, { title: 'Pasang reader lobi', stage: 'installation', assigneeUserId: 'tech', dueDate: null });
-		expect(notified).toHaveLength(2);
-		expect(notified[1]).toMatchObject({ userIds: ['tech'], variables: { dueDate: '-' } });
-	});
-
-	test('the morning reminder covers open, assigned tasks due tomorrow in active projects only', async () => {
-		const project = await createProject();
-		const due = await service.addTask(pm, project.id, { title: 'Testing pintu', stage: 'testing', assigneeUserId: 'tech', dueDate: '2026-12-02' });
-		const done = await service.addTask(pm, project.id, { title: 'Sudah', stage: 'testing', assigneeUserId: 'tech', dueDate: '2026-12-02' });
-		await service.setTaskStatus(pm, project.id, done.id, 'done');
-		await service.addTask(pm, project.id, { title: 'Lusa', stage: 'testing', assigneeUserId: 'tech', dueDate: '2026-12-03' });
-		await service.addTask(pm, project.id, { title: 'Tanpa petugas', stage: 'testing', assigneeUserId: null, dueDate: '2026-12-02' });
-		notified = [];
-
-		expect(await service.remindDueTasks('2026-12-01')).toEqual({ reminded: 1 });
-		expect(notified).toEqual([
-			expect.objectContaining({
-				userIds: ['tech'],
-				templateCode: 'project.task_due',
-				variables: { title: 'Testing pintu', projectCode: project.code, dueDate: '2026-12-02' },
-				sourceId: `${due.id}:2026-12-02`,
-			}),
-		]);
-		// Month end rolls over.
-		expect(await service.remindDueTasks('2026-11-30')).toEqual({ reminded: 0 });
-	});
-});
 
 describe('projects', () => {
 	test('B-40: the list filters by customer, and the involvement rule still applies', async () => {
@@ -393,19 +348,27 @@ describe('projects', () => {
 		expect(tasks.map((task) => task.stage)).toEqual(['preparation', 'delivery', 'installation', 'testing', 'training', 'handover']);
 	});
 
-	test('the PIC must manage projects; assignees must work tasks', async () => {
+	test('the PIC must manage projects; the staff list names who can lead and work', async () => {
 		const project = await createProject();
 		await expect(
-			service.update(pm, project.id, { picUserId: 'sales', siteName: null, targetStartDate: null, targetEndDate: null, stage: 'preparation', notes: null }),
+			service.update(pm, project.id, { picUserId: 'sales', targetStartDate: null, targetEndDate: null, stage: 'preparation', notes: null }),
 		).rejects.toBeInstanceOf(ProjectStaffError);
-		await expect(service.addTask(pm, project.id, { title: 'X', stage: 'testing', assigneeUserId: 'sales', dueDate: null })).rejects.toBeInstanceOf(ProjectStaffError);
 		const staff = await service.staff(pm);
 		expect(staff.pics.map((person) => person.userId)).toEqual(['pm']);
 		expect(staff.workers.map((person) => person.userId).sort()).toEqual(['pm', 'tech']);
 	});
 
-	test('B-45 (KL-9): any active employee with a login can take a task, labelled; the field start time is kept', async () => {
+	test('keeping a PIC who can no longer lead does not block other edits (ERP-0330-F1)', async () => {
 		const project = await createProject();
+		const row = rows.find((candidate) => candidate.id === project.id);
+		if (!row) throw new Error('project row missing');
+		row.picUserId = 'sales';
+		const updated = await service.update(pm, project.id, { picUserId: 'sales', targetStartDate: null, targetEndDate: null, stage: 'preparation', notes: null, attendanceRadiusMeters: 200 });
+		expect(updated.attendanceRadiusMeters).toBe(200);
+	});
+
+	test('B-45 (KL-9): every active employee with a login is in the worker list, labelled', async () => {
+		await createProject();
 		employeeWorkers = [
 			{ userId: 'bilal', employeeId: 'e-bilal', name: 'Bilal', placement: 'office', employmentType: 'permanent' },
 			{ userId: 'fajar', employeeId: 'e-fajar', name: 'Fajar', placement: 'field', employmentType: 'freelance' },
@@ -418,23 +381,16 @@ describe('projects', () => {
 			['pm', null, null],
 			['tech', 'field', 'permanent'],
 		]);
-		const task = await service.addTask(pm, project.id, { title: 'Pasang reader', stage: 'installation', assigneeUserId: 'bilal', dueDate: '2026-11-12', fieldStartTime: '08:30' });
-		expect(task).toMatchObject({ assigneeUserId: 'bilal', fieldStartTime: '08:30' });
-		// Neither task:update nor an active employee: refused.
-		await expect(service.addTask(pm, project.id, { title: 'X', stage: 'testing', assigneeUserId: 'sales', dueDate: null })).rejects.toBeInstanceOf(ProjectStaffError);
 	});
 
-	test('visibility: a technician sees a project only once a task is assigned; only the assignee moves it', async () => {
+	test('visibility: a technician sees a project only once a task is assigned to their employee', async () => {
 		const project = await createProject();
 		await expect(service.get(tech, project.id)).rejects.toBeInstanceOf(ProjectNotFoundError);
 		const testing = tasks.find((task) => task.stage === 'testing')!;
-		await service.updateTask(pm, project.id, testing.id, { title: testing.title, stage: 'testing', assigneeUserId: 'tech', dueDate: null });
+		assign(testing, 'tech');
 		const seen = await service.get(tech, project.id);
 		expect(seen.costs).toBeNull();
-		await service.setTaskStatus(tech, project.id, testing.id, 'done');
-		expect(testing).toMatchObject({ status: 'done', doneBy: 'tech' });
-		const other = tasks.find((task) => task.stage === 'training')!;
-		await expect(service.setTaskStatus(tech, project.id, other.id, 'done')).rejects.toBeInstanceOf(ProjectForbiddenError);
+		expect(seen.tasks.map((task) => task.stage)).toEqual(['preparation', 'delivery', 'installation', 'testing', 'training', 'handover']);
 	});
 
 	test('dashboard stats count only what the caller may see, and only active projects are overdue', async () => {
@@ -448,14 +404,13 @@ describe('projects', () => {
 
 		// Assigning a task makes it visible to that technician, and only then.
 		const testing = tasks.find((task) => task.stage === 'testing')!;
-		await service.updateTask(pm, project.id, testing.id, { title: testing.title, stage: 'testing', assigneeUserId: 'tech', dueDate: null });
+		assign(testing, 'tech');
 		expect((await service.stats(tech)).active).toBe(1);
 
 		// Overdue needs an active project whose target date has passed.
 		const overdue = (await service.stats(pm)).overdue;
 		await service.update(pm, project.id, {
 			picUserId: 'pm',
-			siteName: null,
 			targetStartDate: null,
 			targetEndDate: '2000-01-01',
 			stage: 'preparation',
@@ -664,13 +619,10 @@ describe('BE-3-6 one project per sales order (ERP-0328)', () => {
 		const detail = await service.get(pm, project.id);
 		expect(detail.stages).toEqual(['preparation', 'delivery', 'handover', 'warranty']);
 		expect(detail.requiredEvidence).toEqual(['bast']);
-		const header = { picUserId: null, siteName: null, targetStartDate: null, targetEndDate: null, notes: null };
+		const header = { picUserId: null, targetStartDate: null, targetEndDate: null, notes: null };
 		for (const stage of ['installation', 'testing', 'training'] as const) {
 			await expect(service.update(pm, project.id, { ...header, stage })).rejects.toBeInstanceOf(ProjectStageNotForKindError);
 		}
-		await expect(service.addTask(pm, project.id, { title: 'Uji', stage: 'testing', assigneeUserId: null, dueDate: null })).rejects.toBeInstanceOf(
-			ProjectStageNotForKindError,
-		);
 		await service.update(pm, project.id, { ...header, stage: 'delivery' });
 		await upload('bast');
 		// No PIC yet: closing is refused, and the detail says it cannot close.
@@ -689,7 +641,7 @@ describe('BE-3-6 one project per sales order (ERP-0328)', () => {
 
 	test('kind change: to with_installation any time; back only without installation work, at preparation, delivery or handover', async () => {
 		const goods = await exported.createForOrder(forOrder({ projectKind: 'without_installation' }), { userId: 'pm', organizationId: 'org' });
-		const header = { picUserId: 'pm', siteName: null, targetStartDate: null, targetEndDate: null, notes: null };
+		const header = { picUserId: 'pm', targetStartDate: null, targetEndDate: null, notes: null };
 		await service.update(pm, goods.id, { ...header, stage: 'handover' });
 		expect(await service.update(pm, goods.id, { ...header, stage: 'handover', kind: 'with_installation' })).toMatchObject({ kind: 'with_installation' });
 		// Back while at handover with no installation evidence: allowed.

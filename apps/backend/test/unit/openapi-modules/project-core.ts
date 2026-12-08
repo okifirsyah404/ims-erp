@@ -17,5 +17,5 @@ export const projectCore: TOpenApiModule = {
 		] as Elysia[];
 	},
 	/** `<method> <path>` of POST/PUT/PATCH routes that take no body. */
-	noBody: ['post /projects/{id}/close', 'post /projects/{id}/basts/{handoverId}/cancel'],
+	noBody: ['post /projects/{id}/close', 'post /projects/{id}/basts/{handoverId}/cancel', 'post /projects/{id}/sites/{siteId}/default'],
 };

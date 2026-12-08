@@ -5,12 +5,11 @@ import {
 	REQUEST_STATUSES,
 	SALARY_ALLOWANCE_CATEGORIES,
 	SALARY_DEDUCTION_CATEGORIES,
-	TASK_STATUSES,
 } from '@drizzle/schemas/human-resource.schema';
 
 /**
  * Request schemas of the M08 employee records (attendance,
- * leave, overtime, tasks, salary summary) on top of ERP-0034 employees. Business dates are
+ * leave, overtime, salary summary) on top of ERP-0034 employees. Business dates are
  * Jakarta `YYYY-MM-DD` strings, times `HH:MM`, money IDR minor units.
  */
 
@@ -142,25 +141,6 @@ export const overtimeListQuerySchema = z.object({
 
 export const balanceQuerySchema = z.object({ employeeId: z.uuid(), year: z.coerce.number().int().min(2000).max(2100) });
 
-// Tasks ---------------------------------------------------------------------
-
-export const taskBodySchema = z.object({
-	employeeId: z.uuid(),
-	title: z.string().trim().min(1).max(200),
-	description: optionalText(2000),
-	dueDate: z.iso.date().nullish().transform((value) => value ?? null),
-});
-
-export const taskStatusSchema = z.object({ status: z.enum(TASK_STATUSES) });
-
-export const taskListQuerySchema = z.object({
-	...page,
-	employeeId: z.uuid().optional(),
-	status: z.enum(TASK_STATUSES).optional(),
-	sort: z.enum(['title', 'status', 'dueDate', 'createdAt']).default('createdAt'),
-	order: z.enum(['asc', 'desc']).default('desc'),
-});
-
 // Salary summaries -----------------------------------------------------------
 
 /** U-23 (RU-18): one itemised allowance or other deduction of a salary record. */
@@ -233,9 +213,7 @@ export type TOvertimeBody = z.output<typeof overtimeBodySchema>;
 export type TOvertimeInput = Omit<TOvertimeBody, 'startTime' | 'endTime'> & { startTime?: string | null; endTime?: string | null };
 export type TLeaveListQuery = z.output<typeof leaveListQuerySchema>;
 export type TOvertimeListQuery = z.output<typeof overtimeListQuerySchema>;
-export type TTaskBody = z.output<typeof taskBodySchema>;
 export type TOvertimeEstimateQuery = z.output<typeof overtimeEstimateQuerySchema>;
-export type TTaskListQuery = z.output<typeof taskListQuerySchema>;
 export type TSalaryBody = z.output<typeof salaryBodySchema>;
 
 /**

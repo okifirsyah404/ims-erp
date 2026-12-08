@@ -227,7 +227,6 @@ function makeHarness(
 	const stored: string[] = [];
 	const projects = {
 		getProject: async (id: string) => (id.startsWith('prj-') ? ({ id } as never) : null),
-		hasTaskInProject: async (userId: string, projectId: string) => tasks.some((task) => task.userId === userId && task.projectId === projectId),
 		recordTravelCosts: async (rows: Array<Record<string, any>>) => {
 			projectCosts.push(...rows);
 		},
@@ -263,6 +262,11 @@ function makeHarness(
 		projects,
 		{ check: async (input: { projectId: string; amount: number }) => void budgetChecks.push(input) } as never,
 		travel,
+		// ADR-0035: the task module facade, by employee (emp-1 is Fahri's login).
+		{
+			hasTaskInProject: async (employeeId: string, projectId: string) =>
+				tasks.some((task) => task.userId === (employeeId === 'emp-1' ? 'fahri' : employeeId) && task.projectId === projectId),
+		},
 	);
 
 	return { service, posting, claims, claimItems, entries, journalLinesRows, accounts, projectCosts, budgetChecks, stored };

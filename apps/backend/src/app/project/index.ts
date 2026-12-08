@@ -24,8 +24,6 @@ export { registerLeadFollowUpSchedule } from './queues/lead-follow-up.queue';
 export { startLeadFollowUpWorker } from './queues/lead-follow-up.worker';
 export { registerLicenseDueSchedule } from './queues/license-due.queue';
 export { startLicenseDueWorker } from './queues/license-due.worker';
-export { registerTaskDueSchedule } from './queues/task-due.queue';
-export { startTaskDueWorker } from './queues/task-due.worker';
 export {
 	HANDOVER_SERVICE_TOKEN,
 	LEAD_SERVICE_TOKEN,

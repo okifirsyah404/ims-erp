@@ -59,7 +59,6 @@ export function ProjectsPage() {
 										<p className='text-sm text-muted-foreground'>{project.customerName}</p>
 										<div className='flex flex-wrap items-center gap-2 text-xs text-muted-foreground'>
 											<Badge variant='outline'>{t(`projects.stage.${project.stage}` as const)}</Badge>
-											{project.siteName ? <span>{project.siteName}</span> : null}
 										</div>
 									</CardContent>
 								</Card>

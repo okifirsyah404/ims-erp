@@ -2,12 +2,12 @@ import type { TTx } from '@drizzle/types';
 import { DRIZZLE_TOKEN } from '@di/provider';
 import { likePattern } from '@drizzle/search';
 import { warranties } from '@drizzle/schemas/project.schema';
-import { and, count, desc, eq, exists, getTableColumns, ilike, isNull, or } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, ilike, inArray, isNull, or } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { inject, injectable } from 'tsyringe';
 import { paginationResult } from '@utils/pagination.util';
 import { orderByColumns } from '@utils/sort-order.util';
-import { handover, projects, tasks } from '@drizzle/schemas/project.schema';
+import { handover, projects } from '@drizzle/schemas/project.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import type {
 	IWarrantyRepository,
@@ -45,26 +45,14 @@ export class WarrantyRepository implements IWarrantyRepository {
 	 * @param request - Page settings, search term and the visibility filter
 	 */
 	async paginate(request: TWarrantyPaginationRequest): Promise<TPaginationResult<TWarrantyRow>> {
-		const { search, involvedUserId } = request;
+		const { search, involved } = request;
 		const where = and(
 			isNull(warranties.deletedAt),
 			isNull(projects.deletedAt),
-			involvedUserId
-				? or(
-						eq(projects.picUserId, involvedUserId),
-						exists(
-							this.database
-								.select({ id: tasks.id })
-								.from(tasks)
-								.where(
-									and(
-										eq(tasks.projectId, projects.id),
-										eq(tasks.assigneeUserId, involvedUserId),
-										isNull(tasks.deletedAt),
-									),
-								),
-						),
-					)
+			involved
+				? involved.projectIds.length > 0
+					? or(eq(projects.picUserId, involved.userId), inArray(projects.id, involved.projectIds))
+					: eq(projects.picUserId, involved.userId)
 				: undefined,
 			search
 				? or(

@@ -40,7 +40,6 @@ export type TProject = {
 	code: string;
 	title: string;
 	customerName: string;
-	siteName: string | null;
 	stage: TProjectStage;
 	status: 'active' | 'closed' | 'cancelled';
 	targetStartDate: string | null;
@@ -49,16 +48,17 @@ export type TProject = {
 	pic: TPerson | null;
 	isPic: boolean;
 };
+/** A project checklist task (a task module row, ADR-0035); the assignee is an employee. */
 export type TProjectTask = {
 	id: string;
 	projectId: string;
 	title: string;
 	stage: TProjectStage;
-	assigneeUserId: string | null;
+	assigneeEmployeeId: string | null;
 	dueDate: string | null;
-	status: TProjectTaskStatus;
+	status: TProjectTaskStatus | 'cancelled';
 	doneAt: string | null;
-	assignee: TPerson | null;
+	assignee: { id: string; code: string; name: string } | null;
 };
 export type TProjectEvidence = {
 	id: string;
@@ -79,6 +79,8 @@ export type TProjectDetail = TProject & {
 export type TMySiteAttendance = {
 	id: string;
 	projectId: string;
+	/** BE-3-3: the site the visit was measured against; null without a site point. */
+	siteId: string | null;
 	employeeId: string;
 	userId: string;
 	businessDate: string;
@@ -87,18 +89,23 @@ export type TMySiteAttendance = {
 	latitude: string;
 	longitude: string;
 	accuracyMeters: string | null;
-	distanceMeters: string;
-	radiusMeters: number;
+	/** Null when the project had no site point (`noSitePoint`). */
+	distanceMeters: string | null;
+	radiusMeters: number | null;
+	/** B-49: accepted without a site point, flagged for review. */
+	noSitePoint: boolean;
 	status: TSiteAttendanceStatus;
 	selfieKey: string;
 	selfieUrl: string | null;
-	distance: number;
-	radius: number;
+	distance: number | null;
+	radius: number | null;
+	siteLabel: string | null;
 	note: string | null;
 	/** `null` = check-in from before the zone existed (not counted). */
 	mealZone: TMealZone | null;
 };
-export type TProjectStaff = { pics: TPerson[]; workers: TPerson[] };
+/** `employeeId` is null for a member without an employee record (cannot take a task, ADR-0035). */
+export type TProjectStaff = { pics: TPerson[]; workers: (TPerson & { employeeId: string | null })[] };
 /** A GPS fix from the browser. */
 export type TPosition = { latitude: number; longitude: number; accuracyMeters: number | null };
 
@@ -174,21 +181,19 @@ export const projectStaffQueryOptions = queryOptions({
 export type TTaskInput = {
 	title: string;
 	stage: TProjectStage;
-	assigneeUserId: string | null;
+	assigneeEmployeeId: string | null;
 	dueDate: string | null;
 };
 
-export const addProjectTask = (projectId: string, body: TTaskInput) =>
-	send<TProjectTask>('POST', `/projects/me/projects/${projectId}/tasks`, body);
+/** WE-3 (ADR-0035): the PIC's task writes go to `/tasks/me` with the project in the body. */
+export const addProjectTask = (projectId: string, body: TTaskInput) => send<TProjectTask>('POST', '/tasks/me', { ...body, projectId });
 
-export const updateProjectTask = (projectId: string, taskId: string, body: TTaskInput) =>
-	send<TProjectTask>('PUT', `/projects/me/projects/${projectId}/tasks/${taskId}`, body);
+export const updateProjectTask = (taskId: string, body: TTaskInput) => send<TProjectTask>('PUT', `/tasks/me/${taskId}`, body);
 
-export const removeProjectTask = (projectId: string, taskId: string) =>
-	send<TProjectTask>('DELETE', `/projects/me/projects/${projectId}/tasks/${taskId}`);
+export const removeProjectTask = (taskId: string) => send<{ removed: true }>('DELETE', `/tasks/me/${taskId}`);
 
-export const setProjectTaskStatus = (projectId: string, taskId: string, status: TProjectTaskStatus) =>
-	send<TProjectTask>('POST', `/projects/me/projects/${projectId}/tasks/${taskId}/status`, { status });
+export const setProjectTaskStatus = (taskId: string, status: TProjectTaskStatus) =>
+	send<TProjectTask>('POST', `/tasks/me/${taskId}/status`, { status });
 
 export const addProjectEvidence = (
 	projectId: string,
@@ -205,12 +210,16 @@ export const addProjectEvidence = (
 export const removeProjectEvidence = (projectId: string, evidenceId: string) =>
 	send<TProjectEvidence>('DELETE', `/projects/me/projects/${projectId}/evidence/${evidenceId}`);
 
-/** The site radius in force (project settings), for the check-in hint (OG1, PK-1). */
-export const siteRadiusQueryOptions = queryOptions({
-	queryKey: ['employee-portal', 'site-attendance', 'radius'] as const,
-	queryFn: () => getData<{ radiusMeters: number }>('/projects/me/site-attendance/radius'),
-	staleTime: 300_000,
-});
+/** BE-3-3: one active site of a project with its point and effective radius (metres). */
+export type TProjectSite = { id: string; label: string; latitude: number; longitude: number; radiusMeters: number; isDefault: boolean };
+
+/** The active sites of a project with a map point, for the check-in hint (OG1, PK-1, BE-3-3). */
+export const projectSitesQueryOptions = (projectId: string) =>
+	queryOptions({
+		queryKey: ['employee-portal', 'projects', projectId, 'sites'] as const,
+		queryFn: () => getData<TProjectSite[]>(`/projects/me/${projectId}/sites`),
+		staleTime: 300_000,
+	});
 
 export const mySiteAttendanceQueryOptions =(params: { projectId?: string; period?: string } = {}) =>
 	queryOptions({

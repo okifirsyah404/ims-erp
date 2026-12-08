@@ -6,6 +6,7 @@ import type {
 	TProductModelSelect,
 	TProductUnitSelect,
 } from '@drizzle/schemas/product.schema';
+import type { TTx } from '@drizzle/types';
 import { inject, injectable } from 'tsyringe';
 import {
 	INSTALLED_COMPONENT_REPOSITORY_TOKEN,
@@ -27,6 +28,9 @@ import {
 } from '../errors/product.errors';
 import type { ProductService } from './product.service';
 import type { ProductCategoryService } from './product-category.service';
+
+/** BE-3-5: an installation period (unix-ms timestamps at the API, `Date` here). */
+export type TInstallationPeriod = { startedAt: Date | null; finishedAt: Date | null };
 
 /**
  * Cross-module export facade of the product module.
@@ -59,11 +63,47 @@ export class ExportedProductService {
 		private readonly units?: Pick<
 			IProductUnitRepository,
 			'findById' | 'findByIds' | 'findBySerial' | 'serialsIn' | 'serialsTaken' | 'unitsBySerials' | 'createUnits' | 'moveBySerials' | 'countInWarehouse' | 'countByWarehouses' | 'unitValueByWarehouse'
-		>,
+		> &
+			Partial<Pick<IProductUnitRepository, 'update'>>,
 		/** BE-10-1: installs, read for the component unit detail; optional for older tests. */
 		@inject(INSTALLED_COMPONENT_REPOSITORY_TOKEN)
 		private readonly installs?: Pick<IInstalledComponentRepository, 'currentOfComponentUnits' | 'listOfComponentUnit'>,
 	) {}
+
+	/**
+	 * BE-3-5: copies a project's installation period to product units.
+	 *
+	 * @remarks
+	 * For each field, a unit takes the new value when its own value is empty
+	 * or still equals the project's previous value (`previous`), so a value
+	 * edited by hand is kept. `previous = null` (a late delivery) fills empty
+	 * values only. A unit whose result would finish before it starts keeps its
+	 * values. Unknown or removed ids are skipped.
+	 *
+	 * @returns The number of units changed
+	 */
+	async setInstallationPeriod(
+		unitIds: string[],
+		period: TInstallationPeriod,
+		previous: TInstallationPeriod | null,
+		tx?: TTx,
+	): Promise<number> {
+		if (!this.units?.update || unitIds.length === 0) return 0;
+		const ms = (value: Date | null | undefined) => (value ? value.getTime() : null);
+		const rows = await this.units.findByIds([...new Set(unitIds)], tx);
+		let changed = 0;
+		for (const unit of rows) {
+			const follow = (current: Date | null, before: Date | null, next: Date | null) =>
+				current === null || (previous !== null && ms(current) === ms(before)) ? next : current;
+			const startedAt = follow(unit.installationStartedAt ?? null, previous?.startedAt ?? null, period.startedAt);
+			const finishedAt = follow(unit.installationFinishedAt ?? null, previous?.finishedAt ?? null, period.finishedAt);
+			if (startedAt && finishedAt && finishedAt.getTime() < startedAt.getTime()) continue;
+			if (ms(startedAt) === ms(unit.installationStartedAt) && ms(finishedAt) === ms(unit.installationFinishedAt)) continue;
+			await this.units.update(unit.id, { installationStartedAt: startedAt, installationFinishedAt: finishedAt }, tx);
+			changed += 1;
+		}
+		return changed;
+	}
 
 	/**
 	 * BE-11-1: the live product unit with exactly this serial number, or `null`

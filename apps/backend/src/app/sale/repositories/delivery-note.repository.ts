@@ -210,6 +210,25 @@ export class DeliveryNoteRepository implements IDeliveryNoteRepository {
 			.orderBy(asc(deliveryNotes.shippedAt), asc(deliveryNoteItems.sortOrder));
 	}
 
+	async shippedProductUnitIds(orderIds: string[]): Promise<string[]> {
+		if (orderIds.length === 0) return [];
+		const rows = await this.database
+			.selectDistinct({ productUnitId: deliveryNoteItemUnits.productUnitId })
+			.from(deliveryNoteItemUnits)
+			.innerJoin(deliveryNoteItems, eq(deliveryNoteItems.id, deliveryNoteItemUnits.deliveryNoteItemId))
+			.innerJoin(deliveryNotes, eq(deliveryNotes.id, deliveryNoteItems.deliveryNoteId))
+			.where(
+				and(
+					inArray(deliveryNotes.orderId, orderIds),
+					inArray(deliveryNotes.status, ['shipped', 'delivered']),
+					isNull(deliveryNotes.deletedAt),
+					isNull(deliveryNoteItems.deletedAt),
+					isNull(deliveryNoteItemUnits.deletedAt),
+				),
+			);
+		return rows.flatMap((row) => (row.productUnitId ? [row.productUnitId] : []));
+	}
+
 	async findShipmentBySerial(serialNumber: string): Promise<TSerialShipment | null> {
 		const [row] = await this.database
 			.select({

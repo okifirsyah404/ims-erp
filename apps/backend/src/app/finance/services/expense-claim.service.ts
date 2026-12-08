@@ -1,5 +1,7 @@
 import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
 import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
+import { EXPORTED_TASK_SERVICE_TOKEN } from '@app/task/constants/di';
+import type { ExportedTaskService } from '@app/task/services/exported-task.service';
 import { PROJECT_BUDGET_SERVICE_TOKEN, TRAVEL_SETTING_SERVICE_TOKEN } from '../constants/di';
 import type { TravelSettingService } from './travel-setting.service';
 import type { TOwnClaimInput, TOwnDocumentListQuery } from '../contracts/travel-setting.contract';
@@ -113,13 +115,15 @@ export class ExpenseClaimService {
 		 * Optional for older tests.
 		 */
 		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
-		private readonly projects?: Pick<ProjectLookupService, 'getProject'> &
-			Partial<Pick<ProjectLookupService, 'hasTaskInProject' | 'recordTravelCosts'>>,
+		private readonly projects?: Pick<ProjectLookupService, 'getProject'> & Partial<Pick<ProjectLookupService, 'recordTravelCosts'>>,
 		@inject(PROJECT_BUDGET_SERVICE_TOKEN)
 		private readonly budgets?: Pick<ProjectBudgetService, 'check'>,
 		/** M09-19: travel lines from the portal (limits, receipts, accounts). */
 		@inject(TRAVEL_SETTING_SERVICE_TOKEN)
 		private readonly travel?: Pick<TravelSettingService, 'prepareLines' | 'receiptUrl'>,
+		/** M09-19 (ADR-0035): the employee's task in the project, through the task module facade. */
+		@inject(EXPORTED_TASK_SERVICE_TOKEN)
+		private readonly tasks?: Pick<ExportedTaskService, 'hasTaskInProject'>,
 	) {}
 
 	/** Projects are company-wide; the project must exist. */
@@ -441,7 +445,7 @@ export class ExpenseClaimService {
 		if (!this.travel) throw new Error('Travel lines are not available');
 		await this.assertEmployee(ctx.organizationId, employee.id);
 		const projectId = await this.assertProject(ctx.organizationId, input.projectId);
-		if (!projectId || !(await this.projects?.hasTaskInProject?.(employee.userId, projectId))) throw new TravelNoProjectTaskError();
+		if (!projectId || !(await this.tasks?.hasTaskInProject(employee.id, projectId))) throw new TravelNoProjectTaskError();
 		const lines = await this.travel.prepareLines(
 			ctx.organizationId,
 			'finance.expense_claim_approved',

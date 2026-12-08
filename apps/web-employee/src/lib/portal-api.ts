@@ -20,7 +20,8 @@ export type TAttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 export type TAttendanceSource = 'manual' | 'import' | 'leave' | 'self';
 export const REQUEST_STATUSES = ['submitted', 'approved', 'rejected', 'cancelled'] as const;
 export type TRequestStatus = (typeof REQUEST_STATUSES)[number];
-export const TASK_STATUSES = ['open', 'done', 'cancelled'] as const;
+/** ADR-0035: one status vocabulary for every task (`open` is gone). */
+export const TASK_STATUSES = ['todo', 'in_progress', 'done', 'cancelled'] as const;
 export type TTaskStatus = (typeof TASK_STATUSES)[number];
 
 export type TPortalOrganization = {
@@ -133,11 +134,13 @@ export type TMyOvertime = {
 	decidedBy: string | null;
 	decisionNote: string | null;
 };
+/** A task of the caller (`/tasks/me`, ADR-0035). */
 export type TMyTask = {
 	id: string;
-	employeeId: string;
+	projectId: string | null;
+	assigneeEmployeeId: string | null;
 	title: string;
-	notes: string | null;
+	description: string | null;
 	dueDate: string | null;
 	status: TTaskStatus;
 	doneAt: string | null;
@@ -340,11 +343,12 @@ export const requestOvertime = (body: { workDate: string; hours: number; reason:
 export const myTasksQueryOptions = (status?: TTaskStatus) =>
 	queryOptions({
 		queryKey: ['employee-portal', 'tasks', status ?? 'all'] as const,
-		queryFn: async () => (await getPaginated<TMyTask>(`/human-resources/me/tasks${query({ status })}`)).data,
+		// The screen keeps listing the tasks outside projects (project tasks are on the project page).
+		queryFn: async () => (await getPaginated<TMyTask>(`/tasks/me${query({ status, hasProject: 'false' })}`)).data,
 	});
 
 export const setMyTaskStatus = (id: string, status: TTaskStatus) =>
-	sendData<TMyTask>('POST', `/human-resources/me/tasks/${id}/status`, { status });
+	sendData<TMyTask>('POST', `/tasks/me/${id}/status`, { status });
 
 /* ----------------------------- B-44 daily work reports ----------------------------- */
 

@@ -25,8 +25,3 @@ export const fieldPortalSiteVisitSchema = z
 	.object(siteVisitShape)
 	.describe('A site visit: check-in with selfie and GPS distance, and the check-out')
 	.meta({ id: 'FieldPortalSiteVisit' });
-
-/** `data` of `GET /projects/me/site-attendance/radius`. */
-export const fieldPortalRadiusSchema = z.object({
-	radiusMeters: z.number().describe('Site radius in force, in metres (`site_radius_meters` setting, default 100)'),
-});

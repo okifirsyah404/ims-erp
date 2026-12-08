@@ -22,10 +22,11 @@ export const API_TAGS: readonly TApiTag[] = [
 	{ name: 'Supplier', description: 'Supplier companies, their people and addresses.' },
 	// Customers and work
 	{ name: 'Customer', description: 'Customer people and companies, their addresses and the portal accounts staff manage for them.' },
-	{ name: 'Projects', description: 'Projects, stages and tasks, evidence, costs, handover documents (BAST), warranties, leads, licenses and the field-employee project portal.' },
+	{ name: 'Projects', description: 'Projects, stages, evidence, costs, handover documents (BAST), warranties, leads, licenses and the field-employee project portal.' },
+	{ name: 'Task', description: 'Every task: employee tasks outside projects and project checklist tasks, their assignment and status, and the employee portal task routes (ADR-0035).' },
 	{ name: 'Ticket', description: 'After-sales service tickets: assignment, work, resolution and confirmed close.' },
 	// People
-	{ name: 'Human Resource', description: 'Employees, employment documents, attendance, schedules, leave, tasks, work reports, salaries, payslips, payroll settings, freelance pay and the employee portal.' },
+	{ name: 'Human Resource', description: 'Employees, employment documents, attendance, schedules, leave, work reports, salaries, payslips, payroll settings, freelance pay and the employee portal.' },
 	{ name: 'Users', description: 'User accounts, the signed-in user’s own profile, user administration and invitations.' },
 	{ name: 'Organization', description: 'Organizations, their members and member roles, and organization invitations.' },
 	{ name: 'Company', description: 'The company profile, settings and letterheads used on printed documents.' },
@@ -54,7 +55,7 @@ export const API_TAGS: readonly TApiTag[] = [
 export const API_TAG_GROUPS: readonly { name: string; tags: readonly string[] }[] = [
 	{ name: 'Selling and buying', tags: ['Sales', 'Procurement', 'Payment', 'Tax', 'Finance'] },
 	{ name: 'Stock and catalog', tags: ['Inventory', 'Warehouse', 'Product', 'Supplier'] },
-	{ name: 'Customers and work', tags: ['Customer', 'Projects', 'Ticket'] },
+	{ name: 'Customers and work', tags: ['Customer', 'Projects', 'Task', 'Ticket'] },
 	{ name: 'People and organization', tags: ['Human Resource', 'Users', 'Organization', 'Company'] },
 	{ name: 'Platform', tags: ['Document', 'Notification', 'Audit', 'Automation', 'Location', 'Code Numbering', 'Investor'] },
 	{ name: 'External entry points', tags: ['Investor portal', 'License API', 'Public Website', 'Webhook', 'Customer portal', 'Better Auth'] },

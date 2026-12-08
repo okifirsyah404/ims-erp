@@ -6,7 +6,7 @@ import { SALARY_PERIOD_SERVICE_TOKEN } from '../constants/di';
 import { recordIdParamSchema } from '../contracts/hr-records.contract';
 import { salaryPeriodCreateSchema, salaryPeriodUpdateSchema } from '../contracts/salary-period.contract';
 import { salaryPeriodViewSchema } from '../contracts/salary-response.contract';
-import { removedSchema } from '../contracts/task-response.contract';
+import { removedSchema } from '../contracts/removed-response.contract';
 import type { TSalaryPeriodView } from '../services/salary-period.service';
 import { hrContext } from './hr-context';
 

@@ -25,7 +25,8 @@ export class SalesFulfilmentService {
 		private readonly orders: Pick<ISalesOrderRepository, 'findById' | 'findItems' | 'paginate'> &
 			Partial<Pick<ISalesOrderRepository, 'findByProject'>>,
 		@inject(DELIVERY_NOTE_REPOSITORY_TOKEN)
-		private readonly notes: Pick<IDeliveryNoteRepository, 'shippedValues' | 'shippedLines' | 'findShipmentBySerial'>,
+		private readonly notes: Pick<IDeliveryNoteRepository, 'shippedValues' | 'shippedLines' | 'findShipmentBySerial'> &
+			Partial<Pick<IDeliveryNoteRepository, 'shippedProductUnitIds'>>,
 	) {}
 
 	/** A live (not cancelled) order, or `null`. */
@@ -69,6 +70,15 @@ export class SalesFulfilmentService {
 	/** Lines of the order's shipped / delivered notes with their serials (warranty defaults). */
 	shippedLines(orderId: string): Promise<TDeliveryNoteItemSelect[]> {
 		return this.notes.shippedLines(orderId);
+	}
+
+	/**
+	 * BE-3-5: the product units delivered on the shipped / delivered notes of
+	 * these orders (`sale.delivery_note_item_units`), so the project can copy
+	 * its installation period to them through the product contract.
+	 */
+	async deliveredProductUnitIds(orderIds: string[]): Promise<string[]> {
+		return this.notes.shippedProductUnitIds ? this.notes.shippedProductUnitIds(orderIds) : [];
 	}
 
 	/** Where a serial was shipped: order, customer, device (service tickets). */

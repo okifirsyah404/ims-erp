@@ -3,6 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { organizationHeaders } from './organization-store';
 import { fetchOrNetworkError } from '@/lib/network-error';
+import type { TTask } from './task-api';
 
 /**
  * API client for projects (`/projects`, M07, ADR-0011 step 6a). Costs come
@@ -27,8 +28,6 @@ export const INSTALLATION_STAGES: readonly TProjectStage[] = ['installation', 't
 export type TProjectBadge = { id: string; code: string; stage: TProjectStage; kind: TProjectKind };
 export const PROJECT_STATUSES = ['active', 'closed', 'cancelled'] as const;
 export type TProjectStatus = (typeof PROJECT_STATUSES)[number];
-export const TASK_STATUSES = ['todo', 'in_progress', 'done'] as const;
-export type TTaskStatus = (typeof TASK_STATUSES)[number];
 export const EVIDENCE_KINDS = ['testing', 'training', 'bast', 'photo', 'other'] as const;
 export type TEvidenceKind = (typeof EVIDENCE_KINDS)[number];
 /** Categories the cost form offers; `labor` (M09-18) comes only from a freelance wage. */
@@ -59,7 +58,12 @@ export type TProject = {
 	leadId: string | null;
 	customerName: string;
 	title: string;
-	siteName: string | null;
+	/** DB-3-3: site check-in radius in metres (default 50) for every site without its own radius. */
+	attendanceRadiusMeters: number;
+	/** DB-3-5: ISO timestamp; set when the project enters `installation`, editable. */
+	installationStartedAt: string | null;
+	/** DB-3-5: ISO timestamp; set when the project leaves `installation`, editable. */
+	installationFinishedAt: string | null;
 	contractValue: number;
 	kind: TProjectKind;
 	/** Null until assigned (BE-3-6); required before closing. */
@@ -76,19 +80,8 @@ export type TProject = {
 	createdAt: string;
 };
 
-export type TProjectTask = {
-	id: string;
-	position: number;
-	title: string;
-	stage: TProjectStage;
-	assigneeUserId: string | null;
-	assignee: TPerson | null;
-	dueDate: string | null;
-	/** B-45 (KL-9): optional field start time HH:MM. */
-	fieldStartTime: string | null;
-	status: TTaskStatus;
-	doneAt: string | null;
-};
+/** A checklist task of the project detail (a `/tasks` row, ADR-0035) with its assignee employee. */
+export type TProjectTask = Omit<TTask, 'project' | 'stage'> & { stage: TProjectStage | null };
 
 export type TProjectEvidence = {
 	id: string;
@@ -169,12 +162,16 @@ export type TProjectDetail = TProject & {
 /** `PUT /projects/:id` body; `kind` omitted = unchanged (BE-3-6). */
 export type TProjectInput = {
 	picUserId: string | null;
-	siteName: string | null;
 	targetStartDate: string | null;
 	targetEndDate: string | null;
 	notes: string | null;
 	stage: TProjectStage;
 	kind?: TProjectKind;
+	/** DB-3-3: integer metres, 1 to 10000; omitted = unchanged. */
+	attendanceRadiusMeters?: number;
+	/** DB-3-5: ISO 8601; omitted = unchanged, null clears. */
+	installationStartedAt?: string | null;
+	installationFinishedAt?: string | null;
 };
 
 /**
@@ -205,15 +202,6 @@ export type TProjectSalesSummary = {
 	deliveryNotes: { id: string; orderId: string; number: string; date: string; warehouseName: string | null; status: string }[];
 	returns: { id: string; orderId: string; number: string | null; date: string; status: string }[];
 	totals: { contractValue: number; invoiced: number; paid: number; outstanding: number } | null;
-};
-
-export type TTaskInput = {
-	title: string;
-	stage: TProjectStage;
-	assigneeUserId: string | null;
-	dueDate: string | null;
-	/** B-45 (KL-9): optional field start time HH:MM. */
-	fieldStartTime?: string | null;
 };
 
 /** B-45 (KL-9): a task assignee choice, labelled with placement and employment type (null when not an employee). */
@@ -374,12 +362,6 @@ export function projectStaffQueryOptions() {
 export const updateProject = (id: string, input: TProjectInput) => send<TProject>(`/projects/${id}`, 'PUT', input);
 export const closeProject = (id: string) => send<TProject>(`/projects/${id}/close`, 'POST');
 export const cancelProject = (id: string, reason: string) => send<TProject>(`/projects/${id}/cancel`, 'POST', { reason });
-export const addTask = (id: string, input: TTaskInput) => send<TProjectTask>(`/projects/${id}/tasks`, 'POST', input);
-export const updateTask = (id: string, taskId: string, input: TTaskInput) => send<TProjectTask>(`/projects/${id}/tasks/${taskId}`, 'PUT', input);
-export const setTaskStatus = (id: string, taskId: string, status: TTaskStatus) =>
-	send<TProjectTask>(`/projects/${id}/tasks/${taskId}/status`, 'POST', { status });
-export const removeTask = (id: string, taskId: string) => send<TProjectTask>(`/projects/${id}/tasks/${taskId}`, 'DELETE');
-
 export function uploadEvidence(id: string, input: { file: File; kind: TEvidenceKind; taskId?: string; note?: string }) {
 	const body = new FormData();
 	body.set('file', input.file);
@@ -427,3 +409,72 @@ export function addCost(
 export const setVisitMealZone = (id: string, attendanceId: string, mealZone: TMealZone) =>
 	send<unknown>(`/projects/${id}/site-attendance/${attendanceId}/meal-zone`, 'PATCH', { mealZone });
 export const voidCost = (id: string, costId: string, reason: string) => send<TProjectCost>(`/projects/${id}/costs/${costId}/void`, 'POST', { reason });
+
+/** DB-3-3: the address of a project site (a shared `location.addresses` row). */
+export type TProjectSiteAddress = {
+	id: string;
+	tags: string[];
+	isDefault: boolean;
+	addressLine: string;
+	villageId: string | null;
+	postalCode: string | null;
+	rt: string | null;
+	rw: string | null;
+	contactName: string | null;
+	contactPhone: string | null;
+	/** Decimal string with seven decimals. */
+	latitude: string | null;
+	longitude: string | null;
+	villagePath: {
+		villageId: string;
+		villageName: string;
+		districtId: string | null;
+		districtName: string | null;
+		regencyId: string | null;
+		regencyName: string | null;
+		provinceId: string | null;
+		provinceName: string | null;
+	} | null;
+};
+
+/** One project site (`GET /projects/:id/sites`, BE-3-3). */
+export type TProjectSite = {
+	id: string;
+	projectId: string;
+	label: string;
+	isActive: boolean;
+	/** Own radius in metres; null = follows the project radius. */
+	radiusMeters: number | null;
+	/** Own radius, else the project radius: the one check-in uses. */
+	effectiveRadiusMeters: number;
+	isDefault: boolean;
+	address: TProjectSiteAddress | null;
+};
+
+/** `POST /projects/:id/sites`; the point is required. Radii are whole metres. */
+export type TProjectSiteInput = {
+	label: string;
+	addressLine: string;
+	villageId: string | null;
+	latitude: number;
+	longitude: number;
+	/** Null = follow the project radius. */
+	radiusMeters: number | null;
+};
+
+/** `PATCH /projects/:id/sites/:siteId`: only the fields sent change. */
+export type TProjectSitePatch = Partial<TProjectSiteInput> & { isActive?: boolean };
+
+export function projectSitesQueryOptions(projectId: string) {
+	return queryOptions({
+		// Under the project detail key, so a project save (radius) refreshes the sites.
+		queryKey: ['projects', 'detail', projectId, 'sites'] as const,
+		queryFn: async () => (await request<TProjectSite[]>(`/projects/${projectId}/sites`)).data ?? [],
+	});
+}
+
+export const createProjectSite = (projectId: string, input: TProjectSiteInput) => send<TProjectSite>(`/projects/${projectId}/sites`, 'POST', input);
+export const updateProjectSite = (projectId: string, siteId: string, patch: TProjectSitePatch) =>
+	send<TProjectSite>(`/projects/${projectId}/sites/${siteId}`, 'PATCH', patch);
+export const removeProjectSite = (projectId: string, siteId: string) => send<TProjectSite>(`/projects/${projectId}/sites/${siteId}`, 'DELETE');
+export const setDefaultProjectSite = (projectId: string, siteId: string) => send<TProjectSite>(`/projects/${projectId}/sites/${siteId}/default`, 'POST');

@@ -2,8 +2,6 @@ import type {
 	TAttendanceInsert,
 	TAttendanceSelect,
 	TEmployeeSelect,
-	TEmployeeTaskInsert,
-	TEmployeeTaskSelect,
 	TLeaveRequestInsert,
 	TLeaveRequestSelect,
 	TLeaveTypeSelect,
@@ -15,7 +13,7 @@ import type {
 } from '@drizzle/schemas/human-resource.schema';
 import type { TTx } from '@drizzle/types';
 import type { TPaginationResult } from '@ims-erp/common';
-import type { TAttendanceListQuery, THrScope, TLeaveListQuery, TOvertimeListQuery, TTaskListQuery } from './hr-records.contract';
+import type { TAttendanceListQuery, THrScope, TLeaveListQuery, TOvertimeListQuery } from './hr-records.contract';
 
 type TNew<T> = Omit<T, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
 
@@ -89,14 +87,6 @@ export interface ILeaveRepository {
 	setUnpaidTypes(ids: string[]): Promise<void>;
 }
 
-/** Persistence port of `hr.employee_tasks`. */
-export interface ITaskRepository {
-	paginate(query: TTaskListQuery, scope: THrScope): Promise<TPaginationResult<TEmployeeTaskSelect>>;
-	findById(id: string): Promise<TEmployeeTaskSelect | null>;
-	create(data: TNew<TEmployeeTaskInsert>): Promise<TEmployeeTaskSelect>;
-	update(id: string, data: Partial<TEmployeeTaskInsert>): Promise<TEmployeeTaskSelect | null>;
-	softDelete(id: string): Promise<boolean>;
-}
 
 /** Persistence port of `hr.salary_summaries`. */
 export interface ISalaryRepository {

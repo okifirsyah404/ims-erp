@@ -36,7 +36,7 @@ export function AddressLocationMap({
     <div
       role="region"
       aria-label={label}
-      className={cn("overflow-hidden rounded-lg border", className)}
+      className={cn("isolate overflow-hidden rounded-lg border", className)}
       style={{ height }}
     >
       <MapContainer

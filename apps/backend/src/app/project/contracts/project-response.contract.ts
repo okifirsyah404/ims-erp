@@ -10,9 +10,9 @@ import {
 	PROJECT_STAGES,
 	PROJECT_STATUSES,
 	SITE_ATTENDANCE_STATUSES,
-	TASK_STATUSES,
 	TRANSPORT_KINDS,
 } from '@drizzle/schemas/project.schema';
+import { TASK_STATUSES } from '@drizzle/schemas/task.schema';
 import { docDate, docId, docMoney, docTimestamp, docUserId } from '@http/openapi-fields';
 
 /**
@@ -41,7 +41,12 @@ const projectShape = {
 	leadId: z.string().nullable().describe('Lead the project came from'),
 	customerName: z.string().describe('Customer name, snapshotted at creation'),
 	title: z.string().describe('Project title, snapshotted from the deal'),
-	siteName: z.string().nullable().describe('Name of the work site'),
+	attendanceRadiusMeters: z
+		.number()
+		.int()
+		.describe('DB-3-3: site check-in radius in metres (default 50) for every site of the project without its own radius'),
+	installationStartedAt: docTimestamp('DB-3-5: when the installation started; set when the project enters `installation`, editable').nullable(),
+	installationFinishedAt: docTimestamp('DB-3-5: when the installation finished; set when the project leaves `installation`, editable. Both are copied to the delivered product units').nullable(),
 	contractValue: docMoney('Contract value in minor units: the creating order total plus the live orders that joined the project'),
 	kind: z
 		.enum(PROJECT_KINDS)
@@ -77,33 +82,32 @@ export const projectViewSchema = z
 	.describe('A project with its person in charge')
 	.meta({ id: 'ProjectView' });
 
-/** Shape of a `project.tasks` row. */
-const taskShape = {
-	id: docId('Task id'),
-	projectId: docId('Project the task belongs to'),
-	position: z.number().int().describe('Order inside the project'),
-	title: z.string(),
-	stage,
-	assigneeUserId: docUserId('Assignee').nullable(),
-	dueDate: docDate('Due date').nullable(),
-	fieldStartTime: z.string().nullable().describe('Optional field start time `HH:MM` (Asia/Jakarta); lateness that day counts from it'),
-	status: z.enum(TASK_STATUSES).describe('`todo`, `in_progress` or `done`'),
-	doneBy: docUserId('User who marked it done').nullable(),
-	doneAt: docTimestamp().nullable(),
-	createdBy: docUserId().nullable(),
-	deletedBy: docUserId('User who removed it').nullable(),
-	createdAt: docTimestamp(),
-	updatedAt: docTimestamp(),
-	deletedAt: docTimestamp('Set when the task is removed (soft)').nullable(),
-};
-
-/** `data` of the task write routes: a task row. */
-export const projectTaskSchema = z.object(taskShape).describe('A project task').meta({ id: 'ProjectTask' });
-
-/** A task as the project detail lists it. */
+/** A task of the project checklist (a `task.tasks` row, ADR-0035) with its assignee employee. */
 export const projectTaskViewSchema = z
-	.object({ ...taskShape, assignee: projectPersonSchema.nullable().describe('The assignee, resolved from `assigneeUserId`') })
-	.describe('A project task with its assignee')
+	.object({
+		id: docId('Task id'),
+		projectId: docId('Project the task belongs to').nullable(),
+		assigneeEmployeeId: docId('Employee who does the task').nullable(),
+		title: z.string(),
+		description: z.string().nullable(),
+		dueDate: docDate('Due date').nullable(),
+		stage: stage.nullable(),
+		position: z.number().int().nullable().describe('Order inside the project'),
+		fieldStartTime: z.string().nullable().describe('Optional field start time `HH:MM` (Asia/Jakarta); lateness that day counts from it'),
+		status: z.enum(TASK_STATUSES).describe('`todo`, `in_progress`, `done` or `cancelled`'),
+		doneBy: docUserId('User who marked it done').nullable(),
+		doneAt: docTimestamp().nullable(),
+		createdBy: docUserId().nullable(),
+		deletedBy: docUserId('User who removed it').nullable(),
+		createdAt: docTimestamp(),
+		updatedAt: docTimestamp(),
+		deletedAt: docTimestamp('Set when the task is removed (soft)').nullable(),
+		assignee: z
+			.object({ id: docId('Employee id'), code: z.string().describe('Employee code'), name: z.string() })
+			.nullable()
+			.describe('The assignee employee'),
+	})
+	.describe('A project task with its assignee; written through `/tasks`')
 	.meta({ id: 'ProjectTaskView' });
 
 /** Shape of a `project.evidence` row. */
@@ -433,6 +437,7 @@ const siteVisitShape = {
 	id: docId('Site visit id'),
 	organizationId: z.string().nullable(),
 	projectId: docId(),
+	siteId: z.string().nullable().describe('DB-3-3: the project site the visit was measured against (the nearest accepted one); null with `noSitePoint` or on old rows without a site'),
 	employeeId: docId('Employee who checked in'),
 	userId: docUserId(),
 	businessDate: docDate('Jakarta calendar day of the visit'),
@@ -443,8 +448,9 @@ const siteVisitShape = {
 	accuracyMeters: z.string().nullable().describe('GPS accuracy reported by the phone, metres (text)'),
 	checkOutLatitude: z.string().nullable(),
 	checkOutLongitude: z.string().nullable(),
-	distanceMeters: z.string().describe('Metres from the site at check-in, measured by PostGIS (text)'),
-	radiusMeters: z.number().int().describe('Radius in force at check-in (snapshotted)'),
+	distanceMeters: z.string().nullable().describe('Metres from the site at check-in, measured by PostGIS (text); null with `noSitePoint`'),
+	radiusMeters: z.number().int().nullable().describe('Effective radius at check-in (site radius, else project radius; snapshotted); null with `noSitePoint`'),
+	noSitePoint: z.boolean().describe('B-49: the project had no active site with a map point; the visit was accepted and is flagged for review'),
 	status: z.enum(SITE_ATTENDANCE_STATUSES).describe('`verified`; `out_of_range` only on rows stored before out-of-range visits were refused'),
 	selfieKey: z.string().describe('Object-storage key of the selfie (internal; use `selfieUrl`)'),
 	selfieContentType: z.string(),
@@ -457,13 +463,14 @@ const siteVisitShape = {
 	updatedAt: docTimestamp(),
 	deletedAt: docTimestamp().nullable(),
 	selfieUrl: z.string().nullable().describe('Presigned selfie link, valid for 10 minutes'),
-	distance: z.number().describe('`distanceMeters` as a number'),
-	radius: z.number().describe('`radiusMeters`'),
+	distance: z.number().nullable().describe('`distanceMeters` as a number'),
+	radius: z.number().nullable().describe('`radiusMeters`'),
+	siteLabel: z.string().nullable().describe('Label of the site of the visit'),
 };
 
 /** `data` of the meal-zone correction (B-48): the stored visit row. */
 export const projectSiteVisitSchema = z
-	.object((({ selfieUrl: _url, distance: _distance, radius: _radius, ...row }) => row)(siteVisitShape))
+	.object((({ selfieUrl: _url, distance: _distance, radius: _radius, siteLabel: _site, ...row }) => row)(siteVisitShape))
 	.describe('A site visit row')
 	.meta({ id: 'ProjectSiteVisit' });
 

@@ -67,7 +67,8 @@ const employee = {
 	'tasks.markDone': 'Tandai selesai',
 	'tasks.reopen': 'Buka kembali',
 	'tasks.due': 'Tenggat {{date}}',
-	'tasks.status.open': 'Terbuka',
+	'tasks.status.todo': 'Belum dikerjakan',
+	'tasks.status.in_progress': 'Sedang dikerjakan',
 	'tasks.status.done': 'Selesai',
 	'tasks.status.cancelled': 'Dibatalkan',
 
@@ -146,6 +147,7 @@ const employee = {
 	'projects.task.todo': 'Belum mulai',
 	'projects.task.in_progress': 'Dikerjakan',
 	'projects.task.done': 'Selesai',
+	'projects.task.cancelled': 'Dibatalkan',
 	'projects.tasks': 'Tugas',
 	'projects.noTasks': 'Belum ada tugas',
 	'projects.addTask': 'Tambah tugas',

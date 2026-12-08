@@ -16,12 +16,11 @@ import { ExportedEmployeeService } from './services/exported-employee.service';
 import { AttendanceRepository } from './repositories/attendance.repository';
 import { LeaveRepository } from './repositories/leave.repository';
 import { HrPeopleRepository } from './repositories/people.repository';
-import { SalaryRepository, TaskRepository } from './repositories/task-salary.repository';
+import { SalaryRepository } from './repositories/salary.repository';
 import { AttendanceService } from './services/attendance.service';
 import { LeaveService } from './services/leave.service';
 import { HrPeopleService } from './services/people.service';
 import { SalaryService } from './services/salary.service';
-import { TaskService } from './services/task.service';
 import { ScheduleRepository } from './repositories/schedule.repository';
 import { ScheduleService } from './services/schedule.service';
 import { SalaryPeriodRepository } from './repositories/salary-period.repository';
@@ -78,8 +77,6 @@ import {
 	PAYSLIP_SERVICE_TOKEN,
 	EMPLOYEE_PORTAL_SERVICE_TOKEN,
 	SCHEDULE_SERVICE_TOKEN,
-	TASK_REPOSITORY_TOKEN,
-	TASK_SERVICE_TOKEN,
 } from './constants/di';
 
 import { AUDIT_SERVICE_TOKEN } from '@app/audit/constants/di';
@@ -128,12 +125,10 @@ export function registerHumanResource(container: DependencyContainer): void {
 	container.register(HR_PEOPLE_REPOSITORY_TOKEN, { useClass: HrPeopleRepository });
 	container.register(ATTENDANCE_REPOSITORY_TOKEN, { useClass: AttendanceRepository });
 	container.register(LEAVE_REPOSITORY_TOKEN, { useClass: LeaveRepository });
-	container.register(TASK_REPOSITORY_TOKEN, { useClass: TaskRepository });
 	container.register(SALARY_REPOSITORY_TOKEN, { useClass: SalaryRepository });
 	container.register(HR_PEOPLE_SERVICE_TOKEN, { useClass: HrPeopleService });
 	container.register(ATTENDANCE_SERVICE_TOKEN, { useClass: AttendanceService });
 	container.register(LEAVE_SERVICE_TOKEN, { useClass: LeaveService });
-	container.register(TASK_SERVICE_TOKEN, { useClass: TaskService });
 	container.register(SALARY_SERVICE_TOKEN, { useClass: SalaryService });
 	// B-44 (LK-1 to LK-7): daily work reports.
 	container.register(WORK_REPORT_REPOSITORY_TOKEN, { useClass: WorkReportRepository });
