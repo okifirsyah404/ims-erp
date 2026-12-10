@@ -10,11 +10,10 @@ import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { fileOf, type TImportResult, xlsxResponse } from '@shared/import';
 import { created, noContent, ok, okPaginated } from '@http/response';
 import type {
-	TSupplierAddressSelect,
-	TSupplierCompanyAddressSelect,
 	TSupplierCompanySelect,
 	TSupplierSelect,
 } from '@drizzle/schemas/supplier.schema';
+import type { TAddressView } from '@app/location/contracts/address.repository.interface';
 import { SUPPLIER_SERVICE_TOKEN } from '../constants/di';
 import {
 	supplierAddressParamSchema,
@@ -55,8 +54,8 @@ type TCompanyOut<T> = Omit<T, TBankField> & Partial<Pick<T, Extract<TBankField, 
 export type TSupplierDocs = [
 	AssertDoc<DocFits<TCompanyOut<TSupplierCompanySelect>, typeof supplierCompanySchema>>,
 	AssertDoc<DocFits<TSupplierSelect, typeof supplierPersonSchema>>,
-	AssertDoc<DocFits<TSupplierCompanyAddressSelect, typeof supplierCompanyAddressRowSchema>>,
-	AssertDoc<DocFits<TSupplierAddressSelect, typeof supplierPersonAddressRowSchema>>,
+	AssertDoc<DocFits<TAddressView, typeof supplierCompanyAddressRowSchema>>,
+	AssertDoc<DocFits<TAddressView, typeof supplierPersonAddressRowSchema>>,
 	AssertDoc<DocFits<TCompanyOut<TSupplierCompanyView>, typeof supplierCompanyViewSchema>>,
 	AssertDoc<DocFits<TImportResult, typeof supplierImportResultSchema>>,
 ];

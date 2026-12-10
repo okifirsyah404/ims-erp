@@ -67,7 +67,6 @@ export class ItemDocumentService {
 		const row = await this.documents.create({
 			organizationId,
 			itemId,
-			productId: null,
 			documentType,
 			objectKey,
 			fileName: file.name.slice(-255),

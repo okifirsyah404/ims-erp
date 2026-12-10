@@ -16,11 +16,14 @@ export class TicketRepository implements ITicketRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
 
 	async paginate(query: TTicketListQuery & { assigneeUserId?: string }): Promise<TPaginationResult<TTicketSelect>> {
-		const { page, limit, search, status, assigneeUserId, customerId, sort, order } = query;
+		const { page, limit, search, status, assigneeUserId, customerId, projectId, productUnitId, componentUnitId, sort, order } = query;
 		const where = and(
 			isNull(tickets.deletedAt),
 			status ? eq(tickets.status, status) : undefined,
 			customerId ? eq(tickets.customerId, customerId) : undefined,
+			projectId ? eq(tickets.projectId, projectId) : undefined,
+			productUnitId ? eq(tickets.productUnitId, productUnitId) : undefined,
+			componentUnitId ? eq(tickets.componentUnitId, componentUnitId) : undefined,
 			assigneeUserId ? eq(tickets.assigneeUserId, assigneeUserId) : undefined,
 			search
 				? or(
@@ -62,6 +65,15 @@ export class TicketRepository implements ITicketRepository {
 			.where(and(eq(tickets.id, id), isNull(tickets.deletedAt)))
 			.limit(1);
 		return row ?? null;
+	}
+
+	async hasProjectTickets(projectId: string): Promise<boolean> {
+		const [row] = await this.database
+			.select({ id: tickets.id })
+			.from(tickets)
+			.where(and(eq(tickets.projectId, projectId), isNull(tickets.deletedAt)))
+			.limit(1);
+		return !!row;
 	}
 
 	async listByCustomer(customerId: string) {

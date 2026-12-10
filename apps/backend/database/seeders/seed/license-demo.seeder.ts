@@ -1,8 +1,8 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
 import { customers } from '../../../drizzle/schemas/customer.schema';
-import { licenseApplications, licenseContracts, licenseKeys } from '../../../drizzle/schemas/project.schema';
+import { licenseApplications, licenseContracts, licenseKeys, projects } from '../../../drizzle/schemas/project.schema';
 import { isProductionEnv } from '../../../config/providers/env';
 
 const logger = pino({
@@ -30,8 +30,11 @@ const DEMO_KEY = 'DEMO-B14-VENDOR-0001';
  *   year); activating that draft early keeps the key on this contract until
  *   1 Mar 2028. The application has a contract, so its code and source are
  *   locked on the applications page.
- * - Skipped until an active customer exists in CRM (no customer is seeded,
- *   ERP-0114); a later run inserts it.
+ * - DB-3-4 (ERP-0330): the contract belongs to a project, so it takes the
+ *   oldest live project of an active customer (one with a sales order first), with its customer
+ *   and creating order. Skipped until such a project exists (projects come
+ *   with their sales orders, BE-3-6); a later run inserts it, and a contract
+ *   seeded before ERP-0330 is attached to that project.
  * - Not in the document registry: the registry entry is made when a
  *   contract is activated in the app.
  */
@@ -40,14 +43,27 @@ export async function seedLicenseDemo(): Promise<void> {
 		logger.info('License demo skipped in production');
 		return;
 	}
-	const [customer] = await drizzleDB
-		.select({ id: customers.id, name: customers.name })
-		.from(customers)
-		.where(and(eq(customers.status, 'active'), isNull(customers.deletedAt)))
-		.orderBy(asc(customers.createdAt))
+	const [project] = await drizzleDB
+		.select({ id: projects.id, customerId: projects.customerId, companyId: projects.companyId, orderId: projects.orderId })
+		.from(projects)
+		.innerJoin(customers, eq(customers.id, projects.customerId))
+		.where(
+			and(
+				isNull(projects.deletedAt),
+				ne(projects.status, 'cancelled'),
+				isNotNull(projects.customerId),
+				eq(customers.status, 'active'),
+				isNull(customers.deletedAt),
+			),
+		)
+		// A project with a sales order first (billing runs through the order).
+		.orderBy(sql`${projects.orderId} IS NULL`, asc(projects.createdAt))
 		.limit(1);
-	if (!customer) {
-		logger.info('License demo skipped: no active customer yet (create one in CRM, then seed again)');
+	const [customer] = project
+		? await drizzleDB.select({ id: customers.id, name: customers.name }).from(customers).where(eq(customers.id, project.customerId!)).limit(1)
+		: [];
+	if (!project || !customer) {
+		logger.info('License demo skipped: no live project of an active customer yet (seed the sales demo, then seed again)');
 		return;
 	}
 
@@ -76,17 +92,27 @@ export async function seedLicenseDemo(): Promise<void> {
 	}
 
 	const [existing] = await drizzleDB
-		.select({ id: licenseContracts.id })
+		.select({ id: licenseContracts.id, projectId: licenseContracts.projectId })
 		.from(licenseContracts)
 		.where(and(eq(licenseContracts.code, DEMO_CONTRACT_CODE), isNull(licenseContracts.deletedAt)))
 		.limit(1);
+	if (existing && !existing.projectId) {
+		await drizzleDB
+			.update(licenseContracts)
+			.set({ projectId: project.id, customerId: customer.id, companyId: project.companyId, customerName: customer.name, orderId: project.orderId, updatedAt: now })
+			.where(eq(licenseContracts.id, existing.id));
+		inserted += 1;
+	}
 	if (!existing) {
 		const [contract] = await drizzleDB
 			.insert(licenseContracts)
 			.values({
 				code: DEMO_CONTRACT_CODE,
+				projectId: project.id,
 				customerId: customer.id,
+				companyId: project.companyId,
 				customerName: customer.name,
+				orderId: project.orderId,
 				licenseApplicationId: application!.id,
 				packageName: 'Paket tahunan 10 pintu',
 				startDate: '2027-03-01',

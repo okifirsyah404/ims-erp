@@ -17,13 +17,11 @@ import type {
 	IHrPeopleRepository,
 	ILeaveRepository,
 	ISalaryRepository,
-	ITaskRepository,
 } from '../contracts/hr-records.repository.interface';
 import type { AttendanceService } from '../services/attendance.service';
 import type { LeaveService } from '../services/leave.service';
 import type { HrPeopleService } from '../services/people.service';
 import type { SalaryService } from '../services/salary.service';
-import type { TaskService } from '../services/task.service';
 import type { ScheduleService } from '../services/schedule.service';
 import type { SalaryPeriodService } from '../services/salary-period.service';
 import type { PayrollScheduleService } from '../services/payroll-schedule.service';
@@ -31,7 +29,7 @@ import type { PayrollStatutoryService } from '../services/payroll-statutory.serv
 import type { PayrollDeductionService } from '../services/payroll-deduction.service';
 import type { PayrollCalculationService } from '../services/payroll-calculation.service';
 import type { ExportedPayrollService } from '../services/exported-payroll.service';
-import type { IAgreementPdfQueue, IEmployeeAddressRepository } from '../contracts/employee-document.contract';
+import type { IAgreementPdfQueue } from '../contracts/employee-document.contract';
 import type { EmployeeDocumentService } from '../services/employee-document.service';
 import type { AgreementPdfService } from '../services/agreement-pdf.service';
 import type { IPayslipQueue } from '../contracts/payslip.contract';
@@ -63,7 +61,6 @@ export const EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN: InjectionToken<ExportedEmplo
 export const HR_PEOPLE_REPOSITORY_TOKEN: InjectionToken<IHrPeopleRepository> = Symbol('HR_PEOPLE_REPOSITORY');
 export const ATTENDANCE_REPOSITORY_TOKEN: InjectionToken<IAttendanceRepository> = Symbol('ATTENDANCE_REPOSITORY');
 export const LEAVE_REPOSITORY_TOKEN: InjectionToken<ILeaveRepository> = Symbol('LEAVE_REPOSITORY');
-export const TASK_REPOSITORY_TOKEN: InjectionToken<ITaskRepository> = Symbol('TASK_REPOSITORY');
 export const SALARY_REPOSITORY_TOKEN: InjectionToken<ISalaryRepository> = Symbol('SALARY_REPOSITORY');
 /** B-44 (LK-1 to LK-7): daily work reports. */
 export const WORK_REPORT_REPOSITORY_TOKEN: InjectionToken<IWorkReportRepository> = Symbol('WORK_REPORT_REPOSITORY');
@@ -80,7 +77,6 @@ export const EXPORTED_FREELANCE_WAGE_SERVICE_TOKEN: InjectionToken<ExportedFreel
 export const HR_PEOPLE_SERVICE_TOKEN: InjectionToken<HrPeopleService> = Symbol('HR_PEOPLE_SERVICE');
 export const ATTENDANCE_SERVICE_TOKEN: InjectionToken<AttendanceService> = Symbol('ATTENDANCE_SERVICE');
 export const LEAVE_SERVICE_TOKEN: InjectionToken<LeaveService> = Symbol('LEAVE_SERVICE');
-export const TASK_SERVICE_TOKEN: InjectionToken<TaskService> = Symbol('TASK_SERVICE');
 export const SALARY_SERVICE_TOKEN: InjectionToken<SalaryService> = Symbol('SALARY_SERVICE');
 
 /** Employee work schedule (ERP-0118). */
@@ -102,8 +98,7 @@ export const PAYROLL_DEDUCTION_SERVICE_TOKEN: InjectionToken<PayrollDeductionSer
 /** PPh 21 and BPJS on salary records (ERP-0138). */
 export const PAYROLL_CALCULATION_SERVICE_TOKEN: InjectionToken<PayrollCalculationService> = Symbol('PAYROLL_CALCULATION_SERVICE');
 
-/** Employee documents, addresses and the employment agreement PDF (ERP-0121). */
-export const EMPLOYEE_ADDRESS_REPOSITORY_TOKEN: InjectionToken<IEmployeeAddressRepository> = Symbol('EMPLOYEE_ADDRESS_REPOSITORY');
+/** Employee documents and the employment agreement PDF (ERP-0121). */
 export const AGREEMENT_PDF_QUEUE_TOKEN: InjectionToken<IAgreementPdfQueue> = Symbol('AGREEMENT_PDF_QUEUE');
 export const EMPLOYEE_DOCUMENT_SERVICE_TOKEN: InjectionToken<EmployeeDocumentService> = Symbol('EMPLOYEE_DOCUMENT_SERVICE');
 export const AGREEMENT_PDF_SERVICE_TOKEN: InjectionToken<AgreementPdfService> = Symbol('AGREEMENT_PDF_SERVICE');

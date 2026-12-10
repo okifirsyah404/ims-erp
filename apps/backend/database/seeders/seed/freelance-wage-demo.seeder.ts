@@ -33,7 +33,7 @@ import { PaymentService } from '../../../src/app/payment/services/payment.servic
 import { ProjectRepository } from '../../../src/app/project/repositories/project.repository';
 import { ProjectLookupService } from '../../../src/app/project/services/project-lookup.service';
 import { SEED_ORGANIZATION_SLUG } from './organization.seeder';
-import { DEMO_PROJECT_CODE, DEMO_SITE_RADIUS_METERS } from './project-demo.seeder';
+import { DEMO_PROJECT_CODE, DEMO_SITE_RADIUS_METERS, demoOfficeSiteId } from './project-demo.seeder';
 
 const logger = pino({
 	timestamp: false,
@@ -211,6 +211,7 @@ export async function seedFreelanceWageDemo(): Promise<void> {
 	if (ade.created) {
 		const now = new Date();
 		// Accepted check-ins (the device owner is the project PIC; the column needs a login) and the day's report.
+		const demoSiteId = await demoOfficeSiteId(project.id);
 		await drizzleDB.insert(siteAttendances).values(
 			DEMO.adeDays.map((day) => ({
 				organizationId: organization.id,
@@ -223,6 +224,8 @@ export async function seedFreelanceWageDemo(): Promise<void> {
 				longitude: '106.8271530',
 				distanceMeters: '28.00',
 				radiusMeters: DEMO_SITE_RADIUS_METERS,
+				// ERP-0330: measured against the demo office site.
+				siteId: demoSiteId,
 				status: 'verified' as const,
 				selfieKey: 'demo/m0918/selfie-placeholder.jpg',
 				selfieContentType: 'image/jpeg',

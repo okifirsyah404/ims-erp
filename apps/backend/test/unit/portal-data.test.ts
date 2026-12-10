@@ -12,7 +12,8 @@ import 'reflect-metadata';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TTicketMessageSelect, TTicketSelect } from '@drizzle/schemas/ticket.schema';
 import type { TWarrantySelect } from '@drizzle/schemas/project.schema';
-import type { TEvidenceSelect, THandoverSelect, TProjectSelect, TTaskSelect } from '@drizzle/schemas/project.schema';
+import type { TEvidenceSelect, THandoverSelect, TProjectSelect } from '@drizzle/schemas/project.schema';
+import type { TTaskSelect } from '@drizzle/schemas/task.schema';
 import { TicketNotFoundError, TicketStateError } from '../../src/app/ticket/errors/ticket.errors';
 import { TicketService } from '../../src/app/ticket/services/ticket.service';
 import { PortalProductNotFoundError } from '../../src/app/customer/errors/portal.errors';
@@ -43,6 +44,7 @@ function ticketService(): TicketService {
 			paginate: async () => ({ meta: { page: 1, limit: 20, total: 0, totalPages: 0 }, data: [] }),
 			findById: async (id) => tickets.find((row) => row.id === id) ?? null,
 			listByCustomer: async (customerId) => tickets.filter((row) => row.customerId === customerId),
+			hasProjectTickets: async (projectId: string) => tickets.some((row) => row.projectId === projectId),
 			async create(data) {
 				const row = { ...data, id: crypto.randomUUID(), status: 'new', assigneeUserId: null, resolvedAt: null, closedAt: null, resolution: null } as TTicketSelect;
 				tickets.push(row);
@@ -166,6 +168,7 @@ const project = (id: string, customerId: string, status: TProjectSelect['status'
 		title: `Proyek ${id}`,
 		siteName: 'Lobi',
 		stage: 'installation',
+		kind: 'with_installation',
 		status,
 		contractValue: 11_100_000_000,
 		picUserId: 'pm-1',
@@ -185,17 +188,21 @@ describe('portal projects', () => {
 	const tasks = [
 		{ projectId: 'p1', title: 'Survey', stage: 'preparation', status: 'done', dueDate: '2026-11-02', doneAt: new Date() },
 		{ projectId: 'p1', title: 'Pasang', stage: 'installation', status: 'in_progress', dueDate: '2026-11-20', doneAt: null },
+		// ADR-0035: a cancelled task never reaches the customer portal.
+		{ projectId: 'p1', title: 'Batal', stage: 'installation', status: 'cancelled', dueDate: null, doneAt: null },
 	] as TTaskSelect[];
 	const service = new ProjectPortalService(
 		{
 			listByCustomer: async (customerId: string) => projects.filter((row) => row.customerId === customerId && row.status !== 'cancelled'),
 			findById: async (id: string) => projects.find((row) => row.id === id) ?? null,
-			listTasks: async (projectId: string) => tasks.filter((task) => task.projectId === projectId),
 			listEvidence: async (projectId: string) => evidence.filter((file) => file.projectId === projectId),
 		} as never,
 		{ list: async () => [{ id: 'b1', code: 'BAST-1', bastDate: '2026-11-25', workTitle: 'Swing gate', status: 'issued' }, { id: 'b2', code: 'BAST-2', bastDate: '2026-11-26', workTitle: 'X', status: 'cancelled' }] as THandoverSelect[] },
 		{ getUser: async (id: string) => ({ id, name: 'Andi PM' }) as never },
 		{ presignGet: (key: string) => `https://files/${key}?signed` },
+		undefined,
+		// ADR-0035: the checklist comes from the task module facade.
+		{ listByProject: async (projectId: string) => tasks.filter((task) => task.projectId === projectId) },
 	);
 
 	test("only the customer's live projects; another customer's or a cancelled one answers null", async () => {
@@ -216,8 +223,35 @@ describe('portal projects', () => {
 		expect(presented.progress).toBe(0.5);
 		expect(presented.daysLeft).toBe(16);
 		expect(presented.milestones.map((milestone) => milestone.state).slice(0, 4)).toEqual(['done', 'done', 'current', 'upcoming']);
+		expect(presented.stageCount).toBe(7);
+	});
+
+	test('DB-3-6: a project without installation shows its four stages only', () => {
+		const goods = { ...projectSummaryInput(), kind: 'without_installation' as const, stage: 'delivery' as const };
+		const presented = projectDetail(p, { ...goods, handovers: [], files: [] });
+		expect(presented.stageCount).toBe(4);
+		expect(presented.stage).toBe(2);
+		expect(presented.milestones).toHaveLength(4);
 	});
 });
+
+/** A portal project as `ProjectPortalService` hands it over (DB-3-6 test). */
+function projectSummaryInput() {
+	return {
+		id: 'p9',
+		code: 'PRJ-p9',
+		title: 'Kartu akses',
+		siteName: null,
+		stage: 'preparation' as const,
+		kind: 'with_installation' as const,
+		status: 'active' as const,
+		targetStartDate: null,
+		targetEndDate: null,
+		closedAt: null,
+		manager: null,
+		tasks: [],
+	};
+}
 
 describe('portal devices', () => {
 	const certificate = {

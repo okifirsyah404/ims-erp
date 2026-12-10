@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { RECEIPT_METHODS, RECEIPT_STATUSES, INVOICE_STATUSES, INVOICE_TYPES } from '@drizzle/schemas/sale.schema';
 import { docDate, docEnum, docId, docMoney, docTimestamp, docUserId } from '@http/openapi-fields';
 import { salesOrderItemSchema } from './sales-order-response.contract';
-import { customerSnapshotSchema, rowTimestampsShape } from './sale-response.contract';
+import { customerSnapshotSchema, projectBadgeSchema, rowTimestampsShape } from './sale-response.contract';
 
 /** `data` of the invoice write routes: one row of `sale.invoices`. */
 export const invoiceSchema = z
@@ -57,7 +57,8 @@ export const invoiceItemSchema = z
 		id: docId('Line id'),
 		organizationId: z.string().nullable(),
 		invoiceId: docId(),
-		productId: z.string().nullable(),
+		itemType: z.string().nullable().describe('Catalog item type (`product`, `component`, `material`; ADR-0036); null for a line without a catalog item'),
+		itemId: z.string().nullable().describe('Catalog item id of `itemType`; null for a line without a catalog item'),
 		description: z.string().nullable(),
 		quantity: z.string().describe('Decimal string with up to four decimals'),
 		unitPrice: docMoney(),
@@ -153,6 +154,7 @@ export const scheduleRowSchema = z
 export const invoiceDetailSchema = invoiceSchema
 	.extend({
 		receipts: z.array(receiptViewSchema).describe('Receipts of the invoice, oldest first'),
+		project: projectBadgeSchema.nullable().describe('The project of the invoice (stamped at issue) or of its order'),
 		order: z
 			.object({
 				id: docId(),

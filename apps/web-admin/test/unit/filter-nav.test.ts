@@ -92,19 +92,17 @@ describe('nav-config M07 (ERP-0108)', () => {
 			).toBeTruthy();
 		}
 	});
-	test('Projects, Tickets, Warranty and Subscription point at their own top-level URLs', () => {
+	test('the Projects section holds only Projects and Tickets (WA-3-1)', () => {
 		const m07 = navSections.find((section) => section.labelKey === 'section.projects')!;
 		expect(m07.items.map((item) => item.url)).toEqual([
 			'/projects',
 			'/tickets',
-			'/warranties',
-			'/subscription',
 		]);
 	});
 });
 
 describe('nav section order', () => {
-	test('sections follow the product order, Subscription lives inside Projects', () => {
+	test('sections follow the product order', () => {
 		expect(navSections.map((section) => section.labelKey)).toEqual([
 			'section.dashboard',
 			'section.crmSales',
@@ -120,12 +118,15 @@ describe('nav section order', () => {
 		]);
 	});
 
-	test('Subscription & Licensing is a Projects leaf, not its own section', () => {
-		const projects = navSections.find((section) => section.labelKey === 'section.projects')!;
-		expect(projects.items.map((item) => item.titleKey)).toContain('item.subscription');
-		expect(navSections.some((section) => section.labelKey === 'section.subscription')).toBe(
-			false,
+	test('licence applications are a Settings leaf; contracts live in the project detail (WA-3-1)', () => {
+		const settings = navSections.find((section) => section.labelKey === 'section.settings')!;
+		const applications = settings.items.find((item) => item.titleKey === 'item.licenseApplications');
+		expect(applications?.url).toBe('/settings/license-applications');
+		expect(applications?.permission).toBe('license.read');
+		const urls = navSections.flatMap((section) =>
+			section.items.flatMap((item) => [item.url, ...(item.items ?? []).map((child) => child.url)]),
 		);
+		expect(urls.some((url) => url?.startsWith('/subscription') || url === '/warranties')).toBe(false);
 	});
 });
 describe('organization settings entry (M12-2)', () => {

@@ -6,7 +6,7 @@ import { SALARY_SERVICE_TOKEN } from '../constants/di';
 import { recordIdParamSchema, salaryBodySchema, salaryPeriodQuerySchema } from '../contracts/hr-records.contract';
 import type { TEmployeeSalaryRecordSelect } from '@drizzle/schemas/human-resource.schema';
 import { fileOf, type TImportResult, xlsxResponse } from '@shared/import';
-import { removedSchema } from '../contracts/task-response.contract';
+import { removedSchema } from '../contracts/removed-response.contract';
 import { salaryImportResultSchema, salaryMonthSchema, salaryRecordSchema } from '../contracts/salary-response.contract';
 import type { TSalaryPeriod } from '../services/salary.service';
 import { hrContext } from './hr-context';

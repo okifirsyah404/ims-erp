@@ -51,9 +51,13 @@ export type TReturnedOnDeliveryLine = { quantityMilli: bigint; serialNumbers: st
 
 /** Persistence port for sales returns and their lines (live rows only). */
 export interface ISalesReturnRepository {
+	/** ERP-0320: the units of one customer return line (`sale.return_item_units`); one row per unit, exactly one unit id set. */
+	recordUnits(lineId: string, units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>, tx: TTx): Promise<void>;
 	paginate(query: TSalesReturnListQuery): Promise<TPaginationResult<TSalesReturnRow>>;
 	findById(id: string): Promise<TSalesReturnRow | null>;
 	findItems(returnId: string): Promise<TReturnItemSelect[]>;
+	/** DB-3-6: every live return of these orders, oldest first (the project sales summary). */
+	listByOrders(orderIds: string[]): Promise<TReturnSelect[]>;
 	create(header: TSalesReturnHeaderData & { createdBy: string }, items: TSalesReturnItemData[]): Promise<TReturnSelect>;
 	/** Replaces header and lines while the return is a draft; `null` otherwise. */
 	replaceDraft(id: string, header: TSalesReturnHeaderData, items: TSalesReturnItemData[]): Promise<TReturnSelect | null>;

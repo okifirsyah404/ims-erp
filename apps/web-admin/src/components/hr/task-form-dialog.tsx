@@ -14,15 +14,15 @@ import { FormDialog } from '@/components/form/form-dialog';
 import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-error-summary';
 import { toast } from '@/components/toast';
 import { focusControl } from '@/lib/form-validation';
-import { createTask, type TTask, updateTask } from '@/lib/hr-records-api';
+import { createTask, type TTask, updateTask } from '@/lib/task-api';
 
 /** Field errors of the task dialog, by control id. */
 type TTaskErrors = Partial<Record<'task-title' | 'task-employee', string>>;
 
-/** The API body of the dialog: trimmed text, empty fields as `null`. */
+/** The API body of the dialog (`/tasks`, ADR-0035): trimmed text, empty fields as `null`. */
 export function taskBody(values: { employeeId: string; title: string; description: string; dueDate: string }) {
 	return {
-		employeeId: values.employeeId,
+		assigneeEmployeeId: values.employeeId,
 		title: values.title.trim(),
 		description: values.description.trim() || null,
 		dueDate: values.dueDate || null,
@@ -45,7 +45,7 @@ export function taskBody(values: { employeeId: string; title: string; descriptio
 export function TaskFormDialog({ task, employeeId: presetEmployeeId, onClose }: { task?: TTask | null; employeeId?: string; onClose: () => void }) {
 	const { t } = useTranslation(['hr', 'common']);
 	const queryClient = useQueryClient();
-	const [employeeId, setEmployeeId] = useState(task?.employeeId ?? presetEmployeeId ?? '');
+	const [employeeId, setEmployeeId] = useState(task?.assigneeEmployeeId ?? presetEmployeeId ?? '');
 	const [title, setTitle] = useState(task?.title ?? '');
 	const [description, setDescription] = useState(task?.description ?? '');
 	const [dueDate, setDueDate] = useState(task?.dueDate ?? '');
@@ -58,7 +58,7 @@ export function TaskFormDialog({ task, employeeId: presetEmployeeId, onClose }: 
 			return task ? updateTask(task.id, body) : createTask(body);
 		},
 		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: ['hr', 'tasks'] });
+			await queryClient.invalidateQueries({ queryKey: ['tasks'] });
 			toast.success(task ? t('hr:tasks.updated') : t('hr:tasks.created'));
 			onClose();
 		},

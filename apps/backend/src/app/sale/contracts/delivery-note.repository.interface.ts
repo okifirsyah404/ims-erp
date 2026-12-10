@@ -43,6 +43,8 @@ export type TDeliveryNoteRow = TDeliveryNoteSelect & {
  * inside the update (`null` = the note was no longer in that state).
  */
 export interface IDeliveryNoteRepository {
+	/** ERP-0320: the units of one delivery note line (`sale.delivery_note_item_units`); one row per unit, exactly one unit id set. */
+	recordUnits(lineId: string, units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>, tx: TTx): Promise<void>;
 	paginate(query: TDeliveryNoteListQuery): Promise<TPaginationResult<TDeliveryNoteRow>>;
 	findById(id: string): Promise<TDeliveryNoteRow | null>;
 	findItems(deliveryNoteId: string): Promise<TDeliveryNoteItemSelect[]>;
@@ -65,6 +67,8 @@ export interface IDeliveryNoteRepository {
 	shippedValues(orderId: string): Promise<TShippedNoteValue[]>;
 	/** Lines of the order's shipped / delivered notes, oldest first. */
 	shippedLines(orderId: string): Promise<TDeliveryNoteItemSelect[]>;
+	/** BE-3-5: ids of the product units recorded on the shipped / delivered notes of these orders. */
+	shippedProductUnitIds(orderIds: string[]): Promise<string[]>;
 	/** The latest shipped / delivered line carrying this serial, with its order and customer. */
 	findShipmentBySerial(serialNumber: string): Promise<TSerialShipment | null>;
 }

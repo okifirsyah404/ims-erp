@@ -15,6 +15,7 @@ import { PageSkeleton } from '@/components/page-skeleton';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { BillingCard } from '@/components/finance/billing-card';
 import { DeliveryCard } from '@/components/sales/delivery-card';
+import { ProjectBadge, ProjectKindBadge } from '@/components/projects/project-kind';
 import { RequiredLegend } from '@/components/form/field-label';
 import { FormDialog } from '@/components/form/form-dialog';
 import { FormErrorSummary } from '@/components/form/form-error-summary';
@@ -54,9 +55,17 @@ function OrderItemsTable({ items, language }: { items: TSalesOrderItem[]; langua
 				header: t('sales:line.name'),
 				cell: ({ row }) => (
 					<>
+						{row.original.sectionTitle && (
+							<div className='text-xs font-medium uppercase text-muted-foreground'>{row.original.sectionTitle}</div>
+						)}
 						<div className='font-medium'>{row.original.name}</div>
 						{row.original.specification && (
 							<div className='whitespace-pre-line text-xs text-muted-foreground'>{row.original.specification}</div>
+						)}
+						{row.original.note && (
+							<div className='text-xs'>
+								<span className='text-muted-foreground'>{t('sales:line.note')}:</span> {row.original.note}
+							</div>
 						)}
 					</>
 				),
@@ -128,8 +137,10 @@ function SalesOrderDetailPage() {
 				<div>
 					<h1 className='text-2xl font-bold'>{data.code}</h1>
 					<p className='text-sm text-muted-foreground'>{data.title}</p>
-					<div className='mt-2'>
+					<div className='mt-2 flex flex-wrap gap-1'>
 						<Badge variant={SALES_ORDER_STATUS_VARIANT[data.status]}>{t(`sales:orderStatus.${data.status}`)}</Badge>
+						<ProjectKindBadge kind={data.projectKind} />
+						{data.project && <ProjectBadge project={data.project} />}
 					</div>
 				</div>
 				<div className='flex flex-wrap gap-2'>

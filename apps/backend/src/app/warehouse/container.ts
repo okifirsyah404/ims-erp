@@ -8,7 +8,6 @@ import {
 import { AuditWriter } from '@shared/audit';
 import {
 	EXPORTED_WAREHOUSE_SERVICE_TOKEN,
-	WAREHOUSE_ADDRESS_REPOSITORY_TOKEN,
 	WAREHOUSE_CODE_NUMBERING_REPOSITORY_TOKEN,
 	WAREHOUSE_IMAGE_REPOSITORY_TOKEN,
 	WAREHOUSE_IMAGE_SERVICE_TOKEN,
@@ -19,7 +18,6 @@ import {
 	WAREHOUSE_SERVICE_TOKEN,
 	WAREHOUSE_STORAGE_REPOSITORY_TOKEN,
 } from './constants/di';
-import { WarehouseAddressRepository } from './repositories/warehouse-address.repository';
 import { WarehouseCodeNumberingRepository } from './repositories/code-numbering.repository';
 import { WarehouseManagerRepository } from './repositories/warehouse-manager.repository';
 import { WarehouseImageRepository } from './repositories/warehouse-image.repository';
@@ -57,9 +55,6 @@ export function registerWarehouse(container: DependencyContainer): void {
 	});
 	container.register(WAREHOUSE_REPOSITORY_TOKEN, {
 		useClass: WarehouseRepository,
-	});
-	container.register(WAREHOUSE_ADDRESS_REPOSITORY_TOKEN, {
-		useClass: WarehouseAddressRepository,
 	});
 	container.register(WAREHOUSE_STORAGE_REPOSITORY_TOKEN, {
 		useClass: WarehouseStorageRepository,

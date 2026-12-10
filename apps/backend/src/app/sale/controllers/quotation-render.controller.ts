@@ -38,7 +38,7 @@ export class QuotationRenderController {
 			},
 			{
 				detail: renderDoc('Quotation and company profile for the SPH print view (render token, no session); 404 for a missing, wrong or expired token', {
-					quotation: 'The quotation with its lines and totals, as GET /sales/quotations/:id returns it',
+					quotation: 'The quotation with its sections (title, total, lines with notes) and summary (sectionsSubtotal, netDiscountRateBps, netDiscountAmount, totalAfterDiscount, taxTotal, grandTotal), as GET /sales/quotations/:id returns it',
 					profile: 'Company profile: name, address, contacts, logo, tax id',
 				}, undefined, 'Get the data of the quotation print view'),
 			},

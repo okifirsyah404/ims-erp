@@ -1,0 +1,1421 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e16f9ed5-e177-48a7-8859-e1cc0480e2b3",
+  "prevIds": [
+    "792aac86-de97-4393-9866-6a8eaa99bed8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "movement_units"
+      ],
+      "writes": [
+        "s|tbl|inventory.movement_units",
+        "n|tbl|inventory.movement_units",
+        "e|tbl|inventory.movement_units",
+        "n|rel|inventory.movement_units",
+        "n|type|inventory.movement_units",
+        "n|rel|inventory.movement_units_pkey"
+      ],
+      "reads": [
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "stock_adjustment_item_units"
+      ],
+      "writes": [
+        "s|tbl|inventory.stock_adjustment_item_units",
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "e|tbl|inventory.stock_adjustment_item_units",
+        "n|rel|inventory.stock_adjustment_item_units",
+        "n|type|inventory.stock_adjustment_item_units",
+        "n|rel|inventory.stock_adjustment_item_units_pkey"
+      ],
+      "reads": [
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "documents",
+        "catalog_item_type"
+      ],
+      "writes": [
+        "s|col|inventory.documents.catalog_item_type",
+        "n|col|inventory.documents.catalog_item_type",
+        "e|col|inventory.documents.catalog_item_type"
+      ],
+      "reads": [
+        "n|tbl|inventory.documents",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "documents",
+        "catalog_item_id"
+      ],
+      "writes": [
+        "s|col|inventory.documents.catalog_item_id",
+        "n|col|inventory.documents.catalog_item_id",
+        "e|col|inventory.documents.catalog_item_id"
+      ],
+      "reads": [
+        "n|tbl|inventory.documents",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "movements",
+        "catalog_item_type"
+      ],
+      "writes": [
+        "s|col|inventory.movements.catalog_item_type",
+        "n|col|inventory.movements.catalog_item_type",
+        "e|col|inventory.movements.catalog_item_type"
+      ],
+      "reads": [
+        "n|tbl|inventory.movements",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "movements",
+        "catalog_item_id"
+      ],
+      "writes": [
+        "s|col|inventory.movements.catalog_item_id",
+        "n|col|inventory.movements.catalog_item_id",
+        "e|col|inventory.movements.catalog_item_id"
+      ],
+      "reads": [
+        "n|tbl|inventory.movements",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "stock_adjustment_items",
+        "item_type"
+      ],
+      "writes": [
+        "s|col|inventory.stock_adjustment_items.item_type",
+        "n|col|inventory.stock_adjustment_items.item_type",
+        "e|col|inventory.stock_adjustment_items.item_type"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_items",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "stock_adjustment_items",
+        "item_id"
+      ],
+      "writes": [
+        "s|col|inventory.stock_adjustment_items.item_id",
+        "n|col|inventory.stock_adjustment_items.item_id",
+        "e|col|inventory.stock_adjustment_items.item_id"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_items",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "documents",
+        "inventory_documents_catalog_item_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.inventory_documents_catalog_item_idx",
+        "n|idx|inventory.inventory_documents_catalog_item_idx",
+        "e|idx|inventory.inventory_documents_catalog_item_idx",
+        "n|rel|inventory.inventory_documents_catalog_item_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.documents",
+        "n|sch|inventory",
+        "n|col|inventory.documents.catalog_item_type",
+        "n|col|inventory.documents.catalog_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "movement_units",
+        "movement_units_product_unit_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.movement_units_product_unit_uq",
+        "n|idx|inventory.movement_units_product_unit_uq",
+        "e|idx|inventory.movement_units_product_unit_uq",
+        "n|rel|inventory.movement_units_product_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.movement_units",
+        "n|sch|inventory",
+        "n|col|inventory.movement_units.movement_id",
+        "n|col|inventory.movement_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "movement_units",
+        "movement_units_component_unit_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.movement_units_component_unit_uq",
+        "n|idx|inventory.movement_units_component_unit_uq",
+        "e|idx|inventory.movement_units_component_unit_uq",
+        "n|rel|inventory.movement_units_component_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.movement_units",
+        "n|sch|inventory",
+        "n|col|inventory.movement_units.movement_id",
+        "n|col|inventory.movement_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "movement_units",
+        "movement_units_product_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.movement_units_product_unit_id_idx",
+        "n|idx|inventory.movement_units_product_unit_id_idx",
+        "e|idx|inventory.movement_units_product_unit_id_idx",
+        "n|rel|inventory.movement_units_product_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.movement_units",
+        "n|sch|inventory",
+        "n|col|inventory.movement_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "movement_units",
+        "movement_units_component_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.movement_units_component_unit_id_idx",
+        "n|idx|inventory.movement_units_component_unit_id_idx",
+        "e|idx|inventory.movement_units_component_unit_id_idx",
+        "n|rel|inventory.movement_units_component_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.movement_units",
+        "n|sch|inventory",
+        "n|col|inventory.movement_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "movements",
+        "movements_catalog_item_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.movements_catalog_item_idx",
+        "n|idx|inventory.movements_catalog_item_idx",
+        "e|idx|inventory.movements_catalog_item_idx",
+        "n|rel|inventory.movements_catalog_item_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.movements",
+        "n|sch|inventory",
+        "n|col|inventory.movements.catalog_item_type",
+        "n|col|inventory.movements.catalog_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "stock_adjustment_item_units",
+        "stock_adjustment_item_units_product_unit_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.stock_adjustment_item_units_product_unit_uq",
+        "n|idx|inventory.stock_adjustment_item_units_product_unit_uq",
+        "e|idx|inventory.stock_adjustment_item_units_product_unit_uq",
+        "n|rel|inventory.stock_adjustment_item_units_product_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_item_units.stock_adjustment_item_id",
+        "n|col|inventory.stock_adjustment_item_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "stock_adjustment_item_units",
+        "stock_adjustment_item_units_component_unit_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.stock_adjustment_item_units_component_unit_uq",
+        "n|idx|inventory.stock_adjustment_item_units_component_unit_uq",
+        "e|idx|inventory.stock_adjustment_item_units_component_unit_uq",
+        "n|rel|inventory.stock_adjustment_item_units_component_unit_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_item_units.stock_adjustment_item_id",
+        "n|col|inventory.stock_adjustment_item_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "stock_adjustment_item_units",
+        "stock_adjustment_item_units_product_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.stock_adjustment_item_units_product_unit_id_idx",
+        "n|idx|inventory.stock_adjustment_item_units_product_unit_id_idx",
+        "e|idx|inventory.stock_adjustment_item_units_product_unit_id_idx",
+        "n|rel|inventory.stock_adjustment_item_units_product_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_item_units.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "stock_adjustment_item_units",
+        "stock_adjustment_item_units_component_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.stock_adjustment_item_units_component_unit_id_idx",
+        "n|idx|inventory.stock_adjustment_item_units_component_unit_id_idx",
+        "e|idx|inventory.stock_adjustment_item_units_component_unit_id_idx",
+        "n|rel|inventory.stock_adjustment_item_units_component_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_item_units.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "stock_adjustment_items",
+        "stock_adjustment_items_item_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.stock_adjustment_items_item_idx",
+        "n|idx|inventory.stock_adjustment_items_item_idx",
+        "e|idx|inventory.stock_adjustment_items_item_idx",
+        "n|rel|inventory.stock_adjustment_items_item_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_items",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_items.item_type",
+        "n|col|inventory.stock_adjustment_items.item_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "movement_units"
+      ],
+      "writes": [
+        "s|fk|inventory.movement_units.movement_units_movement_id_movements_id_fkey",
+        "n|fk|inventory.movement_units.movement_units_movement_id_movements_id_fkey",
+        "e|fk|inventory.movement_units.movement_units_movement_id_movements_id_fkey",
+        "n|con|inventory.movement_units.movement_units_movement_id_movements_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|inventory.movement_units",
+        "n|sch|inventory",
+        "n|tbl|inventory.movements",
+        "n|sch|inventory",
+        "n|col|inventory.movement_units.movement_id",
+        "n|col|inventory.movements.id",
+        "e|uniqueness|inventory.movements.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "movement_units"
+      ],
+      "writes": [
+        "s|fk|inventory.movement_units.movement_units_component_unit_id_component_units_id_fkey",
+        "n|fk|inventory.movement_units.movement_units_component_unit_id_component_units_id_fkey",
+        "e|fk|inventory.movement_units.movement_units_component_unit_id_component_units_id_fkey",
+        "n|con|inventory.movement_units.movement_units_component_unit_id_component_units_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|inventory.movement_units",
+        "n|sch|inventory",
+        "n|tbl|inventory.component_units",
+        "n|sch|inventory",
+        "n|col|inventory.movement_units.component_unit_id",
+        "n|col|inventory.component_units.id",
+        "e|uniqueness|inventory.component_units.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "stock_adjustment_item_units"
+      ],
+      "writes": [
+        "s|fk|inventory.stock_adjustment_item_units.stock_adjustment_item_units_Q7Tu3grMrJ2R_fkey",
+        "n|fk|inventory.stock_adjustment_item_units.stock_adjustment_item_units_Q7Tu3grMrJ2R_fkey",
+        "e|fk|inventory.stock_adjustment_item_units.stock_adjustment_item_units_Q7Tu3grMrJ2R_fkey",
+        "n|con|inventory.stock_adjustment_item_units.stock_adjustment_item_units_Q7Tu3grMrJ2R_fkey"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "n|sch|inventory",
+        "n|tbl|inventory.stock_adjustment_items",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_item_units.stock_adjustment_item_id",
+        "n|col|inventory.stock_adjustment_items.id",
+        "e|uniqueness|inventory.stock_adjustment_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "stock_adjustment_item_units"
+      ],
+      "writes": [
+        "s|fk|inventory.stock_adjustment_item_units.stock_adjustment_item_units_m13g48Qsc3NH_fkey",
+        "n|fk|inventory.stock_adjustment_item_units.stock_adjustment_item_units_m13g48Qsc3NH_fkey",
+        "e|fk|inventory.stock_adjustment_item_units.stock_adjustment_item_units_m13g48Qsc3NH_fkey",
+        "n|con|inventory.stock_adjustment_item_units.stock_adjustment_item_units_m13g48Qsc3NH_fkey"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_item_units",
+        "n|sch|inventory",
+        "n|tbl|inventory.component_units",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_item_units.component_unit_id",
+        "n|col|inventory.component_units.id",
+        "e|uniqueness|inventory.component_units.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "documents"
+      ],
+      "writes": [
+        "s|ck|inventory.documents.inventory_documents_catalog_item_type_check",
+        "n|ck|inventory.documents.inventory_documents_catalog_item_type_check",
+        "e|ck|inventory.documents.inventory_documents_catalog_item_type_check",
+        "n|con|inventory.documents.inventory_documents_catalog_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.documents",
+        "n|sch|inventory",
+        "n|col|inventory.documents.catalog_item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "documents"
+      ],
+      "writes": [
+        "s|ck|inventory.documents.inventory_documents_catalog_item_pair_check",
+        "n|ck|inventory.documents.inventory_documents_catalog_item_pair_check",
+        "e|ck|inventory.documents.inventory_documents_catalog_item_pair_check",
+        "n|con|inventory.documents.inventory_documents_catalog_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.documents",
+        "n|sch|inventory",
+        "n|col|inventory.documents.catalog_item_type",
+        "n|col|inventory.documents.catalog_item_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "movements"
+      ],
+      "writes": [
+        "s|ck|inventory.movements.movements_catalog_item_type_check",
+        "n|ck|inventory.movements.movements_catalog_item_type_check",
+        "e|ck|inventory.movements.movements_catalog_item_type_check",
+        "n|con|inventory.movements.movements_catalog_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.movements",
+        "n|sch|inventory",
+        "n|col|inventory.movements.catalog_item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "movements"
+      ],
+      "writes": [
+        "s|ck|inventory.movements.movements_catalog_item_pair_check",
+        "n|ck|inventory.movements.movements_catalog_item_pair_check",
+        "e|ck|inventory.movements.movements_catalog_item_pair_check",
+        "n|con|inventory.movements.movements_catalog_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.movements",
+        "n|sch|inventory",
+        "n|col|inventory.movements.catalog_item_type",
+        "n|col|inventory.movements.catalog_item_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "stock_adjustment_items"
+      ],
+      "writes": [
+        "s|ck|inventory.stock_adjustment_items.stock_adjustment_items_item_type_check",
+        "n|ck|inventory.stock_adjustment_items.stock_adjustment_items_item_type_check",
+        "e|ck|inventory.stock_adjustment_items.stock_adjustment_items_item_type_check",
+        "n|con|inventory.stock_adjustment_items.stock_adjustment_items_item_type_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_items",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_items.item_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "stock_adjustment_items"
+      ],
+      "writes": [
+        "s|ck|inventory.stock_adjustment_items.stock_adjustment_items_item_pair_check",
+        "n|ck|inventory.stock_adjustment_items.stock_adjustment_items_item_pair_check",
+        "e|ck|inventory.stock_adjustment_items.stock_adjustment_items_item_pair_check",
+        "n|con|inventory.stock_adjustment_items.stock_adjustment_items_item_pair_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_items",
+        "n|sch|inventory",
+        "n|col|inventory.stock_adjustment_items.item_type",
+        "n|col|inventory.stock_adjustment_items.item_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "name": "movement_units",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "name": "stock_adjustment_item_units",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "documents",
+        "name": "catalog_item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "documents",
+        "name": "catalog_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "movement_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "product_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "component_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movements",
+        "name": "catalog_item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movements",
+        "name": "catalog_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "stock_adjustment_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "product_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "component_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "created_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "updated_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "deleted_at",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_items",
+        "name": "item_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_items",
+        "name": "item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "documents",
+        "name": "inventory_documents_catalog_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "catalog_item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "catalog_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "movement_units_product_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "movement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND product_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "movement_units_component_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "movement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND component_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "movement_units_product_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "movement_units_component_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movements",
+        "name": "movements_catalog_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "catalog_item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "catalog_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "stock_adjustment_item_units_product_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stock_adjustment_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND product_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "stock_adjustment_item_units_component_unit_uq",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "stock_adjustment_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "deleted_at IS NULL AND component_unit_id IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "stock_adjustment_item_units_product_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "stock_adjustment_item_units_component_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_items",
+        "name": "stock_adjustment_items_item_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "item_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "movement_units_movement_id_movements_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "movement_id"
+        ],
+        "schemaTo": "inventory",
+        "tableTo": "movements",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "movement_units_component_unit_id_component_units_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "component_unit_id"
+        ],
+        "schemaTo": "inventory",
+        "tableTo": "component_units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "stock_adjustment_item_units_Q7Tu3grMrJ2R_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "stock_adjustment_item_id"
+        ],
+        "schemaTo": "inventory",
+        "tableTo": "stock_adjustment_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "stock_adjustment_item_units_m13g48Qsc3NH_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "component_unit_id"
+        ],
+        "schemaTo": "inventory",
+        "tableTo": "component_units",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "movement_units_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "stock_adjustment_item_units_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "documents",
+        "name": "inventory_documents_catalog_item_type_check",
+        "value": "catalog_item_type IS NULL OR catalog_item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "documents",
+        "name": "inventory_documents_catalog_item_pair_check",
+        "value": "(catalog_item_type IS NULL) = (catalog_item_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movement_units",
+        "name": "movement_units_one_unit_check",
+        "value": "(product_unit_id IS NULL) <> (component_unit_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movements",
+        "name": "movements_catalog_item_type_check",
+        "value": "catalog_item_type IS NULL OR catalog_item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movements",
+        "name": "movements_catalog_item_pair_check",
+        "value": "(catalog_item_type IS NULL) = (catalog_item_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_item_units",
+        "name": "stock_adjustment_item_units_one_unit_check",
+        "value": "(product_unit_id IS NULL) <> (component_unit_id IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_items",
+        "name": "stock_adjustment_items_item_type_check",
+        "value": "item_type IS NULL OR item_type IN ('product', 'component', 'material')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "stock_adjustment_items",
+        "name": "stock_adjustment_items_item_pair_check",
+        "value": "(item_type IS NULL) = (item_id IS NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

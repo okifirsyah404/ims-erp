@@ -70,6 +70,15 @@ export type TMovementCreateData = Omit<
  * also the concurrency guard).
  */
 export interface IMovementRepository {
+	/**
+	 * ERP-0320: records the units a movement moved (`inventory.movement_units`,
+	 * one row per unit, exactly one unit id set).
+	 */
+	recordUnits(
+		movementId: string,
+		units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>,
+		tx?: TTx,
+	): Promise<void>;
 	/** Fetches one filtered page of the ledger, newest first. */
 	paginate(
 		request: TMovementPaginationRequest,

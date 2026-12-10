@@ -2,9 +2,9 @@
  * Warehouse module copy (ADR-0026).
  *
  * @remarks
- * The warehouse master, its address, storages, organization links and
- * persons in charge, split out of `inventory` when the physical estate
- * became its own module.
+ * The warehouse master, its address, storages and persons in charge,
+ * split out of `inventory` when the physical estate became its own
+ * module.
  */
 const warehouse = {
 	'warehouses.title': 'Gudang',
@@ -22,6 +22,10 @@ const warehouse = {
 	'warehouses.inactive': 'Tidak aktif',
 	'warehouses.notFound': 'Gudang tidak ditemukan.',
 	'warehouses.noAddress': 'Belum ada alamat.',
+	'warehouses.editAddress': 'Ubah alamat',
+	'warehouses.addAddress': 'Tambah alamat',
+	'warehouses.noMapPointTitle': 'Belum ada titik peta',
+	'warehouses.noMapPoint': 'Tentukan titik pada peta di dialog ubah.',
 	'warehouses.storages': 'Penyimpanan',
 	'warehouses.noStorages': 'Belum ada penyimpanan.',
 	'warehouses.noStoragesTitle': 'Belum ada penyimpanan',
@@ -43,15 +47,20 @@ const warehouse = {
 	'warehouses.reset': 'Atur ulang',
 	'warehouses.apply': 'Terapkan',
 	'warehouses.active': 'Aktif',
-	'warehouses.products': 'Produk',
-	'warehouses.components': 'Komponen',
 	'warehouses.materials': 'Bahan',
-	'warehouses.equipments': 'Peralatan',
+	'warehouses.productUnits': 'Unit produk',
+	'warehouses.componentUnits': 'Unit komponen',
+	'warehouses.equipments': 'Aset & peralatan',
 	'warehouses.storageTab': 'Penyimpanan',
+	'warehouses.totalValue': 'Nilai total',
+	'warehouses.productsValue': 'Nilai produk',
+	'warehouses.componentsValue': 'Nilai komponen',
+	'warehouses.materialsValue': 'Nilai bahan',
+	'warehouses.assetsValue': 'Nilai aset & peralatan',
+	'warehouses.goodsTitle': 'Barang dan penyimpanan gudang',
+	'warehouses.goodsDescription': 'Unit produk dan komponen, saldo bahan, serta tempat penyimpanan di gudang ini.',
 	'warehouses.capacity': 'Kapasitas',
 	'warehouses.state': 'Keadaan',
-	'warehouses.quantity': 'Kuantitas',
-	'warehouses.image': 'Gambar',
 	'warehouses.activate': 'Setel aktif',
 	'warehouses.deactivate': 'Setel tidak aktif',
 	'warehouses.activated': 'Gudang diaktifkan',
@@ -67,23 +76,8 @@ const warehouse = {
 	'warehouses.storageCreated': 'Penyimpanan dibuat',
 	'warehouses.storageUpdated': 'Penyimpanan diperbarui',
 	'warehouses.storageArchived': 'Penyimpanan diarsipkan',
-	'warehouses.organizationsTab': 'Organisasi',
-	'warehouses.linkedOrganizations': 'Organisasi tertaut',
-	'warehouses.linkedOrganizationsHint':
-		'Organisasi yang boleh menyimpan stok dan aset di gudang ini.',
-	'warehouses.selectOrganization': 'Pilih organisasi',
-	'warehouses.linkAction': 'Tautkan',
-	'warehouses.unlinkAction': 'Putuskan',
-	'warehouses.unlinkConfirm':
-		'Putuskan akses organisasi ini ke gudang?',
-	'warehouses.linkCreated': 'Organisasi ditautkan',
-	'warehouses.linkAlreadyExists': 'Organisasi sudah tertaut',
-	'warehouses.linkRemoved': 'Tautan organisasi diputus',
-	'warehouses.noLinkedOrganizations': 'Belum ada organisasi yang tertaut.',
-	'warehouses.linkedSince': 'Tertaut sejak',
 	'warehouses.noAccess':
 		'Gudang tersedia bagi administrator aplikasi dan penanggung jawab yang ditugaskan.',
-	'warehouses.managersTab': 'Penanggung jawab',
 	'warehouses.managersTitle': 'Penanggung jawab',
 	'warehouses.managersHint':
 		'Orang yang dapat membaca, mengubah, mengarsipkan, mengimpor, dan mengekspor gudang ini tanpa peran organisasi.',
@@ -107,9 +101,8 @@ const warehouse = {
 	'warehouseForm.editDescription':
 		'Kode dan cakupan tidak dapat diubah setelah dibuat.',
 	'warehouseForm.photo': 'Foto gudang',
-	'warehouseForm.details': 'Detail',
-	'warehouseForm.detailsDescription':
-		'Hanya satu gudang yang dapat menjadi utama dalam satu cakupan.',
+	'warehouseForm.stepData': 'Data gudang',
+	'warehouseForm.stepAddress': 'Alamat gudang',
 	'warehouseForm.code': 'Kode',
 	'warehouseForm.name': 'Nama',
 	'warehouseForm.isDefault': 'Gudang utama',
@@ -117,12 +110,11 @@ const warehouse = {
 		'Menjadikan gudang ini utama akan menghapus status utama gudang lain pada cakupan yang sama.',
 	'warehouseForm.isActive': 'Aktif',
 	'warehouseForm.address': 'Alamat',
-	'warehouseForm.addressDescription':
-		'Tersusun per wilayah. Hanya desa/kelurahan yang disimpan pada alamat.',
+	'warehouseForm.create': 'Buat gudang',
+	'warehouseForm.saving': 'Menyimpan.',
 	'warehouseForm.created': 'Gudang dibuat',
 	'warehouseForm.updated': 'Gudang diperbarui',
 	'address.label': 'Label alamat',
-	'address.street': 'Alamat',
 	'address.rt': 'RT (Rukun Tetangga)',
 	'address.rw': 'RW (Rukun Warga)',
 	'address.postalCode': 'Kode pos',

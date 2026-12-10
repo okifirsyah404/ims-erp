@@ -1,0 +1,197 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a957d088-6b3c-4d32-8cd7-13af037bb9a6",
+  "prevIds": [
+    "e16f9ed5-e177-48a7-8859-e1cc0480e2b3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "ticket",
+        "tickets",
+        "product_unit_id"
+      ],
+      "writes": [
+        "s|col|ticket.tickets.product_unit_id",
+        "n|col|ticket.tickets.product_unit_id",
+        "e|col|ticket.tickets.product_unit_id"
+      ],
+      "reads": [
+        "n|tbl|ticket.tickets",
+        "n|sch|ticket"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "ticket",
+        "tickets",
+        "component_unit_id"
+      ],
+      "writes": [
+        "s|col|ticket.tickets.component_unit_id",
+        "n|col|ticket.tickets.component_unit_id",
+        "e|col|ticket.tickets.component_unit_id"
+      ],
+      "reads": [
+        "n|tbl|ticket.tickets",
+        "n|sch|ticket"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "ticket",
+        "tickets",
+        "tickets_product_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|ticket.tickets_product_unit_id_idx",
+        "n|idx|ticket.tickets_product_unit_id_idx",
+        "e|idx|ticket.tickets_product_unit_id_idx",
+        "n|rel|ticket.tickets_product_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|ticket.tickets",
+        "n|sch|ticket",
+        "n|col|ticket.tickets.product_unit_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "ticket",
+        "tickets",
+        "tickets_component_unit_id_idx"
+      ],
+      "writes": [
+        "s|idx|ticket.tickets_component_unit_id_idx",
+        "n|idx|ticket.tickets_component_unit_id_idx",
+        "e|idx|ticket.tickets_component_unit_id_idx",
+        "n|rel|ticket.tickets_component_unit_id_idx"
+      ],
+      "reads": [
+        "n|tbl|ticket.tickets",
+        "n|sch|ticket",
+        "n|col|ticket.tickets.component_unit_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "ticket",
+        "tickets"
+      ],
+      "writes": [
+        "s|ck|ticket.tickets.tickets_one_unit_check",
+        "n|ck|ticket.tickets.tickets_one_unit_check",
+        "e|ck|ticket.tickets.tickets_one_unit_check",
+        "n|con|ticket.tickets.tickets_one_unit_check"
+      ],
+      "reads": [
+        "n|tbl|ticket.tickets",
+        "n|sch|ticket",
+        "n|col|ticket.tickets.product_unit_id",
+        "n|col|ticket.tickets.component_unit_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "ticket",
+        "table": "tickets",
+        "name": "product_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "ticket",
+        "table": "tickets",
+        "name": "component_unit_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "ticket",
+        "table": "tickets",
+        "name": "tickets_product_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "product_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "ticket",
+        "table": "tickets",
+        "name": "tickets_component_unit_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "component_unit_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "ticket",
+        "table": "tickets",
+        "name": "tickets_one_unit_check",
+        "value": "product_unit_id IS NULL OR component_unit_id IS NULL",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

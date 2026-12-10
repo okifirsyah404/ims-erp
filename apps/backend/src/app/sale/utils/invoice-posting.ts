@@ -27,7 +27,9 @@ export type TPostingInvoice = {
 
 export type TPostingInvoiceItem = {
 	id: string;
-	productId: string | null;
+	/** ADR-0036 (ERP-0321): the catalog item of the line; both or neither. */
+	itemType: string | null;
+	itemId: string | null;
 	lineTotal: number;
 	taxAmount: number;
 	servicePeriodStart: string | null;
@@ -42,7 +44,8 @@ export type TInvoicePostingLine = {
 	credit: number;
 	partyType?: string | null;
 	partyId?: string | null;
-	productId?: string | null;
+	itemType?: string | null;
+	itemId?: string | null;
 	projectId?: string | null;
 };
 
@@ -97,7 +100,7 @@ export function buildInvoicePosting(input: {
 	const addCredit = (raw: Omit<TInvoicePostingLine, 'debit'>) => {
 		const line = raw.role === 'vat_output' ? raw : { ...raw, projectId };
 		if (line.credit <= 0) return;
-		const key = [line.role, line.discriminatorType ?? '', line.discriminatorValue ?? '', line.productId ?? ''].join('|');
+		const key = [line.role, line.discriminatorType ?? '', line.discriminatorValue ?? '', line.itemId ?? ''].join('|');
 		const existing = credits.get(key);
 		if (existing) existing.credit += line.credit;
 		else credits.set(key, { ...line, debit: 0 });
@@ -113,11 +116,11 @@ export function buildInvoicePosting(input: {
 		items.forEach((item, index) => {
 			const amount = amounts[index] ?? 0;
 			if (amount <= 0) return;
-			const categoryId = item.productId ? (input.productCategoryById.get(item.productId) ?? null) : null;
+			const categoryId = item.itemId ? (input.productCategoryById.get(item.itemId) ?? null) : null;
 			const discriminatorType = categoryId ? 'product_category' : '';
 			const discriminatorValue = categoryId ?? '';
 			if (item.servicePeriodStart && item.servicePeriodEnd) {
-				addCredit({ role: 'deferred_revenue', credit: amount, productId: item.productId, ...party });
+				addCredit({ role: 'deferred_revenue', credit: amount, itemType: item.itemType, itemId: item.itemId, ...party });
 				schedules.push({
 					invoiceItemId: item.id,
 					amount,
@@ -132,7 +135,8 @@ export function buildInvoicePosting(input: {
 					discriminatorType: discriminatorType || null,
 					discriminatorValue: discriminatorValue || null,
 					credit: amount,
-					productId: item.productId,
+					itemType: item.itemType,
+					itemId: item.itemId,
 					// ERP-0150: the customer dimension for profitability.
 					...party,
 				});

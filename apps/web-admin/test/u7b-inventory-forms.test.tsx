@@ -4,7 +4,7 @@
  * under each field and sends nothing. The API is faked at the network edge
  * (`fetch`); happy-dom comes from `test/setup-dom.ts`.
  */
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test';
 
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const { cleanup, configure, render, screen, waitFor } = await import('@testing-library/react');
@@ -23,7 +23,10 @@ globalThis.fetch = (async () =>
 		headers: { 'Content-Type': 'application/json' },
 	})) as unknown as typeof fetch;
 
-const { WarehouseForm } = await import('@/components/inventory/warehouse-form');
+// The create dialog navigates to the new warehouse; no router in this harness.
+const router = await import('@tanstack/react-router');
+mock.module('@tanstack/react-router', () => ({ ...router, useNavigate: () => () => undefined }));
+const { CreateWarehouseDialog } = await import('@/components/inventory/create-warehouse-dialog');
 const { AdjustmentRejectDialog } = await import('@/components/inventory/adjustment-decision-dialogs');
 const { toSlug } = await import('@/lib/slug');
 
@@ -53,22 +56,24 @@ function wrap(node: React.ReactNode) {
 	);
 }
 
-describe('warehouse form (F60)', () => {
+describe('warehouse create dialog (F60, WA-7-1)', () => {
 	test(
-		'empty save shows the summary and a message per field, sends nothing',
+		'an empty first step shows the summary and a message per field and stays on the step',
 		async () => {
-			const sent: unknown[] = [];
-			const view = wrap(<WarehouseForm submitting={false} onSubmit={(input) => sent.push(input)} onCancel={() => {}} />);
-			const save = screen.getByRole('button', { name: 'Save' });
-			expect((save as HTMLButtonElement).disabled).toBe(false);
-			await userEvent.click(save);
+			// The two-step dialog replaced the warehouse form page (ERP-0312).
+			const view = wrap(<CreateWarehouseDialog open onOpenChange={() => {}} />);
+			const next = await screen.findByRole('button', { name: /Next/ });
+			expect((next as HTMLButtonElement).disabled).toBe(false);
+			await userEvent.click(next);
 			await waitFor(() => expect(screen.getAllByText('Code is required.').length).toBeGreaterThan(0));
 			expect(screen.getAllByText('Name is required.').length).toBeGreaterThan(0);
 			expect(document.querySelector('[data-slot="form-error-summary"]')?.textContent).toContain('2');
-			expect(sent).toHaveLength(0);
+			// Still on the data step: the code input is there, the address step is not.
+			expect(document.getElementById('warehouse-code')).toBeTruthy();
+			expect(document.getElementById('warehouse-address-label')).toBeNull();
 			// Cancel sits left of the action.
 			const buttons = screen.getAllByRole('button').map((button) => button.textContent);
-			expect(buttons.indexOf('Cancel')).toBeLessThan(buttons.indexOf('Save'));
+			expect(buttons.indexOf('Cancel')).toBeLessThan(buttons.findIndex((text) => text?.includes('Next')));
 			view.unmount();
 		},
 		SLOW,

@@ -30,8 +30,9 @@ import { minorToRupiah, rupiahToMinor } from '@/lib/format';
 import { ImageGalleryField } from '@/components/image-gallery-field';
 import { ProductCompositionEditor } from '@/components/inventory/product-composition';
 import { toCompositionDrafts, toCompositionLines, type TCompositionDraft } from '@/lib/product-composition';
-import { itemCategoriesQueryOptions } from '@/lib/item-category-api';
+import { catalogCategoriesQueryOptions } from '@/lib/item-category-api';
 import {
+	catalogPath,
 	ITEM_UNIT_LABELS,
 	PRODUCT_KINDS,
 	type TItemUnitLabel,
@@ -93,7 +94,6 @@ export function ItemForm({
 	const [composition, setComposition] = useState<TCompositionDraft[]>(initialComposition);
 
 	const [sku, setSku] = useState(item?.sku ?? '');
-	const [serialNumber, setSerialNumber] = useState(item?.serialNumber ?? '');
 	const [name, setName] = useState(item?.name ?? '');
 	const [productKind, setProductKind] = useState<TProductKind>(
 		item?.productKind ?? defaultItemKind ?? 'product',
@@ -103,15 +103,13 @@ export function ItemForm({
 	const [brand, setBrand] = useState(item?.brand ?? '');
 	const [specification, setSpecification] = useState(item?.specification ?? '');
 	const [isActive, setIsActive] = useState(item?.isActive ?? true);
-	// Active categories for the picker, plus the item's own (maybe inactive).
-	const { data: allCategories = [] } = useQuery(itemCategoriesQueryOptions(true));
+	// Active categories of the item's own catalog (BE-9-3), plus the item's own (maybe inactive).
+	const { data: allCategories = [] } = useQuery(catalogCategoriesQueryOptions(productKind));
 	const categoryOptions = allCategories.filter(
 		(category) => category.isActive || category.id === item?.productCategoryId,
 	);
 	const [description, setDescription] = useState(item?.description ?? '');
 	const [barcode, setBarcode] = useState(item?.barcode ?? '');
-	const [isSerialized, setIsSerialized] = useState(item?.isSerialized ?? false);
-	const [isStockTracked, setIsStockTracked] = useState(item?.isStockTracked ?? true);
 	const [minStockQty, setMinStockQty] = useState(item?.minStockQty ?? '0');
 	const [warrantyMonths, setWarrantyMonths] = useState(item?.warrantyMonths == null ? '' : String(item.warrantyMonths));
 	const [sellingPrice, setSellingPrice] = useState(minorToRupiah(item?.sellingPrice ?? 0));
@@ -119,6 +117,8 @@ export function ItemForm({
 
 	function handleKindChange(next: TProductKind) {
 		setProductKind(next);
+		// Each kind has its own category list: a category of another kind does not apply.
+		if (next !== productKind) setCategoryId('');
 	}
 
 	const [errors, setErrors] = useState<Partial<Record<'name' | 'sku' | 'item-composition', string>>>({});
@@ -143,16 +143,14 @@ export function ItemForm({
 		const compositionApplies = productKind === 'product';
 		const shared = {
 			name,
-			serialNumber: serialNumber.trim() || null,
 			description: description || null,
 			productCategoryId: categoryId || null,
 			unitLabel,
 			brand: brand.trim() || null,
 			specification: specification.trim() || null,
 			isActive,
-			isSerialized,
-			isStockTracked,
-			minStockQty: Number(minStockQty) || 0,
+			// ADR-0036: only materials carry a low-stock threshold; units are counted, not thresholded.
+			...(productKind === 'material' ? { minStockQty: Number(minStockQty) || 0 } : {}),
 			// B-30: empty = no standard warranty.
 			warrantyMonths: warrantyMonths.trim() === '' ? null : Math.trunc(Number(warrantyMonths)),
 			barcode: barcode || null,
@@ -281,7 +279,8 @@ export function ItemForm({
 		</FormSection>
 	);
 
-	const media = (
+	// Materials have no gallery (ADR-0036: quantities, never units or photos).
+	const media = productKind === 'material' ? null : (
 		<FormSection
 			compact={compact}
 			title={t('product:form.section.media')}
@@ -289,7 +288,7 @@ export function ItemForm({
 		>
 			<ImageGalleryField
 				label={t('product:items.documentPhoto')}
-				entityPath={item ? `/products/${item.id}` : undefined}
+				entityPath={item ? `${catalogPath(item.productKind)}/${item.id}` : undefined}
 				queue={imageFiles}
 				onQueueChange={setImageFiles}
 				disabled={submitting}
@@ -342,17 +341,19 @@ export function ItemForm({
 					</Select>
 				</Field>
 
-				<Field>
-					<FieldLabel htmlFor='minStockQty' optional>{t('product:items.minStockQty')}</FieldLabel>
-					<Input
-						id='minStockQty'
-						type='number'
-						min={0}
-						step='0.001'
-						value={minStockQty}
-						onChange={(event) => setMinStockQty(event.target.value)}
-					/>
-				</Field>
+				{productKind === 'material' && (
+					<Field>
+						<FieldLabel htmlFor='minStockQty' optional>{t('product:items.minStockQty')}</FieldLabel>
+						<Input
+							id='minStockQty'
+							type='number'
+							min={0}
+							step='0.001'
+							value={minStockQty}
+							onChange={(event) => setMinStockQty(event.target.value)}
+						/>
+					</Field>
+				)}
 
 				<Field>
 					<FieldLabel htmlFor='warrantyMonths' optional>{t('product:items.warrantyMonths')}</FieldLabel>
@@ -376,41 +377,6 @@ export function ItemForm({
 			</FieldGroup>
 
 			<div className='mt-4 flex flex-col gap-3 rounded-lg border bg-muted/30 p-3'>
-				<div className='flex flex-col gap-1'>
-					<Field orientation='horizontal'>
-						<Checkbox
-							id='isSerialized'
-							checked={isSerialized}
-							onCheckedChange={(checked) => setIsSerialized(checked === true)}
-						/>
-						<FieldLabel htmlFor='isSerialized'>{t('product:form.serializedSetting')}</FieldLabel>
-					</Field>
-					<p className='pl-7 text-xs text-muted-foreground'>{t('product:form.serializedHint')}</p>
-				</div>
-				{/* B10 (F61–F63): the master's own serial is the manufacturer's, not a unit serial. */}
-				{isSerialized && (
-					<Field>
-						<FieldLabel htmlFor='serialNumber' optional>{t('product:items.serialNumber')}</FieldLabel>
-						<Input
-							id='serialNumber'
-							value={serialNumber}
-							maxLength={200}
-							onChange={(event) => setSerialNumber(event.target.value)}
-						/>
-						<FieldDescription>{t('product:items.serialNumberHint')}</FieldDescription>
-					</Field>
-				)}
-
-				<Field orientation='horizontal'>
-					<Checkbox
-						id='isStockTracked'
-						checked={isStockTracked}
-						disabled={isSerialized}
-						onCheckedChange={(checked) => setIsStockTracked(checked === true)}
-					/>
-					<FieldLabel htmlFor='isStockTracked'>{t('product:items.quantityTracked')}</FieldLabel>
-				</Field>
-
 				<div className='flex flex-col gap-1'>
 					<Field orientation='horizontal'>
 						<Checkbox

@@ -4,7 +4,6 @@ import {
 	FREELANCE_WAGE_STATUSES,
 	LEAVE_ATTENDANCE_STATUSES,
 	REQUEST_STATUSES,
-	TASK_STATUSES,
 	WORK_REPORT_PERIOD_TYPES,
 } from '@drizzle/schemas/human-resource.schema';
 import { docDate, docId, docMoney, docTimestamp, docUserId } from '@http/openapi-fields';
@@ -170,24 +169,6 @@ export const hrPortalOvertimeSchema = z
 		employee: employeePersonRefSchema.nullable(),
 	})
 	.meta({ id: 'HrPortalOvertime' });
-
-/** A task HR assigned to the caller. */
-export const hrPortalTaskSchema = z
-	.object({
-		id: docId(),
-		employeeId: docId(),
-		title: z.string(),
-		description: z.string().nullable(),
-		dueDate: docDate().nullable(),
-		status: z.enum(TASK_STATUSES),
-		doneAt: docTimestamp().nullable(),
-		createdBy: docUserId().nullable(),
-		createdAt: docTimestamp(),
-		updatedAt: docTimestamp(),
-		deletedAt: docTimestamp().nullable(),
-		employee: employeePersonRefSchema.nullable().describe('Always `null` in the portal'),
-	})
-	.meta({ id: 'HrPortalTask' });
 
 /** A photo of a daily work report. */
 const workReportPhotoSchema = z

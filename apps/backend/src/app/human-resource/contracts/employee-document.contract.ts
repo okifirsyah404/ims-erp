@@ -1,4 +1,3 @@
-import type { TEmployeeAddressSelect } from '@drizzle/schemas/human-resource.schema';
 import { z } from 'zod';
 
 /**
@@ -42,16 +41,6 @@ export const EMPLOYEE_DOCUMENT_TITLES: Record<EmployeeDocumentType, string> = {
 	certificate: 'Sertifikat',
 	other: 'Dokumen',
 };
-
-/** The residence address an employee enters on the claim form. */
-export type TEmployeeAddressInput = { addressLine: string; villageId: string | null; postalCode: string | null };
-
-/** Persistence port of `human_resource.employee_addresses`. */
-export interface IEmployeeAddressRepository {
-	findPrimary(employeeId: string): Promise<TEmployeeAddressSelect | null>;
-	/** Replaces the live primary residence address of the employee. */
-	savePrimaryResidence(employeeId: string, input: TEmployeeAddressInput): Promise<TEmployeeAddressSelect>;
-}
 
 /** Enqueue seam of the employment-agreement PDF job; never throws into the caller. */
 export interface IAgreementPdfQueue {

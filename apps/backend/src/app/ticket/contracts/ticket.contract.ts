@@ -62,6 +62,11 @@ export const ticketListQuerySchema = z.object({
 	status: z.enum(TICKET_STATUSES).optional().describe('Only tickets in this state'),
 	/** B-40: one customer's tickets (the customer page history). */
 	customerId: z.uuid().optional().describe("Only this customer's tickets (the customer page history)"),
+	/** BE-3-6: one project's tickets (the project detail tickets card). */
+	projectId: z.uuid().optional().describe("Only this project's tickets (the project detail tickets card)"),
+	/** BE-11-1: the service history of one unit (unit detail pages). */
+	productUnitId: z.uuid().optional().describe('Only tickets about this product unit; not together with `componentUnitId` (422)'),
+	componentUnitId: z.uuid().optional().describe('Only tickets about this component unit; not together with `productUnitId` (422)'),
 	sort: ticketSortSchema.describe('Sort column'),
 	order: ticketOrderSchema.describe('Sort direction'),
 });
@@ -150,6 +155,8 @@ export interface ITicketRepository {
 	findById(id: string): Promise<TTicketSelect | null>;
 	/** Every live ticket of a customer, newest first (portal, ERP-0022). */
 	listByCustomer(customerId: string): Promise<TTicketSelect[]>;
+	/** BE-3-6: whether any live ticket names the project (the order-cancel rule of DB-3-6). */
+	hasProjectTickets(projectId: string): Promise<boolean>;
 	/** `tx` joins the caller's transaction (number allocation, P7-5). */
 	create(data: TTicketCreateData, tx?: TTx): Promise<TTicketSelect>;
 	transition(

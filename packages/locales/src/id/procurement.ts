@@ -248,6 +248,8 @@ const procurement: Record<keyof typeof en, string> = {
 	'receipt.unitCost': 'Harga pokok (tanpa PPN)',
 	'receipt.serialNumbers': 'Nomor seri',
 	'receipt.serialHint': 'Wajib: tepat satu nomor seri per unit yang diterima, pisahkan dengan koma atau baris baru.',
+	'receipt.supplierWarranty': 'Garansi supplier sampai',
+	'receipt.supplierWarrantyHint': 'Disimpan pada setiap unit di baris ini. Kosongkan bila supplier tidak memberi garansi.',
 	'receipt.notes': 'Catatan',
 
 	'returns.title': 'Retur Pembelian',

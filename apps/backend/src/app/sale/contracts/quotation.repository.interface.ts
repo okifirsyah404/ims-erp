@@ -4,6 +4,7 @@ import type {
 	TQuotationInsert,
 	TQuotationItemInsert,
 	TQuotationItemSelect,
+	TQuotationSectionSelect,
 	TQuotationSelect,
 	TQuotationStatusHistorySelect,
 } from '@drizzle/schemas/sale.schema';
@@ -35,11 +36,22 @@ export type TQuotationHeaderData = Omit<
 	| 'lostNote'
 >;
 
-/** A priced line, ready to store (`sortOrder` comes from its position). */
+/** A priced line, ready to store (`sortOrder` comes from its position, `sectionId` from its section). */
 export type TQuotationItemData = Omit<
 	TQuotationItemInsert,
-	'id' | 'quotationId' | 'sortOrder' | 'createdAt' | 'updatedAt' | 'deletedAt'
+	'id' | 'quotationId' | 'sectionId' | 'sortOrder' | 'createdAt' | 'updatedAt' | 'deletedAt'
 >;
+
+/**
+ * DB-11-1: a section with its priced lines, in print order (`sortOrder` comes
+ * from its position). `id` keeps an existing live section of the same
+ * quotation on a draft update; anything else gets a new row.
+ */
+export type TQuotationSectionData = {
+	id?: string | null;
+	title: string;
+	items: TQuotationItemData[];
+};
 
 /** Columns a transition may set besides the status. */
 export type TQuotationTransitionPatch = Partial<
@@ -80,7 +92,11 @@ export interface IQuotationRepository {
 	/** Live quotations in status `sent` (ERP-0066 follow-ups), oldest sent first. */
 	listSentForFollowUp(): Promise<TQuotationSelect[]>;
 
+	/** Live lines of every section, in print order (`sortOrder` runs over the whole quotation). */
 	findItems(quotationId: string): Promise<TQuotationItemSelect[]>;
+
+	/** DB-11-1: live sections, in print order. */
+	findSections(quotationId: string): Promise<TQuotationSectionSelect[]>;
 
 	/** Every revision sharing `baseCode`, oldest first. */
 	findRevisions(baseCode: string): Promise<TQuotationSelect[]>;
@@ -88,16 +104,20 @@ export interface IQuotationRepository {
 	/** Oldest first. */
 	findHistory(quotationId: string): Promise<TQuotationStatusHistorySelect[]>;
 
-	/** Inserts a draft with its items and the first history row. */
+	/** Inserts a draft with its sections, items and the first history row. */
 	create(
 		header: TQuotationHeaderData & { code: string; createdBy: string },
-		items: TQuotationItemData[],
+		sections: TQuotationSectionData[],
 		/** Joins the caller's transaction (number allocation, P7-5). */
 		tx?: TTx,
 	): Promise<TQuotationSelect>;
 
-	/** Replaces header and items while the quotation is a draft; `null` otherwise. */
-	replaceDraft(id: string, header: TQuotationHeaderData, items: TQuotationItemData[]): Promise<TQuotationSelect | null>;
+	/**
+	 * Replaces header, sections and items while the quotation is a draft;
+	 * `null` otherwise. Sections named by id are kept (title and order
+	 * updated), the other live sections and every old line are soft-deleted.
+	 */
+	replaceDraft(id: string, header: TQuotationHeaderData, sections: TQuotationSectionData[]): Promise<TQuotationSelect | null>;
 
 	/** `from` → `to` with a history row; `null` when the status was not in `from` (race). */
 	transition(
@@ -111,7 +131,8 @@ export interface IQuotationRepository {
 
 	/**
 	 * Supersedes the quotation (from one of `from`) and inserts the next draft
-	 * revision `<base>-R<n>` as a copy of it; `null` on a race.
+	 * revision `<base>-R<n>` as a copy of it (sections, lines and notes
+	 * included); `null` on a race.
 	 */
 	createRevision(
 		id: string,

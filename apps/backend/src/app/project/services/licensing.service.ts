@@ -1,4 +1,6 @@
 import { EVENT_SERVICE_TOKEN } from '@app/automation/constants/di';
+import { PROJECT_LOOKUP_SERVICE_TOKEN } from '../constants/di';
+import type { ProjectLookupService } from './project-lookup.service';
 import type { EventService } from '@app/automation/services/event.service';
 import { CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { CustomerService } from '@app/customer/services/customer.service';
@@ -71,6 +73,12 @@ export type TContractDetail = TContractView & {
 	 */
 	keySwitchOn: string | null;
 	events: TEventRow[];
+	/**
+	 * DB-3-6 (BE-3-6): the live project of the contract's sales order (or of
+	 * the contract it renews), so the renewal SPH can be opened with that
+	 * project filled (`projectId` on the quotation). Null when none.
+	 */
+	projectId: string | null;
 };
 /** An application as listed; `inUse` = it has a contract or an API key, so code and source are locked (B-14). */
 export type TApplicationView = TLicenseApplicationSelect & { inUse: boolean };
@@ -112,6 +120,8 @@ export class LicensingService {
 		@inject(EVENT_SERVICE_TOKEN) private readonly outbox: Pick<EventService, 'publish'>,
 		/** ERP-0044: license contracts are registered documents. */
 		@inject(DOCUMENT_SERVICE_TOKEN) private readonly documents: Pick<DocumentService, 'register' | 'voidBySource'>,
+		/** DB-3-6: the project of the contract's order (renewal SPH prefill); optional for older unit tests. */
+		@inject(PROJECT_LOOKUP_SERVICE_TOKEN) private readonly projects?: Pick<ProjectLookupService, 'liveProjectOfOrder' | 'getProject'>,
 	) {}
 
 	// Applications -----------------------------------------------------------
@@ -220,6 +230,13 @@ export class LicensingService {
 			this.api.paginateEvents({ page: 1, limit: 30, contractId: id, sort: 'createdAt', order: 'desc' }),
 		]);
 		const activations = await this.api.listActivations(keys.map((key) => key.id));
+		const projectOrderId = contract.orderId ?? renewedFrom?.orderId ?? null;
+		// DB-3-4: the contract's own project first; old rows fall back to the project of the order.
+		const project = contract.projectId
+			? { id: contract.projectId }
+			: projectOrderId && this.projects
+				? await this.projects.liveProjectOfOrder(projectOrderId)
+				: null;
 		// B-14: an activated renewal waits for its start; the old contract keeps the keys till then.
 		const waiting = (renewalRow: { status: string; startDate: string | null } | null) =>
 			renewalRow?.status === 'active' && renewalRow.startDate && renewalRow.startDate > businessDateOf() ? renewalRow.startDate : null;
@@ -241,6 +258,7 @@ export class LicensingService {
 				: null,
 			keySwitchOn,
 			events: events.data,
+			projectId: project?.id ?? null,
 		};
 	}
 
@@ -252,31 +270,47 @@ export class LicensingService {
 		return { endingWithinDays: DUE_WITHIN_DAYS, ...counts };
 	}
 
-	/** Customer, application and sales order checked; returns the stored snapshot fields. */
+	/**
+	 * Project, customer, application and sales order checked (DB-3-4): the
+	 * project must be live and not cancelled; the customer comes from it and
+	 * the order defaults to the one that created it; a customer or an order
+	 * that is not the project's is refused. Returns the stored fields.
+	 */
 	private async references(body: TContractBody, currentApplicationId?: string) {
-		const customer = await this.customers.getActiveCustomer(body.customerId);
+		const project = this.projects ? await this.projects.getProject(body.projectId) : null;
+		if (!project || project.status === 'cancelled') throw new ContractInvalidError('project');
+		if (!project.customerId || (body.customerId && body.customerId !== project.customerId)) {
+			throw new ContractInvalidError('projectMismatch');
+		}
+		const orderId = body.orderId ?? project.orderId ?? null;
+		const customer = await this.customers.getActiveCustomer(project.customerId);
 		if (!customer) throw new ContractInvalidError('customer');
 		const application = await this.repository.findApplication(body.licenseApplicationId);
 		// A retired application may stay on a draft that already had it.
 		if (!application || (application.status !== 'active' && application.id !== currentApplicationId)) {
 			throw new ContractInvalidError('application');
 		}
-		if (body.orderId) {
-			const order = await this.sales.getLiveOrder(body.orderId);
+		if (orderId) {
+			const order = await this.sales.getLiveOrder(orderId);
 			if (!order || order.customerId !== customer.id) throw new ContractInvalidError('order');
+			// A renewal or add-on order joined the project (sale.orders.project_id).
+			if (order.id !== project.orderId && order.projectId !== project.id) throw new ContractInvalidError('projectMismatch');
 		}
 		if (body.startDate && body.endDate && body.endDate < body.startDate) throw new ContractInvalidError('dates');
-		return { customerName: customer.name };
+		return { customerName: customer.name, customerId: customer.id, companyId: project.companyId, orderId, projectId: project.id };
 	}
 
 	async create(ctx: TLicenseContext, body: TContractBody): Promise<TContractView> {
-		const { customerName } = await this.references(body);
+		const { customerName, customerId, companyId, orderId, projectId } = await this.references(body);
 		// P7-5 (T-1): the number is taken in the insert's transaction (no gap).
 		const created = await this.transactions.run(async (tx) =>
 			this.repository.createContract(
 				{
 					...body,
-					orderId: body.orderId ?? null,
+					customerId,
+					companyId,
+					projectId,
+					orderId,
 					startDate: body.startDate ?? null,
 					endDate: body.endDate ?? null,
 					code: await this.numbering.next('license_contract', tx),
@@ -293,10 +327,15 @@ export class LicensingService {
 	async update(id: string, body: TContractBody): Promise<TContractView> {
 		const current = await this.require(id);
 		if (current.status !== 'draft') throw new ContractStateError('edit');
-		const { customerName } = await this.references(body, current.licenseApplicationId);
+		// DB-3-4: the project of a contract does not change (old rows without one may get it).
+		if (current.projectId && current.projectId !== body.projectId) throw new ContractInvalidError('projectMismatch');
+		const { customerName, customerId, companyId, orderId, projectId } = await this.references(body, current.licenseApplicationId);
 		const updated = await this.repository.updateDraft(id, {
 			...body,
-			orderId: body.orderId ?? null,
+			customerId,
+			companyId,
+			projectId,
+			orderId,
 			startDate: body.startDate ?? null,
 			endDate: body.endDate ?? null,
 			customerName,
@@ -541,7 +580,10 @@ export class LicensingService {
 			return this.repository.createContract({
 				code,
 				customerId: current.customerId,
+				companyId: current.companyId,
 				customerName: current.customerName,
+				// DB-3-4: a renewal belongs to the same project.
+				projectId: current.projectId,
 				licenseApplicationId: current.licenseApplicationId,
 				packageName: current.packageName,
 				orderId: null,

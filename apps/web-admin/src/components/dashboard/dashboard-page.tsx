@@ -571,11 +571,8 @@ function SubscriptionsWidget({ organizationId }: { organizationId: string | null
 	});
 
 	return (
-		<Widget
-			title={t('widget.subscriptions.title')}
-			to='/subscription'
-			titleKeyLink='nav:item.subscription'
-		>
+		// WA-3-1: no company-wide contract list any more, so no "view all" link.
+		<Widget title={t('widget.subscriptions.title')}>
 			<QueryBody
 				isPending={canRead && query.isPending}
 				isError={query.isError}
@@ -776,7 +773,6 @@ const QUICK_LINKS: Array<{ to: string; titleKey: QualifiedNavKey; access: TAcces
 	{ to: '/finance/cash-bank', titleKey: 'nav:item.cashBank', access: 'cash' },
 	{ to: '/inventory/stock', titleKey: 'nav:item.stock', access: 'product' },
 	{ to: '/projects', titleKey: 'nav:item.projects', access: 'project' },
-	{ to: '/subscription', titleKey: 'nav:item.subscription', access: 'license' },
 	{ to: '/reports', titleKey: 'nav:item.financialReports', access: 'profit' },
 ];
 

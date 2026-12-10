@@ -81,7 +81,7 @@ function harness(
 	const items: Array<Record<string, any>> = [];
 	const posted: Array<{ lines: Array<Record<string, any>>; eventType: string }> = [];
 	const audited: Array<{ entry: Record<string, any>; tx: unknown }> = [];
-	const taskQueries: Array<{ userId: string; projectId: string | null | undefined }> = [];
+	const taskQueries: Array<{ employeeId: string }> = [];
 	const employees = new Map(
 		(options.employees ?? [{ id: 'emp-1', organizationId: 'org-1', employmentStatus: 'active', userId: 'fahri' }]).map((row) => [row.id, row]),
 	);
@@ -133,12 +133,8 @@ function harness(
 		} as never,
 		{ findEmployeeById: async (id: string) => (employees.get(id) ?? null) as never },
 		{
-			hasActiveTask: async (userId: string, projectId?: string | null) => {
-				taskQueries.push({ userId, projectId });
-				return activeTasks.some((task) => task.userId === userId && (!projectId || task.projectId === projectId));
-			},
-			hasTaskInProject: async (userId: string, projectId: string) =>
-				projectTasks.some((task) => task.userId === userId && task.projectId === projectId),
+			// Every task project is active in these tests.
+			activeProjectsOf: async (ids: string[]) => ids.map((id) => ({ id, code: id, title: id })),
 			recordTravelCosts: async (rows: Array<Record<string, any>>, tx: unknown) => {
 				projectCosts.push(...rows.map((row) => ({ ...row, tx })));
 			},
@@ -149,6 +145,18 @@ function harness(
 			},
 		},
 		travelService(options.limits ?? [], stored),
+		// ADR-0035: the task module facade, keyed by employee; the fixtures name the login.
+		{
+			activeTaskProjects: async (employeeId: string) => {
+				taskQueries.push({ employeeId });
+				const userId = employees.get(employeeId)?.userId;
+				return userId ? activeTasks.filter((task) => task.userId === userId).map((task) => task.projectId) : [];
+			},
+			hasTaskInProject: async (employeeId: string, projectId: string) => {
+				const userId = employees.get(employeeId)?.userId;
+				return !!userId && projectTasks.some((task) => task.userId === userId && task.projectId === projectId);
+			},
+		},
 	);
 	return { service, advances, settlements, items, posted, audited, taskQueries, activeTasks, projectCosts, stored };
 }
@@ -390,11 +398,7 @@ describe('M09-7 who may hold an advance (KL-10, FU12)', () => {
 		const ok = await request(h, owner(), { employeeId: 'emp-2', projectId: 'prj-2' });
 		const anyProject = await request(h, owner(), { employeeId: 'emp-2', projectId: null });
 		expect([ok.status, anyProject.status]).toEqual(['draft', 'draft']);
-		expect(h.taskQueries.slice(-3)).toEqual([
-			{ userId: 'bilal', projectId: 'prj-1' },
-			{ userId: 'bilal', projectId: 'prj-2' },
-			{ userId: 'bilal', projectId: null },
-		]);
+		expect(h.taskQueries.slice(-3)).toEqual([{ employeeId: 'emp-2' }, { employeeId: 'emp-2' }, { employeeId: 'emp-2' }]);
 	});
 
 	test('submitting checks the task again', async () => {

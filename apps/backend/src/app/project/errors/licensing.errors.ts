@@ -24,9 +24,11 @@ export class ApplicationLockedError extends AppError {
 
 /** A contract's references do not fit (customer, application, sales order, dates). */
 export class ContractInvalidError extends AppError {
-	constructor(kind: 'customer' | 'application' | 'order' | 'dates' | 'startRequired') {
+	constructor(kind: 'customer' | 'application' | 'order' | 'dates' | 'startRequired' | 'project' | 'projectMismatch') {
 		const messages = {
 			customer: 'The customer is missing or inactive',
+			project: 'The project is missing or cancelled',
+			projectMismatch: 'The customer or the sales order does not belong to the project',
 			application: 'The application is missing or retired',
 			order: 'The sales order is missing or belongs to another customer',
 			dates: 'The end date is before the start date',

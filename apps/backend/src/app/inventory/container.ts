@@ -4,7 +4,8 @@ import { AUDIT_SERVICE_TOKEN } from '../audit/constants/di';
 import type { AuditService } from '../audit/services/audit.service';
 import {
 	EXPORTED_PRODUCT_SERVICE_TOKEN,
-	PRODUCT_SERIAL_COUNTS_TOKEN,
+	PRODUCT_INVENTORY_PORT_TOKEN,
+	UNIT_OPENING_PORT_TOKEN,
 } from '@app/product/constants/di';
 import type { ExportedProductService } from '@app/product/services/exported-product.service';
 import { ProductKindsPort } from './services/exported-inventory.service';
@@ -12,7 +13,6 @@ import { AuditWriter } from '@shared/audit';
 import { MovementRepository } from './repositories/movement.repository';
 import { StockRepository } from './repositories/stock.repository';
 import { AdjustmentRepository } from './repositories/adjustment.repository';
-import { ItemSerialRepository } from './repositories/item-serial.repository';
 import { InventoryCodeNumberingRepository } from './repositories/code-numbering.repository';
 import { InventoryNumberingService } from './services/inventory-numbering.service';
 import { ConditionCheckRepository } from './repositories/condition-check.repository';
@@ -44,6 +44,15 @@ import { StockService } from './services/stock.service';
 import { AdjustmentService } from './services/adjustment.service';
 import { StockValuationRepository } from './repositories/stock-valuation.repository';
 import { StockValuationService } from './services/stock-valuation.service';
+import { ComponentModelRepository } from './repositories/component-model.repository';
+import { ComponentUnitRepository } from './repositories/component-unit.repository';
+import { ComponentModelImageRepository } from './repositories/component-model-image.repository';
+import { MaterialRepository } from './repositories/material.repository';
+import { ComponentModelService } from './services/component-model.service';
+import { ComponentUnitService } from './services/component-unit.service';
+import { MaterialService } from './services/material.service';
+import { ComponentCategoryRepository, MaterialCategoryRepository } from './repositories/catalog-category.repository';
+import { ComponentCategoryService, MaterialCategoryService } from './services/catalog-category.service';
 import {
 	ADJUSTMENT_REPOSITORY_TOKEN,
 	ADJUSTMENT_SERVICE_TOKEN,
@@ -77,12 +86,22 @@ import {
 	ITEM_SERVICE_TOKEN,
 	ASSET_IMPORT_SERVICE_TOKEN,
 	MOVEMENT_REPOSITORY_TOKEN,
-	ITEM_SERIAL_REPOSITORY_TOKEN,
 	SERIAL_UNIT_SERVICE_TOKEN,
 	STOCK_SERVICE_TOKEN,
 	STOCK_VALUATION_REPOSITORY_TOKEN,
 	STOCK_VALUATION_SERVICE_TOKEN,
 	EXPORTED_INVENTORY_SERVICE_TOKEN,
+	COMPONENT_MODEL_REPOSITORY_TOKEN,
+	COMPONENT_UNIT_REPOSITORY_TOKEN,
+	COMPONENT_MODEL_IMAGE_REPOSITORY_TOKEN,
+	MATERIAL_REPOSITORY_TOKEN,
+	COMPONENT_MODEL_SERVICE_TOKEN,
+	COMPONENT_UNIT_SERVICE_TOKEN,
+	MATERIAL_SERVICE_TOKEN,
+	COMPONENT_CATEGORY_REPOSITORY_TOKEN,
+	MATERIAL_CATEGORY_REPOSITORY_TOKEN,
+	COMPONENT_CATEGORY_SERVICE_TOKEN,
+	MATERIAL_CATEGORY_SERVICE_TOKEN,
 } from './constants/di';
 
 export * from './constants/di';
@@ -113,9 +132,6 @@ export function registerInventory(container: DependencyContainer): void {
 	});
 	container.register(INVENTORY_NUMBERING_SERVICE_TOKEN, {
 		useClass: InventoryNumberingService,
-	});
-	container.register(ITEM_SERIAL_REPOSITORY_TOKEN, {
-		useClass: ItemSerialRepository,
 	});
 	container.register(ITEM_REPOSITORY_TOKEN, { useClass: ItemRepository });
 	container.register(ITEM_CATEGORY_REPOSITORY_TOKEN, { useClass: ItemCategoryRepository });
@@ -161,11 +177,18 @@ export function registerInventory(container: DependencyContainer): void {
 	container.register(EXPORTED_INVENTORY_SERVICE_TOKEN, {
 		useClass: ExportedInventoryService,
 	});
-	// Cycle breaker (ADR-0026): the product module reads its serial counts
-	// through this port. Wiring it to the facade here (not in `registerProduct`)
-	// is what keeps `ExportedInventoryService` <-> `ExportedProductService` a
-	// DAG: the port is only resolved while inventory's graph is being built.
-	container.register(PRODUCT_SERIAL_COUNTS_TOKEN, {
+	// Cycle breaker (ADR-0026, ADR-0036): the product module reads the component
+	// and material catalogs through this port. Wiring it to the facade here (not
+	// in `registerProduct`) keeps `ExportedInventoryService` <->
+	// `ExportedProductService` a DAG at construction time.
+	// ERP-0320: product units post their opening movement through StockService,
+	// resolved on each call so the product side never holds it at construction.
+	container.register(UNIT_OPENING_PORT_TOKEN, {
+		useFactory: (c: DependencyContainer) => ({
+			postUnitOpening: (input, tx) => c.resolve<StockService>(STOCK_SERVICE_TOKEN).postUnitOpening(input, tx),
+		}),
+	});
+	container.register(PRODUCT_INVENTORY_PORT_TOKEN, {
 		useFactory: (c: DependencyContainer) =>
 			c.resolve<ExportedInventoryService>(EXPORTED_INVENTORY_SERVICE_TOKEN),
 	});
@@ -192,4 +215,17 @@ export function registerInventory(container: DependencyContainer): void {
 	container.register(ADJUSTMENT_SERVICE_TOKEN, {
 		useClass: AdjustmentService,
 	});
+	// ADR-0036 catalogs (ERP-0317): component models with units, materials.
+	container.register(COMPONENT_MODEL_REPOSITORY_TOKEN, { useClass: ComponentModelRepository });
+	container.register(COMPONENT_UNIT_REPOSITORY_TOKEN, { useClass: ComponentUnitRepository });
+	container.register(COMPONENT_MODEL_IMAGE_REPOSITORY_TOKEN, { useClass: ComponentModelImageRepository });
+	container.register(MATERIAL_REPOSITORY_TOKEN, { useClass: MaterialRepository });
+	container.register(COMPONENT_UNIT_SERVICE_TOKEN, { useClass: ComponentUnitService });
+	container.register(COMPONENT_MODEL_SERVICE_TOKEN, { useClass: ComponentModelService });
+	container.register(MATERIAL_SERVICE_TOKEN, { useClass: MaterialService });
+	// BE-9-3: component and material categories.
+	container.register(COMPONENT_CATEGORY_REPOSITORY_TOKEN, { useClass: ComponentCategoryRepository });
+	container.register(MATERIAL_CATEGORY_REPOSITORY_TOKEN, { useClass: MaterialCategoryRepository });
+	container.register(COMPONENT_CATEGORY_SERVICE_TOKEN, { useClass: ComponentCategoryService });
+	container.register(MATERIAL_CATEGORY_SERVICE_TOKEN, { useClass: MaterialCategoryService });
 }

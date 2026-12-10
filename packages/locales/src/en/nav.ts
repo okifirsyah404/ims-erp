@@ -35,11 +35,8 @@ const nav = {
 	'item.invoices': 'Invoices',
 	'item.downPayments': 'Down Payments',
 	'item.receipts': 'Receipts',
-	'item.subscription': 'Subscription & Licensing',
 	'item.apiKeys': 'API Keys',
 	'item.licenseApplications': 'Applications',
-	'item.licenseContracts': 'License contracts',
-	'item.activations': 'Validation & Activation',
 	'item.apiDocs': 'API Docs',
 	'item.mcp': 'MCP',
 	'item.webhooks': 'Webhooks',
@@ -60,7 +57,6 @@ const nav = {
 	'item.disposals': 'Disposals',
 	'item.projects': 'Projects',
 	'item.tickets': 'Tickets',
-	'item.warranty': 'Warranty',
 	'item.hrTasks': 'Tasks',
 	/** Portal-only: the bottom-bar sheet holding the destinations without a tab. */
 	'item.more': 'More',
@@ -107,8 +103,6 @@ const nav = {
 
 	'item.warehouses': 'Warehouses',
 	'item.stock': 'Stock',
-	'item.stockReceive': 'Receive Stock',
-	'item.stockIssue': 'Issue Stock',
 	'item.inventoryValue': 'Inventory Value',
 	'breadcrumb.warranty': 'Warranty certificate',
 	'item.borrowings': 'Borrowings',
@@ -151,6 +145,7 @@ const nav = {
 	'breadcrumb.print': 'Print',
 	'breadcrumb.leadDetail': 'Detail',
 	'breadcrumb.customerDetail': 'Detail',
+	'breadcrumb.warehouseDetail': 'Detail',
 	'item.postingRules': 'Posting Rules',
 	'item.costCenters': 'Cost Centres',
 	'item.taxPph21': 'PPh 21 tables',
@@ -177,6 +172,7 @@ const nav = {
 	'hint.profitSharingSettings': 'Investor share, reserve and minimum cash; a new version takes effect at the next period',
 	'hint.investorReports': 'Yearly company summary published to the investor portal',
 	'hint.cashBank': 'Cash and bank accounts, their movements and balances; cancel a wrong manual movement with a reason',
+	'breadcrumb.licenseContract': 'License contract',
 } as const;
 
 export default nav;

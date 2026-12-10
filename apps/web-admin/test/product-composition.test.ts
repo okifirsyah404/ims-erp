@@ -24,7 +24,7 @@ describe('composition drafts', () => {
 	});
 
 	test('turns valid drafts into request lines and any invalid one into null', () => {
-		expect(toCompositionLines([draft('2')])).toEqual([{ componentId: 'c1', quantity: 2 }]);
+		expect(toCompositionLines([draft('2')])).toEqual([{ itemType: 'component', itemId: 'c1', quantity: 2 }]);
 		expect(toCompositionLines([draft('2'), draft('0')])).toBeNull();
 	});
 

@@ -10,10 +10,14 @@ import { quantityTimesPrice } from '@utils/money.util';
 import type {
 	QuotationStatus,
 	TQuotationItemSelect,
+	TQuotationSectionSelect,
 	TQuotationSelect,
 	TQuotationStatusHistorySelect,
 } from '@drizzle/schemas/sale.schema';
-import type { IQuotationRepository } from '../../src/app/sale/contracts/quotation.repository.interface';
+import type {
+	IQuotationRepository,
+	TQuotationSectionData,
+} from '../../src/app/sale/contracts/quotation.repository.interface';
 import { quotationBodySchema, quotationLostSchema } from '../../src/app/sale/contracts/quotation.contract';
 import {
 	QuotationCustomerUnavailableError,
@@ -25,7 +29,9 @@ import {
 	QuotationStateError,
 } from '../../src/app/sale/errors/quotation.errors';
 import { QuotationService, type TQuotationContext } from '../../src/app/sale/services/quotation.service';
+import { ProjectNotJoinableError } from '../../src/app/project/errors/project.errors';
 import { computeTotals } from '../../src/app/sale/utils/quotation-totals';
+import { copySections } from '../../src/app/sale/utils/quotation-sections';
 import { isQuotationExpired, quotationExpiresAt } from '../../src/app/sale/utils/quotation-validity';
 
 const CUSTOMER = '0190a1b2-0000-7000-8000-0000000000c1';
@@ -37,6 +43,7 @@ const LEAD = '0190a1b2-0000-7000-8000-0000000000e1';
 class FakeQuotations implements IQuotationRepository {
 	rows: TQuotationSelect[] = [];
 	items = new Map<string, TQuotationItemSelect[]>();
+	sections = new Map<string, TQuotationSectionSelect[]>();
 	history: TQuotationStatusHistorySelect[] = [];
 	private seq = 0;
 
@@ -68,13 +75,30 @@ class FakeQuotations implements IQuotationRepository {
 	async findItems(id: string) {
 		return this.items.get(id) ?? [];
 	}
+	async findSections(id: string) {
+		return this.sections.get(id) ?? [];
+	}
+	/** Same shape the Drizzle repository writes: section rows plus lines numbered over the whole SPH. */
+	private store(quotationId: string, sections: TQuotationSectionData[]) {
+		const rows: TQuotationSectionSelect[] = [];
+		const items: TQuotationItemSelect[] = [];
+		for (const [index, section] of sections.entries()) {
+			const row = { id: this.id(), quotationId, title: section.title, sortOrder: index } as TQuotationSectionSelect;
+			rows.push(row);
+			for (const item of section.items) {
+				items.push({ ...item, id: this.id(), quotationId, sectionId: row.id, sortOrder: items.length } as TQuotationItemSelect);
+			}
+		}
+		this.sections.set(quotationId, rows);
+		this.items.set(quotationId, items);
+	}
 	async findRevisions(baseCode: string) {
 		return this.rows.filter((row) => row.baseCode === baseCode).sort((a, b) => a.revision - b.revision);
 	}
 	async findHistory(id: string) {
 		return this.history.filter((entry) => entry.quotationId === id);
 	}
-	async create(header: Parameters<IQuotationRepository['create']>[0], items: Parameters<IQuotationRepository['create']>[1]) {
+	async create(header: Parameters<IQuotationRepository['create']>[0], sections: Parameters<IQuotationRepository['create']>[1]) {
 		const row = {
 			...header,
 			id: this.id(),
@@ -84,15 +108,15 @@ class FakeQuotations implements IQuotationRepository {
 			status: 'draft',
 		} as TQuotationSelect;
 		this.rows.push(row);
-		this.items.set(row.id, items as TQuotationItemSelect[]);
+		this.store(row.id, sections);
 		this.log(row.id, null, 'draft', header.createdBy);
 		return row;
 	}
-	async replaceDraft(id: string, header: Parameters<IQuotationRepository['replaceDraft']>[1], items: Parameters<IQuotationRepository['replaceDraft']>[2]) {
+	async replaceDraft(id: string, header: Parameters<IQuotationRepository['replaceDraft']>[1], sections: Parameters<IQuotationRepository['replaceDraft']>[2]) {
 		const row = await this.findById(id);
 		if (!row || row.status !== 'draft') return null;
 		Object.assign(row, header);
-		this.items.set(id, items as TQuotationItemSelect[]);
+		this.store(id, sections);
 		return row;
 	}
 	async transition(
@@ -129,7 +153,7 @@ class FakeQuotations implements IQuotationRepository {
 			lostNote: null,
 		} as TQuotationSelect;
 		this.rows.push(row);
-		this.items.set(row.id, [...(this.items.get(id) ?? [])]);
+		this.store(row.id, copySections(this.sections.get(id) ?? [], this.items.get(id) ?? []));
 		this.log(row.id, null, 'draft', actorUserId);
 		return row;
 	}
@@ -161,14 +185,16 @@ const sales2: TQuotationContext = { actorUserId: 'sales-2', canViewAll: false, c
 const manager: TQuotationContext = { actorUserId: 'manager', canViewAll: true, canViewDeals: true };
 const finance: TQuotationContext = { actorUserId: 'finance', canViewAll: false, canViewDeals: true };
 
+/** `lines` is shorthand for one untitled section holding them (DB-11-1). */
 function body(overrides: Record<string, unknown> = {}) {
+	const { lines, ...rest } = overrides;
 	return quotationBodySchema.parse({
 		customerId: CUSTOMER,
 		title: 'Penawaran swing gate',
 		// FU3: required; far enough ahead to never expire in a test.
 		validUntil: '2099-12-31',
-		lines: [{ productId: ITEM, quantity: 2 }],
-		...overrides,
+		sections: [{ title: '', items: lines ?? [{ itemType: 'product', itemId: ITEM, quantity: 2 }] }],
+		...rest,
 	});
 }
 
@@ -196,11 +222,14 @@ beforeEach(() => {
 			},
 		},
 		{
-			getActiveProducts: async (ids: string[]) =>
-				ids.includes(ITEM)
+			productsById: async (ids: string[]) =>
+				new Map(
+					(ids.includes(ITEM)
 					? ([
 							{
 								id: ITEM,
+								productKind: 'product',
+								isActive: true,
 								sku: 'SG-01',
 								name: 'Swing gate',
 								specification: 'Stainless 304',
@@ -208,8 +237,10 @@ beforeEach(() => {
 								sellingPrice: 1_500_000_000,
 								imageObjectKey: 'inventory/items/sg/photo.png',
 							},
-						] as never)
-					: [],
+						] as never[])
+					: []
+					).map((item: { id: string }) => [item.id, item] as const),
+				) as never,
 		},
 		{ next: async () => '1376/QT/IMS/XI/26' },
 		{ getUser: async (id: string) => ({ id, name: `User ${id}` }) as never },
@@ -260,8 +291,8 @@ describe('money rules', () => {
 	});
 
 	test('quantity with more than three decimals or zero is a 400 at the contract', () => {
-		expect(() => body({ lines: [{ productId: ITEM, quantity: '1.2345' }] })).toThrow();
-		expect(() => body({ lines: [{ productId: ITEM, quantity: 0 }] })).toThrow();
+		expect(() => body({ lines: [{ itemType: 'product', itemId: ITEM, quantity: '1.2345' }] })).toThrow();
+		expect(() => body({ lines: [{ itemType: 'product', itemId: ITEM, quantity: 0 }] })).toThrow();
 		expect(() => body({ lines: [] })).toThrow();
 		expect(() => body({ lines: [{ name: 'Jasa', quantity: 1 }] })).toThrow(); // custom line needs unit + price
 	});
@@ -286,7 +317,7 @@ describe('create', () => {
 			lineTotal: 3_000_000_000,
 			imageObjectKey: 'inventory/items/sg/photo.png',
 		});
-		const [shown] = (await service.get(sales, created.id)).items;
+		const [shown] = (await service.get(sales, created.id)).sections[0]!.items;
 		expect(shown!.imageUrl).toBe('https://files.test/inventory/items/sg/photo.png');
 		expect(repo.history.map((h) => h.toStatus)).toEqual(['draft']);
 		// ERP-0044: the registry row shares the business code and source id.
@@ -324,10 +355,15 @@ describe('create', () => {
 			QuotationCustomerUnavailableError,
 		);
 		await expect(
-			service.create(sales, body({ lines: [{ productId: INACTIVE, quantity: 1 }] })),
+			service.create(sales, body({ lines: [{ itemType: 'product', itemId: INACTIVE, quantity: 1 }] })),
 		).rejects.toBeInstanceOf(QuotationItemUnavailableError);
+		// BE-9-1: the id must be an item of the catalog named by itemType.
 		await expect(
-			service.create(sales, body({ lines: [{ productId: ITEM, quantity: 1, discountAmount: 2_000_000_000 }] })),
+			service.create(sales, body({ lines: [{ itemType: 'component', itemId: ITEM, quantity: 1 }] })),
+		).rejects.toBeInstanceOf(QuotationItemUnavailableError);
+		expect(() => body({ lines: [{ itemId: ITEM, quantity: 1 }] })).toThrow();
+		await expect(
+			service.create(sales, body({ lines: [{ itemType: 'product', itemId: ITEM, quantity: 1, discountAmount: 2_000_000_000 }] })),
 		).rejects.toBeInstanceOf(QuotationDiscountTooLargeError);
 		expect(repo.rows).toHaveLength(0);
 	});
@@ -554,7 +590,7 @@ describe('PH-SPH: valid until and the master VAT rate (FU3, OC4)', () => {
 		Object.assign(service, { taxes: { taxInForce: async () => (rate === null ? null : { id: 'ppn', code: 'PPN', taxType: 'vat', rate }) } });
 
 	test('valid until is required and cannot be before the quotation date', () => {
-		expect(() => quotationBodySchema.parse({ customerId: CUSTOMER, title: 'X', lines: [{ productId: ITEM, quantity: 1 }] })).toThrow();
+		expect(() => quotationBodySchema.parse({ customerId: CUSTOMER, title: 'X', sections: [{ title: '', items: [{ itemType: 'product', itemId: ITEM, quantity: 1 }] }] })).toThrow();
 		expect(() => body({ quotationDate: '2026-11-29', validUntil: '2026-11-28' })).toThrow();
 		expect(body({ quotationDate: '2026-11-29', validUntil: '2026-12-13' }).validUntil).toBe('2026-12-13');
 	});
@@ -582,5 +618,173 @@ describe('PH-SPH: valid until and the master VAT rate (FU3, OC4)', () => {
 		withMaster(null);
 		expect(await service.masterVatRate('org-1')).toEqual({ rateBps: 1100, fromMaster: false });
 		expect(await service.create(inOrg, body())).toMatchObject({ vatRateBps: 1100 });
+	});
+});
+
+describe('BE-3-6 project kind and the project a renewal joins (ERP-0328)', () => {
+	const PROJECT = '0190a1b2-0000-7000-8000-0000000000b1';
+	const OTHER_CUSTOMERS = '0190a1b2-0000-7000-8000-0000000000b2';
+	beforeEach(() => {
+		// The project contract double: PROJECT belongs to CUSTOMER, the other one does not.
+		(service as unknown as { projects: unknown }).projects = {
+			assertProjectOfCustomer: async (projectId: string, customerId: string | null) => {
+				if (projectId !== PROJECT || customerId !== CUSTOMER) throw new ProjectNotJoinableError();
+				return { id: PROJECT, code: 'PRJ-1', stage: 'preparation', kind: 'with_installation' };
+			},
+			badge: async (id: string | null | undefined) => (id === PROJECT ? { id: PROJECT, code: 'PRJ-1', stage: 'preparation', kind: 'with_installation' } : null),
+		};
+	});
+
+	test('the kind defaults to with_installation and is stored as chosen', async () => {
+		expect((await service.create(sales, body())).projectKind).toBe('with_installation');
+		expect((await service.create(sales, body({ projectKind: 'without_installation' }))).projectKind).toBe('without_installation');
+		expect(() => body({ projectKind: 'goods' })).toThrow();
+	});
+
+	test('an SPH may name a live project of the same customer; another customer is refused', async () => {
+		const renewal = await service.create(sales, body({ projectId: PROJECT }));
+		expect(renewal.projectId).toBe(PROJECT);
+		expect((await service.get(sales, renewal.id)).project).toMatchObject({ id: PROJECT, code: 'PRJ-1' });
+		await expect(service.create(sales, body({ projectId: OTHER_CUSTOMERS }))).rejects.toBeInstanceOf(ProjectNotJoinableError);
+		await expect(service.update(sales, renewal.id, body({ projectId: OTHER_CUSTOMERS }))).rejects.toBeInstanceOf(ProjectNotJoinableError);
+		// Clearing it means the order creates a new project.
+		expect((await service.update(sales, renewal.id, body({ projectId: null }))).projectId).toBeNull();
+	});
+});
+
+describe('DB-11-1 / BE-12-1 sections, line note and net discount (ERP-0329)', () => {
+	const custom = (name: string, quantity: string, unitPrice: number, extra: Record<string, unknown> = {}) => ({
+		name,
+		unit: 'unit',
+		quantity,
+		unitPrice,
+		...extra,
+	});
+	/** Rp 3.400 of lines in two titled sections, one line discount of Rp 100 and a note. */
+	const parkingSections = [
+		{
+			title: 'POS MASUK MOBIL & MOTOR',
+			items: [
+				custom('Barrier gate', '2', 1_000_00),
+				custom('Loop detector', '1', 500_00, { discountAmount: 100_00, note: 'optional' }),
+			],
+		},
+		{ title: 'SOFTWARE PARKING SYSTEM', items: [custom('Lisensi', '1', 1_000_00, { note: 'setup, termination, configuration' })] },
+	];
+
+	test('totals: section totals, sub total, net discount on the sub total, VAT on the total after discount', async () => {
+		const created = await service.create(sales, body({ sections: parkingSections, netDiscountRateBps: 500 }));
+		// Stored cache: gross before any discount; discounts = line discounts + net discount.
+		expect(created.subtotal).toBe(3_500_00);
+		expect(created.netDiscountRateBps).toBe(500);
+		expect(created.netDiscountAmount).toBe(170_00); // 5% of Rp 3.400
+		expect(created.discountTotal).toBe(270_00);
+		expect(created.taxTotal).toBe(355_30); // 11% of Rp 3.230
+		expect(created.grandTotal).toBe(3_585_30);
+
+		const detail = await service.get(sales, created.id);
+		expect(detail.sectionsSubtotal).toBe(3_400_00);
+		expect(detail.totalAfterDiscount).toBe(3_230_00);
+		expect(detail.sections.map((section) => [section.title, section.total, section.items.length])).toEqual([
+			['POS MASUK MOBIL & MOTOR', 2_400_00, 2],
+			['SOFTWARE PARKING SYSTEM', 1_000_00, 1],
+		]);
+		expect(detail.sections[0]!.items[1]).toMatchObject({ name: 'Loop detector', note: 'optional', lineTotal: 400_00 });
+		// One sort order over the whole SPH, in print order.
+		expect(detail.sections.flatMap((section) => section.items.map((item) => item.sortOrder))).toEqual([0, 1, 2]);
+	});
+
+	test('a quotation without titles is one untitled section; no net discount by default', async () => {
+		const created = await service.create(sales, body());
+		const detail = await service.get(sales, created.id);
+		expect(detail.sections).toHaveLength(1);
+		expect(detail.sections[0]!.title).toBe('');
+		expect(created.netDiscountRateBps).toBe(0);
+		expect(created.netDiscountAmount).toBe(0);
+		expect(detail.totalAfterDiscount).toBe(created.subtotal);
+	});
+
+	test('sections follow sortOrder, then their position', async () => {
+		const created = await service.create(
+			sales,
+			body({
+				sections: [
+					{ title: 'B', sortOrder: 1, items: [custom('Kedua', '1', 100)] },
+					{ title: 'A', sortOrder: 0, items: [custom('Pertama', '1', 100)] },
+				],
+			}),
+		);
+		const detail = await service.get(sales, created.id);
+		expect(detail.sections.map((section) => section.title)).toEqual(['A', 'B']);
+		expect(detail.sections[0]!.items[0]!.name).toBe('Pertama');
+	});
+
+	test('net discount rounds half-even to the sen, once on the sub total', () => {
+		const one = (unitPrice: number) => [{ quantity: '1', unitPrice, discountAmount: 0 }];
+		const off = { enabled: false, rateBps: 0 };
+		expect(computeTotals(one(25), off, 1000).netDiscountAmount).toBe(2); // 2.5 → 2 (even)
+		expect(computeTotals(one(35), off, 1000).netDiscountAmount).toBe(4); // 3.5 → 4 (even)
+		expect(computeTotals(one(36), off, 1000).netDiscountAmount).toBe(4); // 3.6 → 4
+		// Not per line: three lines of 5 sen at 10% are one 1.5 → 2, not 3 × 0.5 → 0.
+		const three = [1, 2, 3].map(() => ({ quantity: '1', unitPrice: 5, discountAmount: 0 }));
+		expect(computeTotals(three, off, 1000).netDiscountAmount).toBe(2);
+		expect(computeTotals(one(10_000), off, 10_000)).toMatchObject({ netDiscountAmount: 10_000, grandTotal: 0 });
+	});
+
+	test('the net discount rate is 0–10000 whole basis points', async () => {
+		expect(() => body({ netDiscountRateBps: 10_001 })).toThrow();
+		expect(() => body({ netDiscountRateBps: -1 })).toThrow();
+		expect(() => body({ netDiscountRateBps: 12.5 })).toThrow();
+		expect(body({ netDiscountRateBps: 10_000 }).netDiscountRateBps).toBe(10_000);
+		// The service guards callers that skip the contract.
+		await expect(service.create(sales, { ...body(), netDiscountRateBps: 20_000 })).rejects.toMatchObject({
+			key: 'sales.quotationNetDiscountRate',
+			status: 422,
+		});
+		expect(repo.rows).toHaveLength(0);
+	});
+
+	test('the contract: sections replace the flat lines; notes up to 200 characters; at most 200 lines', () => {
+		expect(() =>
+			quotationBodySchema.parse({ customerId: CUSTOMER, title: 'X', validUntil: '2099-12-31', lines: [{ itemType: 'product', itemId: ITEM, quantity: 1 }] }),
+		).toThrow();
+		expect(() => body({ sections: [] })).toThrow();
+		expect(() => body({ sections: [{ title: 'Kosong', items: [] }] })).toThrow();
+		expect(() => body({ lines: [custom('X', '1', 1, { note: 'x'.repeat(201) })] })).toThrow();
+		expect(body({ lines: [custom('X', '1', 1, { note: '  ' })] }).sections[0]!.items[0]!.note).toBeNull();
+		const many = Array.from({ length: 101 }, (_, i) => custom(`L${i}`, '1', 1));
+		expect(() => body({ sections: [{ title: 'A', items: many }, { title: 'B', items: many }] })).toThrow();
+	});
+
+	test('a revision copies the sections, titles, lines and notes', async () => {
+		const created = await service.create(sales, body({ sections: parkingSections, netDiscountRateBps: 500 }));
+		await service.submit(sales, created.id);
+		const revision = await service.revise(sales, created.id);
+		const [before, after] = await Promise.all([service.get(manager, created.id), service.get(sales, revision.id)]);
+		const shape = (detail: typeof before) =>
+			detail.sections.map((section) => ({
+				title: section.title,
+				total: section.total,
+				items: section.items.map(({ name, note, lineTotal }) => ({ name, note, lineTotal })),
+			}));
+		expect(shape(after)).toEqual(shape(before));
+		expect(after.sections[0]!.id).not.toBe(before.sections[0]!.id);
+		expect(after.netDiscountRateBps).toBe(500);
+		expect(after.netDiscountAmount).toBe(170_00);
+	});
+
+	test('copySections strips row columns and keeps each line under its section', () => {
+		const sections = [
+			{ id: 's1', quotationId: 'q', title: 'A', sortOrder: 0 },
+			{ id: 's2', quotationId: 'q', title: 'B', sortOrder: 1 },
+		] as TQuotationSectionSelect[];
+		const items = [
+			{ id: 'i1', quotationId: 'q', sectionId: 's2', sortOrder: 1, name: 'Dua', note: null },
+			{ id: 'i0', quotationId: 'q', sectionId: 's1', sortOrder: 0, name: 'Satu', note: 'optional' },
+		] as unknown as TQuotationItemSelect[];
+		expect(copySections(sections, items)).toEqual([
+			{ title: 'A', items: [{ name: 'Satu', note: 'optional' }] },
+			{ title: 'B', items: [{ name: 'Dua', note: null }] },
+		] as never);
 	});
 });

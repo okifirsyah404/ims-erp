@@ -19,6 +19,9 @@ COPY packages/common/package.json packages/common/
 # Same for @ims-erp/locales: bun.lock lists it as a web-admin workspace dep, so
 # a frozen install fails outright unless the manifest is on disk.
 COPY packages/locales/package.json packages/locales/
+# @ims-erp/map (shared address map/picker, Leaflet) is a web-admin workspace
+# dep too; without its manifest the frozen install fails.
+COPY packages/map/package.json packages/map/
 COPY apps/web-admin/package.json apps/web-admin/
 RUN --mount=type=cache,target=/root/.bun/install/cache \
 	bun install --frozen-lockfile --ignore-scripts
@@ -39,6 +42,8 @@ RUN bun run --cwd packages/common build
 # it to ../../packages/locales/src/index.ts and src/i18n imports `en`/`id` at
 # runtime, so vite needs the sources present.
 COPY packages/locales/ packages/locales/
+# @ims-erp/map is source-only (exports ./src/components/*.tsx); vite bundles it.
+COPY packages/map/ packages/map/
 COPY apps/web-admin/ apps/web-admin/
 # Layout /app/apps/web-admin + /app/packages/ui keeps the tsconfig path
 # aliases (@ims-erp/ui/*, @workspace/ui/* -> ../../packages/ui/src/*) valid.

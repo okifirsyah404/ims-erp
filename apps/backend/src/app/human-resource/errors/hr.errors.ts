@@ -56,7 +56,6 @@ export class HrNotFoundError extends AppError {
 			| 'leaveType'
 			| 'leave'
 			| 'overtime'
-			| 'task'
 			| 'salary'
 			| 'attendance'
 			| 'schedule'
@@ -76,7 +75,6 @@ export class HrNotFoundError extends AppError {
 			leaveType: 'Leave type not found',
 			leave: 'Leave request not found',
 			overtime: 'Overtime record not found',
-			task: 'Task not found',
 			salary: 'Salary summary not found',
 		};
 		super(404, `hr.notFound.${kind}` as const, messages[kind]);

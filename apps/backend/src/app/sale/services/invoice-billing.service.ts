@@ -1,4 +1,6 @@
 import { SALE_NUMBERING_SERVICE_TOKEN } from '../constants/di';
+import { EXPORTED_PROJECT_SERVICE_TOKEN } from '@app/project/constants/di';
+import type { ExportedProjectService, TProjectBadge } from '@app/project/services/exported-project.service';
 import type { SaleNumberingService } from './sale-numbering.service';
 import { COMPANY_SERVICE_TOKEN } from '@app/company';
 import type { CompanyService } from '@app/company';
@@ -72,6 +74,8 @@ export type TScheduleRow = Pick<TInvoiceSelect, 'id' | 'code' | 'description' | 
 /** The invoice page and print: the invoice, its receipts, the order and its billing schedule. */
 export type TInvoiceDetail = TInvoiceSelect & {
 	receipts: TReceiptView[];
+	/** DB-3-6: the project of the invoice (stamped at issue) or of its order. */
+	project: TProjectBadge | null;
 	order:
 		| (Pick<
 				TOrderSelect,
@@ -136,6 +140,9 @@ export class InvoiceBillingService {
 		@inject(DOCUMENT_SERVICE_TOKEN) private readonly documents: Pick<DocumentService, 'voidBySource'>,
 		@inject(DEFERRED_REVENUE_PORT_TOKEN)
 		private readonly deferredRevenue: Pick<IDeferredRevenuePort, 'cancelForInvoice'>,
+		/** DB-3-6: the project badge of the invoice; optional for older unit tests. */
+		@inject(EXPORTED_PROJECT_SERVICE_TOKEN)
+		private readonly projects?: Pick<ExportedProjectService, 'badge'>,
 	) {}
 
 	/** Billing state of an order, for the order page and the invoice form. */
@@ -250,13 +257,16 @@ export class InvoiceBillingService {
 		const invoice = await this.invoices.findById(ctx.organizationId, id);
 		if (!invoice) throw new InvoiceNotFoundError();
 		const receipts = (await this.invoices.listReceipts(ctx.organizationId, id)).map(toReceiptView);
-		if (!invoice.orderId) return { ...invoice, receipts, order: null };
+		const badge = (projectId: string | null | undefined) => (this.projects ? this.projects.badge(projectId) : Promise.resolve(null));
+		if (!invoice.orderId) return { ...invoice, receipts, order: null, project: await badge(invoice.projectId) };
 		const [found, siblings] = await Promise.all([this.orders.getOrderForPrint(invoice.orderId), this.invoices.listByOrder(invoice.orderId)]);
+		const project = await badge(invoice.projectId ?? found?.order.projectId);
 		const terms = siblings.filter((sibling) => live(sibling) && sibling.status !== 'draft');
 		const payments = await Promise.all(terms.map((term) => this.invoices.listReceipts(term.organizationId ?? ctx.organizationId, term.id)));
 		return {
 			...invoice,
 			receipts,
+			project,
 			order: found
 				? {
 						id: found.order.id,

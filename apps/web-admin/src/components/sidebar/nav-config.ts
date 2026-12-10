@@ -22,7 +22,6 @@ import {
 	Scale,
 	ScrollText,
 	Settings,
-	ShieldCheck,
 	Ticket,
 	Toolbox,
 	Truck,
@@ -42,9 +41,9 @@ import type { SidebarItem } from './sidebar-item';
  * @remarks
  * Section order is the product's own order, not the M-numbering: Dashboard,
  * CRM & Sales, Finance, Projects, Inventory, Human Resource, Documents,
- * Reports, Integrations, Administration, Settings. Subscription & Licensing
- * (M03) is a leaf inside Projects because it belongs to the same customer
- * engagement. The per-block `M0x —` comments keep the module trace.
+ * Reports, Integrations, Administration, Settings. Licence contracts (M03)
+ * and the warranty certificate live in the project detail (WA-3-1); the
+ * licence application master is a Settings leaf. The per-block `M0x —` comments keep the module trace.
  *
  * Visibility is declared per item (see `filterNav`):
  * - `permission`: shown when the active organization holds it.
@@ -330,8 +329,9 @@ export const navSections: {
 		],
 	},
 
-	// M07 — Projects, with Subscription & Licensing (M03) as a leaf: same
-	// customer engagement, so it sits next to Projects/Tickets/Warranty.
+	// M07 — Projects and Tickets only (WA-3-1): the warranty certificate and the
+	// licence contracts (M03) live inside the project detail; the licence
+	// application master is a Settings leaf.
 	{
 		labelKey: 'section.projects',
 		items: [
@@ -346,36 +346,6 @@ export const navSections: {
 				url: '/tickets',
 				icon: Ticket,
 				permission: 'service_ticket.read',
-			},
-			{
-				titleKey: 'item.warranty',
-				url: '/warranties',
-				icon: ShieldCheck,
-				permission: 'project.read',
-			},
-			{
-				titleKey: 'item.subscription',
-				url: '/subscription',
-				icon: KeyRound,
-				items: [
-					// The contract list had no menu entry (only dashboard links).
-					{
-						titleKey: 'item.licenseContracts',
-						url: '/subscription',
-						permission: 'license.read',
-					},
-					{
-						titleKey: 'item.licenseApplications',
-						url: '/subscription/applications',
-						permission: 'license.read',
-					},
-					{
-						titleKey: 'item.activations',
-						url: '/subscription/activations',
-						// The event log is read with `license:read` on the backend.
-						permission: 'license.read',
-					},
-				],
 			},
 		],
 	},
@@ -428,17 +398,7 @@ export const navSections: {
 						url: '/inventory/stock',
 						permission: 'stock.read',
 					},
-					// B-29 (KF-G1): manual receipt and issue (project material, own use).
-					{
-						titleKey: 'item.stockReceive',
-						url: '/inventory/stock/receive',
-						permission: 'stock.receive',
-					},
-					{
-						titleKey: 'item.stockIssue',
-						url: '/inventory/stock/issue',
-						permission: 'stock.issue',
-					},
+					// WA-8-8 / WA-8-9: manual receipt and issue are dialogs on the Stock page.
 					{
 						titleKey: 'item.stockAdjustments',
 						url: '/inventory/stock/adjustments',
@@ -794,6 +754,14 @@ export const navSections: {
 				icon: Plane,
 				permission: 'travel_setting.read',
 				hintKey: 'hint.travelSettings',
+			},
+			// WA-3-1: the applications licences are sold for (company-wide master
+			// data); contracts themselves live in the project detail.
+			{
+				titleKey: 'item.licenseApplications',
+				url: '/settings/license-applications',
+				icon: KeyRound,
+				permission: 'license.read',
 			},
 		],
 	},

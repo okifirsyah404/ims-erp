@@ -4,6 +4,7 @@ import { CustomerTaxIdTakenError } from '../../src/app/customer/errors/customer.
 import { EmployeeService } from '../../src/app/human-resource/services/employee.service';
 import { AdjustmentService } from '../../src/app/inventory/services/adjustment.service';
 import { ProductService } from '../../src/app/product/services/product.service';
+import { ProductSerialTakenError } from '../../src/app/product/errors/product.errors';
 import { SupplierService } from '../../src/app/supplier/services/supplier.service';
 import { SupplierTaxIdTakenError } from '../../src/app/supplier/errors/supplier.errors';
 import { ImportFileError } from '../../src/shared/import';
@@ -102,9 +103,10 @@ describe('suppliers (L-12-D)', () => {
 	});
 });
 
-describe('products (L-12-D)', () => {
-	test('prices in rupiah, kinds and yes/no words, SKU checks', async () => {
+describe('products (L-12-D, BE-9-1)', () => {
+	function setup() {
 		const created: Record<string, unknown>[] = [];
+		const units: Array<{ productId: unknown; serialNumber: string; storageWarehouseId: string }> = [];
 		const audit: unknown[] = [];
 		const service = bare(ProductService.prototype, {
 			products: {
@@ -115,32 +117,69 @@ describe('products (L-12-D)', () => {
 					return row;
 				},
 			},
+			units: {
+				assertNewUnit: async (unit: { serialNumber: string }) => {
+					if (unit.serialNumber === 'SN-TAKEN') throw new ProductSerialTakenError();
+				},
+				createUnit: async (model: { id: string }, unit: { serialNumber: string; storageWarehouseId: string }) => {
+					units.push({ productId: model.id, ...unit });
+					return { id: `u${units.length}` };
+				},
+			},
+			warehouses: {
+				warehousesByCode: async () =>
+					new Map([
+						['GDG-UTAMA', { id: 'w1', name: 'Utama', isActive: true }],
+						['GDG-TUTUP', { id: 'w9', name: 'Tutup', isActive: false }],
+					]),
+			},
 			numbering: { next: async (type: string) => `${type}-1` },
 			audit: { record: async (entry: unknown) => void audit.push(entry) },
 			transactions: runner,
 		});
-		const header = 'sku,nama,jenis,satuan,merek,harga_jual,harga_beli,stok_dilacak,berserial,garansi_bulan,deskripsi';
+		return { service, created, units, audit };
+	}
+	const header = 'sku,nama,satuan,merek,harga_jual,harga_beli,garansi_bulan,deskripsi,nomor_seri,gudang';
+
+	test('row errors: SKU taken, rupiah amounts, unit label, warehouse, duplicate and taken serials', async () => {
+		const { service, created } = setup();
 		const bad = await service.importProducts('org', { userId: 'u1' }, csv([
 			header,
-			'OLD-1,Lama,barang,unit,,0,0,,,,',
-			'KTR-1,Kontroler,alat,unit,,abc,0,,,,',
-			'KTR-2,Kabel,material,meter,,0,0,,,,',
-			'KTR-3,Sensor,komponen,pcs,,0,0,tidak,ya,,',
-			'KTR-4,Sensor,komponen,pcs,,0,0,mungkin,,,',
+			'OLD-1,Lama,unit,,0,0,,,,',
+			'KTR-1,Kontroler,unit,,abc,0,,,,',
+			'KTR-2,Kabel,ember,,0,0,,,,',
+			'KTR-3,Sensor,pcs,,0,0,,,SN-1,GDG-TUTUP',
+			'KTR-3,,,,,,,,SN-2,GDG-UTAMA',
+			'KTR-3,,,,,,,,SN-2,GDG-UTAMA',
+			'KTR-4,Sensor,pcs,,0,0,,,SN-TAKEN,GDG-UTAMA',
 		]));
 		expect(bad.errors.map((error) => [error.row, error.code])).toEqual([
 			[2, 'skuTaken'],
 			[3, 'amountInvalid'],
-			[3, 'kindInvalid'],
 			[4, 'unitInvalid'],
-			[5, 'serialNeedsStock'],
-			[6, 'yesNoInvalid'],
+			[5, 'warehouseUnknown'],
+			[7, 'duplicate'],
+			[8, 'serialTaken'],
 		]);
 		expect(created).toHaveLength(0);
-		const good = await service.importProducts('org', { userId: 'u1' }, csv([header, 'KTR-1,Kontroler,barang,unit,Entragate,"2.500.000","1.800.000",ya,tidak,12,']));
-		expect(good.imported).toBe(1);
-		expect(created[0]).toMatchObject({ sku: 'KTR-1', productKind: 'product', sellingPrice: 250_000_000, purchasePrice: 180_000_000, organizationId: 'org', code: 'item_product-1' });
-		expect(audit).toHaveLength(1);
+	});
+
+	test('rows sharing a SKU are one model; each serial becomes a unit in its warehouse', async () => {
+		const { service, created, units, audit } = setup();
+		const good = await service.importProducts('org', { userId: 'u1' }, csv([
+			header,
+			'KTR-1,Kontroler,unit,Entragate,"2.500.000","1.800.000",12,,SN-1,GDG-UTAMA',
+			'KTR-1,,,,,,,,SN-2,gdg-utama',
+			'KTR-2,Panel,unit,,0,0,,,,',
+		]));
+		expect(good.imported).toBe(2);
+		expect(created[0]).toMatchObject({ sku: 'KTR-1', sellingPrice: 250_000_000, purchasePrice: 180_000_000, organizationId: 'org', code: 'item_product-1' });
+		expect(created[0]).not.toHaveProperty('productKind');
+		expect(units).toEqual([
+			{ productId: 'p1', serialNumber: 'SN-1', storageWarehouseId: 'w1' },
+			{ productId: 'p1', serialNumber: 'SN-2', storageWarehouseId: 'w1' },
+		]);
+		expect(audit).toHaveLength(2);
 	});
 });
 
@@ -159,10 +198,17 @@ describe('opening stock (L-12-D)', () => {
 				productsBySku: async () =>
 					new Map([
 						['ktr-1', { id: 'p1', isStockTracked: true, isSerialized: false }],
-						['cam-1', { id: 'p2', isStockTracked: true, isSerialized: true }],
+						['cam-1', { id: 'p2', isStockTracked: true, isSerialized: true, productKind: 'product' }],
 						['jasa-1', { id: 'p3', isStockTracked: false, isSerialized: false }],
+						['mat-1', { id: 'p4', isStockTracked: true, isSerialized: false }],
 					]),
 			},
+			// BE-9-2: material p4 is limited to warehouse w2.
+			stockService: {
+				materialStorableIn: async (productId: string, warehouseId: string) => productId !== 'p4' || warehouseId === 'w2',
+			},
+			// ERP-0320: SN-TAKEN is already used by a live unit.
+			serials: { serialsTaken: async (_itemId: string, serials: string[]) => serials.filter((serial) => serial === 'SN-TAKEN') },
 		});
 		service.create = (async (_org: string, data: Record<string, unknown>) => {
 			drafts.push(data);
@@ -178,7 +224,7 @@ describe('opening stock (L-12-D)', () => {
 		const linked: string[] = [];
 		const result = await service.importOpeningStock('org', csv([header, 'GDG-UTAMA,KTR-1,10,"1.800.000",awal']), actor, {
 			withCost: true,
-			assertLinked: async (id) => void linked.push(id),
+			assertWarehouseLive: async (id) => void linked.push(id),
 		});
 		expect(result).toMatchObject({ imported: 1, errors: [], adjustmentId: 'adj-1', adjustmentCode: 'ADJ-1' });
 		expect(linked).toEqual(['w1']);
@@ -186,8 +232,48 @@ describe('opening stock (L-12-D)', () => {
 			warehouseId: 'w1',
 			adjustmentType: 'recount',
 			reasonCode: 'opening_stock',
-			lines: [{ productId: 'p1', quantityAfter: '10.000', unitCost: 180_000_000, note: 'awal' }],
+			lines: [{ itemType: 'material', itemId: 'p1', quantityAfter: '10.000', unitCost: 180_000_000, note: 'awal' }],
 		});
+	});
+
+	test('ERP-0320: a serialized item is one row per unit; the rows become one line adding the serials', async () => {
+		const { service, drafts } = setup();
+		const result = await service.importOpeningStock(
+			'org',
+			csv(['gudang,sku,jumlah,harga_beli,catatan,serial', 'GDG-UTAMA,CAM-1,1,2500000,,SN-1', 'GDG-UTAMA,CAM-1,,2500000,,SN-2']),
+			actor,
+			{ withCost: true, assertWarehouseLive: async () => {} },
+		);
+		expect(result).toMatchObject({ imported: 1, errors: [] });
+		expect(drafts[0]).toMatchObject({
+			lines: [{ itemType: 'product', itemId: 'p2', addedSerialNumbers: ['SN-1', 'SN-2'], unitCost: 250_000_000 }],
+		});
+	});
+
+	test('ERP-0320: per-unit rows refuse a repeated or used serial, a quantity other than 1, mixed costs and a serial on a material', async () => {
+		const { service, drafts } = setup();
+		const result = await service.importOpeningStock(
+			'org',
+			csv([
+				'gudang,sku,jumlah,harga_beli,catatan,serial',
+				'GDG-UTAMA,CAM-1,1,100,,SN-1',
+				'GDG-UTAMA,CAM-1,1,100,,SN-1',
+				'GDG-UTAMA,CAM-1,2,100,,SN-3',
+				'GDG-UTAMA,CAM-1,1,200,,SN-4',
+				'GDG-UTAMA,CAM-1,1,100,,SN-TAKEN',
+				'GDG-UTAMA,KTR-1,5,,,SN-9',
+			]),
+			actor,
+			{ withCost: true, assertWarehouseLive: async () => {} },
+		);
+		expect(result.errors.map((error) => [error.row, error.code])).toEqual([
+			[3, 'duplicate'],
+			[4, 'quantityInvalid'],
+			[5, 'amountInvalid'],
+			[6, 'serialTaken'],
+			[7, 'serialNotAllowed'],
+		]);
+		expect(drafts).toHaveLength(0);
 	});
 
 	test('unknown, serialized, untracked and mixed warehouses are row errors; no draft', async () => {
@@ -196,7 +282,7 @@ describe('opening stock (L-12-D)', () => {
 			'org',
 			csv([header, 'GDG-UTAMA,KTR-1,5,,', 'GDG-2,KTR-1,5,,', 'GDG-UTAMA,CAM-1,1,,', 'GDG-UTAMA,JASA-1,1,,', 'GDG-X,NOPE,0,,']),
 			actor,
-			{ withCost: false, assertLinked: async () => {} },
+			{ withCost: false, assertWarehouseLive: async () => {} },
 		);
 		expect(result.errors.map((error) => [error.row, error.code])).toEqual([
 			[3, 'warehouseMixed'],
@@ -208,6 +294,50 @@ describe('opening stock (L-12-D)', () => {
 			[6, 'quantityInvalid'],
 		]);
 		expect(drafts).toHaveLength(0);
+	});
+});
+
+describe('opening stock — material storage warehouse (BE-9-2)', () => {
+	const header = 'gudang,sku,jumlah,harga_beli,catatan';
+	const actor = { actorUserId: 'u1', roles: ['owner'] };
+	const make = () => {
+		const drafts: Record<string, unknown>[] = [];
+		const service = bare(AdjustmentService.prototype, {
+			warehouses: {
+				warehousesByCode: async () =>
+					new Map([
+						['GDG-UTAMA', { id: 'w1', name: 'Utama', isActive: true }],
+						['GDG-2', { id: 'w2', name: 'Kedua', isActive: true }],
+					]),
+			},
+			products: { productsBySku: async () => new Map([['mat-1', { id: 'p4', isStockTracked: true, isSerialized: false }]]) },
+			stockService: { materialStorableIn: async (_productId: string, warehouseId: string) => warehouseId === 'w2' },
+		});
+		service.create = (async (_org: string, data: Record<string, unknown>) => {
+			drafts.push(data);
+			return { adjustment: { id: 'adj-1', code: 'ADJ-1' }, lines: [] };
+		}) as never;
+		return { service, drafts };
+	};
+
+	test('a material limited to another warehouse is a row error; no draft', async () => {
+		const { service, drafts } = make();
+		const result = await service.importOpeningStock('org', csv([header, 'GDG-UTAMA,MAT-1,5,,']), actor, {
+			withCost: false,
+			assertWarehouseLive: async () => {},
+		});
+		expect(result.errors.map((error) => [error.row, error.code])).toEqual([[2, 'storageWarehouseMismatch']]);
+		expect(drafts).toHaveLength(0);
+	});
+
+	test('the same material into its storage warehouse imports', async () => {
+		const { service, drafts } = make();
+		const result = await service.importOpeningStock('org', csv([header, 'GDG-2,MAT-1,5,,']), actor, {
+			withCost: false,
+			assertWarehouseLive: async () => {},
+		});
+		expect(result.imported).toBe(1);
+		expect(drafts).toHaveLength(1);
 	});
 });
 

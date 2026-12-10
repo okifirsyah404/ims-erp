@@ -517,7 +517,11 @@ segments, interactions and credit limits no longer exist as tables.
 |---|---|
 | product | the SKU master (`inventory.products`), `product_kind` = product, component or material. Services are neither stocked nor serialized. The website listing columns are part of the product row (`is_published`, `slug`). |
 | product category | one-level category, company-wide (`inventory.product_categories`). |
-| item serial | a serialized **product** unit tracked by serial number (`inventory.item_serials`). |
+| item serial | a serialized **product** unit tracked by serial number (`inventory.item_serials`). Superseded by the unit tables below (ADR-0036); dropped in phase I3. |
+| product model / component model / material | the three per-kind catalogs (ADR-0036, ERP-0315): `product.product_models`, `inventory.component_models`, `inventory.materials`. SKU on the catalog; no kind column. Products and components are counted by their units, materials by quantity (`inventory.stocks.material_id`). |
+| product unit / component unit | one real, serialized item (`product.product_units`, `inventory.component_units`): serial number, status, `storage_warehouse_id` (the warehouse it is in now; empty when it is not in a warehouse), warranties. Never a quantity. |
+| installed component | a component unit installed in a product unit, with install and removal history (`product.installed_components`). |
+| component / material category | one-level, company-wide category lists of the inventory catalogs (`inventory.component_categories`, `inventory.material_categories`); product categories stay in `product.product_categories`. |
 | item | one physical unit (tool, vehicle, equipment) with its own status (`inventory.items`); quantity is always 1. A physical tool is an item, not a product. |
 | movement | the authoritative append-only ledger of every quantity change (`inventory.movements`, was `stock_movements`). |
 | stock | the balance projection derived from the movements (`inventory.stocks`, was `stock_balances`). |

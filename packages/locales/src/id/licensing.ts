@@ -2,17 +2,8 @@ import type en from '../en/licensing';
 
 /** M03 langganan & lisensi (tahap 1: register lisensi). */
 const licensing: Record<keyof typeof en, string> = {
-	'contracts.title': 'Kontrak lisensi',
-	'contracts.description': 'Lisensi milik setiap pelanggan, masa berlakunya, dan kuncinya. Penagihan lewat SPH → SO → invoice.',
 	'contracts.new': 'Kontrak baru',
 	'contracts.edit': 'Ubah kontrak',
-	'contracts.search': 'Cari kode, pelanggan, aplikasi, atau kunci',
-	'contracts.allStatuses': 'Semua status',
-	'contracts.renewalFilter': 'Perpanjangan',
-	'contracts.allContracts': 'Semua kontrak',
-	'contracts.dueOnly': 'Jatuh tempo perpanjangan ({{days}} hari)',
-	'contracts.empty': 'Belum ada kontrak lisensi.',
-	'contracts.back': '← Kontrak lisensi',
 	'contracts.created': 'Kontrak disimpan sebagai draf',
 	'contracts.saved': 'Kontrak disimpan',
 	'contracts.submit': 'Simpan draf',
@@ -37,7 +28,6 @@ const licensing: Record<keyof typeof en, string> = {
 	'field.description': 'Deskripsi',
 	'field.name': 'Nama',
 
-	'pick.customer': 'Pilih pelanggan',
 	'pick.application': 'Pilih aplikasi',
 	'pick.noOrder': 'Tanpa sales order',
 
@@ -134,12 +124,9 @@ const licensing: Record<keyof typeof en, string> = {
 
 	'events.title': 'Log aktivitas',
 	'events.empty': 'Belum ada aktivitas.',
-	'events.pageTitle': 'Validasi & Aktivasi',
-	'events.pageDescription': 'Setiap panggilan dari aplikasi (validasi, aktivasi, deaktivasi) dan setiap tindakan staf. Lisensi yang sudah berakhir masih berjalan {{days}} hari dengan peringatan, lalu ditolak.',
 	'events.at': 'Waktu',
 	'events.type': 'Kejadian',
 	'events.result': 'Hasil',
-	'events.contract': 'Kontrak',
 	'events.source': 'Oleh',
 	'events.detail': 'Rincian',
 	'events.byApplication': 'Aplikasi',
@@ -165,7 +152,11 @@ const licensing: Record<keyof typeof en, string> = {
 	'result.not_activated': 'Belum diaktivasi',
 	'result.scheduled': 'Terjadwal',
 
-	'field.salesOrderHint': 'Pilih pelanggan terlebih dahulu.',
+	'field.salesOrderHint': 'Salah satu pesanan proyek; bawaannya pesanan yang membuat proyek.',
+	'contracts.backToProject': '← Kembali ke proyek',
+	'field.customerFromProject': 'Diambil dari proyek.',
+	'field.seats': 'Kursi',
+	'field.seatsValue': '{{used}} / {{max}}',
 };
 
 export default licensing;

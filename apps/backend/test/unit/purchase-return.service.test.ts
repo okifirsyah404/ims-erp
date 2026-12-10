@@ -39,7 +39,7 @@ const receiptLine = (id: string, productId: string, quantity: string, unitCost: 
 		id,
 		goodsReceiptId: RECEIPT,
 		purchaseOrderItemId: `${id}-po`,
-		productId,
+		itemId: productId,
 		sku: productId === CABLE ? 'CBL' : 'RDR',
 		name: productId === CABLE ? 'Cable' : 'Reader',
 		unit: 'pcs',
@@ -101,6 +101,7 @@ class FakeReturns implements IPurchaseReturnRepository {
 		const row = this.rows.find((r) => r.id === id);
 		return row && row.status === 'approved' ? row : null;
 	}
+	async recordUnits() {}
 	async setMovement(productId: string, movementId: string) {
 		for (const row of this.rows) for (const item of row.items) if (item.id === productId) item.movementId = movementId;
 	}
@@ -157,8 +158,8 @@ beforeEach(() => {
 			},
 		},
 		{
-			async postMovement(input: { movementType: string; quantity: string; warehouseId: string; productId: string }) {
-				movements.push({ movementType: input.movementType, quantity: input.quantity, warehouseId: input.warehouseId, productId: input.productId });
+			async postMovement(input: { movementType: string; quantity: string; warehouseId: string; itemId: string }) {
+				movements.push({ movementType: input.movementType, quantity: input.quantity, warehouseId: input.warehouseId, productId: input.itemId });
 				return { movement: { id: crypto.randomUUID() } } as never;
 			},
 		},
@@ -175,7 +176,8 @@ beforeEach(() => {
 			async returnUnits(_itemId: string, serials: readonly string[]) {
 				const ok = serials.filter((serial) => inStock.includes(serial));
 				returnedUnits.push(...ok);
-				return serials.filter((serial) => !ok.includes(serial));
+				const units = ok.map((serialNumber) => ({ productUnitId: `pu-${serialNumber}`, componentUnitId: null, serialNumber, unitCost: 1_000 }));
+				return { missing: serials.filter((serial) => !ok.includes(serial)), units };
 			},
 		},
 		{

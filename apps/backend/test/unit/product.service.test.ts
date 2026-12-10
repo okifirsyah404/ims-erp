@@ -1,22 +1,24 @@
 /**
- * Product master service tests (ADR-0026: the master lives in `product`).
+ * Product model service tests (ADR-0036: `product.product_models`, BE-9-1).
  *
  * @remarks
- * The serial units moved to `inventory`'s `SerialUnitService`, so this file
- * covers what `ProductService` still owns: the shape rules, SKU uniqueness
- * (through the module's export facade), category assignment, code allocation
- * and the archive guard (`countUnits` through the facade).
+ * Covers what `ProductService` owns: SKU uniqueness (through the module's
+ * export facade), category assignment, code allocation, create with a first
+ * unit, and the archive guard (live units through `ProductUnitService`).
  */
 import { describe, expect, test } from 'bun:test';
 import { ProductService } from '../../src/app/product/services/product.service';
 import { ExportedProductService } from '../../src/app/product/services/exported-product.service';
+import type { ProductUnitService, TNewUnitInput } from '../../src/app/product/services/product-unit.service';
+import type { TProductInventoryPort } from '../../src/app/product/contracts/product-counts.port';
 import { AuditWriterDouble } from '../helpers/audit-writer-double';
 import {
 	ProductCategoryUnavailableError,
 	ProductHasSerialsError,
 	ProductNotFoundError,
-	ProductSkuTakenError,
 	ProductRuleViolationError,
+	ProductSerialTakenError,
+	ProductSkuTakenError,
 } from '../../src/app/product/errors/product.errors';
 import type {
 	IProductRepository,
@@ -24,30 +26,27 @@ import type {
 } from '../../src/app/product/contracts/product.repository.interface';
 import type {
 	TProductCategorySelect,
-	TProductSelect,
+	TProductModelSelect,
+	TProductUnitSelect,
 } from '@drizzle/schemas/product.schema';
 
-/** Minimal in-memory stand-in for the product repository. */
+const WAREHOUSE = '01920000-0000-7000-8000-0000000000aa';
 
-function makeItem(overrides: Partial<TProductSelect> = {}): TProductSelect {
+function makeItem(overrides: Partial<TProductModelSelect> = {}): TProductModelSelect {
 	return {
 		id: '01920000-0000-7000-8000-000000000001',
 		organizationId: 'org-a',
 		code: 'PRD-00001',
 		sku: 'CTRL-01',
-		serialNumber: null,
 		name: 'Door controller',
 		description: null,
-		productKind: 'product',
 		productCategoryId: null,
 		brand: null,
 		specification: null,
 		isActive: true,
+		warrantyMonths: null,
 		createdBy: null,
 		unitLabel: 'pcs',
-		isSerialized: true,
-		isStockTracked: true,
-		minStockQty: '0.000',
 		barcode: null,
 		sellingPrice: 0,
 		purchasePrice: 0,
@@ -67,14 +66,14 @@ function makeItem(overrides: Partial<TProductSelect> = {}): TProductSelect {
 		updatedAt: null,
 		deletedAt: null,
 		...overrides,
-	} as TProductSelect;
+	} as TProductModelSelect;
 }
 
 type Harness = {
 	service: ProductService;
-	items: TProductSelect[];
-	/** Live serial units per product, as `inventory` would report them. */
-	unitCounts: Map<string, number>;
+	items: TProductModelSelect[];
+	/** First units the service asked the unit service to create. */
+	createdUnits: TNewUnitInput[];
 };
 
 /** Categories known to the fake category repository (ADR-0011). */
@@ -105,35 +104,31 @@ const categories = new Map<string, TProductCategorySelect>([
  * Builds a {@link ProductService} over simple in-memory arrays.
  *
  * @remarks
- * The service reads the shared checks (SKU free, category usable, unit count)
- * from its own module's export facade, so the harness wires the real facade
- * over the same fake repositories rather than stubbing the facade out: the
- * cross-module seam is part of what these tests exercise.
+ * The service reads the shared checks (SKU free, category usable) from its
+ * own module's export facade, so the harness wires the real facade over the
+ * same fake repositories. Units are a fake `ProductUnitService`: live counts
+ * per model, taken serial numbers, and the units it was asked to create.
  */
 function makeService(seed?: {
-	items?: TProductSelect[];
+	items?: TProductModelSelect[];
 	unitCounts?: Record<string, number>;
+	takenSerials?: string[];
 }): Harness {
 	const items = [...(seed?.items ?? [])];
 	const unitCounts = new Map(Object.entries(seed?.unitCounts ?? {}));
+	const taken = new Set(seed?.takenSerials ?? []);
+	const createdUnits: TNewUnitInput[] = [];
 
 	const productRepository: IProductRepository = {
 		ranges: async () => ({ maxSellingPrice: 0, maxStock: 0 }),
 		paginate: async (request) => ({
-			meta: {
-				page: request.page,
-				limit: request.limit,
-				total: items.length,
-				totalPages: 1,
-			},
-			data: items,
+			meta: { page: request.page, limit: request.limit, total: items.length, totalPages: 1 },
+			data: items.map((item) => ({ ...item, categoryName: null, unitsInStock: 0 })),
 		}),
-		findById: async (id) => items.find((item) => item.id === id) ?? null,
-		findActiveByIds: async (ids) =>
-			items.filter((item) => ids.includes(item.id) && item.isActive),
+		findById: async (id) => items.find((item) => item.id === id && item.deletedAt === null) ?? null,
+		findActiveByIds: async (ids) => items.filter((item) => ids.includes(item.id) && item.isActive),
 		findBySku: async (org, sku) =>
-			items.find((item) => item.organizationId === org && item.sku === sku) ??
-			null,
+			items.find((item) => item.organizationId === org && item.sku === sku && item.deletedAt === null) ?? null,
 		create: async (data, code) => {
 			const row = makeItem({ ...data, code, id: crypto.randomUUID() } as never);
 			items.push(row);
@@ -151,34 +146,18 @@ function makeService(seed?: {
 			row.deletedAt = new Date();
 			return row;
 		},
-		findNamesByIds: async (ids) =>
-			items
-				.filter((item) => ids.includes(item.id) && item.deletedAt === null)
-				.map((item) => ({
-					id: item.id,
-					name: item.name,
-					sku: item.sku,
-					unitLabel: item.unitLabel,
-					imageObjectKey: item.imageObjectKey,
-				})),
 		findByIds: async (ids) => items.filter((item) => ids.includes(item.id)),
-		productKinds: async (ids) =>
-			items
-				.filter((item) => ids.includes(item.id))
-				.map((item) => ({ id: item.id, productKind: item.productKind })),
 		searchByNameOrSku: async () => [],
 		listListed: async () => [],
 		listPublished: async () => [],
 		findBySlug: async () => null,
 		findPublishedBySlug: async () => null,
-		countUnits: async (productId) => unitCounts.get(productId) ?? 0,
 	};
 
 	const categoryRepository = {
 		list: async () => [...categories.values()],
 		findById: async (id: string) => categories.get(id) ?? null,
-		findBySlug: async (slug: string) =>
-			[...categories.values()].find((row) => row.slug === slug) ?? null,
+		findBySlug: async (slug: string) => [...categories.values()].find((row) => row.slug === slug) ?? null,
 		create: async () => {
 			throw new Error('not used here');
 		},
@@ -187,10 +166,26 @@ function makeService(seed?: {
 		countLiveProducts: async () => 0,
 	};
 
-	const exported = new ExportedProductService(productRepository, categoryRepository, {
-		// `inventory` owns the unit rows; this suites only needs the count.
-		countSerials: async (productId) => unitCounts.get(productId) ?? 0,
-	});
+	const inventory = { catalogItemsByIds: async () => [] } as unknown as TProductInventoryPort;
+	const exported = new ExportedProductService(productRepository, categoryRepository, inventory);
+
+	const units: Pick<ProductUnitService, 'assertNewUnit' | 'createUnit' | 'countLive'> = {
+		async assertNewUnit(input) {
+			if (taken.has(input.serialNumber)) throw new ProductSerialTakenError();
+		},
+		async createUnit(model, input) {
+			createdUnits.push(input);
+			return {
+				id: crypto.randomUUID(),
+				productModelId: model.id,
+				serialNumber: input.serialNumber,
+				status: 'in_stock',
+				storageWarehouseId: input.storageWarehouseId,
+				binId: input.binId ?? null,
+			} as TProductUnitSelect;
+		},
+		countLive: async (productModelId) => unitCounts.get(productModelId) ?? 0,
+	};
 
 	return {
 		service: new ProductService(
@@ -198,95 +193,74 @@ function makeService(seed?: {
 			exported,
 			new AuditWriterDouble(),
 			{ next: async (codeType) => `${codeType}-code` },
+			units,
 		),
 		items,
-		unitCounts,
+		createdUnits,
 	};
 }
 
-describe('ProductService — product shape rules', () => {
-	test('creates a valid product', async () => {
-		const { service, items } = makeService();
-		const created = await service.createProduct({
-			organizationId: 'org-a',
-			sku: 'CTRL-01',
-			name: 'Door controller',
-			productKind: 'product',
-			isSerialized: true,
-			isStockTracked: true,
-		} as TProductCreateData);
+const input = (overrides: Partial<TProductCreateData> = {}) =>
+	({ organizationId: 'org-a', sku: 'CTRL-01', name: 'Door controller', ...overrides }) as TProductCreateData;
+
+describe('ProductService — create (BE-9-1)', () => {
+	test('creates a product model with a PRD code and no unit', async () => {
+		const { service, items, createdUnits } = makeService();
+		const created = await service.createProduct(input());
 
 		expect(created.sku).toBe('CTRL-01');
-		// ERP-0043: the code comes from the numbering authority, per kind.
+		// ERP-0043: the code comes from the numbering authority (`item_product`).
 		expect(created.code).toBe('item_product-code');
+		expect(created.firstUnit).toBeNull();
 		expect(items).toHaveLength(1);
+		expect(createdUnits).toHaveLength(0);
 	});
 
-	test('rejects a serialized product that is not stock-tracked', async () => {
-		const { service } = makeService();
+	test('creates the first unit in the storage warehouse with the model', async () => {
+		const { service, createdUnits } = makeService();
+		const created = await service.createProduct({ ...input(), serialNumber: 'SN-1', storageWarehouseId: WAREHOUSE });
+
+		expect(createdUnits).toEqual([{ serialNumber: 'SN-1', storageWarehouseId: WAREHOUSE, binId: null }]);
+		expect(created.firstUnit).toMatchObject({ serialNumber: 'SN-1', status: 'in_stock', storageWarehouseId: WAREHOUSE });
+	});
+
+	test('a serial number without a storage warehouse is refused, and so is a warehouse without a serial', async () => {
+		const { service, items } = makeService();
+		await expect(service.createProduct({ ...input(), serialNumber: 'SN-1' })).rejects.toBeInstanceOf(ProductRuleViolationError);
+		await expect(service.createProduct({ ...input(), storageWarehouseId: WAREHOUSE })).rejects.toBeInstanceOf(ProductRuleViolationError);
+		expect(items).toHaveLength(0);
+	});
+
+	test('a serial number already used by a live unit is refused before anything is written', async () => {
+		const { service, items } = makeService({ takenSerials: ['SN-1'] });
 		await expect(
-			service.createProduct({
-				organizationId: 'org-a',
-				sku: 'CTRL-02',
-				name: 'Ghost controller',
-				productKind: 'product',
-				isSerialized: true,
-				isStockTracked: false,
-			} as TProductCreateData),
-		).rejects.toBeInstanceOf(ProductRuleViolationError);
+			service.createProduct({ ...input(), serialNumber: 'SN-1', storageWarehouseId: WAREHOUSE }),
+		).rejects.toBeInstanceOf(ProductSerialTakenError);
+		expect(items).toHaveLength(0);
 	});
 
 	test('rejects a duplicate SKU in the same tenant', async () => {
 		const { service } = makeService({ items: [makeItem()] });
-		await expect(
-			service.createProduct(makeItem() as unknown as TProductCreateData),
-		).rejects.toBeInstanceOf(ProductSkuTakenError);
+		await expect(service.createProduct(input())).rejects.toBeInstanceOf(ProductSkuTakenError);
 	});
 
 	test('allows the same SKU in a different tenant', async () => {
 		const { service } = makeService({ items: [makeItem()] });
-		const created = await service.createProduct({
-			organizationId: 'org-b',
-			sku: 'CTRL-01',
-			name: 'Door controller',
-			productKind: 'product',
-			isSerialized: true,
-			isStockTracked: true,
-		} as TProductCreateData);
+		const created = await service.createProduct(input({ organizationId: 'org-b' }));
 		expect(created.organizationId).toBe('org-b');
 	});
 
 	test('allows the same SKU for a global product and an org product', async () => {
 		// The partial-unique pair makes these distinct keys; `null` is not
 		// "equal to" any organization string.
-		const { service } = makeService({
-			items: [makeItem({ organizationId: null })],
-		});
-		const created = await service.createProduct({
-			organizationId: 'org-a',
-			sku: 'CTRL-01',
-			name: 'Door controller',
-			productKind: 'product',
-			isSerialized: true,
-			isStockTracked: true,
-		} as TProductCreateData);
+		const { service } = makeService({ items: [makeItem({ organizationId: null })] });
+		const created = await service.createProduct(input());
 		expect(created.organizationId).toBe('org-a');
 	});
 
 	test('rejects a second global product with the same SKU', async () => {
-		const { service } = makeService({
-			items: [makeItem({ organizationId: null })],
-		});
-		await expect(
-			service.createProduct({
-				organizationId: null,
-				sku: 'CTRL-01',
-				name: 'Door controller',
-				productKind: 'product',
-				isSerialized: true,
-				isStockTracked: true,
-			} as TProductCreateData),
-		).rejects.toBeInstanceOf(ProductSkuTakenError);
+		const { service } = makeService({ items: [makeItem({ organizationId: null })] });
+		await expect(service.createProduct(input({ organizationId: null }))).rejects.toBeInstanceOf(ProductSkuTakenError);
 	});
 });
 
@@ -294,45 +268,15 @@ describe('ProductService — reads', () => {
 	test('getProduct returns the row and throws not-found when absent', async () => {
 		const { service, items } = makeService({ items: [makeItem()] });
 		expect((await service.getProduct(items[0]!.id)).id).toBe(items[0]!.id);
-		await expect(
-			service.getProduct('01920000-0000-7000-8000-00000000ffff'),
-		).rejects.toBeInstanceOf(ProductNotFoundError);
+		await expect(service.getProduct('01920000-0000-7000-8000-00000000ffff')).rejects.toBeInstanceOf(ProductNotFoundError);
 	});
 
 	test('getActiveProducts skips archived and inactive rows and de-duplicates ids', async () => {
 		const active = makeItem();
-		const inactive = makeItem({
-			id: '01920000-0000-7000-8000-000000000002',
-			sku: 'OFF',
-			isActive: false,
-		});
+		const inactive = makeItem({ id: '01920000-0000-7000-8000-000000000002', sku: 'OFF', isActive: false });
 		const { service } = makeService({ items: [active, inactive] });
 		const rows = await service.getActiveProducts([active.id, active.id, inactive.id]);
 		expect(rows.map((row) => row.id)).toEqual([active.id]);
-	});
-});
-
-describe('ProductService — serialization flag', () => {
-	test('refuses to flip isSerialized while the product has live units', async () => {
-		const seeded = makeItem({ isSerialized: true });
-		const { service } = makeService({ items: [seeded], unitCounts: { [seeded.id]: 3 } });
-		await expect(
-			service.updateProduct(seeded.id, { isSerialized: false }),
-		).rejects.toBeInstanceOf(ProductRuleViolationError);
-	});
-
-	test('allows flipping isSerialized when there are no units', async () => {
-		const seeded = makeItem({ isSerialized: true });
-		const { service } = makeService({ items: [seeded] });
-		const updated = await service.updateProduct(seeded.id, { isSerialized: false });
-		expect(updated.isSerialized).toBe(false);
-	});
-
-	test('re-sending the same isSerialized with units present is not a change', async () => {
-		const seeded = makeItem({ isSerialized: true });
-		const { service } = makeService({ items: [seeded], unitCounts: { [seeded.id]: 3 } });
-		const updated = await service.updateProduct(seeded.id, { isSerialized: true, name: 'Renamed' });
-		expect(updated.name).toBe('Renamed');
 	});
 });
 
@@ -345,20 +289,13 @@ describe('ProductService — archive', () => {
 
 	test('refuses to archive a product that still has live units', async () => {
 		const seeded = makeItem();
-		const { service, items } = makeService({
-			items: [seeded],
-			unitCounts: { [seeded.id]: 2 },
-		});
-		await expect(service.archiveProduct(items[0]!.id)).rejects.toBeInstanceOf(
-			ProductHasSerialsError,
-		);
+		const { service, items } = makeService({ items: [seeded], unitCounts: { [seeded.id]: 2 } });
+		await expect(service.archiveProduct(items[0]!.id)).rejects.toBeInstanceOf(ProductHasSerialsError);
 	});
 
 	test('throws not-found for an absent product', async () => {
 		const { service } = makeService();
-		await expect(
-			service.archiveProduct('01920000-0000-7000-8000-00000000ffff'),
-		).rejects.toBeInstanceOf(ProductNotFoundError);
+		await expect(service.archiveProduct('01920000-0000-7000-8000-00000000ffff')).rejects.toBeInstanceOf(ProductNotFoundError);
 	});
 });
 
@@ -366,10 +303,6 @@ describe('ProductService — categories (ADR-0011)', () => {
 	const base = {
 		organizationId: 'org-a',
 		name: 'Controller',
-		productKind: 'product',
-		isSerialized: false,
-		isStockTracked: true,
-		minStockQty: '0.000',
 		sellingPrice: 0,
 		purchasePrice: 0,
 		currencyCode: 'IDR',

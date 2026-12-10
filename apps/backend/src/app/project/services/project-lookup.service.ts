@@ -1,4 +1,6 @@
 import type { TProjectSelect } from '@drizzle/schemas/project.schema';
+import { SALES_FULFILMENT_SERVICE_TOKEN } from '@app/sale/constants/di';
+import type { SalesFulfilmentService } from '@app/sale/services/sales-fulfilment.service';
 import { inject, injectable } from 'tsyringe';
 import { LICENSING_REPOSITORY_TOKEN, PROJECT_REPOSITORY_TOKEN, SITE_ATTENDANCE_REPOSITORY_TOKEN } from '../constants/di';
 import type { ISiteAttendanceRepository } from '../contracts/site-attendance.repository.interface';
@@ -16,10 +18,11 @@ export class ProjectLookupService {
 	constructor(
 		@inject(PROJECT_REPOSITORY_TOKEN)
 		private readonly projects: Pick<IProjectRepository, 'findLiveBySalesOrder' | 'findById' | 'paginate'> &
+			Partial<Pick<IProjectRepository, 'findByIds'>> &
 			Partial<
 				Pick<
 					IProjectRepository,
-					'tasksDoneBy' | 'hasActiveTask' | 'hasTaskInProject' | 'activeTaskProjects' | 'addCost' | 'voidLaborCostsByJournal' | 'costTotal'
+					'addCost' | 'voidLaborCostsByJournal' | 'costTotal'
 				>
 			>,
 		/** ERP-0149: licence renewals for finance's cash forecast; optional for older tests. */
@@ -28,39 +31,28 @@ export class ProjectLookupService {
 		/** B-45: accepted site check-ins for the freelance pay recap; optional for older tests. */
 		@inject(SITE_ATTENDANCE_REPOSITORY_TOKEN)
 		private readonly siteAttendances?: Pick<ISiteAttendanceRepository, 'verifiedDays'>,
+		/**
+		 * DB-3-6: a renewal or add-on order joined a project its `order_id` does
+		 * not name; Sale's repository-only fulfilment contract knows the order's
+		 * `project_id`. Optional for older tests.
+		 */
+		@inject(SALES_FULFILMENT_SERVICE_TOKEN)
+		private readonly sales?: Pick<SalesFulfilmentService, 'getOrder'>,
 	) {}
 
-	/** B-44 (LK-4): project tasks each user marked done between two dates (HR work reports). */
-	tasksDoneBy(userIds: string[], from: string, to: string): Promise<{ userId: string; count: number }[]> {
-		return this.projects.tasksDoneBy ? this.projects.tasksDoneBy(userIds, from, to) : Promise.resolve([]);
-	}
-
 	/**
-	 * M09-7 (KL-10): whether the user has an open (`todo`/`in_progress`) task
-	 * in an active project, or in `projectId` when given. Finance asks before
-	 * an employee advance is requested or submitted. No caller visibility.
+	 * PK-10 / M09-7 (ADR-0035): which of these projects are live and `active`,
+	 * by code. HR (employee portal) and finance (advances) read the employee's
+	 * task projects from the task module and keep the active ones here. No
+	 * caller visibility.
 	 */
-	hasActiveTask(userId: string, projectId?: string | null): Promise<boolean> {
-		return this.projects.hasActiveTask ? this.projects.hasActiveTask(userId, projectId) : Promise.resolve(false);
-	}
-
-	/**
-	 * M09-19 (BP-1): whether the user holds a task (any status) in the
-	 * project. Finance asks before an employee files a travel claim, or
-	 * settles an advance that named no project; the trip may be over and the
-	 * task done by then. No caller visibility.
-	 */
-	hasTaskInProject(userId: string, projectId: string): Promise<boolean> {
-		return this.projects.hasTaskInProject ? this.projects.hasTaskInProject(userId, projectId) : Promise.resolve(false);
-	}
-
-	/**
-	 * PK-10 (KL 6.1, KL-10): the active projects where the user holds an open
-	 * task. The employee portal shows them as today's field work and opens the
-	 * advance menu when there is at least one. No caller visibility.
-	 */
-	activeTaskProjects(userId: string): Promise<Array<{ id: string; code: string; title: string }>> {
-		return this.projects.activeTaskProjects ? this.projects.activeTaskProjects(userId) : Promise.resolve([]);
+	async activeProjectsOf(ids: string[]): Promise<Array<{ id: string; code: string; title: string }>> {
+		if (ids.length === 0 || !this.projects.findByIds) return [];
+		const rows = await this.projects.findByIds([...new Set(ids)]);
+		return rows
+			.filter((row) => row.status === 'active')
+			.sort((a, b) => a.code.localeCompare(b.code))
+			.map((row) => ({ id: row.id, code: row.code, title: row.title }));
 	}
 
 	/**
@@ -174,12 +166,21 @@ export class ProjectLookupService {
 	}
 
 	async hasLiveProject(orderId: string): Promise<boolean> {
-		return !!(await this.projects.findLiveBySalesOrder(orderId));
+		return !!(await this.liveProjectOfOrder(orderId));
 	}
 
-	/** The live project of an order (After-Sales warranty check), or `null`. */
-	liveProjectOfOrder(orderId: string): Promise<TProjectSelect | null> {
-		return this.projects.findLiveBySalesOrder(orderId);
+	/**
+	 * The live project of an order (After-Sales warranty check, invoice and
+	 * stock tagging), or `null`: the project the order created, else (DB-3-6)
+	 * the project a renewal or add-on order joined.
+	 */
+	async liveProjectOfOrder(orderId: string): Promise<TProjectSelect | null> {
+		const created = await this.projects.findLiveBySalesOrder(orderId);
+		if (created || !this.sales) return created;
+		const order = await this.sales.getOrder(orderId);
+		if (!order?.projectId) return null;
+		const joined = await this.projects.findById(order.projectId);
+		return joined && joined.status !== 'cancelled' ? joined : null;
 	}
 
 	/** One project without caller visibility (After-Sales validates ticket links). */

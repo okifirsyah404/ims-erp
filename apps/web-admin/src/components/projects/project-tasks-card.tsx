@@ -21,26 +21,16 @@ import {
 import { useConfirm } from '@/components/confirm-dialog';
 import { toast } from '@/components/toast';
 import { formatBusinessDate } from '@/lib/format';
-import {
-	addTask,
-	PROJECT_STAGES,
-	projectStaffQueryOptions,
-	removeTask,
-	setTaskStatus,
-	TASK_STATUSES,
-	type TProjectDetail,
-	type TProjectStage,
-	type TProjectTask,
-	type TTaskStatus,
-	updateTask,
-	type TWorker,
-} from '@/lib/project-api';
+import { projectStaffQueryOptions, type TProjectDetail, type TProjectStage, type TProjectTask, type TWorker } from '@/lib/project-api';
+import { createTask, removeTask, setTaskStatus, TASK_STATUSES, type TTaskStatus, updateTask } from '@/lib/task-api';
 import { usePermission } from '@/lib/use-permission';
 
 /**
  * The project checklist. `task:assign` holders assign, reschedule and
  * remove tasks and move any of them; assignees move their own (the server
- * enforces the same rule).
+ * enforces the same rule). WA-3-1 (ADR-0035): writes go to the task module
+ * (`/tasks`) and the assignee is an employee with a login (`employeeId` of
+ * the worker list).
  */
 export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDetail; actorUserId: string | undefined }) {
 	const { t, i18n } = useTranslation(['projects', 'common']);
@@ -48,10 +38,16 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 	const canAssign = usePermission('task.assign');
 	const canCreate = usePermission('task.create');
 	const active = project.status === 'active';
-	const staff = useQuery({ ...projectStaffQueryOptions(), enabled: active && (canAssign || canCreate) });
+	// The worker list also tells which employee is the caller (their own tasks).
+	const staff = useQuery({ ...projectStaffQueryOptions(), enabled: active });
+	/** Assignee choices: employees with a login (ADR-0035, B-45). */
+	const workers = (staff.data?.workers ?? []).filter((person): person is TWorker & { employeeId: string } => !!person.employeeId);
+	const actorEmployeeId = workers.find((person) => person.userId === actorUserId)?.employeeId;
 	const [title, setTitle] = useState('');
-	const [stage, setStage] = useState<TProjectStage>('installation');
-	const [assigneeUserId, setAssigneeUserId] = useState('');
+	// BE-3-6: only the stages of the project kind (warranty is reached by closing).
+	const kindStages = project.stages.filter((value) => value !== 'warranty');
+	const [stage, setStage] = useState<TProjectStage>(kindStages.includes('installation') ? 'installation' : (kindStages[0] ?? 'preparation'));
+	const [assigneeEmployeeId, setAssigneeEmployeeId] = useState('');
 	const [fieldStartTime, setFieldStartTime] = useState('');
 	// B-50: the due date drives the "due tomorrow" reminder (B-35).
 	const [dueDate, setDueDate] = useState('');
@@ -74,7 +70,7 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 		setBusy(true);
 		try {
 			await work();
-			await queryClient.invalidateQueries({ queryKey: ['projects'] });
+			await Promise.all([queryClient.invalidateQueries({ queryKey: ['projects'] }), queryClient.invalidateQueries({ queryKey: ['tasks'] })]);
 			if (done) toast.success(done);
 		} catch (cause) {
 			toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
@@ -82,10 +78,11 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 			setBusy(false);
 		}
 	};
-	const input = (task: TProjectTask, patch: Partial<{ assigneeUserId: string | null; dueDate: string | null; fieldStartTime: string | null }>) => ({
+	const input = (task: TProjectTask, patch: Partial<{ assigneeEmployeeId: string | null; dueDate: string | null; fieldStartTime: string | null }>) => ({
 		title: task.title,
+		description: task.description,
 		stage: task.stage,
-		assigneeUserId: task.assigneeUserId,
+		assigneeEmployeeId: task.assigneeEmployeeId,
 		dueDate: task.dueDate,
 		fieldStartTime: task.fieldStartTime ?? null,
 		...patch,
@@ -99,13 +96,13 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 			<CardContent className='flex flex-col gap-3'>
 				<ul className='flex flex-col divide-y text-sm'>
 					{project.tasks.map((task) => {
-						const mine = task.assigneeUserId === actorUserId;
+						const mine = !!actorEmployeeId && task.assigneeEmployeeId === actorEmployeeId;
 						return (
 							<li key={task.id} className='flex flex-wrap items-center gap-3 py-2'>
 								<div className='min-w-48 flex-1'>
 									<div className={task.status === 'done' ? 'text-muted-foreground line-through' : 'font-medium'}>{task.title}</div>
 									<div className='text-xs text-muted-foreground'>
-										{t(`projects:stage.${task.stage}`)}
+										{task.stage ? t(`projects:stage.${task.stage}`) : ''}
 										{task.dueDate ? ` · ${t('projects:tasks.due')} ${formatBusinessDate(task.dueDate, i18n.language)}` : ''}
 										{task.fieldStartTime ? ` · ${t('projects:tasks.fieldStartAt', { time: task.fieldStartTime })}` : ''}
 									</div>
@@ -118,7 +115,7 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 										value={task.dueDate ?? ''}
 										onChange={(next) => {
 											const value = next || null;
-											if (value !== (task.dueDate ?? null)) void run(() => updateTask(project.id, task.id, input(task, { dueDate: value })));
+											if (value !== (task.dueDate ?? null)) void run(() => updateTask(task.id, input(task, { dueDate: value })));
 										}}
 									/>
 								)}
@@ -132,16 +129,16 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 										defaultValue={task.fieldStartTime ?? ''}
 										onBlur={(event) => {
 											const value = event.target.value || null;
-											if (value !== (task.fieldStartTime ?? null)) void run(() => updateTask(project.id, task.id, input(task, { fieldStartTime: value })));
+											if (value !== (task.fieldStartTime ?? null)) void run(() => updateTask(task.id, input(task, { fieldStartTime: value })));
 										}}
 									/>
 								)}
 								{active && canAssign ? (
 									<Select
-										value={task.assigneeUserId ?? 'none'}
+										value={task.assigneeEmployeeId ?? 'none'}
 										disabled={busy}
 										onValueChange={(value: string | null) =>
-											void run(() => updateTask(project.id, task.id, input(task, { assigneeUserId: value == null || value === 'none' ? null : value })))
+											void run(() => updateTask(task.id, input(task, { assigneeEmployeeId: value == null || value === 'none' ? null : value })))
 										}
 									>
 										<SelectTrigger aria-label={t('projects:tasks.assigneeOf', { task: task.title })}>
@@ -149,13 +146,13 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 										</SelectTrigger>
 										<SelectContent>
 											<SelectItem value='none'>{t('projects:tasks.unassigned')}</SelectItem>
-											{(staff.data?.workers ?? []).map((person) => (
-												<SelectItem key={person.userId} value={person.userId}>
+											{workers.map((person) => (
+												<SelectItem key={person.employeeId} value={person.employeeId}>
 													{workerLabel(person)}
 												</SelectItem>
 											))}
-											{task.assignee && !staff.data?.workers.some((person) => person.userId === task.assigneeUserId) && (
-												<SelectItem value={task.assignee.userId}>{task.assignee.name}</SelectItem>
+											{task.assignee && !workers.some((person) => person.employeeId === task.assigneeEmployeeId) && (
+												<SelectItem value={task.assignee.id}>{task.assignee.name}</SelectItem>
 											)}
 										</SelectContent>
 									</Select>
@@ -167,7 +164,7 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 										value={task.status}
 										disabled={busy}
 										onValueChange={(value: string | null) =>
-											void run(() => setTaskStatus(project.id, task.id, value as TTaskStatus))
+											void run(() => setTaskStatus(task.id, value as TTaskStatus))
 										}
 									>
 										<SelectTrigger aria-label={t('projects:tasks.statusOf', { task: task.title })}>
@@ -199,7 +196,7 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 												}))
 											)
 												return;
-											void run(() => removeTask(project.id, task.id), t('projects:tasks.removed'));
+											void run(() => removeTask(task.id), t('projects:tasks.removed'));
 										}}
 									>
 										{t('projects:tasks.remove')}
@@ -224,17 +221,18 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 							setTitleError(null);
 							setBusy(true);
 							try {
-								await addTask(project.id, {
+								await createTask({
+									projectId: project.id,
 									title: title.trim(),
 									stage,
-									assigneeUserId: assigneeUserId || null,
+									assigneeEmployeeId: assigneeEmployeeId || null,
 									dueDate: dueDate || null,
 									fieldStartTime: fieldStartTime || null,
 								});
 								await queryClient.invalidateQueries({ queryKey: ['projects'] });
 								toast.success(t('projects:tasks.added'));
 								setTitle('');
-								setAssigneeUserId('');
+								setAssigneeEmployeeId('');
 								setDueDate('');
 								setFieldStartTime('');
 							} catch (cause) {
@@ -252,7 +250,7 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 						<FormField id='task-title' label={t('projects:tasks.newTitle')} required error={titleError}>
 							<Input
 								id='task-title'
-								maxLength={300}
+								maxLength={200}
 								aria-invalid={Boolean(titleError)}
 								value={title}
 								onChange={(event) => setTitle(event.target.value)}
@@ -264,7 +262,7 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
-									{PROJECT_STAGES.filter((value) => value !== 'warranty').map((value) => (
+									{kindStages.map((value) => (
 										<SelectItem key={value} value={value}>
 											{t(`projects:stage.${value}`)}
 										</SelectItem>
@@ -276,9 +274,9 @@ export function ProjectTasksCard({ project, actorUserId }: { project: TProjectDe
 							<OptionCombobox
 								id='task-assignee'
 								placeholder={t('projects:tasks.unassigned')}
-								options={(staff.data?.workers ?? []).map((person) => ({ id: person.userId, label: workerLabel(person) }))}
-								value={assigneeUserId}
-								onChange={setAssigneeUserId}
+								options={workers.map((person) => ({ id: person.employeeId, label: workerLabel(person) }))}
+								value={assigneeEmployeeId}
+								onChange={setAssigneeEmployeeId}
 							/>
 						</FormField>
 						<FormField id='task-due' label={t('projects:tasks.dueDate')} optional description={t('projects:tasks.dueHint')}>

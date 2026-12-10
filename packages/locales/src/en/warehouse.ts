@@ -2,9 +2,9 @@
  * Warehouse module copy (ADR-0026).
  *
  * @remarks
- * The warehouse master, its address, storages, organization links and
- * persons in charge, split out of `inventory` when the physical estate
- * became its own module.
+ * The warehouse master, its address, storages and persons in charge,
+ * split out of `inventory` when the physical estate became its own
+ * module.
  */
 const warehouse = {
 	'warehouses.title': 'Warehouses',
@@ -22,6 +22,10 @@ const warehouse = {
 	'warehouses.inactive': 'Inactive',
 	'warehouses.notFound': 'Warehouse not found.',
 	'warehouses.noAddress': 'No address recorded.',
+	'warehouses.editAddress': 'Edit address',
+	'warehouses.addAddress': 'Add address',
+	'warehouses.noMapPointTitle': 'No map point yet',
+	'warehouses.noMapPoint': 'Set the point on the map in the edit dialog.',
 	'warehouses.storages': 'Storages',
 	'warehouses.noStorages': 'No storages recorded.',
 	'warehouses.noStoragesTitle': 'No storages yet',
@@ -43,15 +47,20 @@ const warehouse = {
 	'warehouses.reset': 'Reset',
 	'warehouses.apply': 'Apply',
 	'warehouses.active': 'Active',
-	'warehouses.products': 'Products',
-	'warehouses.components': 'Components',
 	'warehouses.materials': 'Materials',
-	'warehouses.equipments': 'Equipments',
+	'warehouses.productUnits': 'Product units',
+	'warehouses.componentUnits': 'Component units',
+	'warehouses.equipments': 'Assets & equipment',
 	'warehouses.storageTab': 'Storage',
+	'warehouses.totalValue': 'Total value',
+	'warehouses.productsValue': 'Product value',
+	'warehouses.componentsValue': 'Component value',
+	'warehouses.materialsValue': 'Material value',
+	'warehouses.assetsValue': 'Assets & equipment value',
+	'warehouses.goodsTitle': 'Warehouse goods and storage',
+	'warehouses.goodsDescription': 'Product and component units, material balances and storage bins of this warehouse.',
 	'warehouses.capacity': 'Capacity',
 	'warehouses.state': 'State',
-	'warehouses.quantity': 'Quantity',
-	'warehouses.image': 'Image',
 	'warehouses.activate': 'Set active',
 	'warehouses.deactivate': 'Set inactive',
 	'warehouses.activated': 'Warehouse activated',
@@ -67,23 +76,8 @@ const warehouse = {
 	'warehouses.storageCreated': 'Storage created',
 	'warehouses.storageUpdated': 'Storage updated',
 	'warehouses.storageArchived': 'Storage archived',
-	'warehouses.organizationsTab': 'Organizations',
-	'warehouses.linkedOrganizations': 'Linked organizations',
-	'warehouses.linkedOrganizationsHint':
-		'Organizations that may store stock and assets in this warehouse.',
-	'warehouses.selectOrganization': 'Select an organization',
-	'warehouses.linkAction': 'Link',
-	'warehouses.unlinkAction': 'Unlink',
-	'warehouses.unlinkConfirm':
-		'Revoke this organization\u2019s access to the warehouse?',
-	'warehouses.linkCreated': 'Organization linked',
-	'warehouses.linkAlreadyExists': 'Organization already linked',
-	'warehouses.linkRemoved': 'Organization unlinked',
-	'warehouses.noLinkedOrganizations': 'No organizations linked yet.',
-	'warehouses.linkedSince': 'Linked since',
 	'warehouses.noAccess':
 		'Warehouses are available to application administrators and to assigned persons in charge.',
-	'warehouses.managersTab': 'Persons in charge',
 	'warehouses.managersTitle': 'Persons in charge',
 	'warehouses.managersHint':
 		'People who may read, update, archive, import and export this warehouse without an organization role.',
@@ -107,9 +101,8 @@ const warehouse = {
 	'warehouseForm.editDescription':
 		'Code and scope cannot be changed after creation.',
 	'warehouseForm.photo': 'Warehouse photo',
-	'warehouseForm.details': 'Details',
-	'warehouseForm.detailsDescription':
-		'Only one warehouse can be the default within a scope.',
+	'warehouseForm.stepData': 'Warehouse data',
+	'warehouseForm.stepAddress': 'Warehouse address',
 	'warehouseForm.code': 'Code',
 	'warehouseForm.name': 'Name',
 	'warehouseForm.isDefault': 'Default warehouse',
@@ -117,12 +110,11 @@ const warehouse = {
 		'Setting this as default clears the previous default in the same scope.',
 	'warehouseForm.isActive': 'Active',
 	'warehouseForm.address': 'Address',
-	'warehouseForm.addressDescription':
-		'Structured per region. Only the village is stored on the address.',
+	'warehouseForm.create': 'Create warehouse',
+	'warehouseForm.saving': 'Saving.',
 	'warehouseForm.created': 'Warehouse created',
 	'warehouseForm.updated': 'Warehouse updated',
 	'address.label': 'Label',
-	'address.street': 'Address',
 	'address.rt': 'RT',
 	'address.rw': 'RW',
 	'address.postalCode': 'Postal code',

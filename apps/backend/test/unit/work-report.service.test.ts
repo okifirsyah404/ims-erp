@@ -80,7 +80,6 @@ beforeEach(() => {
 				reviews.push(row);
 				return row;
 			},
-			doneTasks: async () => [{ employeeId: E1, count: 2 }],
 		},
 		{ findById: async (id) => staff.find((row) => row.id === id) ?? null, listActiveWithLogin: async () => staff },
 		{
@@ -90,8 +89,10 @@ beforeEach(() => {
 		{ listBetween: async (from, to) => attendance.filter((row) => row.attendanceDate >= from && row.attendanceDate <= to) },
 		{ approvedHours: async () => [{ employeeId: E1, hours: 3 }] },
 		{ put: async (key) => void stored.push(key), presignGet: (key) => `https://files/${key}` },
-		{ getProject: async (id) => (id === PROJECT ? ({ id } as never) : null), tasksDoneBy: async () => [{ userId: 'user-EMP-1', count: 1 }] },
+		{ getProject: async (id) => (id === PROJECT ? ({ id } as never) : null) },
 		{ notify: async (input) => void notified.push(input) },
+		// ADR-0035: tasks done in the period, employee vs project tasks, from the task module.
+		{ doneCount: async () => [{ employeeId: E1, employeeTasks: 2, projectTasks: 1 }] },
 	);
 });
 

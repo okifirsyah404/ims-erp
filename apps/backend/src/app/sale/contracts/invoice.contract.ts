@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { isoDate, minorAmount } from '@app/finance/contracts/ledger.contract';
 import { RECEIPT_METHODS, RECEIPT_STATUSES } from '@drizzle/schemas/sale.schema';
+import { catalogItemTypeSchema } from '@shared/catalog/catalog-item';
 
 /* ----------------------------- invoices (F4) ----------------------------- */
 
 export const invoiceItemSchema = z
 	.object({
-		productId: z.string().uuid().nullish().transform((v) => v ?? null).describe('Inventory item; omit for a free-text line'),
+		itemType: catalogItemTypeSchema.nullish().transform((v) => v ?? null),
+		itemId: z.uuid().nullish().transform((v) => v ?? null).describe('Catalog item of `itemType`; omit both for a free-text line'),
 		description: z.string().nullish().transform((v) => v ?? null).describe('Line text'),
 		quantity: z.number().nonnegative().max(1_000_000).describe('Quantity, 0–1,000,000'),
 		unitPrice: minorAmount.describe('Price per unit in IDR minor units'),
@@ -21,6 +23,10 @@ export const invoiceItemSchema = z
 			.nullish()
 			.transform((v) => v ?? null)
 			.describe('End of the service period (`YYYY-MM-DD`); not before the start. Needs `servicePeriodStart`'),
+	})
+	.refine((item) => (item.itemType === null) === (item.itemId === null), {
+		message: 'itemType and itemId go together',
+		path: ['itemId'],
 	})
 	.refine((item) => (item.servicePeriodStart === null) === (item.servicePeriodEnd === null), {
 		message: 'A service period needs both a start and an end date',

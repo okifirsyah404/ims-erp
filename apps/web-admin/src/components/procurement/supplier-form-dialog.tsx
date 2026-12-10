@@ -126,14 +126,15 @@ export function SupplierFormDialog({
 
 	// The address section edits one address: the primary, else the first.
 	const existingAddress: TSupplierCompanyAddress | null =
-		supplier?.addresses.find((row) => row.isPrimary) ?? supplier?.addresses[0] ?? null;
-	const [addressKind, setAddressKind] = useState<TSupplierCompanyAddress['kind']>(
-		existingAddress?.kind ?? 'office',
-	);
+		supplier?.addresses.find((row) => row.isDefault) ?? supplier?.addresses[0] ?? null;
+	const addressTag =
+		existingAddress?.tags.find((tag) => tag !== 'default') ?? 'office';
+	const [addressTagState, setAddressTag] = useState<string>(addressTag);
+	const activeTag = addressTagState;
 	const [addressLabel, setAddressLabel] = useState(existingAddress?.label ?? '');
 	const [addressLine, setAddressLine] = useState(existingAddress?.addressLine ?? '');
 	const [postalCode, setPostalCode] = useState(existingAddress?.postalCode ?? '');
-	const [isPrimary, setIsPrimary] = useState(existingAddress?.isPrimary ?? true);
+	const [isDefault, setIsDefault] = useState(existingAddress?.isDefault ?? true);
 	const [location, setLocation] = useState<TLocationSelection>(EMPTY_LOCATION_SELECTION);
 	const [errors, setErrors] = useState<TFormErrors>({});
 
@@ -212,14 +213,13 @@ export function SupplierFormDialog({
 							? {
 									id: existingAddress?.id ?? null,
 									values: {
-										kind: addressKind,
+										tags: isDefault ? [activeTag, 'default'] : [activeTag],
 										label: addressLabel.trim() || null,
 										contactName: existingAddress?.contactName ?? null,
 										contactPhone: existingAddress?.contactPhone ?? null,
 										addressLine: addressLine.trim(),
 										villageId: location.villageId ?? existingAddress?.villageId ?? null,
 										postalCode: postalCode.trim() || null,
-										isPrimary,
 									},
 								}
 							: null;
@@ -298,10 +298,8 @@ export function SupplierFormDialog({
 						<Field>
 							<FieldLabel htmlFor='supplier-address-kind' required>{t('procurement:supplier.addressKind')}</FieldLabel>
 							<Select
-								value={addressKind}
-								onValueChange={(value: string | null) =>
-									setAddressKind((value ?? 'office') as TSupplierCompanyAddress['kind'])
-								}
+								value={activeTag}
+								onValueChange={(value: string | null) => setAddressTag(value ?? 'office')}
 							>
 								<SelectTrigger id='supplier-address-kind' className='w-full'>
 									<SelectValue />
@@ -361,8 +359,8 @@ export function SupplierFormDialog({
 						<Field orientation='horizontal' className='sm:col-span-2'>
 							<Checkbox
 								id='supplier-address-primary'
-								checked={isPrimary}
-								onCheckedChange={(checked) => setIsPrimary(checked === true)}
+								checked={isDefault}
+								onCheckedChange={(checked) => setIsDefault(checked === true)}
 							/>
 							<FieldLabel htmlFor='supplier-address-primary'>{t('procurement:supplier.addressPrimary')}</FieldLabel>
 						</Field>

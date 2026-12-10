@@ -1,4 +1,4 @@
-import type { TInvoiceItemSelect, TInvoiceSelect } from '@drizzle/schemas/sale.schema';
+import type { TInvoiceItemSelect, TInvoiceSelect, TReceiptSelect } from '@drizzle/schemas/sale.schema';
 
 /**
  * Sales' published contract for other modules (pattern: `Exported<Module>Service`).
@@ -41,4 +41,14 @@ export interface IExportedInvoiceService {
 		startDate: string,
 		endDate: string,
 	): Promise<Array<{ invoice: TInvoiceSelect; items: TInvoiceItemSelect[] }>>;
+
+	/**
+	 * DB-3-6 (BE-3-6): the invoices of these orders (void and cancelled ones
+	 * included, oldest first) with their receipts, for the project sales summary.
+	 */
+	invoicesOfOrders(organizationId: string, orderIds: readonly string[]): Promise<TOrderInvoices[]>;
 }
+
+/** An invoice of an order with its receipts (the project sales summary, DB-3-6). */
+export type TOrderInvoices = { invoice: TInvoiceSelect; receipts: TReceiptSelect[] };
+

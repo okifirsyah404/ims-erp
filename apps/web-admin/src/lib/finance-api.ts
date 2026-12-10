@@ -958,7 +958,8 @@ export type TSupplierBillItem = {
 	id: string;
 	supplierBillId: string;
 	purchaseOrderItemId: string | null;
-	productId: string | null;
+	itemType: string | null;
+	itemId: string | null;
 	name: string;
 	unit: string;
 	quantity: string;
@@ -1028,7 +1029,8 @@ export type TBillableOrder = {
 	vatRateBps: number;
 	lines: {
 		id: string;
-		productId: string | null;
+		itemType: string | null;
+		itemId: string | null;
 		sku: string;
 		name: string;
 		unit: string;

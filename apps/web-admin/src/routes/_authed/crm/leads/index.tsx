@@ -116,7 +116,7 @@ function LeadListPage() {
 						{row.original.items.length > 0 && (
 							<div className='text-xs text-muted-foreground'>
 								{row.original.items
-									.map((item) => `${item.product?.name ?? item.productId} ×${Number(item.quantity)}`)
+									.map((item) => `${item.product?.name ?? item.itemId} ×${Number(item.quantity)}`)
 									.join(', ')}
 							</div>
 						)}

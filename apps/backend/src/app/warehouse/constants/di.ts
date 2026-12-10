@@ -9,7 +9,6 @@
 import type { IGalleryImageRepository } from '@shared/media';
 import type { InjectionToken } from 'tsyringe';
 import type { IWarehouseRepository } from '../contracts/warehouse.repository.interface';
-import type { IWarehouseAddressRepository } from '../contracts/warehouse-address.repository.interface';
 import type { IWarehouseStorageRepository } from '../contracts/warehouse-storage.repository.interface';
 import type { IWarehouseManagerRepository } from '../contracts/warehouse-manager.repository.interface';
 import type { WarehouseService } from '../services/warehouse.service';
@@ -21,8 +20,6 @@ import type { ExportedWarehouseService } from '../services/exported-warehouse.se
 
 export const WAREHOUSE_REPOSITORY_TOKEN: InjectionToken<IWarehouseRepository> =
 	Symbol('WAREHOUSE_REPOSITORY');
-export const WAREHOUSE_ADDRESS_REPOSITORY_TOKEN: InjectionToken<IWarehouseAddressRepository> =
-	Symbol('WAREHOUSE_ADDRESS_REPOSITORY');
 export const WAREHOUSE_STORAGE_REPOSITORY_TOKEN: InjectionToken<IWarehouseStorageRepository> =
 	Symbol('WAREHOUSE_STORAGE_REPOSITORY');
 export const WAREHOUSE_SERVICE_TOKEN: InjectionToken<WarehouseService> =

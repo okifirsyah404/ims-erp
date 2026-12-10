@@ -11,8 +11,6 @@ import {
 	projectChildParamSchema,
 	projectIdParamSchema,
 	projectListQuerySchema,
-	taskBodySchema,
-	taskStatusSchema,
 } from '../contracts/project.contract';
 import {
 	siteAttendanceIdParamSchema,
@@ -21,13 +19,14 @@ import {
 	siteCheckInSchema,
 	siteCheckOutSchema,
 } from '../contracts/site-attendance.contract';
-import { projectEvidenceSchema, projectStaffSchema, projectTaskSchema } from '../contracts/project-response.contract';
+import { projectEvidenceSchema, projectStaffSchema } from '../contracts/project-response.contract';
 import {
 	fieldPortalProjectDetailSchema,
 	fieldPortalProjectSchema,
-	fieldPortalRadiusSchema,
 	fieldPortalSiteVisitSchema,
 } from '../contracts/portal-project-response.contract';
+import { portalProjectSiteSchema, type TPortalProjectSite } from '../contracts/project-site.contract';
+import { z } from 'zod';
 import type { EmployeePortalContext } from '@authorization/employee-portal-guard';
 
 /** Drift guard: a column or field added to what a service returns fails the type check until it is documented. */
@@ -35,6 +34,7 @@ export type TPortalProjectDocs = [
 	AssertDoc<DocFits<Awaited<ReturnType<PortalProjectService['list']>>['data'][number], typeof fieldPortalProjectSchema>>,
 	AssertDoc<DocFits<Awaited<ReturnType<PortalProjectService['get']>>, typeof fieldPortalProjectDetailSchema>>,
 	AssertDoc<DocFits<TSiteAttendanceView, typeof fieldPortalSiteVisitSchema>>,
+	AssertDoc<DocFits<TPortalProjectSite, typeof portalProjectSiteSchema>>,
 ];
 
 /** Who may call a portal route at all (the `employee-portal` guard). */
@@ -107,91 +107,6 @@ export class PortalProjectController {
 				}),
 			})
 			.post(
-				'/projects/:id/tasks',
-				async ({ params, body, erp, status }) =>
-					status(201, created(await projects.addTask(actorOf(erp), id(params), taskBodySchema.parse(body)))),
-				{
-					employeePortal: {},
-					detail: routeDoc({
-						summary: 'Add a task (PIC only)',
-						description: `Adds a task to an active project; the assignee is notified unless it is the caller. ${WHO} Only the project person in charge may add tasks.`,
-						params: projectIdParamSchema,
-						body: taskBodySchema,
-						response: projectTaskSchema,
-						status: 201,
-						errors: {
-							403: NOT_PIC,
-							404: NOT_VISIBLE,
-							422: `${NOT_ACTIVE} or the assignee cannot work tasks (\`projects.staff.assignee\`)`,
-						},
-					}),
-				},
-			)
-			.put(
-				'/projects/:id/tasks/:childId',
-				async ({ params, body, erp }) => {
-					const { id: projectId, childId } = child(params);
-					return ok(await projects.updateTask(actorOf(erp), projectId, childId, taskBodySchema.parse(body)));
-				},
-				{
-					employeePortal: {},
-					detail: routeDoc({
-						summary: 'Update a task (PIC only)',
-						description: `Replaces the title, stage, assignee, due date and field start time of a task of an active project. ${WHO} Only the project person in charge may update tasks.`,
-						params: projectChildParamSchema,
-						body: taskBodySchema,
-						response: projectTaskSchema,
-						errors: {
-							403: NOT_PIC,
-							404: `${NOT_VISIBLE} or the task is not part of it (\`projects.childNotFound.task\`)`,
-							422: `${NOT_ACTIVE} or the assignee cannot work tasks (\`projects.staff.assignee\`)`,
-						},
-					}),
-				},
-			)
-			.post(
-				'/projects/:id/tasks/:childId/status',
-				async ({ params, body, erp }) => {
-					const { id: projectId, childId } = child(params);
-					return ok(await projects.setTaskStatus(actorOf(erp), projectId, childId, taskStatusSchema.parse(body).status));
-				},
-				{
-					employeePortal: {},
-					detail: routeDoc({
-						summary: 'Move a task to another status',
-						description: `Sets a task to \`todo\`, \`in_progress\` or \`done\` on an active project. ${WHO} The project person in charge moves any task; anyone else only a task assigned to them (another person's task answers 404, as if it did not exist).`,
-						params: projectChildParamSchema,
-						body: taskStatusSchema,
-						response: projectTaskSchema,
-						errors: {
-							404: `${NOT_VISIBLE}, or the task is not part of it or (for a non-PIC) not assigned to the caller (\`projects.childNotFound.task\`)`,
-							422: NOT_ACTIVE,
-						},
-					}),
-				},
-			)
-			.delete(
-				'/projects/:id/tasks/:childId',
-				async ({ params, erp }) => {
-					const { id: projectId, childId } = child(params);
-					return ok(await projects.removeTask(actorOf(erp), projectId, childId));
-				},
-				{
-					employeePortal: {},
-					detail: routeDoc({
-						summary: 'Remove a task (PIC only)',
-						description: `Removes (soft) a task of an active project and returns it. ${WHO} Only the project person in charge may remove tasks.`,
-						params: projectChildParamSchema,
-						response: projectTaskSchema,
-						errors: {
-							403: NOT_PIC,
-							404: `${NOT_VISIBLE} or the task is not part of it (\`projects.childNotFound.task\`)`,
-							422: NOT_ACTIVE,
-						},
-					}),
-				},
-			)
-			.post(
 				'/projects/:id/evidence',
 				async ({ params, body, erp, status }) =>
 					status(201, created(await projects.addEvidence(actorOf(erp), id(params), evidenceUploadSchema.parse(body)))),
@@ -244,12 +159,15 @@ export class PortalProjectController {
 					paginated: true,
 				}),
 			})
-			.get('/site-attendance/radius', async () => ok({ radiusMeters: await attendance.radius() }), {
+			// BE-3-3: replaces `/site-attendance/radius` (no alias).
+			.get('/:id/sites', async ({ params, erp }) => ok(await attendance.sitesFor(actorOf(erp), id(params))), {
 				employeePortal: {},
 				detail: routeDoc({
-					summary: 'Get the site radius in force',
-					description: `The radius, in metres, a phone must be within of the project site to check in or out. Shown as a hint before check-in; the server still decides. ${WHO}`,
-					response: fieldPortalRadiusSchema,
+					summary: 'List the sites of one of my projects',
+					description: `The active sites of a project that have a map point, each with its label, point and effective check-in radius in metres (the site radius, else the project radius; default 50 m). The phone shows them on the map and names the nearest one; the server still decides at check-in. When the list is empty a check-in is accepted and flagged for review (no site point). ${WHO} ${INVOLVED}`,
+					params: projectIdParamSchema,
+					response: z.array(portalProjectSiteSchema),
+					errors: { 404: NOT_VISIBLE },
 				}),
 			})
 			.get(
@@ -275,7 +193,7 @@ export class PortalProjectController {
 				employeePortal: {},
 				detail: routeDoc({
 					summary: 'Check in at a project site',
-					description: `Records the caller's arrival on an active project (\`multipart/form-data\`). The server stamps the time and measures the distance from the project's primary site address with PostGIS against the radius in force; a visit outside the radius is refused and nothing is stored. The selfie is mandatory. One check-in per employee, project and day. The project's PIC is notified (unless it is the caller). ${WHO} ${INVOLVED}`,
+					description: `Records the caller's arrival on an active project (\`multipart/form-data\`). The server stamps the time and measures the distance to every active site of the project that has a map point with PostGIS, each against its effective radius (the site radius, else the project radius). The nearest site whose radius contains the phone is recorded (\`siteId\`) with its distance and radius; outside every radius the visit is refused and nothing is stored. A project with no active site point accepts the visit with \`noSitePoint: true\` (no site, distance or radius) for review. The selfie is mandatory. One check-in per employee, project and day. The project's PIC is notified (unless it is the caller). ${WHO} ${INVOLVED}`,
 					upload: { field: 'selfie', description: 'Mandatory selfie: JPG, PNG or WebP, at most 5 MB', fields: siteCheckInFieldsSchema },
 					response: fieldPortalSiteVisitSchema,
 					status: 201,
@@ -283,7 +201,7 @@ export class PortalProjectController {
 						404: NOT_VISIBLE,
 						409: 'The caller already checked in on this project today (`projects.siteAttendance.alreadyCheckedIn`)',
 						413: 'The selfie is larger than 5 MB (`projects.selfie.size`)',
-						422: `${NOT_ACTIVE}; the project has no site coordinates (\`projects.siteCoordinates\`); the phone is outside the radius (\`projects.siteAttendance.outOfRange.checkIn\`); the selfie is missing, empty or not a JPG, PNG or WebP (\`projects.selfie.*\`)`,
+						422: `${NOT_ACTIVE}; the phone is outside the radius of every site (\`projects.siteAttendance.outOfRange.checkIn\`, naming the nearest site, the distance and its radius); the selfie is missing, empty or not a JPG, PNG or WebP (\`projects.selfie.*\`)`,
 					},
 				}),
 			})
@@ -297,14 +215,14 @@ export class PortalProjectController {
 					employeePortal: {},
 					detail: routeDoc({
 						summary: 'Check out of a project site',
-						description: `Closes the caller's own open visit. The check-out point is measured against the same site with the radius in force now; outside it the check-out is refused and the visit stays open. ${WHO} Another employee's visit answers 404.`,
+						description: `Closes the caller's own open visit. The check-out point is measured against the check-in site with its effective radius in force now (against every active site when that site is gone or has no point any more); outside it the check-out is refused and the visit stays open. A visit recorded without a site point is not measured. ${WHO} Another employee's visit answers 404.`,
 						params: siteAttendanceIdParamSchema,
 						body: siteCheckOutSchema,
 						response: fieldPortalSiteVisitSchema,
 						errors: {
 							404: 'The visit does not exist or is not the caller\'s (`projects.notFound`)',
 							409: 'The visit is already checked out (`projects.siteAttendance.alreadyCheckedOut`)',
-							422: 'The project has no site coordinates (`projects.siteCoordinates`) or the phone is outside the radius (`projects.siteAttendance.outOfRange.checkOut`)',
+							422: 'The phone is outside the radius of the check-in site (`projects.siteAttendance.outOfRange.checkOut`)',
 						},
 					}),
 				},

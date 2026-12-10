@@ -19,6 +19,13 @@ export class TicketReferenceError extends AppError {
 	}
 }
 
+/** BE-11-1: the ticket list takes one unit filter, not both. */
+export class TicketUnitFilterError extends AppError {
+	constructor() {
+		super(422, 'aftersales.ticketUnitFilter', 'Filter by a product unit or a component unit, not both');
+	}
+}
+
 /** The ticket is not in the state the action needs. */
 export class TicketStateError extends AppError {
 	constructor(action: 'assign' | 'start' | 'resolve' | 'reopen' | 'close' | 'comment') {

@@ -36,6 +36,10 @@ export const goodsReceiptLineSchema = z.object({
 		.max(10_000)
 		.nullish()
 		.describe('Serial numbers, exactly one per unit and all different; required for a serialized item, ignored otherwise'),
+	supplierWarrantyExpiresOn: z.iso
+		.date()
+		.nullish()
+		.describe('ERP-0320: supplier warranty end, `YYYY-MM-DD`, stored on every unit the line creates; omit when the supplier gives none'),
 });
 
 export const createGoodsReceiptSchema = z.object({

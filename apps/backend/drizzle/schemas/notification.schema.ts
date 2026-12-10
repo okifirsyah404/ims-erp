@@ -60,6 +60,8 @@ export const NOTIFICATION_TEMPLATE_CODES = [
 	'investor.installment_due',
 	'project.task_assigned',
 	'project.task_due',
+	// ADR-0035 (Q11): an employee task (no project) is due tomorrow.
+	'task.due',
 	// ADR-0034 (BE-6-1): the ERP's own notice for a business event (topic + reference).
 	'automation.business_event',
 ] as const;
@@ -82,6 +84,7 @@ export const NOTIFICATION_TEMPLATE_KEYS = {
 	'investor.installment_due': 'investor.installmentDue',
 	'project.task_assigned': 'project.taskAssigned',
 	'project.task_due': 'project.taskDue',
+	'task.due': 'task.due',
 	'automation.business_event': 'automation.businessEvent',
 } as const;
 export type PushNotificationTemplateCode = (typeof NOTIFICATION_TEMPLATE_CODES)[number];

@@ -1,16 +1,7 @@
 /** M03 subscription & licensing (stage 1: the license register). */
 const licensing = {
-	'contracts.title': 'License contracts',
-	'contracts.description': 'What each customer licenses, for how long and with which keys. Billing goes through SPH → SO → invoice.',
 	'contracts.new': 'New contract',
 	'contracts.edit': 'Edit contract',
-	'contracts.search': 'Search code, customer, application or key',
-	'contracts.allStatuses': 'All statuses',
-	'contracts.renewalFilter': 'Renewal',
-	'contracts.allContracts': 'All contracts',
-	'contracts.dueOnly': 'Due for renewal ({{days}} days)',
-	'contracts.empty': 'No license contracts yet.',
-	'contracts.back': '← License contracts',
 	'contracts.created': 'Contract saved as a draft',
 	'contracts.saved': 'Contract saved',
 	'contracts.submit': 'Save draft',
@@ -35,7 +26,6 @@ const licensing = {
 	'field.description': 'Description',
 	'field.name': 'Name',
 
-	'pick.customer': 'Pick a customer',
 	'pick.application': 'Pick an application',
 	'pick.noOrder': 'No sales order',
 
@@ -132,12 +122,9 @@ const licensing = {
 
 	'events.title': 'Activity log',
 	'events.empty': 'No activity yet.',
-	'events.pageTitle': 'Validation & Activation',
-	'events.pageDescription': 'Every call from the applications (validate, activate, deactivate) and every staff override. An ended license keeps working for {{days}} days with a warning, then is refused.',
 	'events.at': 'Time',
 	'events.type': 'Event',
 	'events.result': 'Result',
-	'events.contract': 'Contract',
 	'events.source': 'By',
 	'events.detail': 'Detail',
 	'events.byApplication': 'Application',
@@ -163,7 +150,11 @@ const licensing = {
 	'result.not_activated': 'Not activated',
 	'result.scheduled': 'Scheduled',
 
-	'field.salesOrderHint': 'Pick a customer first.',
+	'field.salesOrderHint': 'One of the orders of the project; by default the order that created it.',
+	'contracts.backToProject': '← Back to the project',
+	'field.customerFromProject': 'Taken from the project.',
+	'field.seats': 'Seats',
+	'field.seatsValue': '{{used}} / {{max}}',
 } as const;
 
 export default licensing;

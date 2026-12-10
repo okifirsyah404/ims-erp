@@ -23,13 +23,14 @@ import { toast } from '@/components/toast';
 import { formatBusinessDate, todayBusinessDate } from '@/lib/format';
 import { useConfirm } from '@/components/confirm-dialog';
 import {
+	isOpenTask,
 	removeTask,
 	setTaskStatus,
 	TASK_STATUSES,
 	tasksQueryOptions,
 	type TTask,
 	type TTaskStatus,
-} from '@/lib/hr-records-api';
+} from '@/lib/task-api';
 import { usePermission } from '@/lib/use-permission';
 import { EmptyState, ErrorState } from '@/components/empty-state';
 
@@ -38,15 +39,20 @@ import { EmptyState, ErrorState } from '@/components/empty-state';
  *
  * @remarks
  * U-15: add and edit open the shared wide two-column `TaskFormDialog` (RU-8);
- * the same dialog adds a task from an employee's detail page (RU-9). The API
- * calls stay in `lib/hr-records-api.ts`, so the task module move (ADR-0035,
- * BE-7-1 / WA-6-1) only changes those helpers.
+ * the same dialog adds a task from an employee's detail page (RU-9). WA-6-1
+ * (ADR-0035): the API is the task module's `/tasks` (`lib/task-api.ts`); the
+ * page keeps showing the tasks outside projects (`hasProject=false`), as before.
  */
 export const Route = createFileRoute('/_authed/hr/tasks/')({
 	component: TasksPage,
 });
 
-const STATUS_VARIANT: Record<TTaskStatus, 'default' | 'secondary' | 'outline'> = { open: 'secondary', done: 'default', cancelled: 'outline' };
+const STATUS_VARIANT: Record<TTaskStatus, 'default' | 'secondary' | 'outline'> = {
+	todo: 'secondary',
+	in_progress: 'secondary',
+	done: 'default',
+	cancelled: 'outline',
+};
 
 function TasksPage() {
 	const { t, i18n } = useTranslation(['hr', 'common']);
@@ -55,7 +61,7 @@ function TasksPage() {
 	const canUpdate = usePermission('task.update');
 	const [page, setPage] = useState(1);
 	const [sort, setSort] = useState<TServerSort<TTaskSort>>({ key: 'createdAt', order: 'desc' });
-	const [status, setStatus] = useState<TTaskStatus | ''>('open');
+	const [status, setStatus] = useState<TTaskStatus | ''>('todo');
 	const [employeeFilter, setEmployeeFilter] = useState('');
 	const onSort = (next: TServerSort<TTaskSort>) => {
 		setSort(next);
@@ -67,8 +73,9 @@ function TasksPage() {
 	const { data, isPending, isError, error } = useQuery(
 		tasksQueryOptions({
 			page,
+			hasProject: false,
 			status: status || undefined,
-			employeeId: employeeFilter || undefined,
+			assigneeEmployeeId: employeeFilter || undefined,
 			sort: sort.key,
 			order: sort.order,
 		}),
@@ -86,7 +93,7 @@ function TasksPage() {
 			setBusy(true);
 			try {
 				await work();
-				await queryClient.invalidateQueries({ queryKey: ['hr', 'tasks'] });
+				await queryClient.invalidateQueries({ queryKey: ['tasks'] });
 				toast.success(done);
 				return true;
 			} catch (cause) {
@@ -116,7 +123,7 @@ function TasksPage() {
 			{
 				id: 'employee',
 				header: t('hr:field.employee'),
-				cell: ({ row }) => row.original.employee?.fullName ?? '—',
+				cell: ({ row }) => row.original.assignee?.name ?? '—',
 			},
 			{
 				id: 'due',
@@ -124,7 +131,7 @@ function TasksPage() {
 				cell: ({ row }) => (
 					<span
 						className={
-							row.original.status === 'open' && row.original.dueDate && row.original.dueDate < today
+							isOpenTask(row.original.status) && row.original.dueDate && row.original.dueDate < today
 								? 'text-destructive'
 								: undefined
 						}
@@ -160,7 +167,7 @@ function TasksPage() {
 								key: 'done',
 								label: t('hr:tasks.markDone'),
 								icon: Check,
-								hidden: !(canUpdate && row.original.status === 'open'),
+								hidden: !(canUpdate && isOpenTask(row.original.status)),
 								onSelect: () =>
 									void run(() => setTaskStatus(row.original.id, 'done'), t('hr:taskStatus.done')),
 							},
@@ -169,7 +176,7 @@ function TasksPage() {
 								label: t('hr:tasks.cancel'),
 								icon: Ban,
 								destructive: true,
-								hidden: !(canUpdate && row.original.status === 'open'),
+								hidden: !(canUpdate && isOpenTask(row.original.status)),
 								onSelect: () =>
 									void run(() => setTaskStatus(row.original.id, 'cancelled'), t('hr:taskStatus.cancelled')),
 							},
@@ -177,9 +184,9 @@ function TasksPage() {
 								key: 'reopen',
 								label: t('hr:tasks.reopen'),
 								icon: RotateCcw,
-								hidden: !(canUpdate && row.original.status !== 'open'),
+								hidden: !(canUpdate && !isOpenTask(row.original.status)),
 								onSelect: () =>
-									void run(() => setTaskStatus(row.original.id, 'open'), t('hr:taskStatus.open')),
+									void run(() => setTaskStatus(row.original.id, 'todo'), t('hr:taskStatus.todo')),
 							},
 							{
 								key: 'delete',

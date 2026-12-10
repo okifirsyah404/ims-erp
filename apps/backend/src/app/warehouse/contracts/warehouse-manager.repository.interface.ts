@@ -25,7 +25,7 @@ export interface IWarehouseManagerRepository extends IWarehousePicResolver {
 	 * Creates an alive assignment, reviving a soft-deleted one for the pair.
 	 *
 	 * @remarks
-	 * Revival mirrors `linkOrganization`: the partial unique index
+	 * Revival is deliberate: the partial unique index
 	 * `warehouse_managers_uq` only constrains alive rows, so a fresh insert
 	 * after an archive would leave the dead row behind for no reason.
 	 */

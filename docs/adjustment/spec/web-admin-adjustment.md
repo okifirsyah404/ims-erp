@@ -14,20 +14,20 @@ web-admin-adjustment.md   ← you are here
 
 | Section | Scope | Backend | Status |
 | --- | --- | --- | --- |
-| [Side Nav](#side-nav) | Remove the Reports section and page; move API Keys to Integrations; Projects section = Projects + Tickets, warranty and licences inside the project detail, licence applications in Settings; Inventory Value removed, value shown in the warehouse detail; Integrations = API Docs, MCP, Webhooks, API Keys; move admin-only settings into Administration; group the Human Resource nav into `Schedule & Attendance` and `Payroll` | [BE-1-2](backend-adjustment.md#be-1-2-side-nav-moves-keep-the-backend-as-is) (no change), [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project) | in progress (ERP-0301: Integrations and Human Resource grouping done, UAT pending; other Side Nav items open) |
+| [Side Nav](#side-nav) | Remove the Reports section and page; move API Keys to Integrations; Projects section = Projects + Tickets, warranty and licences inside the project detail, licence applications in Settings; Inventory Value removed, value shown in the warehouse detail; Integrations = API Docs, MCP, Webhooks, API Keys; move admin-only settings into Administration; group the Human Resource nav into `Schedule & Attendance` and `Payroll` | [BE-1-2](backend-adjustment.md#be-1-2-side-nav-moves-keep-the-backend-as-is) (no change), [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project) | in progress (ERP-0301: Integrations and Human Resource grouping done, UAT pending; ERP-0330: Projects section = Projects + Tickets, licence applications in Settings, UAT valid; other Side Nav items open) |
 | [All User Interface](#all-user-interface) | Create/add buttons open dialogs with a leading icon (no `/new` routes); `Card`-based sections; icon `Empty` states; shared `DataTable` with backend sorting, server-first pagination (`@ims-erp/ui` pagination, `TPagination*` contract), complete headers and icon-only row actions with tooltips; `Skeleton` loading states; list state in a `sessionStorage`-persisted zustand store; dropdown filters; one shared `StepTracker` for multi-step dialogs; item pickers list types only | [BE-1-1](backend-adjustment.md#be-1-1-list-contracts-sort-and-pagination) | implemented except `ServerSortHeader` on the remaining modules as BE-1-1 lands (sales + procurement wired) |
 | [Address forms](#address-forms) | Address create/update writes `location.addresses` (tags, default, lat/long → point); shared Leaflet map (OSM public tiles) synced with the location combobox and the address text (geocoding); exports and letterhead read the default address | [BE-2-1](backend-adjustment.md#be-2-1-location-address-service), [BE-2-2](backend-adjustment.md#be-2-2-map-reverse-lookup-and-geocoding) | not started |
 | [Page UI and Feature Adjustment](#page-ui-and-feature-adjustment) | One code per page, grouped by backend module (`WA-<module>` group, `WA-<module>-<n>` page); pages with no module sit in General. | see the module rows | see the module rows |
 | [WA-1 General](#wa-1-general) | [WA-1-1 Dashboard](#wa-1-1-dashboard) — organization card removed, project carousel, top quick links. | [BE-3-1](backend-adjustment.md#be-3-1-dashboard-active-project-summary) | not started |
 | [WA-2 Customer](#wa-2-customer) | [WA-2-1 CRM Leads](#wa-2-1-crm-leads) — customer-first lead dialog, customer combobox, lead items, import. [WA-2-2 CRM Customers](#wa-2-2-crm-customers) — unified personal/company table and filter, one two-step customer dialog, invitation link. | [BE-3-2](backend-adjustment.md#be-3-2-crm-leads), [BE-4-1](backend-adjustment.md#be-4-1-crm-customers) | in progress (WA-2-1 implemented, UAT pending) |
-| [WA-3 Project](#wa-3-project) | [WA-3-1 Project detail](#wa-3-1-project-detail) — project radius (default 50 m), sites with map and own radius, warranty and licences cards, tasks card on `/tasks`, installation period. | [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance), [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project), [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project), [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
+| [WA-3 Project](#wa-3-project) | [WA-3-2 Project as the hub of its sales documents](#wa-3-2-project-as-the-hub-of-its-sales-documents) — sales section (lead, SPH, order, deliveries, invoices, payments), tickets card, links (owner 2026-12-07). [WA-3-1 Project detail](#wa-3-1-project-detail) — project radius (default 50 m), sites with map and own radius, warranty and licences cards, tasks card on `/tasks`, installation period. | [BE-3-3](backend-adjustment.md#be-3-3-project-sites-and-site-attendance), [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project), [BE-3-5](backend-adjustment.md#be-3-5-installation-period-from-the-project), [BE-7-1](backend-adjustment.md#be-7-1-task-module) | WA-3-2 implemented (ERP-0328, 2026-12-08, UAT valid); WA-3-1 implemented (ERP-0330, 2026-12-08, UAT valid) |
 | [WA-4 Automation](#wa-4-automation) | [WA-4-1 API keys](#wa-4-1-api-keys) — one keys table, personal keys with scope and Never/date expiry. [WA-4-2 API docs](#wa-4-2-api-docs) — exposed endpoints only. [WA-4-3 MCP](#wa-4-3-mcp) — server and tool switches. [WA-4-4 Webhooks](#wa-4-4-webhooks) — webhooks, deliveries, customer email switches. | [BE-5](backend-adjustment.md#be-5-automation), [BE-6-1](backend-adjustment.md#be-6-1-erp-notifications-without-n8n) | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | [WA-5 Product](#wa-5-product) | [WA-5-1 Products](#wa-5-1-products) — product catalog only, import template icon, three-step create dialog with an optional first unit and its warehouse ([ADR-0036](../../architecture/decisions/ADR-0036-catalog-and-serial-tables.md)). [WA-5-2 Product detail](#wa-5-2-product-detail) — sections Detail, Gallery, Components, Materials, Units (Serial) and Website Listing; add unit dialog, shared unit edit dialog. [WA-5-3 Product edit](#wa-5-3-product-edit) — product model fields only. [WA-5-4 Product unit detail](#wa-5-4-product-unit-detail) — unit page with info card, installed components, materials and service history. Tables renamed to `product.product_models` / `product.product_units`. | [BE-5-1](backend-adjustment.md#be-5-1-remove-the-whatsapp-and-n8n-integrations), [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units), [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | not started |
-| [WA-6 Task](#wa-6-task) | [WA-6-1 HR tasks](#wa-6-1-hr-tasks) — page on `/tasks`, UI unchanged. | [BE-7-1](backend-adjustment.md#be-7-1-task-module) | not started |
-| [WA-7 Warehouse](#wa-7-warehouse) | [WA-7-1 Warehouses](#wa-7-1-warehouses) — two-step create dialog (warehouse data, address with location combobox and map), new warehouses always active. [WA-7-2 Warehouse detail](#wa-7-2-warehouse-detail) — edit dialog, goods value, address card with map, full-width icon tabs with product and component units (unit tables) and material balances, each row with its value, no Organizations tab, person in charge section. | [BE-8](backend-adjustment.md#be-8-warehouse) | not started |
+| [WA-6 Task](#wa-6-task) | [WA-6-1 HR tasks](#wa-6-1-hr-tasks) — page on `/tasks`, UI unchanged. | [BE-7-1](backend-adjustment.md#be-7-1-task-module) | API moved to `/tasks` (ERP-0330, 2026-12-08, UAT valid); page stays on `/hr/tasks`, UI unchanged |
+| [WA-7 Warehouse](#wa-7-warehouse) | [WA-7-1 Warehouses](#wa-7-1-warehouses) — two-step create dialog (warehouse data, address with location combobox and map), new warehouses always active. [WA-7-2 Warehouse detail](#wa-7-2-warehouse-detail) — edit dialog, goods value, address card with map, full-width icon tabs with product and component units (unit tables) and material balances, each row with its value, no Organizations tab, person in charge section. | [BE-8](backend-adjustment.md#be-8-warehouse) | WA-7-1 implemented (ERP-0312, browser UAT pending); WA-7-2 implemented (sections 2/4 ERP-0313, 1/3 ERP-0314), browser UAT pending |
 | [WA-8 Inventory](#wa-8-inventory) | [WA-8-1 Components](#wa-8-1-components), [WA-8-4 Materials](#wa-8-4-materials) — own catalogs and routes under `/inventory`. [WA-8-2 Component detail](#wa-8-2-component-detail), [WA-8-5 Material detail](#wa-8-5-material-detail) — units or quantities, "Used in", "Installed in". [WA-8-3 Component edit](#wa-8-3-component-edit), [WA-8-6 Material edit](#wa-8-6-material-edit) — catalog fields only, storage warehouse on materials. [WA-8-7 Stock](#wa-8-7-stock) (`/inventory/stock/list`), [WA-8-8 Stock receive](#wa-8-8-stock-receive) and [WA-8-9 Stock issue](#wa-8-9-stock-issue) (dialogs on the stock list, no pages), [WA-8-10 Stock adjust](#wa-8-10-stock-adjust), [WA-8-11 Stock movements](#wa-8-11-stock-movements) — units for products and components, quantities for materials. [WA-8-12 Component categories](#wa-8-12-component-categories), [WA-8-13 Material categories](#wa-8-13-material-categories) — own category list per kind ([BE-9-3](backend-adjustment.md#be-9-3-component-and-material-categories)). [WA-8-14 Component unit detail](#wa-8-14-component-unit-detail) — unit page with info card, installation history and service history. | [BE-9](backend-adjustment.md#be-9-inventory), [BE-10-1](backend-adjustment.md#be-10-1-install-and-remove-component-units), [BE-11-1](backend-adjustment.md#be-11-1-service-history-per-unit) | not started |
 | [WA-9 Procurement](#wa-9-procurement) | [WA-9-1 Goods receipts](#wa-9-1-goods-receipts), [WA-9-2 Goods receipt detail](#wa-9-2-goods-receipt-detail) — one unit per received serial number. | [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) | not started |
-| [WA-10 Sale](#wa-10-sale) | [WA-10-1 Sales deliveries](#wa-10-1-sales-deliveries) — delivery picks the units of the line's catalog item. | [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) | not started |
+| [WA-10 Sale](#wa-10-sale) | [WA-10-2 Quotation (SPH) format](#wa-10-2-quotation-sph-format) — sections with totals, detail column, net discount percent, summary order (owner 2026-12-07). [WA-10-3 Project link on sales documents](#wa-10-3-project-link-on-sales-documents) — project created with the order, project badge on sales documents. [WA-10-1 Sales deliveries](#wa-10-1-sales-deliveries) — delivery picks the units of the line's catalog item. | [BE-9-1](backend-adjustment.md#be-9-1-models-and-units-per-kind) | WA-10-3 implemented (ERP-0328, 2026-12-08, UAT valid); WA-10-2 implemented (ERP-0329, 2026-12-08, UAT valid); WA-10-1 not started |
 
 Every section carries the same three parts: **What should you do**, **What
 shouln't you do**, and **What is possible blocker**, and ends with a **status
@@ -333,7 +333,7 @@ What is possible blocker:
 | Component and Material Categories leaves | none (one shared Item categories leaf) | not started |
 | Stock group with Item Stock label at `/inventory/stock/list` | stock pages are children of Items; `item.stock` is "Stock" at `/inventory/stock` | not started |
 | Receive Stock and Issue Stock pages and leaves removed (dialogs on Item Stock) | `/inventory/stock/receive` and `/inventory/stock/issue` pages with nav leaves | not started |
-| Warehouse edit page removed | `/warehouses/$warehouseId/edit` page | not started |
+| Warehouse edit page removed | route file, `routeTree.gen.ts` entry and crumb deleted; edit is a dialog (ERP-0312) | implemented (browser UAT pending) |
 | Integrations nav = API Docs, MCP, Webhooks, API Keys | API Docs, MCP, Webhooks, API Keys | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | WhatsApp AI and Website Catalog pages removed | removed with their API clients, crumbs and locale keys | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | Move admin-only settings to Administration | Organizations, Code numbers, Payroll settings still under Settings | not started |
@@ -720,8 +720,12 @@ What should you do:
   and [web-customer-portal](web-customer-portal-adjustment.md#wcp-2-addresses-from-the-new-address-shape).
   Move `components/inventory/location-cascade.tsx` (and its
   `searchable-select`) into that package so all three apps use one combobox.
+- **Layout** (owner, 2026-12-07): the fields first, then the map at the full
+  width of its container (also inside dialogs), never beside the fields.
 - **One state.** The picker owns `{ addressLine, villageId, latitude,
   longitude }` and reports it through `onChange`; the form stores only these.
+  Typed latitude/longitude keep their text until both are numbers; only then
+  do they set the point.
   District, regency and province stay presentation state, as today.
 - **Sync rules.**
   - *Combobox → map:* choosing a province, regency, district or village flies
@@ -1276,6 +1280,109 @@ What is possible blocker:
 | Licences card | contracts under `/subscription` | not started |
 | Tasks card on `/tasks?projectId=` | `/projects/:id/tasks*` | not started |
 | Installation period (start-end datetime) on the project (auto, editable) | not present | not started |
+
+#### WA-3-2 Project as the hub of its sales documents
+
+Route: /projects/$projectId
+
+Backend: [BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order)
+(project per sales order, sales summary of a project),
+[BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project)
+(licences of the project).
+
+Decision: owner (Dafrin), 2026-12-07: **every sale is a project**, goods as
+well as services; a project is created for every sales order, and the
+project detail is the one place that shows the deal's documents. Follow-up
+decisions the same day: project kind **with installation** ("Dengan
+pemasangan") or **without installation** ("Tanpa pemasangan");
+renewals and add-ons join their project; first PIC = lead owner, else empty.
+
+Adjustment:
+
+- The project detail shows the whole deal: lead, quotation (SPH), sales
+  order, delivery notes, returns, invoices with payments, down payments and
+  receipts, plus warranty, licences and service tickets.
+- From the project a user reaches every document with one click; today the
+  SPH code is plain text and invoices, deliveries, licences and tickets are
+  not listed.
+
+What should you do:
+
+- **Sales section** (new `components/projects/project-sales-section.tsx`,
+  `PageSection` with title "Sales" / "Penjualan"), from
+  `GET /projects/:id/sales-summary`
+  ([BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order)):
+  - a document chain card: lead, then **every order of the project** (the
+    creating order first, then renewals and add-ons) with its SPH (code,
+    revision, status) and order (code, status, total), each a link to its
+    detail page;
+  - a money card: contract value, invoiced, paid, outstanding (all through
+    `formatIdr`; only with `invoice.read`), with a progress bar
+    invoiced/contract value;
+  - **Invoices** `DataTable`: number, date, due date, total, paid,
+    outstanding, status badge, link to the invoice; down payments and
+    receipts as a second small table (number, date, amount, link);
+  - **Deliveries** `DataTable`: delivery note number, date, warehouse,
+    status, link; sales returns in the same card when any.
+  - Every table: icon `Empty` state, `Skeleton` while loading; rows are
+    few, so no pagination.
+- **Warranty and licences** cards of [WA-3-1](#wa-3-1-project-detail) sit
+  right after the Sales section.
+- **Tickets card**: the project's service tickets (code, type, reported at,
+  status, assignee) from `GET /tickets?projectId=`, with the existing
+  create-ticket dialog (`components/projects/ticket-create-dialog.tsx`).
+- **Info card**: the SPH code becomes a link; add the lead link; show the
+  **kind** badge ("With installation" / "Dengan pemasangan", icon `Wrench`;
+  "Without installation" / "Tanpa pemasangan", icon `PackageCheck`); show
+  "PIC not set yet" with an assign action when the project was created
+  without a person in charge
+  ([BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order)).
+- **Stages by kind**: the stage bar and the stage select show only the
+  stages of the kind (without installation: preparation, delivery,
+  handover, warranty); the evidence card and the close check ask only for
+  what the kind needs (without installation: signed BAST).
+- **Change kind**: a "Change kind" action in the project header menu opens
+  a small confirm dialog that states the effect ("Installation, function
+  test and training stages will be added" / "…will be removed"); the
+  backward change is disabled with a tooltip giving the reason when
+  installation, test or training evidence exists or the stage is past
+  hand-over ([BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order)).
+- **UX of the page** (All User Interface): the header shows code, title,
+  customer, kind badge, stage badge and PIC (avatar + name, or the warning
+  badge "PIC not set yet"); a sticky stage bar under the header with done /
+  current / next stages and the close button enabled only when the close
+  check passes (a tooltip lists what is missing); every section is a
+  `Card` with an icon in its title, its own `Skeleton` and an icon
+  `Empty` state with the next action ("Create delivery note", "Create
+  invoice", "Create ticket") when the user may do it; money cards and
+  columns are hidden, not zeroed, without the permission; on small screens
+  the cards stack in the section order and the tables scroll horizontally.
+- Section order on the page: info, stages, Sales, Warranty & licences,
+  Tickets, tasks, evidence, hand-over documents, costs, meal allowance.
+- Labels in `en` and `id`.
+
+What shouln't you do:
+
+- Do not copy sales numbers into the project page by hand or compute totals
+  in the browser; read the summary endpoint.
+- Do not show money to a user without the permission that guards it on the
+  sales pages.
+- Do not add a second create flow for projects; projects come from sales
+  orders ([WA-10-3](#wa-10-3-project-link-on-sales-documents)).
+
+What is possible blocker:
+
+- Needs [BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order).
+- Licences on the project need [BE-3-4](backend-adjustment.md#be-3-4-licence-contracts-belong-to-a-project).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Sales section (chain, money, invoices, payments, deliveries, returns) | only the SO code (link) and the SPH code (text) | not started |
+| Tickets card | not on the project | not started |
+| SPH and lead links, "PIC not set yet" | SPH as text, PIC required on create | not started |
+| Kind badge, stages and close check by kind, change-kind dialog, every order in the chain | one kind, one order | not started |
 
 ### WA-4 Automation
 
@@ -2043,10 +2150,10 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Two-step create dialog | one scrolling form with a data section and an address section | not started |
-| Edit row action opens the edit dialog | row action navigates to `/warehouses/$warehouseId/edit` | not started |
-| No "active" switch on create | create dialog shows the "active" switch and sends `isActive` | not started |
-| Address step with location combobox and map | `LocationCascade` only; no map, no lat/long sent on create | not started |
+| Two-step create dialog | `StepTracker` (Warehouse data / Warehouse address) over one form state; `Next` validates code and name; one `POST /warehouses` (ERP-0312) | implemented (browser UAT pending) |
+| Edit row action opens the edit dialog | card menu Edit and the detail header Edit (`Pencil`) open `WarehouseEditDialog` (one `PUT /warehouses/:id`); edit route deleted (ERP-0312) | implemented (browser UAT pending) |
+| No "active" switch on create | create dialog has no "active" switch and omits `isActive`; the switch stays in the edit dialog (ERP-0312) | implemented (browser UAT pending) |
+| Address step with location combobox and map | lazy `AddressLocationPicker` (`@ims-erp/map`) with `LocationCascade` as its combobox; lat/long sent on create; no fly-to (owner decision Q10, DB-2-2 dropped) (ERP-0312) | implemented (browser UAT pending) |
 
 #### WA-7-2 Warehouse detail
 
@@ -2116,13 +2223,16 @@ What should you do:
   - counts from `GET /warehouses/:id`: product units and component units
     (units `in_stock`), materials (with a quantity), equipments, storages
     ([BE-8-2](backend-adjustment.md#be-8-2-warehouse-units-and-goods-value));
-  - **goods value**: the warehouse's `totalValue`, with
-    `productUnitsValue`, `componentUnitsValue` and `materialsValue` as its
-    lines, from `warehouses[0]` of
-    `stockValuationQueryOptions({ warehouseId, page: 1, limit: 1 })`, money
-    through `formatIdr`. Shown only with `stock.read` and
-    `product.read_cost`; without them the card is not rendered (no empty
-    or zero card).
+  - **goods value** (owner, 2026-12-07: one card per value, second row):
+    Total value, Product value, Component value, Material value and Assets
+    & equipment value, from `warehouses[0]` of
+    `stockValuationQueryOptions({ warehouseId, page: 1, limit: 1 })`
+    (`productUnitsValue`, `componentUnitsValue`, `materialsValue`,
+    `assetsValue` = book value of the `inventory.items` located there; total
+    = `totalValue` + `assetsValue`), money through `formatIdr` without
+    ",00" on whole rupiah. Shown only with `stock.read` and
+    `product.read_cost`; without them the value row is not rendered (no
+    empty or zero card).
 - **Section 2, warehouse address** (no section title): one `Card` whose
   `CardHeader` holds the title `warehouse:warehouseForm.address` and an
   edit icon action (`Pencil`, `Tooltip`) that opens the edit dialog.
@@ -2130,7 +2240,8 @@ What should you do:
   - the complete address: label, street, RT/RW, village, district, regency,
     province and postal code; the region names come from
     `villageChainQueryOptions(address.villageId)` in `lib/location-api.ts`;
-  - a read-only map of the point (the read-only mode of the shared map from
+  - below the lines, a read-only map of the point at the full card width
+    (owner, 2026-12-07; the read-only mode of the shared map from
     [Address forms](#address-forms)) when `latitude`/`longitude` are set,
     otherwise a small `Empty` ("no map point yet") with the edit action;
   - no address at all: today's `EmptyState` (`MapPin`) with an "Add
@@ -2238,14 +2349,14 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Edit dialog without step tracker | `/warehouses/$warehouseId/edit` page; address not editable there | not started |
+| Edit dialog without step tracker | `WarehouseEditDialog` from the header Edit button and the address card actions; edit route deleted (ERP-0312) | implemented (UAT pending) |
 | Section 1: unit and material counts, goods value with its lines | five count cards (products, components, materials from balances), no value | not started |
-| Section 2: complete address card with map | street, RT/RW and postal code only; no region names, no map | not started |
+| Section 2: complete address card with map | `WarehouseAddressCard`: label, street, RT/RW, village → province (village chain), postal code; lazy read-only `AddressLocationMap`; no-point and no-address empty states open the edit dialog (ERP-0313) | implemented partially (sections 2/4; 1/3 in W5), UAT pending |
 | Section 3: full-width tabs with icons | text-only tabs sized to content | not started |
 | Product units and Component units tabs (unit tables), Materials tab (balances) | `WarehouseItemTable` per catalog item with a quantity, search only | not started |
 | Unit cost and balance value on the rows | quantity only; value on the cross-warehouse `/inventory/stock/value` page | not started |
-| Organizations tab removed | Organizations tab for app admins | not started |
-| Section 4: person in charge table | Persons in charge tab | not started |
+| Organizations tab removed | tab, its component and locale keys gone (ERP-0311); confirmed absent in ERP-0313 | implemented |
+| Section 4: person in charge table | `WarehouseManagersSection` under `PageSection`: avatar initials + name + email, assigned at, unassign icon action; Assign (`Plus`) dialog; `Empty` state; login handle and avatar image not shown (the managers response has none) (ERP-0313) | implemented partially (sections 2/4; 1/3 in W5), UAT pending |
 
 ### WA-8 Inventory
 
@@ -2555,9 +2666,9 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Product units and Component units tabs (one row per unit) | one balance row per item and warehouse for every kind | not started |
-| Materials tab with balances | balances for every item | not started |
-| Shared tables with the warehouse detail | separate `stock-list.tsx` and `warehouse-item-table.tsx` | not started |
+| Product units and Component units tabs (one row per unit) | ERP-0322: tabs on `/inventory/stock` (route move to `/inventory/stock/list` left to the Side Nav task); a row opens the model detail until WA-5-4 / WA-8-14 exist | implemented |
+| Materials tab with balances | ERP-0322: `material-balance-table.tsx`, materials only | implemented |
+| Shared tables with the warehouse detail | ERP-0322: `unit-stock-table.tsx` (`kind`, `warehouseId?`, `listKey`) and `material-balance-table.tsx` (`warehouseId?`, `listKey`); the warehouse detail adopts them in W5 | implemented |
 
 #### WA-8-8 Stock receive
 
@@ -2602,8 +2713,8 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Receive dialog on Item Stock; `/inventory/stock/receive` deleted | receive page with its own route | not started |
-| Units picked from issued units; no new units | serial lines typed for serialized items | not started |
+| Receive dialog on Item Stock; `/inventory/stock/receive` deleted | ERP-0322: `stock-movement-dialog.tsx` (`mode` receive), route, nav leaf and crumb removed | implemented |
+| Units picked from issued units; no new units | ERP-0322: tick list of `issued` units, no free-text serials | implemented |
 
 #### WA-8-9 Stock issue
 
@@ -2640,8 +2751,8 @@ What is possible blocker:
 
 | Item | Current state | Status |
 | --- | --- | --- |
-| Issue dialog on Item Stock; `/inventory/stock/issue` deleted | issue page with its own route | not started |
-| Units picked by catalog item and serial number | serial pool per product | not started |
+| Issue dialog on Item Stock; `/inventory/stock/issue` deleted | ERP-0322: `stock-movement-dialog.tsx` (`mode` issue), route, nav leaf and crumb removed | implemented |
+| Units picked by catalog item and serial number | ERP-0322: tick list of `in_stock` units of the chosen warehouse | implemented |
 
 #### WA-8-10 Stock adjust
 
@@ -3039,3 +3150,146 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | Delivery picks units of the line's catalog item | picks units of the line's product | not started |
+
+#### WA-10-2 Quotation (SPH) format
+
+Route: /sales/quotes/$quotationId (detail, edit), /sales/quotes/$quotationId/print
+
+Backend: [BE-12-1](backend-adjustment.md#be-12-1-quotation-item-groups-and-net-discount)
+on [DB-11-1](database-adjustment.md#db-11-1-quotation-item-groups-line-note-and-net-discount).
+
+Decision: owner (Dafrin), 2026-12-07: the SPH follows the sample workbook
+`.agents/samples-private/sph_template.xlsx` (private, never committed). The
+sample is a format reference only; its figures and hidden rows are not part
+of the decision.
+
+Adjustment:
+
+- The SPH groups its items in **sections** with a title (for example "POS
+  MASUK MOBIL & MOTOR", "SOFTWARE PARKING SYSTEM", "INSTALASI PARKING
+  SYSTEM"), each closed by "Total ‹section›".
+- Every line has a **detail/note** column besides the specification (for
+  example "optional", "Civil material", "setup, termination, configuration").
+- The summary lists every section total, then **Sub total**, **Net discount
+  (percent of the sub total)**, **Total after discount**, **VAT** (when on),
+  **Grand total**, and the amount in words (terbilang) of the grand total.
+
+What should you do:
+
+- **Edit form** (`components/sales/quotation-form.tsx` and its items editor):
+  - sections as collapsible `Card`s with a title input, the item rows
+    inside, "Add item" per section and "Add section" (`Plus` icon) below;
+    rows can move between sections (drag or "Move to section" row action);
+    a quotation without sections keeps working as one untitled section;
+  - per line: catalog item or custom text, specification, **detail/note**
+    (new, optional, up to 200 characters), quantity, unit, unit price,
+    photo (as today); keep the per-line discount input;
+  - **Net discount (%)** input in the summary card (0-100 with two decimals,
+    default 0), showing the amount it takes; VAT switch and rate as today;
+  - totals update live from the server rules (sub total = sum of line
+    totals, net discount on the sub total, VAT on the total after discount).
+- **Print** (`components/sales/quotation-document.tsx`): letterhead,
+  heading bar "QUOTATION ‹heading›", Kepada/Up/Telp/Hal and
+  Date/Ref/Payment/Guaranty as today; then per section a title bar, the table
+  NO / DESCRIPTION / DETAIL / PRICE / QTY / UNIT / SUBTOTAL (photo beside the
+  description) and a "Total ‹section›" row; then the summary rows in the
+  order above with terbilang; terms as a list; "Hormat kami" with the
+  signature, name and position from the company profile. A4 portrait; a
+  section never splits its title from its first row.
+  - **Fixed print labels, as in the sample** (the SPH goes to Indonesian
+    customers, whatever language the user's screen is in): column headers
+    NO, DESCRIPTION, DETAIL, PRICE, QTY, SATUAN, SUBTOTAL; summary labels
+    "Total ‹section›", SUB JUMLAH, "Diskon net ‹rate›%", Total setelah
+    diskon, "PPN ‹rate›%", TOTAL JUMLAH; "Terbilang: …"; "Term of
+    Condition"; "Hormat kami". The rates are printed in the labels (for
+    example "Diskon net 5%", "PPN 11%"); the net discount row is left out
+    when the rate is 0, the PPN row when VAT is off.
+  - **Terbilang** sits on the left, beside the summary rows (as in the
+    sample), and always spells the grand total.
+  - Money cells through `formatIdr`/`formatAmount`; a line priced 0 prints
+    an empty price and subtotal instead of "Rp 0".
+- **Detail page**: the same sections and summary, read-only.
+- Labels in `en` and `id`.
+
+What shouln't you do:
+
+- Do not compute totals in the browser for saving; the backend owns them.
+- Do not drop the per-line discount; it stays for single-line deals.
+- Do not hard-code the parking sections; titles are free text per quotation.
+
+What is possible blocker:
+
+- Needs [BE-12-1](backend-adjustment.md#be-12-1-quotation-item-groups-and-net-discount).
+- Sales orders and invoices copy the quotation lines; they keep the section
+  title per line so their prints can group the same way later (not part of
+  this item).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Sections with titles and section totals (form, detail, print) | one flat item list | not started |
+| Detail/note column per line | specification only | not started |
+| Net discount percent and summary order | per-line discounts summed into one discount row | not started |
+| Fixed print labels with rates, terbilang beside the summary | labels follow the screen language | not started |
+
+#### WA-10-3 Project link on sales documents
+
+Route: /sales/quotes/$quotationId, /sales/orders/$orderId, /sales/invoices/$invoiceId, /sales/deliveries/$deliveryNoteId
+
+Backend: [BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order).
+
+Decision: owner (Dafrin), 2026-12-07: every sales order has its project
+([WA-3-2](#wa-3-2-project-as-the-hub-of-its-sales-documents)).
+
+Adjustment:
+
+- The SPH says whether the deal is **with installation** or **without
+  installation**, and may
+  name an existing project of the customer (a renewal or an add-on).
+- Creating a sales order creates its project, or joins the named project;
+  nobody has to remember it.
+- Every sales document shows the project it belongs to.
+
+What should you do:
+
+- **SPH form**: a required "Project kind" choice as two selectable cards
+  (radio group) at the top of the form, each with an icon, a title and one
+  line: "With installation / Dengan pemasangan — goods are delivered and
+  installed on site: installation, function test, training and hand-over"
+  and "Without installation / Tanpa pemasangan — goods are delivered only:
+  delivery and hand-over"; default "With installation". Both kinds accept
+  goods and service lines. An optional "Existing project" combobox (the
+  customer's live projects, code, title and kind; placeholder "New project
+  for this deal"); when a project is picked a note says "This SPH is a
+  renewal or add-on of ‹code›; its order joins that project" and the kind
+  is prefilled from the project (still editable). The licence renewal
+  action opens the SPH with the contract's project filled. The SPH detail
+  shows the kind and the project; the print does not show either.
+- **Sales order create** (from an SPH): after the order is created, the
+  success toast says "Order and project ‹code› created" (or "Order added to
+  project ‹code›" when it joined one) and offers "Open project".
+- **Project badge** on the SPH (when won), order, invoice and delivery note
+  detail headers: project code and stage, linking to
+  `/projects/$projectId`.
+- **Projects list** (`routes/_authed/projects/index.tsx`): the create
+  button and `components/projects/project-create-dialog.tsx` go; a hint in
+  the empty state says projects come from sales orders.
+- Labels in `en` and `id`.
+
+What shouln't you do:
+
+- Do not create a project from the browser after the order; the backend does
+  it in the order's transaction.
+
+What is possible blocker:
+
+- Needs [BE-3-6](backend-adjustment.md#be-3-6-one-project-per-sales-order).
+
+**Status check (working progress)** — update as work lands:
+
+| Item | Current state | Status |
+| --- | --- | --- |
+| Project kind and optional existing project on the SPH form | not present | not started |
+| Project created with the order (or joined); create-project button removed | project created by hand from the order | not started |
+| Project badge on SPH, order, invoice, delivery note | order shows its project only by search | not started |

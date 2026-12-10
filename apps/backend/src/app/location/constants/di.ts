@@ -11,8 +11,12 @@ import type {
 import type {
 	IVillageRepository,
 } from '../contracts/village.repository.interface';
+import type {
+	IAddressRepository,
+} from '../contracts/address.repository.interface';
 import type { LocationService } from '../services/location.service';
 import type { ExportedLocationService } from '../services/exported-location.service';
+import type { AddressService } from '../services/address.service';
 
 /**
  * Injection tokens for the location module's repositories and service.
@@ -45,3 +49,11 @@ export const LOCATION_SERVICE_TOKEN: InjectionToken<LocationService> = Symbol(
 /** Token resolving to the repository-only {@link ExportedLocationService}. */
 export const EXPORTED_LOCATION_SERVICE_TOKEN: InjectionToken<ExportedLocationService> =
 	Symbol('EXPORTED_LOCATION_SERVICE');
+
+/** Token resolving to the {@link IAddressRepository} implementation. */
+export const ADDRESS_REPOSITORY_TOKEN: InjectionToken<IAddressRepository> =
+	Symbol('ADDRESS_REPOSITORY');
+
+/** Token resolving to the shared {@link AddressService}. */
+export const ADDRESS_SERVICE_TOKEN: InjectionToken<AddressService> =
+	Symbol('ADDRESS_SERVICE');

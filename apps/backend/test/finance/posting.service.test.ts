@@ -203,6 +203,27 @@ describe('PostingService.post', () => {
 		expect(lines).toHaveLength(2);
 	});
 
+	test('writes the catalog item pair of a line, or neither half of it (ERP-0321)', async () => {
+		const { lines } = await h.service.post(tx, {
+			organizationId: ORG,
+			entryDate: '2026-01-15',
+			sourceModule: 'sale',
+			lines: [
+				{ accountId: 'acc-ar', debit: 1_100_000, credit: 0, itemType: 'product', itemId: 'model-1' },
+				{ accountId: 'acc-rev', debit: 0, credit: 1_100_000, itemId: 'model-1' },
+			],
+		});
+		expect(lines.map((line) => [line.itemType, line.itemId])).toEqual([
+			['product', 'model-1'],
+			[null, null],
+		]);
+		const reversal = await h.service.reverse(tx, ORG, lines[0]!.journalEntryId, 'user-1');
+		expect(reversal.lines.map((line) => [line.itemType, line.itemId])).toEqual([
+			['product', 'model-1'],
+			[null, null],
+		]);
+	});
+
 	test('rejects an unbalanced entry', async () => {
 		await expect(
 			h.service.post(tx, {

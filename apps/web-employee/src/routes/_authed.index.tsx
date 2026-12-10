@@ -22,7 +22,7 @@ export function HomePage() {
 	const { data: context } = useQuery(myContextQueryOptions);
 	const { isPending } = useQuery(myTodayQueryOptions);
 	const { data: schedule } = useQuery(myScheduleQueryOptions(businessDate()));
-	const { data: tasks } = useQuery(myTasksQueryOptions('open'));
+	const { data: tasks } = useQuery(myTasksQueryOptions('todo'));
 
 	if (isPending) return <PageSkeleton cards={3} />;
 

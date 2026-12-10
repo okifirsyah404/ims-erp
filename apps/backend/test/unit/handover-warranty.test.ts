@@ -49,7 +49,7 @@ const bastBody = (date = '2025-12-24') => ({
 });
 
 beforeEach(() => {
-	project = { id: PROJECT, status: 'active', orderId: 'so-1', customerId: 'cust-1', customerName: 'PT ADHI', title: 'Swing gate & parkir', siteName: 'OIKN', picUserId: 'pm' } as TProjectSelect;
+	project = { id: PROJECT, status: 'active', orderId: 'so-1', customerId: 'cust-1', customerName: 'PT ADHI', title: 'Swing gate & parkir', picUserId: 'pm' } as TProjectSelect;
 	basts = [];
 	certificates = [];
 	numbers = [];
@@ -150,10 +150,24 @@ beforeEach(() => {
 			},
 		},
 		undefined,
-		{ serialWarranty: async (serial: string) => units.get(serial) ?? null },
+		// BE-11-1: a serial is a product unit first (here: the gate), else a component unit (the readers).
+		{
+			resolveComponentUnitBySerial: async (serial: string) => {
+				const unit = units.get(serial);
+				return unit?.productId && unit.productId !== 'gate'
+					? { id: serial, componentModelId: unit.productId, warrantyExpiresOn: unit.warrantyExpiresOn }
+					: null;
+			},
+		},
 		{
 			productsById: async (ids: string[]) =>
 				new Map(ids.map((id) => [id, { warrantyMonths: productMonths.get(id) ?? null }])) as never,
+			resolveProductUnitBySerial: async (serial: string) => {
+				const unit = units.get(serial);
+				return unit?.productId === 'gate'
+					? { id: serial, productModelId: unit.productId, warrantyExpiresOn: unit.warrantyExpiresOn }
+					: null;
+			},
 		},
 	);
 });

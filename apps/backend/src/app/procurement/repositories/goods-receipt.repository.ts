@@ -5,6 +5,7 @@ import {
 	goodsReceipts,
 	purchaseOrders,
 	type TGoodsReceiptItemSelect,
+	goodsReceiptItemUnits,
 } from '@drizzle/schemas/procurement.schema';
 import { likePattern } from '@drizzle/search';
 import type { TPaginationResult } from '@ims-erp/common';
@@ -25,6 +26,12 @@ import type {
 @injectable()
 export class GoodsReceiptRepository implements IGoodsReceiptRepository {
 	constructor(@inject(DRIZZLE_TOKEN) private readonly database: BunSQLDatabase) {}
+
+	async recordUnits(lineId: string, units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>, tx: TTx): Promise<void> {
+		if (units.length === 0) return;
+		const now = new Date();
+		await tx.insert(goodsReceiptItemUnits).values(units.map((unit) => ({ goodsReceiptItemId: lineId, productUnitId: unit.productUnitId, componentUnitId: unit.componentUnitId, createdAt: now, updatedAt: now })));
+	}
 
 	private select() {
 		return this.database

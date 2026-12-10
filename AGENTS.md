@@ -78,11 +78,11 @@ else is _proposed_: verify before claiming it works. Full list with outcomes:
   needs data it does not have, add a repository method, not a query.
   Cross-module access goes through the owning module's exported contract or
   service via DI token, never another module's repository.
-- **Schema segregation (ADR-0024, ADR-0026, ADR-0033).** 21 Postgres schemas (`auth`,
+- **Schema segregation (ADR-0024, ADR-0026, ADR-0033, ADR-0035).** 22 Postgres schemas (`auth`,
   `location`, `company`, `customer`, `supplier`, `product`, `warehouse`,
   `inventory`, `sale`, `procurement`, `finance`, `tax`, `payment`, `project`,
   `ticket`, `human_resource`, `document`, `notification`, `audit`,
-  `automation`, `investor`) and 231 tables (`validate-dbml.ts`, 2026-12-07, ERP-0301); each
+  `automation`, `investor`, `task`) and 237 tables (`validate-dbml.ts`, 2026-12-08, ERP-0329 `sale.quotation_sections` + ERP-0330 task module); each
   business module owns exactly one of them. Two exceptions are by design: the
   `user` and `organization` backend modules both live in the `auth` schema
   because Better Auth owns those tables (the standalone `organization` *schema*
@@ -226,7 +226,7 @@ the same change); a backend-only move is an incomplete change.
 Creating, updating, or deleting a feature module — and any backend feature
 work that adds or changes endpoints, services, repositories, Drizzle schemas,
 or migrations — passes through two gates **before** code and one **after** it.
-The schema contract is 231 tables across 21 schemas; nobody holds it in their
+The schema contract is 237 tables across 22 schemas; nobody holds it in their
 head, and inventing a column or a cross-module link is the most expensive
 mistake available here.
 

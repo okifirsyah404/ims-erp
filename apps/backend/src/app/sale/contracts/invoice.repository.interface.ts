@@ -1,3 +1,4 @@
+import type { CatalogItemType } from '@shared/catalog/catalog-item';
 import type {
 	TInvoiceItemSelect,
 	TInvoiceSelect,
@@ -70,7 +71,9 @@ export type TInvoiceTotals = {
 
 /** One invoice line as accepted from the client (draft only). */
 export type TInvoiceItemInput = {
-	productId: string | null;
+	/** BE-9-1: the catalog item of the line; both null for a free-text line. */
+	itemType: CatalogItemType | null;
+	itemId: string | null;
 	description: string | null;
 	quantity: number;
 	unitPrice: number;

@@ -23,7 +23,11 @@ export type TStockPaginationRequest = {
 	 */
 	includeShared?: boolean;
 	warehouseId?: string;
-	productId?: string;
+	/** BE-8-2: only balances of these warehouses (the caller's read scope); empty = none. */
+	warehouseIds?: string[];
+	materialId?: string;
+	/** BE-8-2: only balances of these materials (a resolved text search); empty = none. */
+	materialIds?: string[];
 	binId?: string;
 	/** Only balances with `quantity_on_hand > 0`. */
 	inStockOnly?: boolean;
@@ -37,6 +41,7 @@ export type TStockPaginationRequest = {
 export type TStockKey = {
 	/** `null` for a global (shared) warehouse. */
 	scopeOrganizationId: string | null;
+	/** The material id (ERP-0320: `stocks` is keyed by `material_id`; the field keeps its old name). */
 	productId: string;
 	warehouseId: string;
 	/** `null` when the stock is not assigned to a bin. */
@@ -141,14 +146,6 @@ export interface IStockRepository {
 	 * filter of the product list (ADR-0026: the product module cannot read `stocks`).
 	 */
 	availableTotals(): Promise<{ productId: string; available: number }[]>;
-	/**
-	 * Products with a physical presence in one warehouse (ADR-0026).
-	 *
-	 * @remarks
-	 * A live serialized unit or a stock balance. `product` filters its list by
-	 * warehouse with these ids instead of querying `inventory.*` itself.
-	 */
-	productIdsInWarehouse(warehouseId: string): Promise<string[]>;
 
 	/**
 	 * Products with a positive on-hand balance per warehouse.

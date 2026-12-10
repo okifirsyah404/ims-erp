@@ -52,6 +52,8 @@ const notifications = {
 	'template.project.taskAssigned.body': 'Anda diberi tugas {{title}} di proyek {{projectCode}} dengan tenggat {{dueDate}}. Buka dari menu Proyek.',
 	'template.project.taskDue.title': 'Tenggat besok: {{title}}',
 	'template.project.taskDue.body': 'Tugas {{title}} di proyek {{projectCode}} jatuh tempo {{dueDate}}.',
+	'template.task.due.title': 'Tenggat besok: {{title}}',
+	'template.task.due.body': 'Tugas {{title}} jatuh tempo {{dueDate}}.',
 	'template.automation.businessEvent.leadCreated.title': 'Lead baru {{reference}}',
 	'template.automation.businessEvent.leadCreated.body': 'Lead baru {{reference}} dicatat untuk Anda.',
 	'template.automation.businessEvent.leadFollowUpDue.title': 'Tindak lanjut lead {{reference}}',

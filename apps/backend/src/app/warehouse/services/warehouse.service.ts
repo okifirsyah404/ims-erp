@@ -6,7 +6,6 @@ import { AuditWriter } from '@shared/audit';
 import { SYSTEM_AUDIT_ACTOR, type TAuditActor } from '@shared/audit';
 import type { TPaginationResult } from '@ims-erp/common';
 import type {
-	TWarehouseAddressSelect,
 	TWarehouseSelect,
 	TWarehouseStorageSelect,
 } from '@drizzle/schemas/warehouse.schema';
@@ -17,20 +16,32 @@ import type {
 	TWarehouseSortField,
 	TWarehouseStatusFilter,
 } from '../contracts/warehouse.repository.interface';
-import type {
-	IWarehouseAddressRepository,
-	TWarehouseAddressUpsertData,
-} from '../contracts/warehouse-address.repository.interface';
+/** Address fields the warehouse create/edit body carries. */
+export type TWarehouseAddressInput = {
+	label?: string | null;
+	addressLine: string;
+	rt?: string | null;
+	rw?: string | null;
+	postalCode?: string | null;
+	villageId?: string | null;
+	latitude?: number | null;
+	longitude?: number | null;
+};
 import type {
 	IWarehouseStorageRepository,
 	TWarehouseStorageCreateData,
 	TWarehouseStorageUpdateData,
 } from '../contracts/warehouse-storage.repository.interface';
 import {
-	WAREHOUSE_ADDRESS_REPOSITORY_TOKEN,
 	WAREHOUSE_REPOSITORY_TOKEN,
 	WAREHOUSE_STORAGE_REPOSITORY_TOKEN,
 } from '../constants/di';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
+import type {
+	TAddressCreateData,
+	TAddressView,
+} from '@app/location/contracts/address.repository.interface';
 import { EXPORTED_INVENTORY_SERVICE_TOKEN } from '@app/inventory/constants/di';
 import type { ExportedInventoryService } from '@app/inventory/services/exported-inventory.service';
 import { EXPORTED_HUMAN_RESOURCE_SERVICE_TOKEN } from '@app/human-resource/constants/di';
@@ -39,9 +50,9 @@ import {
 	StorageCodeTakenError,
 	StorageNotFoundError,
 	WarehouseCodeTakenError,
+	WarehouseHasMaterialsError,
 	WarehouseHasUnitsError,
 	WarehouseInactiveError,
-	WarehouseLinkConflictError,
 	WarehouseNotFoundError,
 	WarehousePicInvalidError,
 	WarehouseRuleViolationError,
@@ -74,25 +85,44 @@ function sumByWarehouse(
 
 /** A warehouse with its 1:1 address, its bins, and its kind counts. */
 export type TWarehouseDetail = TWarehouseSelect & {
-	address: TWarehouseAddressSelect | null;
+	address: TAddressView | null;
 	storages: TWarehouseStorageSelect[];
 } & Omit<TWarehouseKindCounts, 'warehouseId'>;
+
+/** Maps the warehouse address body onto the shared address fields. */
+function addressData(
+	input: TWarehouseAddressInput,
+): Omit<TAddressCreateData, 'ownerType' | 'ownerId'> {
+	return {
+		label: input.label ?? null,
+		addressLine: input.addressLine,
+		rt: input.rt ?? null,
+		rw: input.rw ?? null,
+		postalCode: input.postalCode ?? null,
+		villageId: input.villageId ?? null,
+		latitude: input.latitude ?? null,
+		longitude: input.longitude ?? null,
+	};
+}
 
 /** A list-page warehouse row decorated with kind counts. */
 export type TWarehouseWithCounts = TWarehouseSelect &
 	Omit<TWarehouseKindCounts, 'warehouseId'>;
 
-/** A warehouse linked to the caller's organization, with its bins (ERP-0031). */
+/** A live warehouse with its bins, for member-facing pickers (BE-8-3). */
 export type TWarehouseLinked = TWarehouseSelect & {
 	storages: TWarehouseStorageSelect[];
 };
 
-/** Input for updating a warehouse. `code`/`organizationId` already stripped. */
+/** Input for a warehouse update: the full edit dialog body (BE-8-1). */
 export type TWarehouseUpdateInput = {
-	name?: string;
+	name: string;
+	isDefault: boolean;
+	isActive: boolean;
+	/** Omitted keeps the current person in charge. */
 	responsibleEmployeeId?: string | null;
-	isDefault?: boolean;
-	isActive?: boolean;
+	/** The 1:1 address; `null` removes it. */
+	address: TWarehouseAddressInput | null;
 };
 
 /**
@@ -120,8 +150,8 @@ export class WarehouseService {
 	constructor(
 		@inject(WAREHOUSE_REPOSITORY_TOKEN)
 		private readonly warehouseRepository: IWarehouseRepository,
-		@inject(WAREHOUSE_ADDRESS_REPOSITORY_TOKEN)
-		private readonly addressRepository: IWarehouseAddressRepository,
+		@inject(ADDRESS_SERVICE_TOKEN)
+		private readonly addresses: AddressService,
 		@inject(WAREHOUSE_STORAGE_REPOSITORY_TOKEN)
 		private readonly storageRepository: IWarehouseStorageRepository,
 		/** Fire-and-forget audit writer (hardening plan D3). */
@@ -137,8 +167,8 @@ export class WarehouseService {
 			ExportedInventoryService,
 			| 'countItemsByWarehouse'
 			| 'countLiveUnits'
-			| 'countOpenBorrowingsByOriginWarehouse'
 			| 'countMaterialStocks' | 'countSerialKindsByWarehouse'
+			| 'materialsLimitedTo'
 		>,
 		/**
 		 * PIC validation reads hr.employees through the HR export facade.
@@ -196,14 +226,14 @@ export class WarehouseService {
 	 */
 	async getWarehouse(id: string): Promise<TWarehouseDetail> {
 		const warehouse = await this.requireWarehouse(id);
-		const [address, storages, [decorated]] = await Promise.all([
-			this.addressRepository.findByWarehouseId(id),
+		const [addresses, storages, [decorated]] = await Promise.all([
+			this.addresses.listByOwner('warehouse', id),
 			this.storageRepository.listByWarehouse(id),
 			this.countKinds([id]),
 		]);
 		return {
 			...warehouse,
-			address,
+			address: addresses[0] ?? null,
 			storages,
 			productsCount: decorated.productsCount,
 			componentsCount: decorated.componentsCount,
@@ -249,7 +279,8 @@ export class WarehouseService {
 		const [serialKinds, materials, equipments] = await Promise.all([
 			this.inventory.countSerialKindsByWarehouse(warehouseIds),
 			this.inventory.countMaterialStocks(warehouseIds),
-			this.inventory.countItemsByWarehouse(warehouseIds, 'equipment'),
+			// Every item kind (ERP-0314): the same scope as the assets value.
+			this.inventory.countItemsByWarehouse(warehouseIds),
 		]);
 		const serialsByWarehouse = sumByWarehouse(serialKinds);
 		const materialsByWarehouse = sumByWarehouse(materials);
@@ -278,12 +309,16 @@ export class WarehouseService {
 	 * @throws {WarehouseCodeTakenError} When the code is taken in this scope
 	 */
 	async createWarehouse(
-		input: Omit<TWarehouseCreateData, 'code'> & { code?: string | null },
+		input: Omit<TWarehouseCreateData, 'code'> & {
+			code?: string | null;
+			address?: TWarehouseAddressInput | null;
+		},
 		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
 	): Promise<TWarehouseDetail> {
-		// ERP-0031 (D1): every warehouse is global; organization access comes
-		// from `warehouse_organizations` links, so a client-supplied scope is
-		// dropped rather than stored. The column is frozen at NULL.
+		// ERP-0031 (D1) / BE-8-3: every warehouse is global and every live
+		// warehouse is available to the single organization (ADR-0031), so a
+		// client-supplied scope is dropped rather than stored. The column is
+		// frozen at NULL.
 		const organizationId = null;
 
 		// ERP-0042: an omitted code is sequence-allocated (`WH-0001`); a code
@@ -292,11 +327,27 @@ export class WarehouseService {
 
 		// P7-5 (T-1): a generated code is taken in the insert's transaction,
 		// so a refused or failed insert does not use the number up.
+		const { address, ...warehouseInput } = input;
 		const warehouse = await inTransaction(this.transactions, async (tx) => {
-			const code = input.code ?? (await this.numbering.next('warehouse', tx));
+			const code = warehouseInput.code ?? (await this.numbering.next('warehouse', tx));
 			const existing = await this.warehouseRepository.findByCode(organizationId, code);
 			if (existing) throw new WarehouseCodeTakenError();
-			return this.warehouseRepository.create({ ...input, code, organizationId: null }, tx);
+			const row = await this.warehouseRepository.create(
+				{ ...warehouseInput, code, organizationId: null },
+				tx,
+			);
+			if (address) {
+				await this.addresses.create(
+					{
+						ownerType: 'warehouse',
+						ownerId: row.id,
+						tags: ['default'],
+						...addressData(address),
+					},
+					tx,
+				);
+			}
+			return row;
 		});
 
 		// D-A: a warehouse created as the default demotes its siblings.
@@ -320,10 +371,11 @@ export class WarehouseService {
 	}
 
 	/**
-	 * Applies a partial update to a warehouse.
+	 * Applies a full update to a warehouse: its row and its 1:1 address in one
+	 * transaction (BE-8-1).
 	 *
 	 * @param id - Warehouse id
-	 * @param input - Changed columns (never `code` or `organizationId`)
+	 * @param input - The edit dialog body; `address: null` removes the address
 	 * @throws {WarehouseNotFoundError} When absent or archived
 	 */
 	async updateWarehouse(
@@ -333,25 +385,55 @@ export class WarehouseService {
 	): Promise<TWarehouseDetail> {
 		const current = await this.requireWarehouse(id);
 
-		// ERP-0034: a PIC must be a live employee of a linked org (or company-
-		// level); the linked-org set is the snapshot *before* this update,
-		// which is the relevant one for "who may run this warehouse".
+		// ERP-0034 / BE-8-3: a PIC must be a live, non-terminated employee.
 		if (input.responsibleEmployeeId !== undefined) {
-			await this.assertPicAssignable(input.responsibleEmployeeId, id);
+			await this.assertPicAssignable(input.responsibleEmployeeId);
 		}
 
-		const updated = await this.warehouseRepository.update(id, input);
-		if (!updated) throw new WarehouseNotFoundError();
+		const { updated, beforeAddress } = await inTransaction(
+			this.transactions,
+			async (tx) => {
+				const row = await this.warehouseRepository.update(
+					id,
+					{
+						name: input.name,
+						isDefault: input.isDefault,
+						isActive: input.isActive,
+						...(input.responsibleEmployeeId === undefined
+							? {}
+							: { responsibleEmployeeId: input.responsibleEmployeeId }),
+					},
+					tx,
+				);
+				if (!row) throw new WarehouseNotFoundError();
 
-		// D-A: promoting a warehouse to default demotes its siblings *in the
-		// same scope*. Demoting (`false`) is always allowed and promotes
-		// nothing — silently picking a replacement would be a guess.
-		if (input.isDefault === true) {
-			await this.warehouseRepository.clearDefaultExcept(
-				current.organizationId,
-				id,
-			);
-		}
+				// D-A: promoting a warehouse to default demotes its siblings
+				// *in the same scope*. Demoting (`false`) is always allowed and
+				// promotes nothing — silently picking a replacement would be a
+				// guess.
+				if (input.isDefault) {
+					await this.warehouseRepository.clearDefaultExcept(
+						current.organizationId,
+						id,
+						tx,
+					);
+				}
+
+				const before =
+					(await this.addresses.listByOwner('warehouse', id, tx))[0] ?? null;
+				if (input.address === null) {
+					if (before) await this.addresses.softDelete(before.id, tx);
+				} else {
+					await this.addresses.upsertDefault(
+						'warehouse',
+						id,
+						addressData(input.address),
+						tx,
+					);
+				}
+				return { updated: row, beforeAddress: before };
+			},
+		);
 
 		await this.audit.record({
 			actor,
@@ -365,12 +447,14 @@ export class WarehouseService {
 					responsibleEmployeeId: current.responsibleEmployeeId,
 					isDefault: current.isDefault,
 					isActive: current.isActive,
+					addressLine: beforeAddress?.addressLine ?? null,
 				},
 				{
 					name: updated.name,
 					responsibleEmployeeId: updated.responsibleEmployeeId,
 					isDefault: updated.isDefault,
 					isActive: updated.isActive,
+					addressLine: input.address?.addressLine ?? null,
 				},
 			),
 		});
@@ -391,6 +475,7 @@ export class WarehouseService {
 	 * @returns The archived warehouse row
 	 * @throws {WarehouseNotFoundError} When absent or archived
 	 * @throws {WarehouseHasUnitsError} When live units still reference it
+	 * @throws {WarehouseHasMaterialsError} When live materials are limited to it (BE-9-2)
 	 */
 	async archiveWarehouse(
 		id: string,
@@ -401,6 +486,9 @@ export class WarehouseService {
 		// Live units are an `inventory` fact (ADR-0026).
 		const units = await this.inventory.countLiveUnits(id);
 		if (units > 0) throw new WarehouseHasUnitsError(units);
+		// BE-9-2: materials limited to this warehouse would have nowhere to go.
+		const limited = await this.inventory.materialsLimitedTo(id);
+		if (limited.length > 0) throw new WarehouseHasMaterialsError(limited.map((material) => material.code).join(', '));
 
 		const archived = await this.warehouseRepository.archive(id);
 		if (!archived) throw new WarehouseNotFoundError();
@@ -413,38 +501,6 @@ export class WarehouseService {
 			meta: { code: archived.code, name: current.name },
 		});
 		return archived;
-	}
-
-	/**
-	 * Creates or replaces a warehouse's single address.
-	 *
-	 * @param id - Warehouse id
-	 * @param input - Address columns
-	 * @throws {WarehouseNotFoundError} When the warehouse is absent
-	 */
-	async upsertAddress(
-		id: string,
-		input: TWarehouseAddressUpsertData,
-	): Promise<TWarehouseAddressSelect> {
-		await this.requireWarehouse(id);
-		return this.addressRepository.upsert(id, input);
-	}
-
-	/**
-	 * Removes a warehouse's address.
-	 *
-	 * @remarks
-	 * Idempotent: removing an address that is not there is a success with
-	 * `false`, not a 404. The address is a 1:1 child, so "already absent" is
-	 * the caller's desired end state either way.
-	 *
-	 * @param id - Warehouse id
-	 * @returns Whether an address was actually removed
-	 * @throws {WarehouseNotFoundError} When the warehouse is absent
-	 */
-	async removeAddress(id: string): Promise<boolean> {
-		await this.requireWarehouse(id);
-		return this.addressRepository.remove(id);
 	}
 
 	/** Lists a warehouse's storages. */
@@ -576,171 +632,46 @@ export class WarehouseService {
 	}
 
 	/**
-	 * Whether a warehouse is reachable from an organization (ERP-0031).
-	 *
-	 * @param warehouseId - Warehouse id
-	 * @param organizationId - Caller's tenant
-	 * @returns `true` when reachable; the caller turns a `false` into its own
-	 *   not-found semantics
-	 * @throws {WarehouseNotFoundError} When the warehouse does not exist
-	 * @remarks
-	 * A warehouse is reachable when an alive `warehouse_organizations` link
-	 * exists. The global-admin bypass lives at the controller/service boundary
-	 * that knows the caller's platform role, not here: this port only answers
-	 * the link question so the assets module can compose it with its own rules.
-	 */
-	async assertWarehouseReachableByOrg(
-		warehouseId: string,
-		organizationId: string,
-	): Promise<boolean> {
-		await this.requireWarehouse(warehouseId);
-		return this.warehouseRepository.isLinked(warehouseId, organizationId);
-	}
-
-	/**
-	 * Throws unless the employee can be the warehouse's PIC (ERP-0034).
+	 * Throws unless the employee can be the warehouse's PIC (ERP-0034, BE-8-3).
 	 *
 	 * @remarks
-	 * Valid PICs: any live employee (ADR-0010 display-only field, but
-	 * assignment is still gated), because every warehouse is global and its
-	 * reachable set is the union of `warehouse_organizations` links — a
-	 * company-level employee (organization_id NULL) is always assignable,
-	 * and an org-scoped one must belong to a currently linked organization.
+	 * Valid PICs: any live, non-terminated employee. With one organization
+	 * (ADR-0031) every live warehouse is available to it, so there is no
+	 * linked-organization check any more.
 	 *
 	 * @param employeeId - The candidate PIC, or `null` to clear the field
-	 * @param warehouseId - Present on update; loads the linked orgs of this
-	 *   warehouse instead of treating the candidate as always-assignable
+	 * @throws {WarehousePicInvalidError} When unknown, soft-deleted or terminated
 	 */
-	private async assertPicAssignable(
-		employeeId: string | null,
-		warehouseId?: string,
-	): Promise<void> {
+	private async assertPicAssignable(employeeId: string | null): Promise<void> {
 		if (!employeeId) return;
 		const employee = await this.exportedHrService.findEmployeeById(employeeId);
 		if (!employee || employee.employmentStatus === 'terminated') {
 			throw new WarehousePicInvalidError();
 		}
-		if (employee.organizationId === null) return; // company-level
-		if (!warehouseId) {
-			// On create the links are not known yet; validate via the linked
-			// list once the warehouse exists (create re-checks with the id).
-			return;
-		}
-		const linked = await this.warehouseRepository.listOrganizations(warehouseId);
-		if (!linked.some((row) => row.organizationId === employee.organizationId)) {
-			throw new WarehousePicInvalidError();
-		}
 	}
 
 	/**
-	 * Warehouses the active organization is linked to, each with its bins
-	 * (ERP-0031).
+	 * Every live warehouse, each with its bins (BE-8-3).
 	 *
 	 * @remarks
-	 * Storages ride along because the member-facing pickers (asset
-	 * place/transfer, stock operations) choose a bin; a separate
-	 * warehouse-detail call would hit the admin-only route.
+	 * Served at `GET /warehouses/linked` (path kept to avoid churn). With one
+	 * organization (ADR-0031) every live warehouse is available to it, so the
+	 * list no longer depends on organization links. Storages ride along
+	 * because the member-facing pickers (asset place/transfer, stock
+	 * operations) choose a bin; a separate warehouse-detail call would hit the
+	 * admin-only route.
 	 *
-	 * ponytail: one storage query per linked warehouse. A tenant links a
-	 * handful, not hundreds — batch it if that ever changes.
-	 *
-	 * @param organizationId - The caller's validated tenant from `erp`
+	 * ponytail: one storage query per warehouse. The estate is a handful of
+	 * warehouses, not hundreds — batch it if that ever changes.
 	 */
-	async listLinkedWarehouses(
-		organizationId: string,
-	): Promise<TWarehouseLinked[]> {
-		const rows = await this.warehouseRepository.listLinked(organizationId);
+	async listLinkedWarehouses(): Promise<TWarehouseLinked[]> {
+		const rows = await this.warehouseRepository.findAlive();
 		return Promise.all(
 			rows.map(async (warehouse) => ({
 				...warehouse,
 				storages: await this.storageRepository.listByWarehouse(warehouse.id),
 			})),
 		);
-	}
-
-	/**
-	 * Organizations linked to one warehouse (ERP-0031, admin view).
-	 *
-	 * @param warehouseId - Warehouse id
-	 * @throws {WarehouseNotFoundError} When the warehouse is absent or archived
-	 */
-	async listWarehouseOrganizations(warehouseId: string): Promise<
-		Array<{ organizationId: string; createdAt: Date }>
-	> {
-		await this.requireWarehouse(warehouseId);
-		return this.warehouseRepository.listOrganizations(warehouseId);
-	}
-
-	/**
-	 * Grants one organization access to a warehouse (ERP-0031, admin-only).
-	 *
-	 * @remarks
-	 * Idempotent: linking an already-linked pair is a success (audit records
-	 * `created: false` so the ledger distinguishes a real grant from a retry).
-	 *
-	 * @param warehouseId - Warehouse id
-	 * @param organizationId - Organization to grant
-	 * @param actor - The acting global admin
-	 * @throws {WarehouseNotFoundError} When the warehouse is absent or archived
-	 */
-	async linkOrganization(
-		warehouseId: string,
-		organizationId: string,
-		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
-	): Promise<{ created: boolean }> {
-		await this.requireWarehouse(warehouseId);
-		const result = await this.warehouseRepository.linkOrganization(
-			warehouseId,
-			organizationId,
-		);
-		await this.audit.record({
-			actor,
-			action: 'warehouse.linked',
-			targetType: 'warehouse',
-			targetId: warehouseId,
-			organizationId,
-			meta: { organizationId, created: result.created },
-		});
-		return result;
-	}
-
-	/**
-	 * Revokes one organization's access to a warehouse (ERP-0031, admin-only).
-	 *
-	 * @throws {WarehouseNotFoundError} When the warehouse is absent
-	 * @throws {WarehouseLinkConflictError} While the organization holds open
-	 *   borrowings originating in this warehouse — cutting the link would
-	 *   strand custody that can no longer be returned.
-	 */
-	async unlinkOrganization(
-		warehouseId: string,
-		organizationId: string,
-		actor: TAuditActor = SYSTEM_AUDIT_ACTOR,
-	): Promise<{ removed: boolean }> {
-		await this.requireWarehouse(warehouseId);
-		// Open borrowings are an `inventory` fact (ADR-0026).
-		const openBorrowings =
-			await this.inventory.countOpenBorrowingsByOriginWarehouse(
-				warehouseId,
-				organizationId,
-			);
-		if (openBorrowings > 0) throw new WarehouseLinkConflictError(openBorrowings);
-
-		const removed = await this.warehouseRepository.unlinkOrganization(
-			warehouseId,
-			organizationId,
-		);
-		if (removed) {
-			await this.audit.record({
-				actor,
-				action: 'warehouse.unlinked',
-				targetType: 'warehouse',
-				targetId: warehouseId,
-				organizationId,
-				meta: { organizationId },
-			});
-		}
-		return { removed };
 	}
 
 	/**

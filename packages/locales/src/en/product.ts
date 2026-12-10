@@ -37,7 +37,6 @@ const product = {
 	'items.code': 'Code',
 	'items.codeAutoHint': 'Generated automatically from the numbering series.',
 	'items.serialNumber': 'Manufacturer serial',
-	'items.serialNumberHint': 'Not a unit serial: the serial number of each unit is entered when stock is received.',
 	'items.name': 'Name',
 	'items.kind': 'Kind',
 	'items.tracking': 'Tracking',
@@ -115,9 +114,10 @@ const product = {
 	'form.editItem': 'Edit item',
 	'form.editItemDescription':
 		'SKU and kind cannot be changed after creation.',
-	'form.serializedSetting': 'Track each unit by serial number',
-	'form.serializedHint':
-		'Serialized items are tracked per unit; quantities are not counted.',
+	'form.create': 'Create item',
+	'form.creating': 'Creating…',
+	'form.save': 'Save changes',
+	'form.saving': 'Saving…',
 	'form.created': 'Item created',
 	'form.updated': 'Item updated',
 	'form.archived': 'Item archived',
@@ -129,9 +129,7 @@ const product = {
 	'detail.units': 'Units',
 	'detail.unitsEmpty': 'No units registered yet.',
 	'detail.serialNumber': 'Serial number',
-	'detail.assetTag': 'Asset tag',
 	'detail.status': 'Status',
-	'detail.provisional': 'Provisional',
 	'status.pre_order': 'Pre-order',
 	'status.in_stock': 'Ready',
 	'status.lost': 'Lost',
@@ -140,19 +138,19 @@ const product = {
 	'status.returned': 'Returned to supplier',
 	'status.damaged': 'Damaged',
 	'status.issued': 'Issued (project / own use)',
+	'status.installed': 'Installed in a product',
 	'unit.new': 'Register unit',
 	'unit.newDescription':
-		'Units are the physical instances of a serialized item.',
+		'Units are the physical instances of a product or component. A new unit is ready in its storage warehouse.',
 	'unit.serialNumber': 'Serial number',
-	'unit.serialNumberHint':
-		'Required. A provisional serial from a pre-order is replaced once on receipt, from the table below.',
+	'unit.serialNumberHint': 'Required and unique among the live units.',
+	'unit.warehouse': 'Storage warehouse',
+	'unit.warehousePlaceholder': 'Choose a warehouse',
+	'unit.warehouseHint': 'The warehouse the unit is stored in.',
+	'unit.warehouseRequired': 'Choose the storage warehouse of the unit.',
 	'unit.register': 'Register unit',
 	'unit.registering': 'Registering…',
 	'unit.registered': 'Unit registered',
-	'unit.replaceSerial': 'Set real serial',
-	'unit.replaceSerialBody':
-		'A provisional serial can be replaced exactly once.',
-	'unit.replaced': 'Serial number replaced',
 	'items.documentPhoto': 'Photo on documents',
 } as const;
 

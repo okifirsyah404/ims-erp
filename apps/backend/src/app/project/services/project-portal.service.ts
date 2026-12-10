@@ -1,9 +1,12 @@
 import { USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { UserService } from '@app/user/services/user.service';
-import type { EvidenceKind, ProjectStage, ProjectStatus, TaskStatus } from '@drizzle/schemas/project.schema';
+import type { EvidenceKind, ProjectKind, ProjectStage, ProjectStatus } from '@drizzle/schemas/project.schema';
+import { EXPORTED_TASK_SERVICE_TOKEN } from '@app/task/constants/di';
+import type { ExportedTaskService } from '@app/task/services/exported-task.service';
 import { type IObjectStorage, OBJECT_STORAGE_TOKEN } from '@providers/s3/object-storage';
 import { inject, injectable } from 'tsyringe';
-import { HANDOVER_REPOSITORY_TOKEN, PROJECT_REPOSITORY_TOKEN } from '../constants/di';
+import { HANDOVER_REPOSITORY_TOKEN, PROJECT_REPOSITORY_TOKEN, PROJECT_SITE_SERVICE_TOKEN } from '../constants/di';
+import type { ProjectSiteService } from './project-site.service';
 import type { IHandoverRepository } from '../contracts/handover.repository.interface';
 import type { IProjectRepository } from '../contracts/project.repository.interface';
 
@@ -22,14 +25,18 @@ export type TPortalProject = {
 	id: string;
 	code: string;
 	title: string;
+	/** DB-3-3: the label of the project's default site (was `projects.site_name`). */
 	siteName: string | null;
 	stage: ProjectStage;
+	/** DB-3-6: decides which stages the customer sees. */
+	kind: ProjectKind;
 	status: ProjectStatus;
 	targetStartDate: string | null;
 	targetEndDate: string | null;
 	closedAt: Date | null;
 	manager: { name: string } | null;
-	tasks: { title: string; stage: ProjectStage; status: TaskStatus; dueDate: string | null; doneAt: Date | null }[];
+	/** The project checklist (ADR-0035: from the task module; cancelled tasks are left out). */
+	tasks: { title: string; stage: ProjectStage; status: 'todo' | 'in_progress' | 'done'; dueDate: string | null; doneAt: Date | null }[];
 };
 
 export type TPortalProjectDetail = TPortalProject & {
@@ -49,6 +56,12 @@ export class ProjectPortalService {
 		@inject(HANDOVER_REPOSITORY_TOKEN) private readonly handovers: Pick<IHandoverRepository, 'list'>,
 		@inject(USER_SERVICE_TOKEN) private readonly users: Pick<UserService, 'getUser'>,
 		@inject(OBJECT_STORAGE_TOKEN) private readonly storage: Pick<IObjectStorage, 'presignGet'>,
+		/** DB-3-3: the site name shown to the customer. */
+		@inject(PROJECT_SITE_SERVICE_TOKEN)
+		private readonly sites?: Pick<ProjectSiteService, 'siteName'>,
+		/** ADR-0035: the checklist lives in the task module (repository-only facade). */
+		@inject(EXPORTED_TASK_SERVICE_TOKEN)
+		private readonly tasks?: Pick<ExportedTaskService, 'listByProject'>,
 	) {}
 
 	async listForCustomer(customerId: string): Promise<TPortalProject[]> {
@@ -84,22 +97,28 @@ export class ProjectPortalService {
 	}
 
 	private async summary(project: Awaited<ReturnType<IProjectRepository['findById']>> & {}): Promise<TPortalProject> {
-		const [tasks, manager] = await Promise.all([
-			this.projects.listTasks(project.id),
+		const [tasks, manager, siteName] = await Promise.all([
+			this.tasks ? this.tasks.listByProject(project.id) : Promise.resolve([]),
 			project.picUserId ? this.users.getUser(project.picUserId) : Promise.resolve(null),
+			this.sites ? this.sites.siteName(project.id) : Promise.resolve(null),
 		]);
 		return {
 			id: project.id,
 			code: project.code,
 			title: project.title,
-			siteName: project.siteName,
+			siteName,
 			stage: project.stage,
+			kind: project.kind,
 			status: project.status,
 			targetStartDate: project.targetStartDate,
 			targetEndDate: project.targetEndDate,
 			closedAt: project.closedAt,
 			manager: manager ? { name: manager.name } : null,
-			tasks: tasks.map((task) => ({ title: task.title, stage: task.stage, status: task.status, dueDate: task.dueDate, doneAt: task.doneAt })),
+			tasks: tasks.flatMap((task) =>
+				task.stage && task.status !== 'cancelled'
+					? [{ title: task.title, stage: task.stage, status: task.status, dueDate: task.dueDate, doneAt: task.doneAt }]
+					: [],
+			),
 		};
 	}
 }

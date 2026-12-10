@@ -56,7 +56,6 @@ export async function seedCustomerHistoryDemo(): Promise<void> {
 		customerId: customer.id,
 		customerName: customer.name,
 		title: 'Instalasi akses pintu kantor (demo riwayat pelanggan)',
-		siteName: 'Kantor pelanggan',
 		contractValue: CONTRACT_VALUE,
 		stage: 'preparation',
 		status: 'active',

@@ -88,14 +88,18 @@ export type TStockMovement = {
 	updatedAt: string | null;
 };
 
-/** One balance projection row. `organizationId === null` means shared. */
+/**
+ * One material balance row (BE-8-2: `GET /stock/balances` lists materials
+ * only; product and component stock is their units). `organizationId === null`
+ * means shared.
+ */
 export type TStockBalance = {
 	id: string;
 	organizationId: string | null;
-	productId: string;
-	/** Resolved product name; `null` when archived or unknown. */
+	materialId: string;
+	/** Resolved material name; `null` when archived or unknown. */
 	itemName: string | null;
-	/** Product photo URL; `null` when the product has no photo. */
+	/** Material photo URL; `null` when it has no photo. */
 	imageUrl?: string | null;
 	warehouseId: string;
 	/** Resolved warehouse name; `null` when archived or unknown. */
@@ -106,10 +110,10 @@ export type TStockBalance = {
 	/** B-13: damaged units (customer returns); on hand, never available. */
 	quantityDamaged: string;
 	quantityAvailable: string;
-	/** Moving-average cost, IDR minor units; absent without `product:read_cost`. */
-	averageCost?: number;
-	/** `quantityOnHand` valued at cost; absent without `product:read_cost`. */
-	totalValue?: number;
+	/** Moving-average unit cost, IDR minor units; `null` without `product:read_cost` (absent on a post result). */
+	averageCost?: number | null;
+	/** `quantityOnHand` valued at cost; `null` without `product:read_cost` (absent on a post result). */
+	totalValue?: number | null;
 	lastMovementAt: string | null;
 	createdAt: string;
 	updatedAt: string | null;
@@ -118,7 +122,8 @@ export type TStockBalance = {
 /** The result of posting a movement: the ledger row and the balance it moved. */
 export type TStockPostResult = {
 	movement: TStockMovement;
-	balance: TStockBalance;
+	/** The material balance it moved; `null` for a product or component movement (counted from units). */
+	balance: TStockBalance | null;
 	scopeOrganizationId: string | null;
 };
 
@@ -126,7 +131,9 @@ export type TStockPostResult = {
 export type TStockMovementInput = {
 	warehouseId: string;
 	binId?: string | null;
-	productId: string;
+	/** ADR-0036 (ERP-0320): the catalog of `itemId`. */
+	itemType: 'product' | 'component' | 'material';
+	itemId: string;
 	/** Positive; the endpoint decides the direction. */
 	quantity: number;
 	occurredAt?: string;
@@ -164,9 +171,11 @@ export type TBalanceListParams = {
 	limit?: number;
 	scope?: string;
 	warehouseId?: string;
-	productId?: string;
+	materialId?: string;
 	binId?: string;
 	inStockOnly?: boolean;
+	/** Free-text search, when the backend supports it on this list. */
+	search?: string;
 	/** BE-1 server sort (whitelisted by the backend). */
 	sort?:
 		| 'quantityOnHand'
@@ -228,19 +237,82 @@ export const stockProjectOptionsQueryOptions = (search: string) =>
 	});
 
 /**
- * B-29: serial numbers of one item in one warehouse with a status: `in_stock`
- * units an issue may take out, or `issued` units a receipt may bring back.
+ * B-29: serial numbers of one product or component in one warehouse with a
+ * status: `in_stock` units an issue or adjustment may take out, or `issued`
+ * units a receipt may bring back (those have no warehouse). Reads the unit
+ * list of the item's catalog (ERP-0320).
  */
-export const warehouseSerialsQueryOptions = (productId: string, warehouseId: string, status: 'in_stock' | 'issued') =>
+export const warehouseSerialsQueryOptions = (
+	itemType: 'product' | 'component',
+	itemId: string,
+	warehouseId: string,
+	status: 'in_stock' | 'issued',
+) =>
 	queryOptions({
-		queryKey: ['stock', 'serials', productId, warehouseId, status] as const,
+		queryKey: ['stock', 'serials', itemType, itemId, warehouseId, status] as const,
 		queryFn: async () => {
+			const base = itemType === 'product' ? '/products' : '/inventory/components';
 			const envelope = (await request<Array<{ serialNumber: string }>>(
-				`/products/${productId}/units${toQuery({ status, warehouseId: status === 'in_stock' ? warehouseId : undefined, limit: 100 })}`,
+				`${base}/${itemId}/units${toQuery({ status, storageWarehouseId: status === 'in_stock' ? warehouseId : undefined, limit: 100 })}`,
 			)) as TApiPaginatedResponse<{ serialNumber: string }>;
 			return envelope.data.map((unit) => unit.serialNumber);
 		},
-		enabled: productId !== '' && warehouseId !== '',
+		enabled: itemId !== '' && warehouseId !== '',
+	});
+
+/** Which unit list (BE-8-2): product units or component units. */
+export type TStockUnitKind = 'product' | 'component';
+
+/** One unit row of `GET /products/units` / `GET /inventory/component-units` (BE-8-2). */
+export type TStockUnit = {
+	id: string;
+	serialNumber: string;
+	status: string;
+	/** The product or component model. */
+	itemId: string;
+	itemName: string;
+	itemSku: string;
+	imageUrl: string | null;
+	storageWarehouseId: string | null;
+	storageWarehouseName: string | null;
+	binId: string | null;
+	binName: string | null;
+	acquiredOn: string | null;
+	supplierWarrantyExpiresOn: string | null;
+	/** Own cost, IDR minor units; `null` without `product:read_cost`. */
+	unitCost: number | null;
+};
+
+/** Filter of a unit list; `status` defaults to `in_stock` on the server. */
+export type TStockUnitListParams = {
+	page?: number;
+	limit?: number;
+	storageWarehouseId?: string;
+	status?: string;
+	/** The product model (product list) or component model (component list). */
+	modelId?: string;
+	categoryId?: string;
+	binId?: string;
+	search?: string;
+	sortBy?: 'serialNumber' | 'itemName' | 'acquiredOn';
+	sortDir?: 'asc' | 'desc';
+};
+
+/** Fetches one page of units across models (BE-8-2); scoped server-side to the caller's warehouses. */
+export async function listStockUnits(kind: TStockUnitKind, { modelId, ...params }: TStockUnitListParams = {}) {
+	const path = kind === 'product' ? '/products/units' : '/inventory/component-units';
+	const modelKey = kind === 'product' ? 'productModelId' : 'componentModelId';
+	const envelope = (await request<TStockUnit[]>(
+		`${path}${toQuery({ ...params, [modelKey]: modelId })}`,
+	)) as TApiPaginatedResponse<TStockUnit>;
+	return { meta: envelope.pagination, data: envelope.data };
+}
+
+/** Query options for a unit list (under `['stock']`, so a stock post refreshes it). */
+export const stockUnitsQueryOptions = (kind: TStockUnitKind, params: TStockUnitListParams = {}) =>
+	queryOptions({
+		queryKey: ['stock', 'units', kind, params],
+		queryFn: () => listStockUnits(kind, params),
 	});
 
 /** Fetches one page of balances. */

@@ -83,6 +83,8 @@ const DYNAMIC_PREFIXES = [
 	'finance:postingRules.discriminator.',
 	'finance:adjustments.memoStatus.',
 	'projects:costs.paymentSource.',
+	// WA-3-1: the m / km options of the radius unit select.
+	'projects:radius.unitOption.',
 	// U-21/U-22: overtime pay rule, work report summary, period presets and score labels.
 	'hr:overtime.rule.',
 	'hr:workReports.summary.',
@@ -142,6 +144,9 @@ const DYNAMIC_PREFIXES = [
 	'inventory:movements.status.',
 	'inventory:adjustments.type.',
 	'inventory:adjustments.status.',
+	// WA-8-7: the Stock page tabs and the stock value split by catalog.
+	'inventory:stock.tab.',
+	'inventory:value.',
 	// Numbering pattern problems: the backend error composes
 	// `numbering.pattern.${code}` from the validator's problem code.
 	'numbering.pattern.',
@@ -279,7 +284,6 @@ const DYNAMIC_PREFIXES = [
 	'sales.returnReceive.',
 	'sales.deliveryLine.',
 	'sales.deliveryState.',
-	'projects.deal.',
 	'projects.staff.',
 	'projects.childNotFound.',
 	'projects.forbidden.',

@@ -195,8 +195,25 @@ export class SalesOrderRepository implements ISalesOrderRepository {
 		});
 	}
 
-	cancel(id: string, actorUserId: string, reason: string): Promise<TOrderSelect | null> {
-		return this.database.transaction(async (tx) => {
+	async setProject(orderId: string, projectId: string, tx?: TTx): Promise<TOrderSelect | null> {
+		const [row] = await (tx ?? this.database)
+			.update(orders)
+			.set({ projectId, updatedAt: new Date() })
+			.where(this.live(orderId))
+			.returning();
+		return row ?? null;
+	}
+
+	findByProject(projectId: string): Promise<TOrderSelect[]> {
+		return this.database
+			.select()
+			.from(orders)
+			.where(and(eq(orders.projectId, projectId), isNull(orders.deletedAt), ne(orders.status, 'cancelled')))
+			.orderBy(asc(orders.createdAt), asc(orders.id));
+	}
+
+	cancel(id: string, actorUserId: string, reason: string, outer?: TTx): Promise<TOrderSelect | null> {
+		return (outer ?? this.database).transaction(async (tx) => {
 			const now = new Date();
 			const [order] = await tx
 				.update(orders)

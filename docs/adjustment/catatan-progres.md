@@ -4613,5 +4613,124 @@ Branch `chore/erp-0263-remove-user-guide` dari `main`.
   kelompok A s.d. D Valid semua.
 - Diputuskan Dafrin 07/12: sidebar Keuangan (62 menu, 25 hanya baca) tidak
   diubah di cabang ini; dirapikan di langkah 10 bersama spec Side Nav Oki.
-- Belum: U-1 (menunggu stash gudang), U-6 (Oki), uji seeder dua kali (U-12),
+- Belum: U-1 (gudang dikerjakan Oki, lihat 07/12), U-6 (Oki), uji seeder dua kali (U-12),
   kolom "Pihak terkait" di Berkas.
+
+## 2026-12-07 - Pekerjaan gudang/inventaris dibatalkan; keputusan proyek per SO dan format SPH
+
+- **Gudang dan inventaris (ERP-0275/0276) dibatalkan** atas permintaan Dafrin:
+  bagian ini dikerjakan Oki. Cabang `feat/warehouse-inventory-adjustment`
+  dihapus (tidak pernah di-push); nomor ERP-0275/0276 tidak pernah masuk
+  `main`. Database dev di-reset (`bun run drizzle:migrate-reset`, migrasi
+  `main` + seed, selesai tanpa galat). U-1 tidak lagi menunggu stash.
+- **Keputusan Dafrin 07/12: setiap penjualan adalah proyek** (barang maupun
+  jasa). Proyek dibuat otomatis saat SO dibuat (satu transaksi); detail
+  proyek menjadi pusat dokumen: lead → SPH → SO, surat jalan, retur, faktur,
+  pembayaran, garansi, lisensi, tiket; setiap dokumen penjualan menampilkan
+  proyeknya. Spec: WA-3-2, WA-10-3, BE-3-6.
+- **Keputusan Dafrin 07/12: format SPH** mengikuti contoh
+  `.agents/samples-private/sph_template.xlsx` (privat, tidak di-commit; hanya
+  contoh format, angka dan baris tersembunyinya tidak termasuk keputusan):
+  item dalam section bertajuk dengan "Total ‹section›", kolom keterangan per
+  baris, diskon net (%) dari sub jumlah, urutan rekap Sub jumlah → Diskon net
+  → Total setelah diskon → PPN → Total jumlah + terbilang. Spec: WA-10-2,
+  BE-12-1, DB-11-1.
+- Cek: pemeriksa anchor `docs/adjustment/spec/*.md` → 0 tautan rusak.
+
+## 2026-12-07 - Keputusan lanjutan proyek per SO (jenis, waktu, perpanjangan, PIC)
+
+Diputuskan Dafrin 07/12 setelah PR #299 dan #300 masuk `main`:
+
+- **Dua jenis proyek** (kemudian diganti nama menjadi Dengan/Tanpa pemasangan, lihat entri berikut). Jenis dipilih di SPH, terbawa
+  ke SO dan proyek. Barang: tahap persiapan → pengiriman → serah terima →
+  garansi; ditutup cukup dengan BAST yang ditandatangani. Instalasi: tahap
+  dan bukti penutupan seperti sekarang (uji fungsi, pelatihan, BAST).
+- **Proyek dibuat saat SO dibuat**, dalam transaksi yang sama. SPH yang
+  kalah tidak menghasilkan proyek.
+- **SO perpanjangan atau tambahan masuk ke proyek asal.** SPH boleh menunjuk
+  proyek pelanggan yang sudah ada; SO-nya tidak membuat proyek baru, nilai
+  kontrak proyek bertambah. Aksi perpanjangan lisensi mengisi proyek
+  kontraknya ke SPH perpanjangan.
+- **PIC awal = pemilik lead** (bila punya hak kelola proyek), selain itu
+  kosong dengan tanda "PIC belum ditentukan"; PIC wajib sebelum proyek
+  ditutup.
+- Spec diperbarui: BE-3-6, WA-3-2, WA-10-3; item baru DB-3-6
+  (`project_kind` di proyek, SPH, SO; `project_id` di SPH dan SO). Cek
+  anchor `docs/adjustment/spec/*.md` → 0 tautan rusak.
+
+## 2026-12-07 - Jenis proyek diganti nama: Dengan pemasangan / Tanpa pemasangan
+
+Diputuskan Dafrin 07/12: istilah "Barang / Instalasi" membingungkan (seolah
+memilih barang atau jasa, padahal kedua jenis boleh berisi barang dan jasa).
+
+- Nama baru: **Dengan pemasangan** (`with_installation`) dan **Tanpa
+  pemasangan** (`without_installation`); jenis hanya menjawab "apakah ada
+  pekerjaan pemasangan di lokasi".
+- **Pindah jenis:** ke "Dengan pemasangan" kapan saja sebelum proyek
+  ditutup (tahap pemasangan/uji/pelatihan muncul; jasa pemasangan ditagih
+  lewat SPH tambahan ke proyek yang sama). Kembali ke "Tanpa pemasangan"
+  hanya bila belum ada bukti pemasangan/uji/pelatihan dan tahap masih
+  persiapan, pengiriman atau serah terima.
+- **UI/UX dicatat di spec:** pilihan jenis berupa dua kartu ber-ikon di atas
+  form SPH dengan penjelasan singkat; kombo "Proyek yang sudah ada" dengan
+  catatan bahwa SO akan masuk ke proyek itu; di detail proyek: badge jenis,
+  badge "PIC belum ditentukan", bar tahap sesuai jenis dengan tombol tutup
+  yang hanya aktif bila syarat lengkap (tooltip menyebut yang kurang),
+  dialog "Ubah jenis" yang menjelaskan akibatnya, setiap section berupa
+  Card ber-ikon dengan Skeleton dan Empty berisi aksi berikutnya, kartu
+  uang disembunyikan tanpa izin, tampilan bertumpuk di layar kecil.
+- Spec: BE-3-6, DB-3-6, WA-3-2, WA-10-3. Cek anchor → 0 tautan rusak.
+
+## 2026-12-07 - Format cetak SPH: detail yang dikunci
+
+Dicocokkan dengan contoh SPH (Dafrin 07/12): spec WA-10-2 sudah memuat kop,
+bar judul, blok Kepada/Up/Telp/Hal dan Date/Ref/Payment/Guaranty, section
+bertajuk dengan "Total ‹section›", kolom keterangan, rekap berurutan +
+terbilang, syarat, tanda tangan, A4. Ditambahkan: label cetak tetap seperti
+contoh apa pun bahasa layar (NO, DESCRIPTION, DETAIL, PRICE, QTY, SATUAN,
+SUBTOTAL; SUB JUMLAH, "Diskon net 5%", Total setelah diskon, "PPN 11%",
+TOTAL JUMLAH), persentase tampil di label, terbilang di kiri sejajar rekap,
+baris harga 0 dicetak kosong.
+
+## 2026-12-08 - ERP-0328 proyek untuk setiap SO: kode selesai, UAT Valid
+
+- Branch `feat/erp-0328-project-per-sales-order`. Database (DB-3-6),
+  backend (BE-3-6) dan web-admin (WA-3-2, WA-10-3) selesai; semua cek
+  otomatis hijau (backend 2457 tes, web-admin 378, locales 114, lint 0
+  galat, `validate-dbml` OK).
+- Uji API di DB dev (sudah migrate + seed): SO perpanjangan masuk proyek
+  asal (nilai kontrak 27.750.000 + 3.330.000), proyek tanpa pemasangan 4
+  tahap dan cukup BAST, tahap yang tidak sesuai ditolak, ubah jenis dua arah,
+  batal SO pembuat ditolak bila proyek sudah berisi SO lain, batal SO
+  perpanjangan mengurangi nilai kontrak.
+- UAT browser `5-pengerjaan/uat/ERP-0328.md`: 10 langkah Valid. Temuan
+  ERP-0328-F1 (alasan batal proyek tertulis bahasa Inggris) diperbaiki
+  menjadi "SO ‹kode› dibatalkan: ‹alasan›".
+- Dua commit spec yang tertinggal dari squash PR #302 (ganti nama jenis +
+  UI/UX, label cetak SPH) dibawa di branch ini.
+
+## 2026-12-08 - ERP-0330 detail proyek: kode selesai, UAT Valid
+
+- Branch `feat/erp-0330-project-detail`. Database (DB-3-3, DB-3-4, DB-3-5,
+  DB-6-1), backend (BE-3-3, BE-3-4, BE-3-5, BE-7-1) dan web-admin (WA-3-1,
+  bagian Proyek di Side Nav) selesai: lokasi proyek dengan peta dan radius
+  (ikut proyek atau sendiri), radius proyek bawaan 50 m, periode instalasi
+  terisi dari tahap, kartu Garansi dan Lisensi di detail proyek, kontrak di
+  bawah proyek, semua tugas di modul `task` baru.
+- UAT browser `5-pengerjaan/uat/ERP-0330.md`: 9 langkah Valid. Temuan
+  ERP-0330-F1 (ubah proyek ditolak karena PIC lama), F2 (peta menutupi bar
+  tahap dan tombol Simpan), F3 (tabel lokasi terlalu lebar), F4 (pesan titik
+  tidak hilang) sudah diperbaiki.
+- Catatan di luar tugas: nomor garansi proyek `DEMO/PRJ/B40/0001` gagal
+  karena kode pelanggan seed terlalu panjang.
+
+## 2026-12-08 - ERP-0329 format SPH: kode selesai, UAT Valid
+
+- Branch `feat/erp-0329-sph-format`. Database (DB-11-1), backend (BE-12-1)
+  dan web-admin (WA-10-2) selesai: SPH punya bagian berjudul dengan total
+  per bagian, kolom detail per baris, diskon net persen dari sub jumlah,
+  urutan rekap dan cetak sesuai contoh; revisi dan SO membawa bagian dan
+  detail.
+- UAT browser `5-pengerjaan/uat/ERP-0329.md`: 8 langkah Valid. Temuan
+  ERP-0329-F1 (pratinjau cetak lebih sempit dari A4, kolom bertumpuk) dan
+  ERP-0329-F2 (judul bagian terpotong di form) sudah diperbaiki.

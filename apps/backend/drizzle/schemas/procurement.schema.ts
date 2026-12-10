@@ -180,8 +180,10 @@ export const purchaseRequestItems = procurementSchema.table(
 		purchaseRequestId: uuid('purchase_request_id')
 			.notNull()
 			.references(() => purchaseRequests.id, { onDelete: 'cascade' }),
-		/** Logical reference to inventory.products.id; null for a free-text line. */
-		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		sku: varchar('sku', { length: 64 }),
 		name: text('name').notNull(),
 		specification: text('specification'),
@@ -200,6 +202,9 @@ export const purchaseRequestItems = procurementSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('purchase_request_items_item_idx').on(table.itemType, table.itemId),
+		check('purchase_request_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('purchase_request_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('purchase_request_items_request_sort_idx').on(
 			table.purchaseRequestId,
 			table.sortOrder,
@@ -320,8 +325,10 @@ export const purchaseOrderItems = procurementSchema.table(
 		purchaseOrderId: uuid('purchase_order_id')
 			.notNull()
 			.references(() => purchaseOrders.id, { onDelete: 'cascade' }),
-		/** Logical reference to inventory.products.id — cross-module FK omitted. */
-		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		sku: varchar('sku', { length: 64 }).notNull(),
 		name: text('name').notNull(),
 		specification: text('specification'),
@@ -346,6 +353,9 @@ export const purchaseOrderItems = procurementSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('purchase_order_items_item_idx').on(table.itemType, table.itemId),
+		check('purchase_order_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('purchase_order_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('purchase_order_items_order_sort_idx').on(
 			table.purchaseOrderId,
 			table.sortOrder,
@@ -447,8 +457,10 @@ export const goodsReceiptItems = procurementSchema.table(
 		purchaseOrderItemId: uuid('purchase_order_item_id')
 			.notNull()
 			.references(() => purchaseOrderItems.id, { onDelete: 'restrict' }),
-		/** Logical reference to inventory.products.id — cross-module FK omitted. */
-		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		sku: varchar('sku', { length: 64 }).notNull(),
 		name: text('name').notNull(),
 		unit: varchar('unit', { length: 32 }).notNull(),
@@ -460,6 +472,9 @@ export const goodsReceiptItems = procurementSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('goods_receipt_items_item_idx').on(table.itemType, table.itemId),
+		check('goods_receipt_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('goods_receipt_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('goods_receipt_items_goods_receipt_id_idx').on(table.goodsReceiptId),
 		index('goods_receipt_items_purchase_order_item_id_idx').on(
 			table.purchaseOrderItemId,
@@ -556,8 +571,10 @@ export const purchaseReturnItems = procurementSchema.table(
 		purchaseOrderItemId: uuid('purchase_order_item_id')
 			.notNull()
 			.references(() => purchaseOrderItems.id, { onDelete: 'restrict' }),
-		/** Logical reference to inventory.products.id — cross-module FK omitted. */
-		productId: uuid('product_id'),
+		/** ADR-0036 (ERP-0316): `product | component | material`; null with `item_id` for a line without a catalog item. */
+		itemType: text('item_type'),
+		/** Polymorphic logical reference to the catalog of `item_type` (product.product_models / inventory.component_models / inventory.materials) — cross-module FK omitted. */
+		itemId: uuid('item_id'),
 		sku: varchar('sku', { length: 64 }).notNull(),
 		name: text('name').notNull(),
 		unit: varchar('unit', { length: 32 }).notNull(),
@@ -571,6 +588,9 @@ export const purchaseReturnItems = procurementSchema.table(
 		...timestamps,
 	},
 	(table) => [
+		index('purchase_return_items_item_idx').on(table.itemType, table.itemId),
+		check('purchase_return_items_item_type_check', sql`item_type IS NULL OR item_type IN ('product', 'component', 'material')`),
+		check('purchase_return_items_item_pair_check', sql`(item_type IS NULL) = (item_id IS NULL)`),
 		index('purchase_return_items_purchase_return_id_idx').on(
 			table.purchaseReturnId,
 		),
@@ -615,3 +635,76 @@ export type TProcurementCodeNumberingSelect =
 	typeof procurementCodeNumberings.$inferSelect;
 export type TProcurementCodeNumberingInsert =
 	typeof procurementCodeNumberings.$inferInsert;
+
+/**
+ * Units recorded on one `goods_receipt_items` row (ADR-0036, DB-8-1, ERP-0316).
+ *
+ * @remarks
+ * One row per real product or component unit the line moved; exactly one of the
+ * two unit ids is set. Materials have no units. Written by the backend from
+ * phase I6; nothing reads it before then.
+ */
+export const goodsReceiptItemUnits = procurementSchema.table(
+	'goods_receipt_item_units',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		goodsReceiptItemId: uuid('goods_receipt_item_id')
+			.notNull()
+			.references(() => goodsReceiptItems.id, { onDelete: 'cascade' }),
+		/** Logical reference to product.product_units.id — cross-module FK omitted. */
+		productUnitId: uuid('product_unit_id'),
+		/** Logical reference to inventory.component_units.id — cross-module FK omitted. */
+		componentUnitId: uuid('component_unit_id'),
+		...timestamps,
+	},
+	(table) => [
+		uniqueIndex('goods_receipt_item_units_product_unit_uq')
+			.on(table.goodsReceiptItemId, table.productUnitId)
+			.where(sql`deleted_at IS NULL AND product_unit_id IS NOT NULL`),
+		uniqueIndex('goods_receipt_item_units_component_unit_uq')
+			.on(table.goodsReceiptItemId, table.componentUnitId)
+			.where(sql`deleted_at IS NULL AND component_unit_id IS NOT NULL`),
+		index('goods_receipt_item_units_product_unit_id_idx').on(table.productUnitId),
+		index('goods_receipt_item_units_component_unit_id_idx').on(table.componentUnitId),
+		check('goods_receipt_item_units_one_unit_check', sql`(product_unit_id IS NULL) <> (component_unit_id IS NULL)`),
+	],
+);
+
+/**
+ * Units recorded on one `purchase_return_items` row (ADR-0036, DB-8-1, ERP-0316).
+ *
+ * @remarks
+ * One row per real product or component unit the line moved; exactly one of the
+ * two unit ids is set. Materials have no units. Written by the backend from
+ * phase I6; nothing reads it before then.
+ */
+export const purchaseReturnItemUnits = procurementSchema.table(
+	'purchase_return_item_units',
+	{
+		id: uuid('id')
+			.primaryKey()
+			.default(sql`uuidv7()`),
+		purchaseReturnItemId: uuid('purchase_return_item_id')
+			.notNull()
+			.references(() => purchaseReturnItems.id, { onDelete: 'cascade' }),
+		/** Logical reference to product.product_units.id — cross-module FK omitted. */
+		productUnitId: uuid('product_unit_id'),
+		/** Logical reference to inventory.component_units.id — cross-module FK omitted. */
+		componentUnitId: uuid('component_unit_id'),
+		...timestamps,
+	},
+	(table) => [
+		uniqueIndex('purchase_return_item_units_product_unit_uq')
+			.on(table.purchaseReturnItemId, table.productUnitId)
+			.where(sql`deleted_at IS NULL AND product_unit_id IS NOT NULL`),
+		uniqueIndex('purchase_return_item_units_component_unit_uq')
+			.on(table.purchaseReturnItemId, table.componentUnitId)
+			.where(sql`deleted_at IS NULL AND component_unit_id IS NOT NULL`),
+		index('purchase_return_item_units_product_unit_id_idx').on(table.productUnitId),
+		index('purchase_return_item_units_component_unit_id_idx').on(table.componentUnitId),
+		check('purchase_return_item_units_one_unit_check', sql`(product_unit_id IS NULL) <> (component_unit_id IS NULL)`),
+	],
+);
+

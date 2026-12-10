@@ -32,7 +32,6 @@ globalThis.fetch = (async () =>
 	})) as unknown as typeof fetch;
 
 const { ContractForm } = await import('@/components/licensing/contract-form');
-const { ProjectCreateDialog } = await import('@/components/projects/project-create-dialog');
 const { TicketCreateDialog } = await import('@/components/projects/ticket-create-dialog');
 const { BastForm } = await import('@/components/projects/bast-form');
 const { AssetCategoryFormDialog } = await import('@/components/assets/asset-category-form-dialog');
@@ -74,16 +73,19 @@ async function enabledButton(name: string) {
 	return button;
 }
 
-describe('ContractForm (U-7c, F54)', () => {
-	test('an empty save names customer and application, focuses the customer and sends nothing', async () => {
+/** WA-3-1: the contract belongs to a project, which fixes the customer. */
+const PROJECT = { id: 'prj-1', customerName: 'PT A', orderId: 'so-1', orderCode: 'SO-1' };
+
+describe('ContractForm (U-7c, F54; WA-3-1)', () => {
+	test('an empty save names the application, focuses it and sends nothing; the customer comes from the project', async () => {
 		let sent = 0;
-		wrap(<ContractForm submitLabel='Save draft' onCancel={() => {}} onSubmit={async () => void (sent += 1)} />);
+		wrap(<ContractForm project={PROJECT} submitLabel='Save draft' onCancel={() => {}} onSubmit={async () => void (sent += 1)} />);
 		expect(screen.getByText('required')).toBeTruthy();
+		expect((screen.getByLabelText('Customer') as HTMLInputElement).value).toBe('PT A');
 		await userEvent.click(await enabledButton('Save draft'));
-		expect(await screen.findAllByText('Customer is required.')).toBeTruthy();
-		expect(screen.getAllByText('Application is required.').length).toBeGreaterThan(0);
-		expect(screen.getByText('2 field(s) need fixing')).toBeTruthy();
-		expect(document.activeElement?.id).toBe('contract-customer');
+		expect((await screen.findAllByText('Application is required.')).length).toBeGreaterThan(0);
+		expect(screen.queryByText('Customer is required.')).toBeNull();
+		expect(document.activeElement?.id).toBe('contract-application');
 		expect(sent).toBe(0);
 		cleanup();
 	}, SLOW);
@@ -100,6 +102,7 @@ describe('ContractForm (U-7c, F54)', () => {
 			applicationSource: 'own',
 			packageName: null,
 			orderId: null,
+			projectId: 'prj-1',
 			startDate: null,
 			endDate: null,
 			billingCycle: 'annual',
@@ -115,6 +118,7 @@ describe('ContractForm (U-7c, F54)', () => {
 		} as const;
 		wrap(
 			<ContractForm
+				project={PROJECT}
 				initial={initial}
 				submitLabel='Save draft'
 				onCancel={() => {}}
@@ -125,18 +129,6 @@ describe('ContractForm (U-7c, F54)', () => {
 		);
 		await userEvent.click(await enabledButton('Save draft'));
 		expect(await screen.findByText('Contract value is out of range.')).toBeTruthy();
-		cleanup();
-	}, SLOW);
-});
-
-describe('ProjectCreateDialog (U-7e, F48)', () => {
-	test('one deal picker; an empty save names deal and PIC', async () => {
-		wrap(<ProjectCreateDialog open onOpenChange={() => {}} />);
-		expect(screen.queryByLabelText('Search deal')).toBeNull();
-		await userEvent.click(await enabledButton('Create project'));
-		expect(await screen.findAllByText('Deal (sales order) is required.')).toBeTruthy();
-		expect(screen.getAllByText('Project PIC is required.').length).toBeGreaterThan(0);
-		expect(document.activeElement?.id).toBe('project-deal');
 		cleanup();
 	}, SLOW);
 });

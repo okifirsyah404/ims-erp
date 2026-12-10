@@ -46,19 +46,21 @@ const recipientOf = (order: TDeliverableOrder | undefined): TRecipient => ({
 /** In-stock serials of one line's item in the chosen warehouse, as checkboxes. */
 function SerialPicker({
 	lineId,
-	productId,
+	itemType,
+	itemId,
 	warehouseId,
 	value,
 	onChange,
 }: {
 	lineId: string;
-	productId: string;
+	itemType: 'product' | 'component';
+	itemId: string;
 	warehouseId: string;
 	value: string[];
 	onChange: (serials: string[]) => void;
 }) {
 	const { t } = useTranslation('sales');
-	const serials = useQuery(inStockSerialsQueryOptions(productId, warehouseId));
+	const serials = useQuery(inStockSerialsQueryOptions(itemType, itemId, warehouseId));
 	if (!warehouseId) return <FieldDescription>{t('deliveries.noSerials')}</FieldDescription>;
 	return (
 		<div className='flex flex-col gap-2'>
@@ -164,7 +166,7 @@ export function DeliveryNoteCreateDialog({
 				});
 			} else if (quantity > 0) {
 				anyLine = true;
-				if (item.isSerialized && item.productId && line.serials.length !== quantity) {
+				if (item.isSerialized && item.itemId && (item.itemType === 'product' || item.itemType === 'component') && line.serials.length !== quantity) {
 					next[`dn-serials-${item.id}`] = t('sales:deliveries.serialCount', { count: quantity, name: item.name });
 				}
 			}
@@ -425,14 +427,15 @@ export function DeliveryNoteCreateDialog({
 												onChange={(event) => setLine(item.id, { remarks: event.target.value })}
 											/>
 										</Field>
-										{item.isSerialized && item.productId && Number(draft(item.id).quantity) > 0 && (
+										{item.isSerialized && item.itemId && (item.itemType === 'product' || item.itemType === 'component') && Number(draft(item.id).quantity) > 0 && (
 											<Field className='sm:col-span-3' data-invalid={errorOf(`dn-serials-${item.id}`) ? true : undefined}>
 												<FieldLabel id={`dn-serials-${item.id}`} tabIndex={-1} required>
 													{t('sales:delivery.serialNumbers')}
 												</FieldLabel>
 												<SerialPicker
 													lineId={item.id}
-													productId={item.productId}
+													itemType={item.itemType}
+													itemId={item.itemId}
 													warehouseId={warehouseId}
 													value={draft(item.id).serials}
 													onChange={(serials) => setLine(item.id, { serials })}

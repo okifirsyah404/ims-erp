@@ -110,8 +110,8 @@ export const workReportPeriodSchema = z
 				attendanceDays: z.number().int().describe('Days present'),
 				leaveDays: z.number().int(),
 				overtimeHours: z.number().describe('Approved overtime hours'),
-				tasksDone: z.number().int().describe('HR tasks marked done in the period'),
-				projectTasksDone: z.number().int().describe('Project tasks the employee completed in the period'),
+				tasksDone: z.number().int().describe('Employee tasks (no project) the employee had done in the period'),
+				projectTasksDone: z.number().int().describe('Project tasks assigned to the employee that were done in the period'),
 			})
 			.describe('Figures computed when the report is read'),
 		days: z.array(workReportDaySchema),

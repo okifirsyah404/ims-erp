@@ -24,6 +24,7 @@ export type TAuditTargetType =
 	| 'borrowing'
 	| 'stock_movement'
 	| 'item'
+	| 'item_unit'
 	| 'warehouse'
 	| 'warehouse_storage'
 	| 'asset'

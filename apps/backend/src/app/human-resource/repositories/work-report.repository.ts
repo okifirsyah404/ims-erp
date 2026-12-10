@@ -1,6 +1,5 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
 import {
-	employeeTasks,
 	type TWorkReportReviewSelect,
 	type TWorkReportSelect,
 	workReportPhotos,
@@ -156,23 +155,5 @@ export class WorkReportRepository implements IWorkReportRepository {
 			.values({ ...key, ...patch, createdAt: now, updatedAt: now })
 			.returning();
 		return row;
-	}
-
-	async doneTasks(employeeIds: string[], from: string, to: string) {
-		if (employeeIds.length === 0) return [];
-		const rows = await this.database
-			.select({ employeeId: employeeTasks.employeeId, value: count() })
-			.from(employeeTasks)
-			.where(
-				and(
-					inArray(employeeTasks.employeeId, employeeIds),
-					eq(employeeTasks.status, 'done'),
-					gte(employeeTasks.doneAt, jakartaStart(from)),
-					lte(employeeTasks.doneAt, jakartaEnd(to)),
-					isNull(employeeTasks.deletedAt),
-				),
-			)
-			.groupBy(employeeTasks.employeeId);
-		return rows.map((row) => ({ employeeId: row.employeeId, count: Number(row.value) }));
 	}
 }

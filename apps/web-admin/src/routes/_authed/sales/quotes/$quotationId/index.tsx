@@ -33,10 +33,12 @@ import { DataTable } from '@/components/data-table/data-table';
 import type { DataTableFeatures } from '@/components/data-table/data-table-features';
 import { CreateOrderDialog } from '@/components/sales/create-order-dialog';
 import { SendDocumentCard } from '@/components/sales/send-document-card';
+import { ProjectBadge, ProjectKindBadge } from '@/components/projects/project-kind';
 import { toast } from '@/components/toast';
 import { useConfirm } from '@/components/confirm-dialog';
 import { authClient } from '@/lib/auth-client';
 import { formatBusinessDate, formatDateTime, formatIdr, formatNumber } from '@/lib/format';
+import { formatBps } from '@/lib/investor-api';
 import {
 	decideQuotation,
 	markQuotationLost,
@@ -50,6 +52,7 @@ import {
 	submitQuotation,
 	type TQuotation,
 	type TQuotationItem,
+	type TQuotationSection,
 	type TQuotationLostReason,
 } from '@/lib/quotation-api';
 import { createSalesOrder } from '@/lib/sales-order-api';
@@ -83,6 +86,11 @@ function QuotationItemsTable({ items, language }: { items: TQuotationItem[]; lan
 						{row.original.specification && (
 							<div className='whitespace-pre-line text-xs text-muted-foreground'>{row.original.specification}</div>
 						)}
+						{row.original.note && (
+							<div className='text-xs'>
+								<span className='text-muted-foreground'>{t('sales:line.note')}:</span> {row.original.note}
+							</div>
+						)}
 					</>
 				),
 			},
@@ -115,6 +123,30 @@ function QuotationItemsTable({ items, language }: { items: TQuotationItem[]; lan
 	);
 
 	return <DataTable columns={columns} data={items} getRowId={(row) => row.id} />;
+}
+
+/** WA-10-2: the quotation's sections, read-only: title, lines and section total (one untitled section = a flat list). */
+function QuotationSections({ sections, language }: { sections: TQuotationSection[]; language: string }) {
+	const { t } = useTranslation(['sales']);
+	if (sections.length === 1 && sections[0]!.title === '') {
+		return <QuotationItemsTable items={sections[0]!.items} language={language} />;
+	}
+	return (
+		<div className='flex flex-col'>
+			{sections.map((section, index) => (
+				<section key={section.id} aria-label={section.title || t('sales:form.sectionNumber', { number: index + 1 })} className='border-b'>
+					<h3 className='bg-muted/50 px-4 py-2 text-sm font-semibold'>
+						{section.title || t('sales:form.sectionNumber', { number: index + 1 })}
+					</h3>
+					<QuotationItemsTable items={section.items} language={language} />
+					<div className='flex justify-end gap-4 px-4 py-2 text-sm font-medium'>
+						<span>{t('sales:form.sectionTotal', { section: section.title || t('sales:form.sectionNumber', { number: index + 1 }) })}</span>
+						<span>{formatIdr(section.total)}</span>
+					</div>
+				</section>
+			))}
+		</div>
+	);
 }
 
 function QuotationDetailPage() {
@@ -187,6 +219,8 @@ function QuotationDetailPage() {
 					<div className='mt-2 flex flex-wrap gap-1'>
 						<Badge variant={QUOTATION_STATUS_VARIANT[data.status]}>{t(`sales:status.${data.status}`)}</Badge>
 						{data.expired && <Badge variant='outline'>{t('sales:quotation.expired')}</Badge>}
+						<ProjectKindBadge kind={data.projectKind} />
+						{data.project && <ProjectBadge project={data.project} />}
 					</div>
 				</div>
 				<div className='flex flex-wrap gap-2'>
@@ -347,16 +381,31 @@ function QuotationDetailPage() {
 
 			<Card className='gap-0 py-0'>
 				<CardContent className='p-0'>
-					<QuotationItemsTable items={data.items} language={i18n.language === 'en' ? 'en-GB' : 'id-ID'} />
+					<QuotationSections sections={data.sections} language={i18n.language === 'en' ? 'en-GB' : 'id-ID'} />
 					<dl className='ml-auto flex max-w-sm flex-col gap-1 p-4 text-sm'>
+						{data.sections.length > 1 &&
+							data.sections.map((section, index) => (
+								<div key={section.id} className='flex justify-between gap-4 text-muted-foreground'>
+									<dt>{section.title || t('sales:form.sectionNumber', { number: index + 1 })}</dt>
+									<dd>{formatIdr(section.total)}</dd>
+								</div>
+							))}
 						<div className='flex justify-between'>
 							<dt>{t('sales:quotation.subtotal')}</dt>
-							<dd>{formatIdr(data.subtotal)}</dd>
+							<dd>{formatIdr(data.sectionsSubtotal)}</dd>
 						</div>
-						<div className='flex justify-between'>
-							<dt>{t('sales:quotation.discount')}</dt>
-							<dd>− {formatIdr(data.discountTotal)}</dd>
-						</div>
+						{data.netDiscountRateBps > 0 && (
+							<>
+								<div className='flex justify-between'>
+									<dt>{t('sales:quotation.netDiscountAt', { percent: formatBps(data.netDiscountRateBps, i18n.language) })}</dt>
+									<dd>− {formatIdr(data.netDiscountAmount)}</dd>
+								</div>
+								<div className='flex justify-between'>
+									<dt>{t('sales:quotation.totalAfterDiscount')}</dt>
+									<dd>{formatIdr(data.totalAfterDiscount)}</dd>
+								</div>
+							</>
+						)}
 						<div className='flex justify-between'>
 							<dt>
 								{data.vatEnabled
@@ -467,17 +516,33 @@ function QuotationDetailPage() {
 					quotationId={quotationId}
 					submitting={busy}
 					onClose={() => setOrdering(false)}
-					onSave={(input) =>
-						void run(
-							async () => {
-								const order = await createSalesOrder(input);
-								setOrdering(false);
-								void navigate({ to: '/sales/orders/$orderId', params: { orderId: order.id } });
-								return data;
-							},
-							t('sales:orders.created'),
-						)
-					}
+					onSave={async (input) => {
+						setBusy(true);
+						try {
+							const order = await createSalesOrder(input);
+							await queryClient.invalidateQueries({ queryKey: ['sales'] });
+							await queryClient.invalidateQueries({ queryKey: ['projects'] });
+							setOrdering(false);
+							// BE-3-6: the order created its project or joined the one the SPH named.
+							const { project } = order;
+							toast.success(
+								order.projectCreated
+									? t('sales:orders.createdWithProject', { code: project.code })
+									: t('sales:orders.addedToProject', { code: project.code }),
+								{
+									action: {
+										label: t('sales:orders.openProject'),
+										onClick: () => void navigate({ to: '/projects/$projectId', params: { projectId: project.id } }),
+									},
+								},
+							);
+							void navigate({ to: '/sales/orders/$orderId', params: { orderId: order.id } });
+						} catch (cause) {
+							toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+						} finally {
+							setBusy(false);
+						}
+					}}
 				/>
 			)}
 

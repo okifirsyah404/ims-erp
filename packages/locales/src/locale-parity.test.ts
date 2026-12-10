@@ -84,6 +84,8 @@ describe('locale values', () => {
 			'admin:audit.metaKey.format',
 			'admin:audit.metaKey.sku',
 			'admin:audit.metaKey.total',
+			// WA-3-2: "Status" is the same word in Indonesian (project sales tables).
+			'projects:sales.status',
 			// List export headers (M12-16-D): the same words in Indonesian.
 			'api:export.column.email',
 			'api:export.column.status',
@@ -278,6 +280,12 @@ describe('locale values', () => {
 			'settings:paymentGateways.status',
 			// "Slug" is the same technical term in Indonesian.
 			'inventory:categories.slug',
+			// "Material" is the same word in Indonesian (BE-8-2 stock value split).
+			'inventory:value.materials',
+			'inventory:value.item',
+			'inventory:stock.tab.materials',
+			'inventory:materialBalances.material',
+			'inventory:stockUnits.status',
 			'crm:customer.email',
 			'crm:customer.whatsapp',
 			'crm:customer.status',

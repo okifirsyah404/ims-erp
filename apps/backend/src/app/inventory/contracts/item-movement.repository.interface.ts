@@ -3,7 +3,7 @@ import type { MovementType, TMovementSelect } from '@drizzle/schemas/inventory.s
 import type { TTx } from '@drizzle/types';
 import type { TItemHistoryPaginationRequest } from './item-operations.repository.interface';
 
-/** An item (asset) movement: `item_id` set, `product_id` null, quantity 1. */
+/** An item (asset) movement: `item_id` set, `catalog_item_id` null, quantity 1. */
 export type TItemMovementSelect = TMovementSelect & { itemId: string };
 
 /** Fields the custody service supplies when appending an item movement. */
@@ -31,7 +31,7 @@ export type TItemMovementCreateData = {
  *
  * @remarks
  * Append-only like the product ledger; the product side is `IMovementRepository`
- * and never reads these rows (Q24: exactly one of `product_id` / `item_id`).
+ * and never reads these rows (Q24: exactly one of `catalog_item_id` / `item_id`).
  */
 export interface IItemMovementRepository {
 	create(data: TItemMovementCreateData, tx?: TTx): Promise<TItemMovementSelect>;

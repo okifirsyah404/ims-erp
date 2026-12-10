@@ -6,13 +6,6 @@ import type {
 import type { TPaginationResult } from '@ims-erp/common';
 import type { TSiteAttendanceAdminListQuery, TSiteAttendanceListQuery } from './site-attendance.contract';
 
-/** The project's site point, if the address has coordinates. */
-export type TSitePoint = {
-	latitude: number;
-	longitude: number;
-	label: string | null;
-};
-
 /** Insert shape: the repository stamps the timestamps. */
 export type TSiteAttendanceData = Omit<
 	TSiteAttendanceInsert,
@@ -20,30 +13,14 @@ export type TSiteAttendanceData = Omit<
 >;
 
 /**
- * Persistence port of `project.site_attendances` and the two lookups only it
- * needs (`project.addresses` coordinates and the radius setting).
+ * Persistence port of `project.site_attendances`.
+ *
+ * @remarks
+ * The site point and the PostGIS distance live in the location module's
+ * address service, the radius on the project and its sites (DB-3-3); this
+ * repository owns only its own table.
  */
 export interface ISiteAttendanceRepository {
-	/** The primary site address of the project with coordinates, if any. */
-	findSitePoint(projectId: string): Promise<TSitePoint | null>;
-
-	/** `project.settings.site_radius_meters`, default 100. */
-	radiusMeters(): Promise<number>;
-
-	/**
-	 * PostGIS measurement: the distance in metres from the site point to the
-	 * given coordinates, and whether it lies inside `meters`.
-	 *
-	 * @remarks
-	 * One query, two answers: the radius test (`ST_DWithin` on `geography`) and
-	 * the distance that is snapshotted on the row (`ST_Distance`).
-	 */
-	measure(
-		projectId: string,
-		point: { latitude: number; longitude: number },
-		meters: number,
-	): Promise<{ distanceMeters: number; within: boolean } | null>;
-
 	findById(id: string): Promise<TSiteAttendanceSelect | null>;
 	/**
 	 * B-45 (KL-4): accepted check-ins (`verified`, live) of the given employees

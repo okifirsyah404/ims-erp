@@ -137,29 +137,6 @@ export class BorrowingRequestRepository implements IBorrowingRequestRepository {
 		return [...first].map(([requestId, imageObjectKey]) => ({ requestId, imageObjectKey }));
 	}
 
-	/**
-	 * Joins the borrowing for the status filter instead of trusting the item:
-	 * a `returned` borrowing with one late-marked item must not block.
-	 */
-	async countOpenByOriginWarehouse(warehouseId: string, organizationId: string): Promise<number> {
-		const [row] = await this.database
-			.select({ value: count() })
-			.from(borrowingItems)
-			.innerJoin(borrowings, eq(borrowingItems.borrowingId, borrowings.id))
-			.where(
-				and(
-					isNull(borrowingItems.deletedAt),
-					isNull(borrowings.deletedAt),
-					eq(borrowings.organizationId, organizationId),
-					eq(borrowingItems.originWarehouseId, warehouseId),
-					inArray(borrowings.status, ['issued', 'partially_returned']),
-					isNull(borrowingItems.returnedAt),
-					isNull(borrowingItems.markedLostAt),
-				),
-			);
-		return row?.value ?? 0;
-	}
-
 	/** Only guest requests with a surviving `guest_name` are candidates (re-runs are no-ops). */
 	async findExpiredGuestRequests(cutoff: Date, limit: number): Promise<TBorrowingRequestSelect[]> {
 		const rows = await this.database

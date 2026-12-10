@@ -6,12 +6,13 @@
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TTicketSelect } from '@drizzle/schemas/ticket.schema';
-import { createTicketSchema } from '../../src/app/ticket/contracts/ticket.contract';
+import { createTicketSchema, ticketListQuerySchema } from '../../src/app/ticket/contracts/ticket.contract';
 import {
 	TicketAssigneeError,
 	TicketNotBillableError,
 	TicketNotFoundError,
 	TicketReferenceError,
+	TicketUnitFilterError,
 	TicketStateError,
 } from '../../src/app/ticket/errors/ticket.errors';
 import { TicketService, type TTicketContext } from '../../src/app/ticket/services/ticket.service';
@@ -41,12 +42,16 @@ beforeEach(() => {
 				const data = tickets.filter(
 					(row) =>
 						(!query.assigneeUserId || row.assigneeUserId === query.assigneeUserId) &&
-						(!query.customerId || row.customerId === query.customerId),
+						(!query.customerId || row.customerId === query.customerId) &&
+						(!query.projectId || row.projectId === query.projectId) &&
+						(!query.productUnitId || row.productUnitId === query.productUnitId) &&
+						(!query.componentUnitId || row.componentUnitId === query.componentUnitId),
 				);
 				return { meta: { page: 1, limit: 20, sort: 'createdAt', order: 'desc', total: data.length, totalPages: 1 }, data };
 			},
 			findById: async (id) => tickets.find((row) => row.id === id) ?? null,
 			listByCustomer: async (customerId) => tickets.filter((row) => row.customerId === customerId),
+			hasProjectTickets: async (projectId: string) => tickets.some((row) => row.projectId === projectId),
 			async create(data) {
 				const row = { ...data, id: crypto.randomUUID(), status: 'new', assigneeUserId: null } as TTicketSelect;
 				tickets.push(row);
@@ -87,7 +92,42 @@ beforeEach(() => {
 		},
 		// ERP-0022 message thread: not exercised here (see customer-portal.test.ts).
 		{ list: async () => [], latestCustomerVisible: async () => new Map(), create: async () => ({}) as never },
+		undefined,
+		// BE-11-1: `SHARED-1` is both a product unit and a component unit serial.
+		{
+			resolveProductUnitBySerial: async (serial: string) =>
+				serial === 'SG-1' || serial === 'SHARED-1' ? { id: PRODUCT_UNIT, productModelId: 'gate', warrantyExpiresOn: null } : null,
+		},
+		{
+			resolveComponentUnitBySerial: async (serial: string) =>
+				serial === 'PSU-1' || serial === 'SHARED-1' ? { id: COMPONENT_UNIT, componentModelId: 'psu', warrantyExpiresOn: null } : null,
+		},
 	);
+});
+
+const PRODUCT_UNIT = '0190a1b2-0000-7000-8000-0000000000e1';
+const COMPONENT_UNIT = '0190a1b2-0000-7000-8000-0000000000e2';
+const page = { page: 1, limit: 20, sort: 'createdAt', order: 'desc' } as const;
+
+describe('service history per unit (BE-11-1)', () => {
+	test('the typed serial resolves to a product unit, else a component unit, else none', async () => {
+		expect(await open({ serialNumber: 'SG-1' })).toMatchObject({ productUnitId: PRODUCT_UNIT, componentUnitId: null });
+		expect(await open({ serialNumber: 'PSU-1' })).toMatchObject({ productUnitId: null, componentUnitId: COMPONENT_UNIT });
+		expect(await open({ serialNumber: 'SHARED-1' })).toMatchObject({ productUnitId: PRODUCT_UNIT, componentUnitId: null });
+		expect(await open({ serialNumber: 'UNKNOWN' })).toMatchObject({ productUnitId: null, componentUnitId: null, serialNumber: 'UNKNOWN' });
+		expect(await open()).toMatchObject({ productUnitId: null, componentUnitId: null });
+	});
+
+	test('the list filters by either unit id, not both', async () => {
+		const gate = await open({ serialNumber: 'SG-1' });
+		const psu = await open({ serialNumber: 'PSU-1' });
+		await open();
+		expect((await service.list(cs, { ...page, productUnitId: PRODUCT_UNIT })).data.map((row) => row.id)).toEqual([gate.id]);
+		expect((await service.list(cs, { ...page, componentUnitId: COMPONENT_UNIT })).data.map((row) => row.id)).toEqual([psu.id]);
+		await expect(service.list(cs, { ...page, productUnitId: PRODUCT_UNIT, componentUnitId: COMPONENT_UNIT })).rejects.toBeInstanceOf(
+			TicketUnitFilterError,
+		);
+	});
 });
 
 const open = (extra: Record<string, unknown> = {}) =>
@@ -198,5 +238,25 @@ describe('billable ticket (B-31, KF-P1)', () => {
 		await expect(facade().resolveBillableTicket(row({ serviceCost: 0 }).id)).rejects.toBeInstanceOf(TicketNotBillableError);
 		await expect(facade().resolveBillableTicket(row({ customerId: null }).id)).rejects.toBeInstanceOf(TicketNotBillableError);
 		await expect(facade().resolveBillableTicket(crypto.randomUUID())).rejects.toBeInstanceOf(TicketNotFoundError);
+	});
+});
+
+describe('BE-3-6 tickets of a project (ERP-0328)', () => {
+	test('the list filters by projectId; the contract accepts only a uuid', async () => {
+		const onProject = await open({ serialNumber: 'SG-1' });
+		await open({ serialNumber: 'UNKNOWN' });
+		const query = ticketListQuerySchema.parse({ projectId: PROJECT });
+		expect((await service.list(cs, query)).data.map((row) => row.id)).toEqual([onProject.id]);
+		expect(() => ticketListQuerySchema.parse({ projectId: 'PRJ-1' })).toThrow();
+	});
+
+	test('the exported contract tells the project module whether a ticket names the project', async () => {
+		const exported = new ExportedTicketService({
+			findById: async () => null,
+			hasProjectTickets: async (projectId: string) => tickets.some((row) => row.projectId === projectId),
+		});
+		expect(await exported.hasProjectTickets(PROJECT)).toBe(false);
+		await open({ serialNumber: 'SG-1' });
+		expect(await exported.hasProjectTickets(PROJECT)).toBe(true);
 	});
 });

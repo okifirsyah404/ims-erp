@@ -520,7 +520,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-961 routes across 23 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+998 routes across 24 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -870,11 +870,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/code-numberings` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
 | PUT | `/human-resources/code-numberings/:codeType` | app admin, or org member + permission | `code_number:update` | app admin; `owner` |
 | POST | `/human-resources/code-numberings/:codeType/preview` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
-| GET | `/human-resources/employee-tasks` | org member + permission | `task:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
-| POST | `/human-resources/employee-tasks` | org member + permission | `task:create` | `owner`, `operations_manager`, `project_manager`, `hr` |
-| DELETE | `/human-resources/employee-tasks/:id` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
-| PUT | `/human-resources/employee-tasks/:id` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
-| POST | `/human-resources/employee-tasks/:id/status` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
 | GET | `/human-resources/employees` | org member + permission | `employee:read` | `owner`, `operations_manager`, `finance`, `hr` |
 | POST | `/human-resources/employees` | org member + permission | `employee:create` | `owner`, `hr` |
 | DELETE | `/human-resources/employees/:id` | org member + permission | `employee:archive` | `owner`, `hr` |
@@ -926,8 +921,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/human-resources/me/profile` | no guard macro | - | - |
 | PATCH | `/human-resources/me/profile` | no guard macro | - | - |
 | GET | `/human-resources/me/schedule` | no guard macro | - | - |
-| GET | `/human-resources/me/tasks` | no guard macro | - | - |
-| POST | `/human-resources/me/tasks/:id/status` | no guard macro | - | - |
 | GET | `/human-resources/me/work-reports` | no guard macro | - | - |
 | PUT | `/human-resources/me/work-reports` | no guard macro | - | - |
 | POST | `/human-resources/me/work-reports/:id/photos` | no guard macro | - | - |
@@ -1000,6 +993,28 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/inventory/code-numberings` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
 | PUT | `/inventory/code-numberings/:codeType` | app admin, or org member + permission | `code_number:update` | app admin; `owner` |
 | POST | `/inventory/code-numberings/:codeType/preview` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
+| GET | `/inventory/component-categories` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| POST | `/inventory/component-categories` | org member + permission | `product:create` | `owner`, `purchasing` |
+| DELETE | `/inventory/component-categories/:id` | org member + permission | `product:archive` | `owner` |
+| PATCH | `/inventory/component-categories/:id` | org member + permission | `product:update` | `owner`, `purchasing` |
+| GET | `/inventory/component-units` | org member + permission | `stock:read` | `owner`, `operations_manager`, `purchasing`, `warehouse`, `finance` |
+| GET | `/inventory/components` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| POST | `/inventory/components` | org member + permission | `product:create` | `owner`, `purchasing` |
+| DELETE | `/inventory/components/:id` | org member + permission | `product:archive` | `owner` |
+| GET | `/inventory/components/:id` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| PATCH | `/inventory/components/:id` | org member + permission | `product:update` | `owner`, `purchasing` |
+| GET | `/inventory/components/:id/images` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| POST | `/inventory/components/:id/images` | org member + permission | `product:update` | `owner`, `purchasing` |
+| DELETE | `/inventory/components/:id/images/:imageId` | org member + permission | `product:update` | `owner`, `purchasing` |
+| PATCH | `/inventory/components/:id/images/:imageId` | org member + permission | `product:update` | `owner`, `purchasing` |
+| PUT | `/inventory/components/:id/images/order` | org member + permission | `product:update` | `owner`, `purchasing` |
+| GET | `/inventory/components/:id/units` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| POST | `/inventory/components/:id/units` | org member + permission | `product:update` | `owner`, `purchasing` |
+| GET | `/inventory/components/:id/units/:unitId` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| PATCH | `/inventory/components/:id/units/:unitId` | org member + permission | `product:update` | `owner`, `purchasing` |
+| POST | `/inventory/components/import` | org member + permission | `product:import` | `owner` |
+| GET | `/inventory/components/import/template` | org member + permission | `product:import` | `owner` |
+| GET | `/inventory/components/ranges` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
 | GET | `/inventory/disposals` | org member + permission | `asset:read` | `owner`, `operations_manager`, `project_manager`, `finance` |
 | GET | `/inventory/disposals/:id` | org member + permission | `asset:read` | `owner`, `operations_manager`, `project_manager`, `finance` |
 | POST | `/inventory/disposals/:id/approve` | org member + permission | `asset:dispose` | `owner` |
@@ -1038,6 +1053,18 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/inventory/items/import` | org member + permission | `asset:create` | `owner`, `operations_manager` |
 | GET | `/inventory/items/import/template` | org member + permission | `asset:create` | `owner`, `operations_manager` |
 | GET | `/inventory/items/kinds` | org member + permission | `asset:read` | `owner`, `operations_manager`, `project_manager`, `finance` |
+| GET | `/inventory/material-categories` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| POST | `/inventory/material-categories` | org member + permission | `product:create` | `owner`, `purchasing` |
+| DELETE | `/inventory/material-categories/:id` | org member + permission | `product:archive` | `owner` |
+| PATCH | `/inventory/material-categories/:id` | org member + permission | `product:update` | `owner`, `purchasing` |
+| GET | `/inventory/materials` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| POST | `/inventory/materials` | org member + permission | `product:create` | `owner`, `purchasing` |
+| DELETE | `/inventory/materials/:id` | org member + permission | `product:archive` | `owner` |
+| GET | `/inventory/materials/:id` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| PATCH | `/inventory/materials/:id` | org member + permission | `product:update` | `owner`, `purchasing` |
+| POST | `/inventory/materials/import` | org member + permission | `product:import` | `owner` |
+| GET | `/inventory/materials/import/template` | org member + permission | `product:import` | `owner` |
+| GET | `/inventory/materials/ranges` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
 | GET | `/inventory/tool-sets` | org member + permission | `asset:read` | `owner`, `operations_manager`, `project_manager`, `finance` |
 | POST | `/inventory/tool-sets` | org member + permission | `asset:create` | `owner`, `operations_manager` |
 | DELETE | `/inventory/tool-sets/:id` | org member + permission | `asset:update` | `owner`, `operations_manager` |
@@ -1045,9 +1072,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | PATCH | `/inventory/tool-sets/:id` | org member + permission | `asset:update` | `owner`, `operations_manager` |
 | POST | `/inventory/tool-sets/:id/items` | org member + permission | `asset:update` | `owner`, `operations_manager` |
 | DELETE | `/inventory/tool-sets/:id/items/:rowId` | org member + permission | `asset:update` | `owner`, `operations_manager` |
-| GET | `/products/:id/units` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
-| POST | `/products/:id/units` | org member + permission | `product:update` | `owner`, `purchasing` |
-| PATCH | `/products/:id/units/:unitId` | org member + permission | `product:update` | `owner`, `purchasing` |
 | GET | `/stock/adjustments` | org member + permission | `stock_adjustment:read` | `owner`, `operations_manager`, `purchasing`, `warehouse` |
 | POST | `/stock/adjustments` | org member + permission | `stock_adjustment:create` | `owner`, `purchasing`, `warehouse` |
 | GET | `/stock/adjustments/:id` | org member + permission | `stock_adjustment:read` | `owner`, `operations_manager`, `purchasing`, `warehouse` |
@@ -1266,7 +1290,10 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/products/:id` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
 | PATCH | `/products/:id` | org member + permission | `product:update` | `owner`, `purchasing` |
 | GET | `/products/:id/components` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| POST | `/products/:id/components` | org member + permission | `product:update` | `owner`, `purchasing` |
 | PUT | `/products/:id/components` | org member + permission | `product:update` | `owner`, `purchasing` |
+| DELETE | `/products/:id/components/:rowId` | org member + permission | `product:update` | `owner`, `purchasing` |
+| PATCH | `/products/:id/components/:rowId` | org member + permission | `product:update` | `owner`, `purchasing` |
 | DELETE | `/products/:id/image` | org member + permission | `product:update` | `owner`, `purchasing` |
 | PUT | `/products/:id/image` | org member + permission | `product:update` | `owner`, `purchasing` |
 | GET | `/products/:id/images` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
@@ -1274,6 +1301,13 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | DELETE | `/products/:id/images/:imageId` | org member + permission | `product:update` | `owner`, `purchasing` |
 | PATCH | `/products/:id/images/:imageId` | org member + permission | `product:update` | `owner`, `purchasing` |
 | PUT | `/products/:id/images/order` | org member + permission | `product:update` | `owner`, `purchasing` |
+| GET | `/products/:id/units` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| POST | `/products/:id/units` | org member + permission | `product:update` | `owner`, `purchasing` |
+| GET | `/products/:id/units/:unitId` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| PATCH | `/products/:id/units/:unitId` | org member + permission | `product:update` | `owner`, `purchasing` |
+| GET | `/products/:id/units/:unitId/installed-components` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| POST | `/products/:id/units/:unitId/installed-components` | org member + permission | `product:update` | `owner`, `purchasing` |
+| POST | `/products/:id/units/:unitId/installed-components/:installId/remove` | org member + permission | `product:update` | `owner`, `purchasing` |
 | GET | `/products/code-numberings` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
 | PUT | `/products/code-numberings/:codeType` | app admin, or org member + permission | `code_number:update` | app admin; `owner` |
 | POST | `/products/code-numberings/:codeType/preview` | app admin, or org member + permission | `code_number:read` | app admin; `owner` |
@@ -1290,6 +1324,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/products/public/v1/catalog/solutions` | public API key | - | - |
 | GET | `/products/public/v1/catalog/stock` | public API key | - | - |
 | GET | `/products/ranges` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
+| GET | `/products/units` | org member + permission | `stock:read` | `owner`, `operations_manager`, `purchasing`, `warehouse`, `finance` |
 
 ### project
 
@@ -1298,7 +1333,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/integrations/api-keys/licensing` | org member + permission | `integration:manage` | `owner` |
 | POST | `/integrations/api-keys/licensing/:apiKeyId/revoke` | org member + permission | `integration:manage` | `owner` |
 | GET | `/projects` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
-| POST | `/projects` | org member + permission | `project:create` | `owner`, `operations_manager`, `project_manager` |
 | GET | `/projects/:id` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | PUT | `/projects/:id` | org member + permission | `project:update` | `owner`, `operations_manager`, `project_manager` |
 | GET | `/projects/:id/basts` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
@@ -1313,11 +1347,13 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/projects/:id/costs/:childId/void` | org member + permission | `project:read_cost` `project:update` | `owner`, `project_manager` |
 | POST | `/projects/:id/evidence` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
 | DELETE | `/projects/:id/evidence/:childId` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| GET | `/projects/:id/sales-summary` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
 | PATCH | `/projects/:id/site-attendance/:childId/meal-zone` | org member + permission | `project:read_cost` `project:assign` | `owner`, `project_manager` |
-| POST | `/projects/:id/tasks` | org member + permission | `task:create` | `owner`, `operations_manager`, `project_manager`, `hr` |
-| DELETE | `/projects/:id/tasks/:childId` | org member + permission | `task:assign` | `owner`, `operations_manager`, `project_manager` |
-| PUT | `/projects/:id/tasks/:childId` | org member + permission | `task:assign` | `owner`, `operations_manager`, `project_manager` |
-| POST | `/projects/:id/tasks/:childId/status` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| GET | `/projects/:id/sites` | org member + permission | `project:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `finance`, `customer_service` |
+| POST | `/projects/:id/sites` | org member + permission | `project:update` | `owner`, `operations_manager`, `project_manager` |
+| DELETE | `/projects/:id/sites/:siteId` | org member + permission | `project:update` | `owner`, `operations_manager`, `project_manager` |
+| PATCH | `/projects/:id/sites/:siteId` | org member + permission | `project:update` | `owner`, `operations_manager`, `project_manager` |
+| POST | `/projects/:id/sites/:siteId/default` | org member + permission | `project:update` | `owner`, `operations_manager`, `project_manager` |
 | POST | `/projects/api/v1/licenses/activate` | no guard macro | - | - |
 | POST | `/projects/api/v1/licenses/deactivate` | no guard macro | - | - |
 | POST | `/projects/api/v1/licenses/validate` | no guard macro | - | - |
@@ -1356,21 +1392,16 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/projects/licenses/applications/:id/retire` | org member + permission | `license:create` | `owner`, `sales` |
 | GET | `/projects/licenses/events` | org member + permission | `license:read` | `owner`, `sales`, `finance`, `customer_service` |
 | GET | `/projects/licenses/summary` | org member + permission | `license:read` | `owner`, `sales`, `finance`, `customer_service` |
+| GET | `/projects/me/:id/sites` | no guard macro | - | - |
 | GET | `/projects/me/projects` | no guard macro | - | - |
 | GET | `/projects/me/projects/:id` | no guard macro | - | - |
 | POST | `/projects/me/projects/:id/evidence` | no guard macro | - | - |
 | DELETE | `/projects/me/projects/:id/evidence/:childId` | no guard macro | - | - |
 | GET | `/projects/me/projects/:id/site-attendance` | no guard macro | - | - |
-| POST | `/projects/me/projects/:id/tasks` | no guard macro | - | - |
-| DELETE | `/projects/me/projects/:id/tasks/:childId` | no guard macro | - | - |
-| PUT | `/projects/me/projects/:id/tasks/:childId` | no guard macro | - | - |
-| POST | `/projects/me/projects/:id/tasks/:childId/status` | no guard macro | - | - |
 | GET | `/projects/me/site-attendance` | no guard macro | - | - |
 | POST | `/projects/me/site-attendance/:id/check-out` | no guard macro | - | - |
 | POST | `/projects/me/site-attendance/check-in` | no guard macro | - | - |
-| GET | `/projects/me/site-attendance/radius` | no guard macro | - | - |
 | GET | `/projects/me/staff` | no guard macro | - | - |
-| GET | `/projects/open-deals` | org member + permission | `project:create` | `owner`, `operations_manager`, `project_manager` |
 | POST | `/projects/public/v1/contact` | public API key | - | - |
 | POST | `/projects/public/v1/demo` | public API key | - | - |
 | POST | `/projects/public/v1/rfq` | public API key | - | - |
@@ -1468,6 +1499,23 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/suppliers/people/:id/addresses` | org member + permission | `supplier:update` | `owner`, `purchasing` |
 | DELETE | `/suppliers/people/:id/addresses/:addressId` | org member + permission | `supplier:update` | `owner`, `purchasing` |
 | PATCH | `/suppliers/people/:id/addresses/:addressId` | org member + permission | `supplier:update` | `owner`, `purchasing` |
+
+### task
+
+| Method | Path | Guard | Requirement | Who |
+| --- | --- | --- | --- | --- |
+| GET | `/tasks` | org member + permission | `task:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| POST | `/tasks` | org member + permission | `task:create` | `owner`, `operations_manager`, `project_manager`, `hr` |
+| DELETE | `/tasks/:id` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| GET | `/tasks/:id` | org member + permission | `task:read` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| PUT | `/tasks/:id` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| POST | `/tasks/:id/assign` | org member + permission | `task:assign` | `owner`, `operations_manager`, `project_manager` |
+| POST | `/tasks/:id/status` | org member + permission | `task:update` | `owner`, `operations_manager`, `project_manager`, `technician`, `freelancer`, `hr` |
+| GET | `/tasks/me` | no guard macro | - | - |
+| POST | `/tasks/me` | no guard macro | - | - |
+| DELETE | `/tasks/me/:id` | no guard macro | - | - |
+| PUT | `/tasks/me/:id` | no guard macro | - | - |
+| POST | `/tasks/me/:id/status` | no guard macro | - | - |
 
 ### tax
 
@@ -1567,10 +1615,7 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/warehouses` | session + app admin | - | app admin |
 | DELETE | `/warehouses/:id` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
 | GET | `/warehouses/:id` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
-| PATCH | `/warehouses/:id` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
-| DELETE | `/warehouses/:id/address` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
-| GET | `/warehouses/:id/address` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
-| PUT | `/warehouses/:id/address` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
+| PUT | `/warehouses/:id` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
 | DELETE | `/warehouses/:id/image` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
 | PUT | `/warehouses/:id/image` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
 | GET | `/warehouses/:id/images` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
@@ -1581,9 +1626,6 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/warehouses/:id/managers` | session + app admin | - | app admin |
 | POST | `/warehouses/:id/managers` | session + app admin | - | app admin |
 | DELETE | `/warehouses/:id/managers/:userId` | session + app admin | - | app admin |
-| GET | `/warehouses/:id/organizations` | session + app admin | - | app admin |
-| POST | `/warehouses/:id/organizations` | session + app admin | - | app admin |
-| DELETE | `/warehouses/:id/organizations/:organizationId` | session + app admin | - | app admin |
 | GET | `/warehouses/:id/storages` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
 | POST | `/warehouses/:id/storages` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |
 | DELETE | `/warehouses/:id/storages/:storageId` | warehouse PIC (action) or app admin route | - | PIC of the warehouse |

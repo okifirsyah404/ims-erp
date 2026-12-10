@@ -9,8 +9,16 @@ import {
 	HANDOVER_SERVICE_TOKEN,
 	MEAL_ALLOWANCE_SERVICE_TOKEN,
 	PROJECT_SERVICE_TOKEN,
+	PROJECT_SITE_SERVICE_TOKEN,
 	SITE_ATTENDANCE_SERVICE_TOKEN,
 } from '../constants/di';
+import {
+	createProjectSiteSchema,
+	projectSiteParamSchema,
+	projectSiteSchema,
+	type TProjectSiteView,
+	updateProjectSiteSchema,
+} from '../contracts/project-site.contract';
 import { siteAttendanceAdminListQuerySchema, siteVisitMealZoneSchema } from '../contracts/site-attendance.contract';
 import { bastBodySchema, bastParamSchema } from '../contracts/handover.contract';
 import { projectContextFor } from '../utils/project-context';
@@ -18,16 +26,12 @@ import {
 	bastListQuerySchema,
 	costBodySchema,
 	costFormFieldsSchema,
-	createProjectSchema,
 	evidenceUploadFieldsSchema,
 	evidenceUploadSchema,
-	openDealsQuerySchema,
 	projectChildParamSchema,
 	projectIdParamSchema,
 	projectListQuerySchema,
 	reasonSchema,
-	taskBodySchema,
-	taskStatusSchema,
 	updateProjectSchema,
 } from '../contracts/project.contract';
 import {
@@ -37,19 +41,18 @@ import {
 	projectCostSchema,
 	projectDetailSchema,
 	projectEvidenceSchema,
-	projectOpenDealSchema,
 	projectRecordSchema,
+	projectSalesSummarySchema,
 	projectSiteVisitAdminSchema,
 	projectSiteVisitProjectSchema,
 	projectSiteVisitSchema,
 	projectStaffSchema,
 	projectStatsSchema,
-	projectTaskSchema,
 	projectViewSchema,
 } from '../contracts/project-response.contract';
 import type { TProjectStats } from '../contracts/project.repository.interface';
 import type { TBastDraft } from '../services/handover.service';
-import type { ProjectService, TOpenDeal, TProjectContext, TProjectDetail, TProjectView } from '../services/project.service';
+import type { ProjectService, TProjectContext, TProjectDetail, TProjectSalesSummary, TProjectView } from '../services/project.service';
 import type { TSiteAttendanceAdminView } from '../services/site-attendance.service';
 import type { TBastRow } from '../contracts/handover.repository.interface';
 import type {
@@ -58,7 +61,6 @@ import type {
 	TEvidenceSelect,
 	TProjectSelect,
 	TSiteAttendanceSelect,
-	TTaskSelect,
 } from '@drizzle/schemas/project.schema';
 
 /** Drift guard: a column or field added to what a service returns fails the type check until it is documented. */
@@ -66,10 +68,9 @@ export type TProjectDocs = [
 	AssertDoc<DocFits<TProjectView, typeof projectViewSchema>>,
 	AssertDoc<DocFits<TProjectSelect, typeof projectRecordSchema>>,
 	AssertDoc<DocFits<TProjectDetail, typeof projectDetailSchema>>,
-	AssertDoc<DocFits<TOpenDeal, typeof projectOpenDealSchema>>,
+	AssertDoc<DocFits<TProjectSalesSummary, typeof projectSalesSummarySchema>>,
 	AssertDoc<DocFits<Awaited<ReturnType<ProjectService['staff']>>, typeof projectStaffSchema>>,
 	AssertDoc<DocFits<TProjectStats, typeof projectStatsSchema>>,
-	AssertDoc<DocFits<TTaskSelect, typeof projectTaskSchema>>,
 	AssertDoc<DocFits<TEvidenceSelect, typeof projectEvidenceSchema>>,
 	AssertDoc<DocFits<TCostSelect, typeof projectCostSchema>>,
 	AssertDoc<DocFits<THandoverSelect, typeof projectBastSchema>>,
@@ -77,6 +78,7 @@ export type TProjectDocs = [
 	AssertDoc<DocFits<TBastDraft, typeof projectBastDraftSchema>>,
 	AssertDoc<DocFits<TSiteAttendanceAdminView, typeof projectSiteVisitAdminSchema>>,
 	AssertDoc<DocFits<TSiteAttendanceSelect, typeof projectSiteVisitSchema>>,
+	AssertDoc<DocFits<TProjectSiteView, typeof projectSiteSchema>>,
 ];
 
 /** Who sees which project (`projectContextFor`), repeated by every route that reads one. */
@@ -87,10 +89,11 @@ const VISIBILITY =
  * REST controller for projects (`/projects`, M07, ADR-0011 step 6a).
  *
  * @remarks
- * Reading needs `project:read` (record visibility in the service); creating
- * `project:create`; header, stage and PIC `project:update`; closing and
- * cancelling `project:close`; tasks `task:create|assign` (status changes
- * `task:update`, own tasks unless `task:assign`); evidence `task:update`;
+ * Reading needs `project:read` (record visibility in the service); projects
+ * are created only by the Sale module with their sales order (BE-3-6, no
+ * `POST /projects`); header, stage, kind and PIC `project:update`; closing and
+ * cancelling `project:close`; tasks live in the task module (`/tasks`,
+ * ADR-0035); evidence `task:update`;
  * costs `project:read_cost` + `project:update`.
  */
 export class ProjectController {
@@ -101,6 +104,8 @@ export class ProjectController {
 		const handover = container.resolve(HANDOVER_SERVICE_TOKEN);
 		const siteAttendance = container.resolve(SITE_ATTENDANCE_SERVICE_TOKEN);
 		const mealAllowance = container.resolve(MEAL_ALLOWANCE_SERVICE_TOKEN);
+		const sites = container.resolve(PROJECT_SITE_SERVICE_TOKEN);
+		const site = (params: unknown) => projectSiteParamSchema.parse(params);
 		const context = (erp: ErpContext): Promise<TProjectContext> => projectContextFor(permissions, erp);
 		const id = (params: unknown) => projectIdParamSchema.parse(params).id;
 		const child = (params: unknown) => projectChildParamSchema.parse(params);
@@ -117,21 +122,6 @@ export class ProjectController {
 					paginated: true,
 				}),
 			})
-			.get(
-				'/open-deals',
-				async ({ query }) => ok(await service.openDeals(openDealsQuerySchema.parse(query).search)),
-				{
-					erp: { permission: ['project:create'] },
-					detail: routeDoc({
-						summary: 'List the deals that can start a project',
-						description:
-							'Live deals (sales orders that are not cancelled) for the "new project" picker. A deal that already has a live project is returned with `hasProject: true`: it cannot start another one.',
-						permission: ['project:create'],
-						query: openDealsQuerySchema,
-						response: z.array(projectOpenDealSchema),
-					}),
-				},
-			)
 			.get('/staff', async ({ erp }) => ok(await service.staff(await context(erp))), {
 				erp: { permission: ['project:read'] },
 				detail: routeDoc({
@@ -193,24 +183,22 @@ export class ProjectController {
 					errors: { 404: 'The project does not exist or is not visible to the caller (`projects.notFound`)' },
 				}),
 			})
-			.post(
-				'',
-				async ({ body, erp, status }) => status(201, created(await service.create(await context(erp), createProjectSchema.parse(body)))),
+			.get(
+				'/:id/sales-summary',
+				async ({ params, erp }) => {
+					const roles = erp.member.role.split(',').map((role: string) => role.trim());
+					const canSeeMoney = await permissions.hasPermission(erp.organizationId, roles, { invoice: ['read'] });
+					return ok(await service.salesSummary(await context(erp), id(params), canSeeMoney));
+				},
 				{
-					erp: { permission: ['project:create'] },
+					erp: { permission: ['project:read'] },
 					detail: routeDoc({
-						summary: 'Create a project from a deal',
-						description:
-							'Creates an active project at the `preparation` stage from a live deal, numbered in the same transaction. Customer, title and contract value are snapshotted from the deal, and the default checklist is added (one task per stage: survey, delivery, installation, function test, training, signed BAST). The person in charge must be a member who can manage projects.',
-						permission: ['project:create'],
-						body: createProjectSchema,
-						response: projectRecordSchema,
-						status: 201,
-						errors: {
-							404: 'The deal does not exist or is cancelled (`projects.deal.notFound`)',
-							409: 'The deal already has a live project (`projects.deal.taken`)',
-							422: 'The person in charge cannot lead projects (`projects.staff.pic`) or the target end date is before the start date (`projects.dates`)',
-						},
+						summary: 'Get the sales documents of a project',
+						description: `BE-3-6: the lead, every live order of the project (the creating order first, then renewals and add-ons by date) with its SPH, the invoices with paid and outstanding, the down payments and receipts, the delivery notes (with the warehouse name) and the returns, plus totals. Every money field (order total, invoice amounts, receipts, totals) is null for a caller without \`invoice:read\`. ${VISIBILITY}`,
+						permission: ['project:read'],
+						params: projectIdParamSchema,
+						response: projectSalesSummarySchema,
+						errors: { 404: 'The project does not exist or is not visible to the caller (`projects.notFound`)' },
 					}),
 				},
 			)
@@ -219,29 +207,128 @@ export class ProjectController {
 				detail: routeDoc({
 					summary: 'Update a project',
 					description:
-						'Replaces the person in charge, site name, target dates, stage and notes of an active project. The `warranty` stage is reached only by closing, so asking for it stores `handover`. A closed or cancelled project does not change.',
+						'Replaces the person in charge (null = not assigned yet), target dates, stage and notes of an active project; changes its kind when `kind` is given, its attendance radius when `attendanceRadiusMeters` is given (integer metres, 1 to 10000; sites with their own radius keep it) and its installation period when `installationStartedAt` / `installationFinishedAt` are given (null clears). Entering the `installation` stage with no start sets the start to now; leaving it for a later stage with no finish sets the finish to now. Whenever the period changes it is copied to the product units delivered on the project\'s orders, except unit values edited by hand. The stage must be one of the stages of the kind (`without_installation`: preparation, delivery, handover). The `warranty` stage is reached only by closing, so asking for it stores `handover`. A project becomes `with_installation` any time before closing; it goes back to `without_installation` only while it has no installation, function-test or training evidence and is at preparation, delivery or handover. A closed or cancelled project does not change.',
 					permission: ['project:update'],
 					params: projectIdParamSchema,
 					body: updateProjectSchema,
 					response: projectRecordSchema,
 					errors: {
 						404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
-						422: 'The project is closed or cancelled (`projects.notActive`), the person in charge cannot lead projects (`projects.staff.pic`) or the target end date is before the start date (`projects.dates`)',
+						422: 'The project is closed or cancelled (`projects.notActive`), the person in charge cannot lead projects (`projects.staff.pic`), the target end date is before the start date (`projects.dates`), the radius is out of bounds (`projects.radius`), the installation would finish before it starts (`projects.installationPeriod`), the stage is not used by the kind (`projects.stageNotForKind`) or the project cannot go back to `without_installation` (`projects.kindChangeBlocked`)',
 					},
 				}),
 			})
+			// DB-3-3 / BE-3-3: the site locations of a project.
+			.get('/:id/sites', async ({ params, erp }) => ok(await sites.list(await context(erp), id(params))), {
+				erp: { permission: ['project:read'] },
+				detail: routeDoc({
+					summary: 'List the sites of a project',
+					description: `Every site of the project (active and inactive), oldest first, each with its address and map point, its own radius (\`radiusMeters\`, null = follows the project radius), the effective radius used at check-in and whether it is the default site. ${VISIBILITY}`,
+					permission: ['project:read'],
+					params: projectIdParamSchema,
+					response: z.array(projectSiteSchema),
+					errors: { 404: 'The project does not exist or is not visible to the caller (`projects.notFound`)' },
+				}),
+			})
+			.post(
+				'/:id/sites',
+				async ({ params, body, erp, status }) =>
+					status(201, created(await sites.create(await context(erp), id(params), createProjectSiteSchema.parse(body)))),
+				{
+					erp: { permission: ['project:update'] },
+					detail: routeDoc({
+						summary: 'Add a site to a project',
+						description:
+							'Adds a site with its address and map point (required: check-in measures against it) to an active project, in one transaction: a shared `location.addresses` row (owner `project`, tag `site`) and the site row. `radiusMeters` omitted or null = the site follows the project radius; it is never copied from the project. The first site of a project, or one sent with `isDefault: true`, becomes the default site.',
+						permission: ['project:update'],
+						params: projectIdParamSchema,
+						body: createProjectSiteSchema,
+						response: projectSiteSchema,
+						status: 201,
+						errors: {
+							404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
+							422: 'The project is closed or cancelled (`projects.notActive`), the radius is out of bounds (`projects.radius`), or the address is invalid (`location.*`)',
+						},
+					}),
+				},
+			)
+			.patch(
+				'/:id/sites/:siteId',
+				async ({ params, body, erp }) => {
+					const { id: projectId, siteId } = site(params);
+					return ok(await sites.update(await context(erp), projectId, siteId, updateProjectSiteSchema.parse(body)));
+				},
+				{
+					erp: { permission: ['project:update'] },
+					detail: routeDoc({
+						summary: 'Update a project site',
+						description:
+							'Changes the fields sent: label, address, map point (latitude and longitude together; a site keeps its point), own radius (null clears it so the site follows the project radius again) and the active flag (inactive sites are not measured at check-in).',
+						permission: ['project:update'],
+						params: projectSiteParamSchema,
+						body: updateProjectSiteSchema,
+						response: projectSiteSchema,
+						errors: {
+							404: 'The project is not visible to the caller (`projects.notFound`) or the site is not part of it (`projects.siteNotFound`)',
+							422: 'The project is closed or cancelled (`projects.notActive`), the radius is out of bounds (`projects.radius`), or the address is invalid (`location.*`)',
+						},
+					}),
+				},
+			)
+			.delete(
+				'/:id/sites/:siteId',
+				async ({ params, erp }) => {
+					const { id: projectId, siteId } = site(params);
+					return ok(await sites.remove(await context(erp), projectId, siteId));
+				},
+				{
+					erp: { permission: ['project:update'] },
+					detail: routeDoc({
+						summary: 'Remove a project site',
+						description: 'Soft-deletes the site and its address and returns the removed site. Past site visits keep their site.',
+						permission: ['project:update'],
+						params: projectSiteParamSchema,
+						response: projectSiteSchema,
+						errors: {
+							404: 'The project is not visible to the caller (`projects.notFound`) or the site is not part of it (`projects.siteNotFound`)',
+							422: 'The project is closed or cancelled (`projects.notActive`)',
+						},
+					}),
+				},
+			)
+			.post(
+				'/:id/sites/:siteId/default',
+				async ({ params, erp }) => {
+					const { id: projectId, siteId } = site(params);
+					return ok(await sites.setDefault(await context(erp), projectId, siteId));
+				},
+				{
+					erp: { permission: ['project:update'] },
+					detail: routeDoc({
+						summary: 'Make a site the default site',
+						description: "Marks the site as the project's default site (its address gets the `default` tag; the previous default loses it). The default site names the project location on documents.",
+						permission: ['project:update'],
+						params: projectSiteParamSchema,
+						response: projectSiteSchema,
+						errors: {
+							404: 'The project is not visible to the caller (`projects.notFound`) or the site is not part of it (`projects.siteNotFound`)',
+							422: 'The project is closed or cancelled (`projects.notActive`) or the site has no address yet (`projects.siteAddress`)',
+						},
+					}),
+				},
+			)
 			.post('/:id/close', async ({ params, erp }) => ok(await service.close(await context(erp), id(params))), {
 				erp: { permission: ['project:close'] },
 				detail: routeDoc({
 					summary: 'Close a project',
 					description:
-						'Moves an active project to `closed` at the `warranty` stage, stamping who closed it and when. Closing needs evidence of the three kinds `testing`, `training` and `bast` (see `evidenceComplete` of the project).',
+						'Moves an active project to `closed` at the `warranty` stage, stamping who closed it and when. Closing needs a person in charge and the evidence of the project kind: `testing`, `training` and `bast` for `with_installation`, `bast` only for `without_installation` (see `requiredEvidence` and `evidenceComplete` of the project).',
 					permission: ['project:close'],
 					params: projectIdParamSchema,
 					response: projectRecordSchema,
 					errors: {
 						404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
-						422: 'The project is not active (`projects.notActive`) or closing evidence is missing (`projects.evidenceMissing`; the message lists the missing kinds)',
+						422: 'The project is not active (`projects.notActive`), has no person in charge (`projects.picRequired`) or closing evidence is missing (`projects.evidenceMissing`; the message lists the missing kinds)',
 					},
 				}),
 			})
@@ -385,96 +472,6 @@ export class ProjectController {
 						response: projectBastSchema,
 						errors: {
 							404: 'The project is not visible to the caller (`projects.notFound`) or the BAST is missing, not part of it or already cancelled (`projects.bastNotFound`)',
-							422: 'The project is closed or cancelled (`projects.notActive`)',
-						},
-					}),
-				},
-			)
-			.post(
-				'/:id/tasks',
-				async ({ params, body, erp, status }) =>
-					status(201, created(await service.addTask(await context(erp), id(params), taskBodySchema.parse(body)))),
-				{
-					erp: { permission: ['task:create'] },
-					detail: routeDoc({
-						summary: 'Add a task',
-						description:
-							'Adds a task to an active project. The assignee, when given, must be a member who can work tasks or an active employee with a login; they are notified (`project.task_assigned`) unless they are the caller.',
-						permission: ['task:create'],
-						params: projectIdParamSchema,
-						body: taskBodySchema,
-						response: projectTaskSchema,
-						status: 201,
-						errors: {
-							404: 'The project does not exist or is not visible to the caller (`projects.notFound`)',
-							422: 'The project is closed or cancelled (`projects.notActive`) or the assignee cannot work tasks (`projects.staff.assignee`)',
-						},
-					}),
-				},
-			)
-			.put(
-				'/:id/tasks/:childId',
-				async ({ params, body, erp }) => {
-					const { id: projectId, childId } = child(params);
-					return ok(await service.updateTask(await context(erp), projectId, childId, taskBodySchema.parse(body)));
-				},
-				{
-					erp: { permission: ['task:assign'] },
-					detail: routeDoc({
-						summary: 'Update a task',
-						description:
-							'Replaces the title, stage, assignee, due date and field start time of a task of an active project. Only a change of assignee notifies the new assignee.',
-						permission: ['task:assign'],
-						params: projectChildParamSchema,
-						body: taskBodySchema,
-						response: projectTaskSchema,
-						errors: {
-							404: 'The project is not visible to the caller (`projects.notFound`) or the task is not part of it (`projects.childNotFound.task`)',
-							422: 'The project is closed or cancelled (`projects.notActive`) or the assignee cannot work tasks (`projects.staff.assignee`)',
-						},
-					}),
-				},
-			)
-			.post(
-				'/:id/tasks/:childId/status',
-				async ({ params, body, erp }) => {
-					const { id: projectId, childId } = child(params);
-					return ok(await service.setTaskStatus(await context(erp), projectId, childId, taskStatusSchema.parse(body).status));
-				},
-				{
-					erp: { permission: ['task:update'] },
-					detail: routeDoc({
-						summary: 'Move a task to another status',
-						description:
-							'Sets a task to `todo`, `in_progress` or `done` (`done` stamps who and when). An assignee moves their own tasks; a caller who also holds `task:assign` moves any task of the project.',
-						permission: ['task:update'],
-						params: projectChildParamSchema,
-						body: taskStatusSchema,
-						response: projectTaskSchema,
-						errors: {
-							403: 'The task is not assigned to the caller and the caller lacks `task:assign` (`projects.forbidden.task`)',
-							404: 'The project is not visible to the caller (`projects.notFound`) or the task is not part of it (`projects.childNotFound.task`)',
-							422: 'The project is closed or cancelled (`projects.notActive`)',
-						},
-					}),
-				},
-			)
-			.delete(
-				'/:id/tasks/:childId',
-				async ({ params, erp }) => {
-					const { id: projectId, childId } = child(params);
-					return ok(await service.removeTask(await context(erp), projectId, childId));
-				},
-				{
-					erp: { permission: ['task:assign'] },
-					detail: routeDoc({
-						summary: 'Remove a task',
-						description: 'Removes a task of an active project (soft: the row is kept with `deletedAt`) and returns it.',
-						permission: ['task:assign'],
-						params: projectChildParamSchema,
-						response: projectTaskSchema,
-						errors: {
-							404: 'The project is not visible to the caller (`projects.notFound`) or the task is not part of it (`projects.childNotFound.task`)',
 							422: 'The project is closed or cancelled (`projects.notActive`)',
 						},
 					}),

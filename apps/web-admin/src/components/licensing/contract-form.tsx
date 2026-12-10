@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@ims-erp/ui/components/button';
-import { Card, CardContent, CardFooter } from '@ims-erp/ui/components/card';
 import { DatePicker } from '@ims-erp/ui/components/date-picker';
 import { FieldGroup } from '@ims-erp/ui/components/field';
 import { Input } from '@ims-erp/ui/components/input';
@@ -17,7 +16,6 @@ import {
 	SelectValue,
 } from '@ims-erp/ui/components/select';
 import { Textarea } from '@ims-erp/ui/components/textarea';
-import { CustomerCombobox } from '@/components/crm/customer-combobox';
 import { RequiredLegend } from '@/components/form/field-label';
 import { FormErrorSummary } from '@/components/form/form-error-summary';
 import { FormField } from '@/components/form/form-field';
@@ -30,28 +28,40 @@ import {
 	type TBillingCycle,
 	type TContractInput,
 	type TLicenseContract,
+	updateContract,
 } from '@/lib/license-api';
-import { salesOrdersQueryOptions } from '@/lib/sales-order-api';
+import { projectSalesSummaryQueryOptions } from '@/lib/project-api';
 import { FormDialog } from '@/components/form/form-dialog';
 import { toast } from '@/components/toast';
 
+/** The project a contract belongs to (BE-3-4): its customer and its creating order. */
+export type TContractProject = {
+	id: string;
+	customerName: string;
+	/** The order that created the project; the default billing order. */
+	orderId: string | null;
+	orderCode: string | null;
+};
+
 /**
- * The draft contract form (new and edit). Customers come from the searchable
- * customer picker; applications are the active ones (plus the draft's own);
- * sales orders are narrowed to the picked customer.
+ * The draft contract form (create and edit), inside the project (WA-3-1).
+ * The project fixes the customer (shown, not editable); the sales order is
+ * one of the project's orders, the creating order by default. Applications
+ * are the active ones (plus the draft's own).
  *
  * @remarks
- * P7-6 pattern (U-7c, F54): customer and application are required and
- * checked on submit (the button is never disabled for empty fields), errors
- * are worded under each field and summed up at the top, and a refused save
- * stays on the form: `onSubmit` rejects with the server error.
+ * P7-6 pattern (U-7c, F54): the application is required and checked on
+ * submit, errors are worded under each field and summed up at the top, and a
+ * refused save stays on the form: `onSubmit` rejects with the server error.
  */
 export function ContractForm({
+	project,
 	initial,
 	submitLabel,
 	onSubmit,
 	onCancel,
 }: {
+	project: TContractProject;
 	initial?: TLicenseContract;
 	submitLabel: string;
 	onSubmit: (input: TContractInput) => Promise<void>;
@@ -59,11 +69,10 @@ export function ContractForm({
 }) {
 	const { t } = useTranslation(['licensing', 'common']);
 	const applications = useQuery(applicationsQueryOptions(true));
-	const orders = useQuery(salesOrdersQueryOptions({ limit: 100 }));
-	const [customerId, setCustomerId] = useState(initial?.customerId ?? '');
+	const summary = useQuery(projectSalesSummaryQueryOptions(project.id));
 	const [applicationId, setApplicationId] = useState(initial?.licenseApplicationId ?? '');
 	const [packageName, setPackageName] = useState(initial?.packageName ?? '');
-	const [salesOrderId, setSalesOrderId] = useState(initial?.orderId ?? '');
+	const [salesOrderId, setSalesOrderId] = useState(initial ? (initial.orderId ?? '') : (project.orderId ?? ''));
 	const [startDate, setStartDate] = useState(initial?.startDate ?? '');
 	const [endDate, setEndDate] = useState(initial?.endDate ?? '');
 	const [billingCycle, setBillingCycle] = useState<TBillingCycle>(initial?.billingCycle ?? 'annual');
@@ -74,12 +83,15 @@ export function ContractForm({
 	const [formMessage, setFormMessage] = useState<string | null>(null);
 
 	const pickable = (applications.data ?? []).filter((app) => app.status === 'active' || app.id === initial?.licenseApplicationId);
-	const customerOrders = (orders.data?.data ?? []).filter((order) => order.customerId === customerId && order.status !== 'cancelled');
+	// The project's orders (creating order and renewal orders); the creating one even before the summary loads.
+	const orders = (summary.data?.orders ?? []).map((entry) => ({ id: entry.order.id, code: entry.order.code }));
+	if (project.orderId && project.orderCode && !orders.some((order) => order.id === project.orderId)) {
+		orders.unshift({ id: project.orderId, code: project.orderCode });
+	}
 
 	function validate(): TFormErrors {
 		const required = (label: string) => t('common:formError.required', { label });
 		return {
-			'contract-customer': customerId ? undefined : required(t('licensing:field.customer')),
 			'contract-application': applicationId ? undefined : required(t('licensing:field.application')),
 			'contract-end':
 				startDate && endDate && endDate < startDate
@@ -91,6 +103,7 @@ export function ContractForm({
 	return (
 		<form
 			noValidate
+			className='flex flex-col gap-4'
 			onSubmit={async (event) => {
 				event.preventDefault();
 				setFormMessage(null);
@@ -98,7 +111,7 @@ export function ContractForm({
 				setBusy(true);
 				try {
 					await onSubmit({
-						customerId,
+						projectId: project.id,
 						licenseApplicationId: applicationId,
 						packageName: packageName.trim() || null,
 						orderId: salesOrderId || null,
@@ -115,125 +128,109 @@ export function ContractForm({
 				}
 			}}
 		>
-			<Card>
-				<CardContent className='flex flex-col gap-4'>
-					<RequiredLegend />
-					<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
-					<FieldGroup className='grid gap-4 sm:grid-cols-2'>
-						<FormField id='contract-customer' label={t('licensing:field.customer')} required error={errors['contract-customer']}>
-							<CustomerCombobox
-								id='contract-customer'
-								placeholder={t('licensing:pick.customer')}
-								invalid={Boolean(errors['contract-customer'])}
-								value={customerId}
-								onChange={(next) => {
-									setCustomerId(next);
-									setSalesOrderId('');
-								}}
-							/>
-						</FormField>
-						<FormField id='contract-application' label={t('licensing:field.application')} required error={errors['contract-application']}>
-							<Select
-								value={applicationId === '' ? 'none' : applicationId}
-								onValueChange={(value: string | null) => setApplicationId(value === 'none' || value == null ? '' : value)}
-							>
-								<SelectTrigger id='contract-application' className='w-full' aria-invalid={Boolean(errors['contract-application'])}>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value='none'>{t('licensing:pick.application')}</SelectItem>
-									{pickable.map((app) => (
-										<SelectItem key={app.id} value={app.id}>
-											{app.code} — {app.name}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</FormField>
-						<FormField id='contract-package' label={t('licensing:field.package')} optional>
-							<Input id='contract-package' maxLength={200} value={packageName} onChange={(event) => setPackageName(event.target.value)} />
-						</FormField>
-						<FormField
-							id='contract-order'
-							label={t('licensing:field.salesOrder')}
-							optional
-							description={customerId ? undefined : t('licensing:field.salesOrderHint')}
-						>
-							<Select
-								disabled={!customerId}
-								value={salesOrderId === '' ? 'none' : salesOrderId}
-								onValueChange={(value: string | null) => setSalesOrderId(value === 'none' || value == null ? '' : value)}
-							>
-								<SelectTrigger id='contract-order' className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value='none'>{t('licensing:pick.noOrder')}</SelectItem>
-									{customerOrders.map((order) => (
-										<SelectItem key={order.id} value={order.id}>
-											{order.code} — {order.title}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</FormField>
-						<FormField id='contract-start' label={t('licensing:field.startDate')} optional>
-							<DatePicker id='contract-start' value={startDate} onChange={setStartDate} />
-						</FormField>
-						<FormField
-							id='contract-end'
-							label={t('licensing:field.endDate')}
-							optional
-							description={t('licensing:field.endDateHint')}
-							error={errors['contract-end']}
-						>
-							<DatePicker id='contract-end' min={startDate || undefined} value={endDate} onChange={setEndDate} />
-						</FormField>
-						<FormField id='contract-cycle' label={t('licensing:field.billingCycle')} required>
-							<Select
-								value={billingCycle}
-								onValueChange={(value: string | null) => setBillingCycle(value as TBillingCycle)}
-							>
-								<SelectTrigger id='contract-cycle' className='w-full'>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									{BILLING_CYCLES.map((cycle) => (
-										<SelectItem key={cycle} value={cycle}>
-											{t(`licensing:cycle.${cycle}`)}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</FormField>
-						<FormField id='contract-value' label={t('licensing:field.valueRp')} optional>
-							<MoneyInput id='contract-value' value={value} onValueChange={setValue} />
-						</FormField>
-						<FormField id='contract-notes' label={t('licensing:field.notes')} optional className='sm:col-span-2'>
-							<Textarea id='contract-notes' rows={3} maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} />
-						</FormField>
-					</FieldGroup>
-				</CardContent>
-				<CardFooter className='justify-end gap-2'>
-					<Button type='button' variant='outline' onClick={onCancel}>
-						{t('common:action.cancel')}
-					</Button>
-					<Button type='submit' disabled={busy}>
-						{submitLabel}
-					</Button>
-				</CardFooter>
-			</Card>
+			<RequiredLegend />
+			<FormErrorSummary items={summaryItems(errors)} formMessage={formMessage} />
+			<FieldGroup className='grid gap-4 sm:grid-cols-2'>
+				<FormField id='contract-customer' label={t('licensing:field.customer')} description={t('licensing:field.customerFromProject')}>
+					<Input id='contract-customer' value={project.customerName} readOnly disabled />
+				</FormField>
+				<FormField id='contract-application' label={t('licensing:field.application')} required error={errors['contract-application']}>
+					<Select
+						value={applicationId === '' ? 'none' : applicationId}
+						onValueChange={(value: string | null) => setApplicationId(value === 'none' || value == null ? '' : value)}
+					>
+						<SelectTrigger id='contract-application' className='w-full' aria-invalid={Boolean(errors['contract-application'])}>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value='none'>{t('licensing:pick.application')}</SelectItem>
+							{pickable.map((app) => (
+								<SelectItem key={app.id} value={app.id}>
+									{app.code} — {app.name}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				</FormField>
+				<FormField id='contract-package' label={t('licensing:field.package')} optional>
+					<Input id='contract-package' maxLength={200} value={packageName} onChange={(event) => setPackageName(event.target.value)} />
+				</FormField>
+				<FormField id='contract-order' label={t('licensing:field.salesOrder')} optional description={t('licensing:field.salesOrderHint')}>
+					<Select
+						value={salesOrderId === '' ? 'none' : salesOrderId}
+						onValueChange={(value: string | null) => setSalesOrderId(value === 'none' || value == null ? '' : value)}
+					>
+						<SelectTrigger id='contract-order' className='w-full'>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value='none'>{t('licensing:pick.noOrder')}</SelectItem>
+							{orders.map((order) => (
+								<SelectItem key={order.id} value={order.id}>
+									{order.code}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				</FormField>
+				<FormField id='contract-start' label={t('licensing:field.startDate')} optional>
+					<DatePicker id='contract-start' value={startDate} onChange={setStartDate} />
+				</FormField>
+				<FormField
+					id='contract-end'
+					label={t('licensing:field.endDate')}
+					optional
+					description={t('licensing:field.endDateHint')}
+					error={errors['contract-end']}
+				>
+					<DatePicker id='contract-end' min={startDate || undefined} value={endDate} onChange={setEndDate} />
+				</FormField>
+				<FormField id='contract-cycle' label={t('licensing:field.billingCycle')} required>
+					<Select value={billingCycle} onValueChange={(value: string | null) => setBillingCycle(value as TBillingCycle)}>
+						<SelectTrigger id='contract-cycle' className='w-full'>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							{BILLING_CYCLES.map((cycle) => (
+								<SelectItem key={cycle} value={cycle}>
+									{t(`licensing:cycle.${cycle}`)}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				</FormField>
+				<FormField id='contract-value' label={t('licensing:field.valueRp')} optional>
+					<MoneyInput id='contract-value' value={value} onValueChange={setValue} />
+				</FormField>
+				<FormField id='contract-notes' label={t('licensing:field.notes')} optional className='sm:col-span-2'>
+					<Textarea id='contract-notes' rows={3} maxLength={4000} value={notes} onChange={(event) => setNotes(event.target.value)} />
+				</FormField>
+			</FieldGroup>
+			<div className='flex justify-end gap-2'>
+				<Button type='button' variant='outline' onClick={onCancel}>
+					{t('common:action.cancel')}
+				</Button>
+				<Button type='submit' disabled={busy}>
+					{busy ? t('common:action.saving') : submitLabel}
+				</Button>
+			</div>
 		</form>
 	);
 }
 
-/** Create-license-contract dialog. */
+/**
+ * Create-license-contract dialog, opened from the project's Licences card
+ * with the project, its customer and its sales order filled in (WA-3-1).
+ * Mount it only while open so every opening starts empty.
+ */
 export function ContractCreateDialog({
 	open,
 	onOpenChange,
+	project,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	project: TContractProject;
 }) {
 	const { t } = useTranslation(['licensing', 'common']);
 	const navigate = useNavigate();
@@ -247,6 +244,7 @@ export function ContractCreateDialog({
 			className='sm:max-w-3xl'
 		>
 			<ContractForm
+				project={project}
 				submitLabel={t('licensing:contracts.submit')}
 				onCancel={() => onOpenChange(false)}
 				onSubmit={async (input) => {
@@ -256,9 +254,42 @@ export function ContractCreateDialog({
 					toast.success(t('licensing:contracts.created'));
 					onOpenChange(false);
 					void navigate({
-						to: '/subscription/$contractId',
-						params: { contractId: created.id },
+						to: '/projects/$projectId/licenses/$contractId',
+						params: { projectId: project.id, contractId: created.id },
 					});
+				}}
+			/>
+		</FormDialog>
+	);
+}
+
+/** Edit-draft-contract dialog on the contract detail (replaces the old `/edit` page). */
+export function ContractEditDialog({
+	open,
+	onOpenChange,
+	project,
+	contract,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	project: TContractProject;
+	contract: TLicenseContract;
+}) {
+	const { t } = useTranslation(['licensing', 'common']);
+	const queryClient = useQueryClient();
+	return (
+		<FormDialog open={open} onOpenChange={onOpenChange} title={t('licensing:contracts.edit')} description={contract.code} className='sm:max-w-3xl'>
+			<ContractForm
+				project={project}
+				initial={contract}
+				submitLabel={t('licensing:contracts.submit')}
+				onCancel={() => onOpenChange(false)}
+				onSubmit={async (input) => {
+					// A refusal rejects; the form keeps it on screen (P7-6).
+					await updateContract(contract.id, input);
+					await queryClient.invalidateQueries({ queryKey: ['licenses'] });
+					toast.success(t('licensing:contracts.saved'));
+					onOpenChange(false);
 				}}
 			/>
 		</FormDialog>

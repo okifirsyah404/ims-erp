@@ -1,0 +1,476 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a465d620-294b-45ee-9145-02038c6148b6",
+  "prevIds": [
+    "4cc69abf-1c4d-4c12-9e24-d20f71637b8b"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "movements",
+        "movements_product_ledger_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.movements_product_ledger_idx",
+        "n|idx|inventory.movements_product_ledger_idx",
+        "e|idx|inventory.movements_product_ledger_idx",
+        "n|rel|inventory.movements_product_ledger_idx"
+      ],
+      "reads": [
+        "e|tbl|inventory.movements",
+        "n|sch|inventory",
+        "e|col|inventory.movements.organization_id",
+        "e|col|inventory.movements.product_id",
+        "e|col|inventory.movements.warehouse_id",
+        "e|col|inventory.movements.occurred_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "documents",
+        "inventory_documents_product_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.inventory_documents_product_id_idx",
+        "n|idx|inventory.inventory_documents_product_id_idx",
+        "e|idx|inventory.inventory_documents_product_id_idx",
+        "n|rel|inventory.inventory_documents_product_id_idx"
+      ],
+      "reads": [
+        "e|tbl|inventory.documents",
+        "n|sch|inventory",
+        "e|col|inventory.documents.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "sale",
+        "invoice_items",
+        "invoice_items_product_id_idx"
+      ],
+      "writes": [
+        "s|idx|sale.invoice_items_product_id_idx",
+        "n|idx|sale.invoice_items_product_id_idx",
+        "e|idx|sale.invoice_items_product_id_idx",
+        "n|rel|sale.invoice_items_product_id_idx"
+      ],
+      "reads": [
+        "e|tbl|sale.invoice_items",
+        "n|sch|sale",
+        "e|col|sale.invoice_items.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "documents",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|inventory.documents.product_id",
+        "n|col|inventory.documents.product_id",
+        "e|col|inventory.documents.product_id"
+      ],
+      "reads": [
+        "n|tbl|inventory.documents",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "movements",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|inventory.movements.product_id",
+        "n|col|inventory.movements.product_id",
+        "e|col|inventory.movements.product_id"
+      ],
+      "reads": [
+        "n|tbl|inventory.movements",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "stock_adjustment_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|inventory.stock_adjustment_items.product_id",
+        "n|col|inventory.stock_adjustment_items.product_id",
+        "e|col|inventory.stock_adjustment_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|inventory.stock_adjustment_items",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "goods_receipt_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|procurement.goods_receipt_items.product_id",
+        "n|col|procurement.goods_receipt_items.product_id",
+        "e|col|procurement.goods_receipt_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|procurement.goods_receipt_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "purchase_order_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|procurement.purchase_order_items.product_id",
+        "n|col|procurement.purchase_order_items.product_id",
+        "e|col|procurement.purchase_order_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_order_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "purchase_request_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|procurement.purchase_request_items.product_id",
+        "n|col|procurement.purchase_request_items.product_id",
+        "e|col|procurement.purchase_request_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_request_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "procurement",
+        "purchase_return_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|procurement.purchase_return_items.product_id",
+        "n|col|procurement.purchase_return_items.product_id",
+        "e|col|procurement.purchase_return_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|procurement.purchase_return_items",
+        "n|sch|procurement"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "delivery_note_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|sale.delivery_note_items.product_id",
+        "n|col|sale.delivery_note_items.product_id",
+        "e|col|sale.delivery_note_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|sale.delivery_note_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "invoice_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|sale.invoice_items.product_id",
+        "n|col|sale.invoice_items.product_id",
+        "e|col|sale.invoice_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|sale.invoice_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "order_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|sale.order_items.product_id",
+        "n|col|sale.order_items.product_id",
+        "e|col|sale.order_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|sale.order_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "quotation_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|sale.quotation_items.product_id",
+        "n|col|sale.quotation_items.product_id",
+        "e|col|sale.quotation_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|sale.quotation_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "sale",
+        "return_items",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|sale.return_items.product_id",
+        "n|col|sale.return_items.product_id",
+        "e|col|sale.return_items.product_id"
+      ],
+      "reads": [
+        "n|tbl|sale.return_items",
+        "n|sch|sale"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "movements",
+        "movements_catalog_ledger_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.movements_catalog_ledger_idx",
+        "n|idx|inventory.movements_catalog_ledger_idx",
+        "e|idx|inventory.movements_catalog_ledger_idx",
+        "n|rel|inventory.movements_catalog_ledger_idx"
+      ],
+      "reads": [
+        "n|tbl|inventory.movements",
+        "n|sch|inventory",
+        "n|col|inventory.movements.organization_id",
+        "n|col|inventory.movements.catalog_item_id",
+        "n|col|inventory.movements.warehouse_id",
+        "n|col|inventory.movements.occurred_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "documents"
+      ],
+      "writes": [
+        "s|ck|inventory.documents.inventory_documents_owner_check",
+        "n|ck|inventory.documents.inventory_documents_owner_check",
+        "e|ck|inventory.documents.inventory_documents_owner_check",
+        "n|con|inventory.documents.inventory_documents_owner_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.documents",
+        "n|sch|inventory",
+        "n|col|inventory.documents.catalog_item_id",
+        "n|col|inventory.documents.item_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "inventory",
+        "movements"
+      ],
+      "writes": [
+        "s|ck|inventory.movements.movements_owner_check",
+        "n|ck|inventory.movements.movements_owner_check",
+        "e|ck|inventory.movements.movements_owner_check",
+        "n|con|inventory.movements.movements_owner_check"
+      ],
+      "reads": [
+        "n|tbl|inventory.movements",
+        "n|sch|inventory",
+        "n|col|inventory.movements.catalog_item_id",
+        "n|col|inventory.movements.item_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "inventory",
+        "table": "movements",
+        "name": "movements_catalog_ledger_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "catalog_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "warehouse_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "occurred_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"documents\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"movements\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"stock_adjustment_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"procurement\",\"goods_receipt_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"procurement\",\"purchase_order_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"procurement\",\"purchase_request_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"procurement\",\"purchase_return_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"sale\",\"delivery_note_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"sale\",\"invoice_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"sale\",\"order_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"sale\",\"quotation_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"sale\",\"return_items\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"inventory\",\"inventory_documents_product_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"inventory\",\"movements_product_ledger_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"sale\",\"invoice_items_product_id_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"inventory\",\"documents\",\"inventory_documents_owner_check\"]",
+      "set": {
+        "value": "(catalog_item_id IS NOT NULL AND item_id IS NULL) OR (catalog_item_id IS NULL AND item_id IS NOT NULL)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"inventory\",\"movements\",\"movements_owner_check\"]",
+      "set": {
+        "value": "(catalog_item_id IS NOT NULL AND item_id IS NULL) OR (catalog_item_id IS NULL AND item_id IS NOT NULL)"
+      }
+    }
+  ]
+}

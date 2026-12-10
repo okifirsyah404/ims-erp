@@ -7,7 +7,9 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type { TLicenseApplicationSelect, TLicenseContractSelect, TLicenseKeySelect } from '@drizzle/schemas/project.schema';
 import { businessDateOf } from '@utils/business-date.util';
-import { contractBodySchema, keyBodySchema, type TContractRow } from '../../src/app/project/contracts/licensing.contract';
+import { contractBodySchema, contractListQuerySchema, keyBodySchema, type TContractRow } from '../../src/app/project/contracts/licensing.contract';
+
+const contractListQuerySchemaParse = (input: Record<string, unknown>) => contractListQuerySchema.parse(input);
 import { ApplicationLockedError, ContractInvalidError, ContractStateError, LicenseKeyError } from '../../src/app/project/errors/licensing.errors';
 import { LicensingService, type TLicenseContext } from '../../src/app/project/services/licensing.service';
 import { addDays, addMonths, contractTiming, dueNoticeThreshold, generateLicenseKey, maskLicenseKey, renewalPeriod, wholeMonths } from '../../src/app/project/utils/license';
@@ -19,6 +21,17 @@ const OWN_APP = '0190a1b2-0000-7000-8000-00000000a002';
 const RETIRED_APP = '0190a1b2-0000-7000-8000-00000000a003';
 const ORDER = '0190a1b2-0000-7000-8000-00000000d001';
 const RENEWAL_ORDER = '0190a1b2-0000-7000-8000-00000000d002';
+/** DB-3-4: the project of ORDER (and of RENEWAL_ORDER, which joined it). */
+const PROJECT = '0190a1b2-0000-7000-8000-00000000e001';
+const OTHER_PROJECT = '0190a1b2-0000-7000-8000-00000000e002';
+const CANCELLED_PROJECT = '0190a1b2-0000-7000-8000-00000000e003';
+const PROJECTS: Record<string, { id: string; status: string; customerId: string; companyId: string | null; orderId: string | null }> = {
+	[PROJECT]: { id: PROJECT, status: 'active', customerId: CUSTOMER, companyId: null, orderId: ORDER },
+	[OTHER_PROJECT]: { id: OTHER_PROJECT, status: 'active', customerId: OTHER, companyId: null, orderId: null },
+	[CANCELLED_PROJECT]: { id: CANCELLED_PROJECT, status: 'cancelled', customerId: CUSTOMER, companyId: null, orderId: null },
+};
+/** What the last list call asked the repository for. */
+let listed: Record<string, unknown> | null;
 
 const manager: TLicenseContext = { actorUserId: 'manager', canReadKeys: true };
 const finance: TLicenseContext = { actorUserId: 'finance', canReadKeys: false };
@@ -71,7 +84,11 @@ beforeEach(() => {
 			},
 			applicationsInUse: async (ids) =>
 				new Set(ids.filter((id) => apiKeyApps.has(id) || contracts.some((contract) => contract.licenseApplicationId === id))),
-			paginateContracts: async () => ({ meta: { page: 1, limit: 20, total: contracts.length, totalPages: 1 }, data: contracts.map(row) }),
+			paginateContracts: async (query) => {
+				listed = query as Record<string, unknown>;
+				const data = contracts.filter((item) => !query.projectId || item.projectId === query.projectId);
+				return { meta: { page: 1, limit: 20, total: data.length, totalPages: 1 }, data: data.map(row) };
+			},
 			findContract: async (id) => {
 				const found = contracts.find((item) => item.id === id);
 				return found ? row(found) : null;
@@ -133,7 +150,9 @@ beforeEach(() => {
 		{ getActiveCustomer: async (id: string) => (id === CUSTOMER || id === OTHER ? ({ id, name: `Customer ${id.slice(-4)}` } as never) : null) },
 		{
 			getLiveOrder: async (id: string) =>
-				id === ORDER || id === RENEWAL_ORDER ? ({ id, code: `SO-${id.slice(-4)}`, customerId: CUSTOMER, grandTotal: 1_000_000_00 } as never) : null,
+				id === ORDER || id === RENEWAL_ORDER
+					? ({ id, code: `SO-${id.slice(-4)}`, customerId: CUSTOMER, projectId: PROJECT, grandTotal: 1_000_000_00 } as never)
+					: null,
 		},
 		{ next: async () => `${String(++numbers).padStart(4, '0')}/LIC/IMS/XI/26` },
 		{ run: (work) => work({} as never) },
@@ -164,13 +183,19 @@ beforeEach(() => {
 				return 1;
 			},
 		},
+		{
+			liveProjectOfOrder: async (orderId: string) => (Object.values(PROJECTS).find((project) => project.orderId === orderId && project.status !== 'cancelled') ?? null) as never,
+			getProject: async (id: string) => (PROJECTS[id] ?? null) as never,
+		},
 	);
+	listed = null;
 });
 
 const draft = (extra: Record<string, unknown> = {}) =>
 	service.create(
 		manager,
 		contractBodySchema.parse({
+			projectId: PROJECT,
 			customerId: CUSTOMER,
 			licenseApplicationId: VENDOR_APP,
 			startDate: '2026-01-01',
@@ -180,6 +205,72 @@ const draft = (extra: Record<string, unknown> = {}) =>
 			...extra,
 		}),
 	);
+
+/**
+ * DB-3-4 / BE-3-4 (ERP-0330): a contract belongs to a project. The project
+ * gives the customer and, when none is sent, the order; a customer or order
+ * of another project is refused; a renewal copies the project; the list
+ * filters by project and every row carries `projectId`.
+ */
+describe('license contracts belong to a project (BE-3-4)', () => {
+	test('projectId is required by the request schema', () => {
+		expect(
+			contractBodySchema.safeParse({ customerId: CUSTOMER, licenseApplicationId: VENDOR_APP, billingCycle: 'annual', contractValue: 0 }).success,
+		).toBe(false);
+	});
+
+	test('customer and creating order come from the project when omitted', async () => {
+		const contract = await service.create(
+			manager,
+			contractBodySchema.parse({ projectId: PROJECT, licenseApplicationId: VENDOR_APP, billingCycle: 'annual', contractValue: 0 }),
+		);
+		expect(contract).toMatchObject({ projectId: PROJECT, customerId: CUSTOMER, orderId: ORDER, customerName: 'Customer c001' });
+	});
+
+	test('an order that joined the project is accepted', async () => {
+		expect(await draft({ orderId: RENEWAL_ORDER })).toMatchObject({ projectId: PROJECT, orderId: RENEWAL_ORDER });
+	});
+
+	test('a missing or cancelled project, or a customer or order of another project, is a validation error', async () => {
+		const missing = await draft({ projectId: '0190a1b2-0000-7000-8000-00000000e0ff' }).catch((error: unknown) => error);
+		expect((missing as ContractInvalidError).key).toBe('licensing.contract.project');
+		const cancelled = await draft({ projectId: CANCELLED_PROJECT }).catch((error: unknown) => error);
+		expect((cancelled as ContractInvalidError).key).toBe('licensing.contract.project');
+		const customer = await draft({ customerId: OTHER }).catch((error: unknown) => error);
+		expect((customer as ContractInvalidError).key).toBe('licensing.contract.projectMismatch');
+		// ORDER belongs to PROJECT, not to OTHER_PROJECT (and to another customer).
+		const order = await draft({ projectId: OTHER_PROJECT, customerId: OTHER, orderId: ORDER }).catch((error: unknown) => error);
+		expect(order).toBeInstanceOf(ContractInvalidError);
+	});
+
+	test('the project of a contract cannot change on update', async () => {
+		const { id } = await draft();
+		const moved = await service
+			.update(id, contractBodySchema.parse({ projectId: OTHER_PROJECT, customerId: OTHER, licenseApplicationId: VENDOR_APP, billingCycle: 'annual', contractValue: 0 }))
+			.catch((error: unknown) => error);
+		expect((moved as ContractInvalidError).key).toBe('licensing.contract.projectMismatch');
+	});
+
+	test('a renewal copies the project', async () => {
+		const old = await draft();
+		await service.activate(manager, old.id);
+		const renewal = await service.renew(manager, old.id);
+		expect(renewal.projectId).toBe(PROJECT);
+		expect((await service.get(manager, renewal.id)).projectId).toBe(PROJECT);
+	});
+
+	test('the list filters by project and every row carries projectId', async () => {
+		await draft();
+		await service.create(
+			manager,
+			contractBodySchema.parse({ projectId: OTHER_PROJECT, licenseApplicationId: VENDOR_APP, billingCycle: 'annual', contractValue: 0 }),
+		);
+		const query = contractListQuerySchemaParse({ projectId: PROJECT });
+		const result = await service.list(query);
+		expect(listed).toMatchObject({ projectId: PROJECT });
+		expect(result.data.map((item) => item.projectId)).toEqual([PROJECT]);
+	});
+});
 
 describe('license contracts', () => {
 	test('a draft is numbered and keeps the customer name', async () => {
@@ -197,7 +288,7 @@ describe('license contracts', () => {
 	test('draft → active → suspended → active → terminated; only drafts are edited', async () => {
 		const { id } = await draft();
 		expect((await service.activate(manager, id)).status).toBe('active');
-		await expect(service.update(id, contractBodySchema.parse({ customerId: CUSTOMER, licenseApplicationId: VENDOR_APP, billingCycle: 'annual', contractValue: 0 }))).rejects.toBeInstanceOf(ContractStateError);
+		await expect(service.update(id, contractBodySchema.parse({ projectId: PROJECT, customerId: CUSTOMER, licenseApplicationId: VENDOR_APP, billingCycle: 'annual', contractValue: 0 }))).rejects.toBeInstanceOf(ContractStateError);
 		await expect(service.activate(manager, id)).rejects.toBeInstanceOf(ContractStateError);
 		expect((await service.suspend(manager, id, 'Unpaid')).status).toBe('suspended');
 		await expect(service.suspend(manager, id, null)).rejects.toBeInstanceOf(ContractStateError);
@@ -226,6 +317,7 @@ describe('license contracts', () => {
 		await service.update(
 			renewal.id,
 			contractBodySchema.parse({
+				projectId: PROJECT,
 				customerId: CUSTOMER,
 				licenseApplicationId: VENDOR_APP,
 				orderId: RENEWAL_ORDER,

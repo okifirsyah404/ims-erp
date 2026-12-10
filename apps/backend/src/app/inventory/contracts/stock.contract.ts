@@ -94,7 +94,8 @@ export const movementListQuerySchema = movementListQueryObject
 export const balanceListQueryObject = inventoryPaginationSchema.extend({
 	scope: scopeQuerySchema,
 	warehouseId: z.uuid().optional().describe('Only balances of this warehouse'),
-	productId: z.uuid().optional().describe('Only balances of this product'),
+	materialId: z.uuid().optional().describe('Only balances of this material'),
+	search: z.string().trim().max(100).optional().describe('Only balances of materials whose SKU or name matches (blank = no filter)'),
 	binId: z.uuid().optional().describe('Only balances of this storage'),
 	inStockOnly: booleanQuerySchema.optional().describe('`true` hides balances with nothing on hand'),
 	sort: z
@@ -128,7 +129,8 @@ export const balanceListQuerySchema = balanceListQueryObject
 export const receiptSchema = z.object({
 	warehouseId: z.uuid().describe("Warehouse the stock goes into or out of; it must be linked to the caller's organization (application admins are exempt)"),
 	binId: z.uuid().nullable().optional().describe('Storage inside the warehouse'),
-	productId: z.uuid().describe('Product moved'),
+	itemType: z.enum(['product', 'component', 'material']).describe('Catalog of `itemId` (ADR-0036, ERP-0320)'),
+	itemId: z.uuid().describe('Catalog item moved (a product, component or material)'),
 	quantity: quantitySchema.describe('Quantity moved, greater than 0 (a whole number for a serialized product)'),
 	occurredAt: z.iso.datetime({ offset: true }).optional().describe('When it happened; defaults to now'),
 	referenceType: z.string().max(64).nullable().optional().describe('Kind of record the movement refers to (replaced by `project` when `projectId` is set)'),

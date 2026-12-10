@@ -5,7 +5,9 @@ import type {
 	TStockAdjustmentInsert,
 	TStockAdjustmentItemInsert,
 	TStockAdjustmentItemSelect,
+	TStockAdjustmentItemUnitSelect,
 	TStockAdjustmentSelect,
+	AdjustmentUnitOutcome,
 } from '@drizzle/schemas/inventory.schema';
 import type { TTx } from '@drizzle/types';
 
@@ -44,7 +46,9 @@ export type TAdjustmentCreateData = {
 
 /** One requested line, as submitted by the client. */
 export type TAdjustmentLineInput = {
-	productId: string;
+	/** ADR-0036 (ERP-0320): the catalog of `itemId`. */
+	itemType: 'product' | 'component' | 'material';
+	itemId: string;
 	binId?: string | null;
 	/**
 	 * What the count says the quantity is.
@@ -54,10 +58,22 @@ export type TAdjustmentLineInput = {
 	 * on-hand into `quantity_before` and derives the movement direction from
 	 * `quantityAfter - quantityBefore`.
 	 */
-	quantityAfter: string;
+	quantityAfter?: string;
 	/** Cost of an increase (opening stock); null = the moving average. */
 	unitCost?: number | null;
 	note?: string | null;
+	/** ERP-0320, products and components: `in_stock` units of the warehouse the line removes, by serial. */
+	removedUnits?: readonly { serialNumber: string; outcome: AdjustmentUnitOutcome }[];
+	/** ERP-0320, products and components: new serials the line adds `in_stock` at `unitCost`. */
+	addedSerialNumbers?: readonly string[];
+};
+
+/** A unit row of a line (ERP-0320), before insert. */
+export type TAdjustmentLineUnitData = {
+	productUnitId: string | null;
+	componentUnitId: string | null;
+	serialNumber: string;
+	outcome: AdjustmentUnitOutcome | null;
 };
 
 /** A line to insert, with its snapshot already resolved by the service. */
@@ -131,6 +147,19 @@ export interface IAdjustmentRepository {
 		lines: readonly TAdjustmentLineData[],
 		tx?: TTx,
 	): Promise<TStockAdjustmentItemSelect[]>;
+
+	/** ERP-0320: inserts the unit rows of lines, in the caller's transaction. */
+	createLineUnits(rows: readonly (TAdjustmentLineUnitData & { stockAdjustmentItemId: string })[], tx?: TTx): Promise<void>;
+
+	/** ERP-0320: the live unit rows of these lines. */
+	listLineUnits(lineIds: readonly string[]): Promise<TStockAdjustmentItemUnitSelect[]>;
+
+	/** ERP-0320: names the unit a posting created for an added serial. */
+	setLineUnitIds(
+		lineId: string,
+		units: readonly { serialNumber: string; productUnitId: string | null; componentUnitId: string | null }[],
+		tx: TTx,
+	): Promise<void>;
 
 	/** Replaces all lines of a document (only legal while `draft`). */
 	replaceLines(

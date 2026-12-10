@@ -216,68 +216,7 @@ export const customers = customerSchema.table(
  * customer.addresses / customer.company_addresses
  * ------------------------------------------------------------------------ */
 
-/** Address of a person. Only `village_id` is stored (ADR-0024 Q10). */
-export const customerAddresses = customerSchema.table(
-	'addresses',
-	{
-		id: uuid('id')
-			.primaryKey()
-			.default(sql`uuidv7()`),
-		customerId: uuid('customer_id')
-			.notNull()
-			.references(() => customers.id, { onDelete: 'cascade' }),
-		kind: text('kind').notNull().default('residence'),
-		label: text('label'),
-		addressLine: text('address_line').notNull(),
-		/** Logical reference to location.villages.id — cross-module FK omitted. */
-		villageId: uuid('village_id'),
-		postalCode: varchar('postal_code', { length: 10 }),
-		isPrimary: boolean('is_primary').notNull().default(false),
-		...timestamps,
-	},
-	(table) => [
-		index('customer_addresses_customer_id_idx').on(table.customerId),
-		check(
-			'customer_addresses_kind_check',
-			sql`${table.kind} IN ('residence', 'office', 'billing', 'other')`,
-		),
-	],
-);
 
-/** Structured address of a customer company (billing / shipping / site). */
-export const customerCompanyAddresses = customerSchema.table(
-	'company_addresses',
-	{
-		id: uuid('id')
-			.primaryKey()
-			.default(sql`uuidv7()`),
-		companyId: uuid('company_id')
-			.notNull()
-			.references(() => customerCompanies.id, { onDelete: 'cascade' }),
-		kind: text('kind').notNull().default('billing'),
-		label: text('label'),
-		contactName: text('contact_name'),
-		contactPhone: text('contact_phone'),
-		addressLine: text('address_line').notNull(),
-		/** Logical reference to location.villages.id — cross-module FK omitted. */
-		villageId: uuid('village_id'),
-		postalCode: varchar('postal_code', { length: 10 }),
-		isPrimary: boolean('is_primary').notNull().default(false),
-		...timestamps,
-	},
-	(table) => [
-		index('customer_company_addresses_company_id_idx').on(table.companyId),
-		index('customer_company_addresses_kind_idx').on(
-			table.companyId,
-			table.kind,
-			table.isPrimary,
-		),
-		check(
-			'customer_company_addresses_kind_check',
-			sql`${table.kind} IN ('billing', 'shipping', 'service', 'site', 'other')`,
-		),
-	],
-);
 
 /* ------------------------------------------------------------------------ *
  * customer.settings / customer.code_numberings
@@ -316,12 +255,6 @@ export type TCustomerCompanySelect = typeof customerCompanies.$inferSelect;
 export type TCustomerCompanyInsert = typeof customerCompanies.$inferInsert;
 export type TCustomerSelect = typeof customers.$inferSelect;
 export type TCustomerInsert = typeof customers.$inferInsert;
-export type TCustomerAddressSelect = typeof customerAddresses.$inferSelect;
-export type TCustomerAddressInsert = typeof customerAddresses.$inferInsert;
-export type TCustomerCompanyAddressSelect =
-	typeof customerCompanyAddresses.$inferSelect;
-export type TCustomerCompanyAddressInsert =
-	typeof customerCompanyAddresses.$inferInsert;
 export type TCustomerSettingSelect = typeof customerSettings.$inferSelect;
 export type TCustomerSettingInsert = typeof customerSettings.$inferInsert;
 export type TCustomerCodeNumberingSelect =

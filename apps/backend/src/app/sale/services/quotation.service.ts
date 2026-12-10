@@ -7,10 +7,12 @@ import { TICKET_BILLING_SERVICE_TOKEN } from '../constants/di';
 import type { TicketBillingService } from './ticket-billing.service';
 import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { ExportedCustomerService } from '@app/customer/services/exported-customer.service';
-import { LEAD_SERVICE_TOKEN } from '@app/project/constants/di';
+import { EXPORTED_PROJECT_SERVICE_TOKEN, LEAD_SERVICE_TOKEN } from '@app/project/constants/di';
+import type { ExportedProjectService, TProjectBadge } from '@app/project/services/exported-project.service';
 import type { LeadService } from '@app/project/services/lead.service';
-import { PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
-import type { ProductService } from '@app/product/services/product.service';
+import { EXPORTED_PRODUCT_SERVICE_TOKEN } from '@app/product/constants/di';
+import type { ExportedProductService } from '@app/product/services/exported-product.service';
+import { activeCatalogItems, catalogColumns } from '@shared/catalog/catalog-item';
 import { SALE_NUMBERING_SERVICE_TOKEN } from '../constants/di';
 import type { SaleNumberingService } from './sale-numbering.service';
 import { DOCUMENT_SERVICE_TOKEN } from '@app/document/constants/di';
@@ -19,6 +21,7 @@ import { USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { UserService } from '@app/user/services/user.service';
 import {
 	type TQuotationItemSelect,
+	type TQuotationSectionSelect,
 	type TQuotationSelect,
 	type TQuotationStatusHistorySelect,
 } from '@drizzle/schemas/sale.schema';
@@ -47,6 +50,7 @@ import type {
 	IQuotationRepository,
 	TQuotationHeaderData,
 	TQuotationItemData,
+	TQuotationSectionData,
 } from '../contracts/quotation.repository.interface';
 import {
 	QuotationCustomerUnavailableError,
@@ -54,12 +58,20 @@ import {
 	QuotationVatReasonRequiredError,
 	QuotationItemUnavailableError,
 	QuotationLeadNotFoundError,
+	QuotationNetDiscountRateError,
 	QuotationNotFoundError,
 	QuotationSelfApprovalError,
 	QuotationStateError,
 } from '../errors/quotation.errors';
 import { describeSchedule } from '../utils/payment-schedule';
-import { computeTotals, DEFAULT_VAT_RATE_BPS, lineGross, lineTotal } from '../utils/quotation-totals';
+import {
+	computeTotals,
+	DEFAULT_VAT_RATE_BPS,
+	lineGross,
+	lineTotal,
+	quotationSummary,
+} from '../utils/quotation-totals';
+import { groupSections } from '../utils/quotation-sections';
 import { isQuotationExpired, quotationExpiresAt } from '../utils/quotation-validity';
 
 /** The tax master code of the VAT rate (OC4). */
@@ -101,25 +113,51 @@ export type TQuotationValidity = {
 	expired: boolean;
 };
 
-export type TQuotationView = TQuotationSelect & TQuotationValidity;
+/** DB-11-1: the printed summary derived from the stored totals. */
+export type TQuotationSummary = {
+	/** Sum of the section totals (line totals after their discounts), printed "Sub total". */
+	sectionsSubtotal: number;
+	/** sectionsSubtotal − netDiscountAmount: the VAT base. */
+	totalAfterDiscount: number;
+};
+
+export type TQuotationView = TQuotationSelect & TQuotationValidity & TQuotationSummary;
+
+/** One line as shown, with a short-lived URL of its snapshotted photo. */
+export type TQuotationItemView = TQuotationItemSelect & { imageUrl: string | null };
+
+/** DB-11-1: a section with its lines and computed total. */
+export type TQuotationSectionView = TQuotationSectionSelect & {
+	/** Sum of the line totals of the section (computed, never stored). */
+	total: number;
+	items: TQuotationItemView[];
+};
 
 export type TQuotationPerson = { userId: string; name: string };
 
 export type TQuotationDetail = TQuotationView & {
-	/** Lines with a short-lived URL of their snapshotted photo. */
-	items: (TQuotationItemSelect & { imageUrl: string | null })[];
+	/** DB-11-1: sections in print order, each with its lines and total. */
+	sections: TQuotationSectionView[];
 	revisions: Pick<TQuotationSelect, 'id' | 'code' | 'revision' | 'status' | 'grandTotal' | 'createdAt'>[];
 	history: (TQuotationStatusHistorySelect & { by: TQuotationPerson | null })[];
 	creator: TQuotationPerson | null;
 	approver: TQuotationPerson | null;
 	/** The live sales order of a Deal (`won`) SPH. */
 	salesOrder: { id: string; code: string; status: string } | null;
+	/** DB-3-6: the project of the live order, else the existing project the SPH names. */
+	project: TProjectBadge | null;
 };
 
 function withValidity(quotation: TQuotationSelect): TQuotationView {
 	const expiresAt = quotationExpiresAt(quotation.validUntil);
-	return { ...quotation, expiresAt, expired: isQuotationExpired(quotation.status, expiresAt) };
+	return {
+		...quotation,
+		expiresAt,
+		expired: isQuotationExpired(quotation.status, expiresAt),
+		...quotationSummary(quotation),
+	};
 }
+
 
 /**
  * Quotation (SPH) use cases (M02, ADR-0011 step 3c).
@@ -141,8 +179,9 @@ export class QuotationService {
 		private readonly customers: Pick<ExportedCustomerService, 'getActiveCustomer' | 'getActiveCompany' | 'getSnapshot'>,
 		@inject(LEAD_SERVICE_TOKEN)
 		private readonly leads: Pick<LeadService, 'noteQuotation'>,
-		@inject(PRODUCT_SERVICE_TOKEN)
-		private readonly items: Pick<ProductService, 'getActiveProducts'>,
+		/** BE-9-1: a line names a product model, component model or material. */
+		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
+		private readonly items: Pick<ExportedProductService, 'productsById'>,
 		@inject(SALE_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<SaleNumberingService, 'next'>,
 		@inject(USER_SERVICE_TOKEN)
@@ -172,6 +211,9 @@ export class QuotationService {
 		/** OC4: the dated PPN rate of the tax master. */
 		@inject(EXPORTED_TAX_SERVICE_TOKEN)
 		private readonly taxes?: Pick<ExportedTaxService, 'taxInForce'>,
+		/** DB-3-6: the existing project a renewal or add-on SPH joins, and the project badge. */
+		@inject(EXPORTED_PROJECT_SERVICE_TOKEN)
+		private readonly projects?: Pick<ExportedProjectService, 'assertProjectOfCustomer' | 'badge'>,
 	) {}
 
 	/**
@@ -244,7 +286,10 @@ export class QuotationService {
 	private async build(
 		body: TQuotationBodyRequest,
 		organizationId?: string | null,
-	): Promise<{ header: TQuotationHeaderData; items: TQuotationItemData[] }> {
+	): Promise<{ header: TQuotationHeaderData; sections: TQuotationSectionData[] }> {
+		if (!Number.isInteger(body.netDiscountRateBps) || body.netDiscountRateBps < 0 || body.netDiscountRateBps > 10_000) {
+			throw new QuotationNetDiscountRateError();
+		}
 		const customer = await this.customers.getActiveCustomer(body.customerId);
 		if (!customer) throw new QuotationCustomerUnavailableError();
 
@@ -254,21 +299,32 @@ export class QuotationService {
 		}
 		const snapshot = await this.customers.getSnapshot({ customerId: customer.id, companyId: body.companyId });
 		if (!snapshot) throw new QuotationCustomerUnavailableError();
+		// DB-3-6: a renewal or add-on names a live project of the same customer.
+		if (body.projectId && this.projects) await this.projects.assertProjectOfCustomer(body.projectId, customer.id);
 		const attention = body.attention ?? customer.name;
 
-		const wanted = body.lines.flatMap((line) => (line.productId ? [line.productId] : []));
-		const found = new Map((await this.items.getActiveProducts(wanted)).map((item) => [item.id, item]));
+		// DB-11-1: sections in their requested order (`sortOrder`, then position); lines numbered over the whole SPH.
+		const ordered = body.sections
+			.map((section, position) => ({ section, position }))
+			.sort((a, b) => (a.section.sortOrder ?? a.position) - (b.section.sortOrder ?? b.position) || a.position - b.position)
+			.map(({ section }) => section);
+		const lines = ordered.flatMap((section) => section.items);
 
-		const items: TQuotationItemData[] = body.lines.map((line, index) => {
+		const found = await activeCatalogItems(
+			(ids) => this.items.productsById(ids),
+			lines.flatMap((line) => (line.itemType && line.itemId ? [{ itemType: line.itemType, itemId: line.itemId }] : [])),
+		);
+
+		const items: TQuotationItemData[] = lines.map((line, index) => {
 			let base: Pick<
 			TQuotationItemData,
-			'productId' | 'sku' | 'name' | 'specification' | 'imageObjectKey' | 'unit' | 'unitPrice'
+			'itemId' | 'itemType' | 'itemId' | 'sku' | 'name' | 'specification' | 'imageObjectKey' | 'unit' | 'unitPrice'
 		>;
-			if (line.productId) {
-				const item = found.get(line.productId);
+			if (line.itemId) {
+				const item = found.get(line.itemId);
 				if (!item) throw new QuotationItemUnavailableError(index + 1);
 				base = {
-					productId: item.id,
+					...catalogColumns(item),
 					sku: item.sku,
 					name: line.name ?? item.name,
 					specification: line.specification ?? item.specification,
@@ -278,7 +334,7 @@ export class QuotationService {
 				};
 			} else {
 				base = {
-					productId: null,
+					...catalogColumns(null),
 					sku: null,
 					name: line.name!,
 					specification: line.specification,
@@ -289,7 +345,13 @@ export class QuotationService {
 			}
 			const amounts = { quantity: line.quantity, unitPrice: base.unitPrice!, discountAmount: line.discountAmount };
 			if (amounts.discountAmount > lineGross(amounts)) throw new QuotationDiscountTooLargeError(index + 1);
-			return { ...base, ...amounts, lineTotal: lineTotal(amounts) };
+			return { ...base, note: line.note, ...amounts, lineTotal: lineTotal(amounts) };
+		});
+		let cursor = 0;
+		const sections: TQuotationSectionData[] = ordered.map((section) => {
+			const own = items.slice(cursor, cursor + section.items.length);
+			cursor += section.items.length;
+			return { id: section.id ?? null, title: section.title, items: own };
 		});
 
 		// OC4: the dated master rate applies; another rate is an exception with a reason.
@@ -301,6 +363,7 @@ export class QuotationService {
 		const totals = computeTotals(
 			items.map((item) => ({ quantity: String(item.quantity), unitPrice: item.unitPrice!, discountAmount: item.discountAmount! })),
 			{ enabled: body.vatEnabled, rateBps: vatRateBps },
+			body.netDiscountRateBps,
 		);
 
 		return {
@@ -311,6 +374,8 @@ export class QuotationService {
 				// since ERP-0114.
 				customerSnapshot: snapshot ? { ...snapshot, whatsapp: snapshot.phone } : snapshot,
 				leadId: body.leadId ?? null,
+				projectKind: body.projectKind,
+				projectId: body.projectId ?? null,
 				title: body.title,
 				heading: body.heading,
 				attention,
@@ -324,13 +389,15 @@ export class QuotationService {
 				vatRateBps,
 				vatRateReason: vatDiffers ? body.vatRateReason : null,
 				subtotal: totals.subtotal,
+				netDiscountRateBps: body.netDiscountRateBps,
+				netDiscountAmount: totals.netDiscountAmount,
 				discountTotal: totals.discountTotal,
 				taxTotal: totals.taxTotal,
 				grandTotal: totals.grandTotal,
 				notes: body.notes,
 				terms: body.terms,
 			},
-			items,
+			sections,
 		};
 	}
 
@@ -346,17 +413,24 @@ export class QuotationService {
 
 	async get(ctx: TQuotationContext, id: string): Promise<TQuotationDetail> {
 		const quotation = await this.requireVisible(ctx, id);
-		const [items, revisions, history, order] = await Promise.all([
+		const [sections, items, revisions, history, order] = await Promise.all([
+			this.quotations.findSections(id),
 			this.quotations.findItems(id),
 			this.quotations.findRevisions(quotation.baseCode),
 			this.quotations.findHistory(id),
 			quotation.status === 'won' ? this.orders.findLiveByQuotation(id) : Promise.resolve(null),
 		]);
-		const people = await this.people([quotation.createdBy, quotation.approvedBy, ...history.map((h) => h.changedBy)]);
+		const [people, project] = await Promise.all([
+			this.people([quotation.createdBy, quotation.approvedBy, ...history.map((h) => h.changedBy)]),
+			this.projects ? this.projects.badge(order?.projectId ?? quotation.projectId) : Promise.resolve(null),
+		]);
 		const person = (userId: string | null) => (userId ? (people.get(userId) ?? null) : null);
 		return {
 			...withValidity(quotation),
-			items: items.map((item) => ({ ...item, imageUrl: documentImageUrl(this.storage, item.imageObjectKey) })),
+			sections: groupSections(
+				sections,
+				items.map((item) => ({ ...item, imageUrl: documentImageUrl(this.storage, item.imageObjectKey) })),
+			),
 			revisions: revisions.map(({ id, code, revision, status, grandTotal, createdAt }) => ({
 				id,
 				code,
@@ -369,11 +443,12 @@ export class QuotationService {
 			creator: person(quotation.createdBy),
 			approver: person(quotation.approvedBy),
 			salesOrder: order ? { id: order.id, code: order.code, status: order.status } : null,
+			project,
 		};
 	}
 
 	async create(ctx: TQuotationContext, body: TQuotationBodyRequest): Promise<TQuotationSelect> {
-		const { header, items } = await this.build(body, ctx.organizationId);
+		const { header, sections } = await this.build(body, ctx.organizationId);
 		if (header.leadId && !(await this.leads.noteQuotation(header.leadId))) throw new QuotationLeadNotFoundError();
 		// B-31 (KF-P1): a paid ticket is billed once; the SPH names the ticket's customer.
 		if (body.ticketId && this.ticketBilling) await this.ticketBilling.assertBillable(body.ticketId, body.customerId);
@@ -384,7 +459,7 @@ export class QuotationService {
 			const code = await this.numbering.next('quotation', { date: new Date(), tx });
 			const quotation = await this.quotations.create(
 				{ ...header, ...(body.ticketId ? { ticketId: body.ticketId } : {}), code, createdBy: ctx.actorUserId },
-				items,
+				sections,
 				tx,
 			);
 			// ERP-0044: the printed SPH is registered with the same code.
@@ -409,11 +484,11 @@ export class QuotationService {
 	async update(ctx: TQuotationContext, id: string, body: TQuotationBodyRequest): Promise<TQuotationSelect> {
 		const quotation = await this.requireVisible(ctx, id);
 		if (quotation.status !== 'draft') throw new QuotationStateError('notDraft');
-		const { header, items } = await this.build(body, ctx.organizationId);
+		const { header, sections } = await this.build(body, ctx.organizationId);
 		if (header.leadId && header.leadId !== quotation.leadId && !(await this.leads.noteQuotation(header.leadId))) {
 			throw new QuotationLeadNotFoundError();
 		}
-		const updated = await this.quotations.replaceDraft(id, header, items);
+		const updated = await this.quotations.replaceDraft(id, header, sections);
 		if (!updated) throw new QuotationStateError('notDraft');
 		return updated;
 	}

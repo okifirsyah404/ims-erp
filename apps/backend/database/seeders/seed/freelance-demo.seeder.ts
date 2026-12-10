@@ -6,7 +6,7 @@ import { employees } from '../../../drizzle/schemas/human-resource.schema';
 import { projects, siteAttendances } from '../../../drizzle/schemas/project.schema';
 import { isProductionEnv } from '../../../config/providers/env';
 import { SEED_ORGANIZATION_SLUG } from './organization.seeder';
-import { DEMO_PROJECT_CODE, DEMO_SITE_RADIUS_METERS } from './project-demo.seeder';
+import { DEMO_PROJECT_CODE, DEMO_SITE_RADIUS_METERS, demoOfficeSiteId } from './project-demo.seeder';
 
 const logger = pino({
 	timestamp: false,
@@ -89,6 +89,7 @@ export async function seedFreelanceDemo(): Promise<void> {
 		.returning({ id: employees.id });
 
 	// Accepted check-ins: the device owner is the project PIC (the column needs a login), the employee is the freelancer.
+	const demoSiteId = await demoOfficeSiteId(project.id);
 	await drizzleDB.insert(siteAttendances).values(
 		[-3, -2, -1].map((offset) => {
 			const at = new Date(`${businessDate(offset)}T08:05:00+07:00`);
@@ -103,6 +104,8 @@ export async function seedFreelanceDemo(): Promise<void> {
 				longitude: '106.8271530',
 				distanceMeters: '32.00',
 				radiusMeters: DEMO_SITE_RADIUS_METERS,
+				// ERP-0330: measured against the demo office site.
+				siteId: demoSiteId,
 				status: 'verified' as const,
 				selfieKey: 'demo/b45/selfie-placeholder.jpg',
 				selfieContentType: 'image/jpeg',

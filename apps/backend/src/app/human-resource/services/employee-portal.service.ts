@@ -1,7 +1,6 @@
 import type {
 	TAttendanceSelect,
 	TEmployeeSelect,
-	TaskStatus,
 } from '@drizzle/schemas/human-resource.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { businessDateOf } from '@utils/business-date.util';
@@ -13,13 +12,13 @@ import type {
 import { EMPLOYEE_PORTAL_RESOLVER_TOKEN } from '@authorization/employee-portal-resolver';
 import {
 	ATTENDANCE_REPOSITORY_TOKEN,
-	EMPLOYEE_ADDRESS_REPOSITORY_TOKEN,
 	EMPLOYEE_REPOSITORY_TOKEN,
 	LEAVE_REPOSITORY_TOKEN,
 	LEAVE_SERVICE_TOKEN,
 	SCHEDULE_REPOSITORY_TOKEN,
-	TASK_REPOSITORY_TOKEN,
 } from '../constants/di';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
 import type { THrScope } from '../contracts/hr-records.contract';
 import type {
 	TMyLeaveBody,
@@ -27,12 +26,10 @@ import type {
 	TMyOvertimeBody,
 	TMyOvertimeListQuery,
 	TMyProfileUpdate,
-	TMyTaskListQuery,
 } from '../contracts/employee-portal.contract';
-import type { IAttendanceRepository, ILeaveRepository, ITaskRepository } from '../contracts/hr-records.repository.interface';
+import type { IAttendanceRepository, ILeaveRepository } from '../contracts/hr-records.repository.interface';
 import type { IEmployeeRepository } from '../contracts/employee.repository.interface';
 import type { IScheduleRepository } from '../contracts/schedule.repository.interface';
-import type { IEmployeeAddressRepository } from '../contracts/employee-document.contract';
 import {
 	AttendanceStateError,
 	HrNotFoundError,
@@ -42,8 +39,9 @@ import { periodRange, toJakartaTime } from '../utils/hr';
 import type { LeaveService, TLeaveBalance, TLeaveView, TOvertimeView } from './leave.service';
 import type { TAttendanceMonthRow, TAttendanceView } from './attendance.service';
 import type { TScheduleWeek } from './schedule.service';
-import type { TTaskView } from './task.service';
 import { PROJECT_LOOKUP_SERVICE_TOKEN } from '@app/project/constants/di';
+import { EXPORTED_TASK_SERVICE_TOKEN } from '@app/task/constants/di';
+import type { ExportedTaskService } from '@app/task/services/exported-task.service';
 import type { ProjectLookupService } from '@app/project/services/project-lookup.service';
 
 /** Today's attendance as the portal's home card needs it. */
@@ -113,13 +111,15 @@ export class EmployeePortalService {
 		@inject(ATTENDANCE_REPOSITORY_TOKEN) private readonly attendance: IAttendanceRepository,
 		@inject(LEAVE_REPOSITORY_TOKEN) private readonly leave: ILeaveRepository,
 		@inject(LEAVE_SERVICE_TOKEN) private readonly leaveService: LeaveService,
-		@inject(TASK_REPOSITORY_TOKEN) private readonly tasks: ITaskRepository,
 		@inject(SCHEDULE_REPOSITORY_TOKEN) private readonly schedules: IScheduleRepository,
-		@inject(EMPLOYEE_ADDRESS_REPOSITORY_TOKEN) private readonly addresses: IEmployeeAddressRepository,
+		@inject(ADDRESS_SERVICE_TOKEN) private readonly addresses: Pick<AddressService, 'listByOwner' | 'upsertDefault'>,
 		@inject(EMPLOYEE_PORTAL_RESOLVER_TOKEN) private readonly portal: IEmployeePortalResolver,
-		/** PK-10: open project tasks, through the project module's lookup. */
+		/** PK-10: which of the caller's task projects are active, through the project module's lookup. */
 		@inject(PROJECT_LOOKUP_SERVICE_TOKEN)
-		private readonly projects?: Pick<ProjectLookupService, 'activeTaskProjects'>,
+		private readonly projects?: Pick<ProjectLookupService, 'activeProjectsOf'>,
+		/** PK-10 / ADR-0035: the projects where the caller holds an open task (task module facade). */
+		@inject(EXPORTED_TASK_SERVICE_TOKEN)
+		private readonly tasks?: Pick<ExportedTaskService, 'activeTaskProjects'>,
 	) {}
 
 	private scope(organizationId: string): THrScope {
@@ -142,15 +142,22 @@ export class EmployeePortalService {
 			organizations: await this.portal.listOrganizationsForUser(userId),
 			placement: employee.placement === 'field' ? 'field' : 'office',
 			employmentType: employee.employmentType,
-			activeTaskProjects: (await this.projects?.activeTaskProjects(userId)) ?? [],
+			activeTaskProjects: await this.activeTaskProjects(employee.id),
 		};
+	}
+
+	/** PK-10 (KL 6.1, KL-10): active projects where the employee holds an open task, by code. */
+	private async activeTaskProjects(employeeId: string): Promise<Array<{ id: string; code: string; title: string }>> {
+		if (!this.tasks || !this.projects) return [];
+		const ids = await this.tasks.activeTaskProjects(employeeId);
+		return ids.length > 0 ? this.projects.activeProjectsOf(ids) : [];
 	}
 
 	// Profile -----------------------------------------------------------------
 
 	async profile(employeeId: string): Promise<TMyProfile> {
 		const employee = await this.employee(employeeId);
-		const address = await this.addresses.findPrimary(employeeId);
+		const address = (await this.addresses.listByOwner('employee', employeeId))[0] ?? null;
 		return {
 			id: employee.id,
 			employeeCode: employee.employeeCode,
@@ -176,7 +183,13 @@ export class EmployeePortalService {
 	async updateProfile(employeeId: string, body: TMyProfileUpdate): Promise<TMyProfile> {
 		await this.employee(employeeId);
 		await this.employees.update(employeeId, { nickname: body.nickname, phone: body.phone });
-		if (body.address) await this.addresses.savePrimaryResidence(employeeId, body.address);
+		if (body.address)
+			await this.addresses.upsertDefault('employee', employeeId, {
+				addressLine: body.address.addressLine,
+				villageId: body.address.villageId,
+				postalCode: body.address.postalCode,
+				tags: ['home'],
+			});
 		return this.profile(employeeId);
 	}
 
@@ -339,21 +352,5 @@ export class EmployeePortalService {
 
 	requestOvertime(employeeId: string, organizationId: string, userId: string, body: TMyOvertimeBody): Promise<TOvertimeView> {
 		return this.leaveService.createOvertime(this.scope(organizationId), userId, { ...body, employeeId });
-	}
-
-	// Tasks -------------------------------------------------------------------
-
-	async taskList(employeeId: string, organizationId: string, query: TMyTaskListQuery): Promise<TPaginationResult<TTaskView>> {
-		const result = await this.tasks.paginate({ sort: 'createdAt', order: 'desc', ...query, employeeId }, this.scope(organizationId));
-		return { meta: result.meta, data: result.data.map((row) => ({ ...row, employee: null })) };
-	}
-
-	/** Marks only the caller's own task; someone else's is a 404. */
-	async setTaskStatus(employeeId: string, organizationId: string, id: string, status: TaskStatus): Promise<TTaskView> {
-		const row = await this.tasks.findById(id);
-		if (!row || row.employeeId !== employeeId) throw new HrNotFoundError('task');
-		const updated = await this.tasks.update(id, { status, doneAt: status === 'done' ? new Date() : null });
-		if (!updated) throw new HrNotFoundError('task');
-		return { ...updated, employee: null };
 	}
 }

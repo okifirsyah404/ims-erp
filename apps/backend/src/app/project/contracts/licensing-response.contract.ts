@@ -93,6 +93,7 @@ const contractShape = {
 	licenseApplicationId: docId('Licensed application'),
 	packageName: z.string().nullable().describe('Package or plan name'),
 	orderId: docId('Sales order the contract is billed through (`sale.orders` id)').nullable(),
+	projectId: docId('DB-3-4: the project the contract belongs to; web-admin opens it at `/projects/$projectId/licenses/$contractId`. Null only on old rows that could not be backfilled').nullable(),
 	startDate: docDate().nullable(),
 	endDate: docDate('Last day of the contract; null = perpetual').nullable(),
 	billingCycle: z.enum(BILLING_CYCLES),
@@ -160,6 +161,10 @@ export const licenseContractDetailSchema = z.object({
 		.describe('The open renewal of this contract'),
 	keySwitchOn: docDate('While an activated renewal waits for its period to start: the date the keys move to it').nullable(),
 	events: z.array(licenseEventSchema).describe('The 30 latest events of the contract'),
+	projectId: z
+		.string()
+		.nullable()
+		.describe('The project of the contract (DB-3-4), else the live project of its sales order (or of the contract it renews); the renewal SPH is opened with it as `projectId` so the renewal order joins that project. Null when none'),
 });
 
 /** Dashboard counters. */

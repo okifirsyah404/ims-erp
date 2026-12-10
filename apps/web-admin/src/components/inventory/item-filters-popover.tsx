@@ -21,7 +21,7 @@ import {
 } from '@ims-erp/ui/components/select';
 import { Slider } from '@ims-erp/ui/components/slider';
 import { MoneyInput } from '@/components/money-input';
-import { itemCategoriesQueryOptions } from '@/lib/item-category-api';
+import { catalogCategoriesQueryOptions } from '@/lib/item-category-api';
 import {
 	countPopoverFilters,
 	type TItemListFilters,
@@ -67,7 +67,7 @@ export function ItemFiltersPopover({
 	const [sortBy, setSortBy] = useState<TItemSortField>(filters.sortBy ?? 'name');
 	const [sortDir, setSortDir] = useState<'asc' | 'desc'>(filters.sortDir ?? 'asc');
 
-	const { data: categories = [] } = useQuery({ ...itemCategoriesQueryOptions(true), enabled: open });
+	const { data: categories = [] } = useQuery({ ...catalogCategoriesQueryOptions(kind), enabled: open });
 	const { data: ranges } = useQuery({ ...productRangesQueryOptions(kind), enabled: open });
 
 	// Bounds in the units people read: rupiah for price, the item unit for stock.

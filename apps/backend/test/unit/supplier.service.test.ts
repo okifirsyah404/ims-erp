@@ -8,8 +8,6 @@
  */
 import { beforeEach, describe, expect, test } from 'bun:test';
 import type {
-	TSupplierAddressSelect,
-	TSupplierCompanyAddressSelect,
 	TSupplierCompanySelect,
 	TSupplierSelect,
 } from '@drizzle/schemas/supplier.schema';
@@ -24,11 +22,10 @@ import type {
 	TSupplierPaginationRequest,
 } from '../../src/app/supplier/contracts/supplier.repository.interface';
 import type {
-	ISupplierAddressRepository,
-	ISupplierCompanyAddressRepository,
 	ISupplierCompanyRepository,
 	ISupplierRepository,
 } from '../../src/app/supplier/contracts/supplier.repository.interface';
+import type { TAddressView } from '../../src/app/location/contracts/address.repository.interface';
 import {
 	SupplierAddressNotFoundError,
 	SupplierCompanyCodeTakenError,
@@ -218,168 +215,95 @@ class FakeSupplierNumbering {
 	}
 }
 
-/** Location double: accepts every village id. */
-class FakeLocation {
-	ids: string[] = [];
-	async assertVillage(villageId: string) {
-		this.ids.push(villageId);
-		return { id: villageId } as never;
-	}
-}
-
-class FakeCompanyAddresses
-	implements ISupplierCompanyAddressRepository
-{
-	rows: TSupplierCompanyAddressSelect[] = [];
+/** Address service double: owner-scoped views, village ids recorded. */
+class FakeAddresses {
+	rows: TAddressView[] = [];
+	villageIds: string[] = [];
 	private seq = 0;
 
 	private row(
-		companyId: string,
-		partial: Partial<TSupplierCompanyAddressSelect>,
-	): TSupplierCompanyAddressSelect {
+		ownerType: string,
+		ownerId: string,
+		partial: Record<string, unknown>,
+	): TAddressView {
 		this.seq += 1;
 		return {
-			id: `ca${this.seq}`,
-			companyId,
-			kind: 'office',
+			id: `a${this.seq}`,
+			ownerType,
+			ownerId,
+			tags: [],
+			isDefault: false,
 			label: null,
-			contactName: null,
-			contactPhone: null,
 			addressLine: 'Jl. Mawar 1',
 			villageId: null,
 			postalCode: null,
-			isPrimary: false,
+			contactName: null,
+			contactPhone: null,
+			rt: null,
+			rw: null,
+			latitude: null,
+			longitude: null,
+			point: null,
+			villagePath: null,
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			deletedAt: null,
 			...partial,
-		};
+		} as TAddressView;
 	}
 
-	async listByCompany(companyId: string) {
+	async listByOwner(ownerType: string, ownerId: string) {
 		return this.rows.filter(
-			(row) => row.companyId === companyId && row.deletedAt === null,
+			(row) =>
+				row.ownerType === ownerType &&
+				row.ownerId === ownerId &&
+				row.deletedAt === null,
 		);
 	}
 
-	async findById(companyId: string, addressId: string) {
-		return (
-			this.rows.find(
-				(row) =>
-					row.companyId === companyId &&
-					row.id === addressId &&
-					row.deletedAt === null,
-			) ?? null
-		);
-	}
-
-	async create(companyId: string, data: never) {
-		const row = this.row(companyId, data as never);
+	async create(data: Record<string, unknown>) {
+		if (data.villageId) this.villageIds.push(String(data.villageId));
+		const tags = (data.tags as string[] | undefined) ?? [];
+		const row = this.row(String(data.ownerType), String(data.ownerId), {
+			...data,
+			tags,
+			isDefault: tags.includes('default'),
+		});
 		this.rows.push(row);
 		return row;
 	}
 
-	async update(companyId: string, addressId: string, patch: never) {
-		const row = await this.findById(companyId, addressId);
+	async update(id: string, patch: Record<string, unknown>) {
+		const row = this.rows.find((candidate) => candidate.id === id);
 		if (!row) return null;
 		Object.assign(row, patch);
 		return row;
 	}
 
-	async softDelete(companyId: string, addressId: string) {
-		const row = await this.findById(companyId, addressId);
+	async softDelete(id: string) {
+		const row = this.rows.find((candidate) => candidate.id === id);
 		if (!row) return false;
 		row.deletedAt = new Date();
 		return true;
 	}
 }
-
-class FakePersonAddresses implements ISupplierAddressRepository {
-	rows: TSupplierAddressSelect[] = [];
-	private seq = 0;
-
-	private row(
-		supplierId: string,
-		partial: Partial<TSupplierAddressSelect>,
-	): TSupplierAddressSelect {
-		this.seq += 1;
-		return {
-			id: `pa${this.seq}`,
-			supplierId,
-			kind: 'office',
-			label: null,
-			addressLine: 'Jl. Melati 2',
-			villageId: null,
-			postalCode: null,
-			isPrimary: false,
-			createdAt: new Date(),
-			updatedAt: new Date(),
-			deletedAt: null,
-			...partial,
-		};
-	}
-
-	async listByPerson(supplierId: string) {
-		return this.rows.filter(
-			(row) => row.supplierId === supplierId && row.deletedAt === null,
-		);
-	}
-
-	async findById(supplierId: string, addressId: string) {
-		return (
-			this.rows.find(
-				(row) =>
-					row.supplierId === supplierId &&
-					row.id === addressId &&
-					row.deletedAt === null,
-			) ?? null
-		);
-	}
-
-	async create(supplierId: string, data: never) {
-		const row = this.row(supplierId, data as never);
-		this.rows.push(row);
-		return row;
-	}
-
-	async update(supplierId: string, addressId: string, patch: never) {
-		const row = await this.findById(supplierId, addressId);
-		if (!row) return null;
-		Object.assign(row, patch);
-		return row;
-	}
-
-	async softDelete(supplierId: string, addressId: string) {
-		const row = await this.findById(supplierId, addressId);
-		if (!row) return false;
-		row.deletedAt = new Date();
-		return true;
-	}
-}
-
 describe('SupplierService', () => {
 	let companies: FakeCompanies;
 	let people: FakePeople;
 	let numbering: FakeSupplierNumbering;
-	let companyAddresses: FakeCompanyAddresses;
-	let personAddresses: FakePersonAddresses;
-	let location: FakeLocation;
+	let addresses: FakeAddresses;
 	let service: SupplierService;
 
 	beforeEach(() => {
 		companies = new FakeCompanies();
 		people = new FakePeople();
 		numbering = new FakeSupplierNumbering();
-		companyAddresses = new FakeCompanyAddresses();
-		personAddresses = new FakePersonAddresses();
-		location = new FakeLocation();
+		addresses = new FakeAddresses();
 		service = new SupplierService(
 			companies,
 			people,
 			numbering as never,
-			companyAddresses,
-			personAddresses,
-			location as never,
+			addresses as never,
 		);
 	});
 
@@ -464,17 +388,19 @@ describe('SupplierService', () => {
 			'u1',
 		);
 		const address = await service.addCompanyAddress(company.id, {
-			kind: 'office',
+			tags: ['office', 'default'],
 			addressLine: 'Jl. Mawar 1',
 			villageId: 'v1',
 			postalCode: null,
-			isPrimary: true,
 			label: null,
 			contactName: null,
 			contactPhone: null,
+			latitude: null,
+			longitude: null,
 		});
-		expect(address.companyId).toBe(company.id);
-		expect(location.ids).toEqual(['v1']);
+		expect(address.ownerId).toBe(company.id);
+		expect(address.isDefault).toBe(true);
+		expect(addresses.villageIds).toEqual(['v1']);
 		expect(await service.getCompany(company.id)).toMatchObject({
 			addresses: [expect.objectContaining({ addressLine: 'Jl. Mawar 1' })],
 		});
@@ -483,14 +409,15 @@ describe('SupplierService', () => {
 	test('an unknown company id is refused for address creation', () => {
 		expect(
 			service.addCompanyAddress('missing', {
+				tags: ['office'],
 				addressLine: 'Jl. Mawar 1',
-				kind: 'office',
 				villageId: null,
 				postalCode: null,
-				isPrimary: false,
 				label: null,
 				contactName: null,
 				contactPhone: null,
+				latitude: null,
+				longitude: null,
 			}),
 		).rejects.toBeInstanceOf(SupplierCompanyNotFoundError);
 	});
@@ -514,14 +441,15 @@ describe('SupplierService', () => {
 			'u1',
 		);
 		const address = await service.addPersonAddress(person.id, {
-			kind: 'other',
+			tags: ['office'],
 			addressLine: 'Jl. Melati 2',
 			villageId: null,
 			postalCode: null,
-			isPrimary: false,
 			label: null,
+			latitude: null,
+			longitude: null,
 		});
-		expect(address.supplierId).toBe(person.id);
+		expect(address.ownerId).toBe(person.id);
 	});
 });
 
@@ -536,9 +464,7 @@ describe('ExportedSupplierService', () => {
 		exported = new ExportedSupplierService(
 			companies,
 			people,
-			new FakeCompanyAddresses(),
-			people,
-			new FakePersonAddresses(),
+			new FakeAddresses() as never,
 		);
 	});
 

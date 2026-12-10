@@ -11,7 +11,7 @@ import type { TPortalTicket, TPortalTicketDetail } from '@app/ticket/contracts/t
 import type { TPortalProject, TPortalProjectDetail } from '@app/project/services/project-portal.service';
 import type { TPortalAccountView } from '../contracts/portal-account.contract';
 import type { PortalContext } from '@authorization/portal-auth';
-import { PROJECT_STAGES, type ProjectStage } from '@drizzle/schemas/project.schema';
+import { PROJECT_KIND_STAGES, type ProjectKind, type ProjectStage } from '@drizzle/schemas/project.schema';
 import type { ApiKey } from '@providers/i18n/translator';
 import type { LanguageCode } from '@ims-erp/locales';
 import type { TPortalDevice, TPortalSubject } from '../services/portal.service';
@@ -140,20 +140,22 @@ export function signedInDevice(device: { id: string; userAgent: string | null; i
  * Projects
  * ------------------------------------------------------------------------ */
 
-const stageIndex = (stage: ProjectStage) => PROJECT_STAGES.indexOf(stage);
+/** DB-3-6: the customer sees the stages of the project kind only. */
+const stagesOf = (kind: ProjectKind) => PROJECT_KIND_STAGES[kind];
+const stageIndex = (stage: ProjectStage, kind: ProjectKind) => stagesOf(kind).indexOf(stage);
 
 export function projectSummary(p: TPresenter, project: TPortalProject) {
 	const done = project.tasks.filter((task) => task.status === 'done').length;
 	const next = project.tasks.find((task) => task.status !== 'done');
-	const handedOver = project.status === 'closed' || stageIndex(project.stage) >= stageIndex('handover');
+	const handedOver = project.status === 'closed' || stageIndex(project.stage, project.kind) >= stageIndex('handover', project.kind);
 	return {
 		id: project.id,
 		code: project.code,
 		name: project.title,
 		site: project.siteName ?? '',
 		status: handedOver ? ('handed_over' as const) : ('on_track' as const),
-		stage: stageIndex(project.stage) + 1,
-		stageCount: PROJECT_STAGES.length,
+		stage: stageIndex(project.stage, project.kind) + 1,
+		stageCount: stagesOf(project.kind).length,
 		stageLabel: p.t(`portal.stage.${project.stage}`),
 		progress: project.tasks.length > 0 ? done / project.tasks.length : handedOver ? 1 : 0,
 		nextLabel: next ? next.title : p.t('portal.label.allDone'),
@@ -167,8 +169,8 @@ export function projectSummary(p: TPresenter, project: TPortalProject) {
 }
 
 export function projectDetail(p: TPresenter, project: TPortalProjectDetail) {
-	const current = stageIndex(project.stage);
-	const milestones = PROJECT_STAGES.map((stage, index) => {
+	const current = stageIndex(project.stage, project.kind);
+	const milestones = stagesOf(project.kind).map((stage, index) => {
 		const tasks = project.tasks.filter((task) => task.stage === stage);
 		const tasksDone = tasks.filter((task) => task.status === 'done').length;
 		const lastDue = tasks.map((task) => task.dueDate).filter((due): due is string => !!due).sort().pop();

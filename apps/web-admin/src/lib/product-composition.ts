@@ -37,10 +37,15 @@ export function parseQuantity(text: string): number | null {
 	return Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6 ? value : null;
 }
 
+/** One request line (BE-9-1): the catalog of the item, its id and the quantity per product unit. */
+export type TCompositionLine = { itemType: 'component' | 'material'; itemId: string; quantity: number };
+
 /** The request lines, or `null` when any quantity is invalid. */
-export function toCompositionLines(drafts: readonly TCompositionDraft[]) {
-	const lines = drafts.map((draft) => ({ componentId: draft.componentId, quantity: parseQuantity(draft.quantity) }));
-	return lines.every((line) => line.quantity !== null)
-		? (lines as { componentId: string; quantity: number }[])
-		: null;
+export function toCompositionLines(drafts: readonly TCompositionDraft[]): TCompositionLine[] | null {
+	const lines = drafts.map((draft) => ({
+		itemType: draft.productKind === 'material' ? ('material' as const) : ('component' as const),
+		itemId: draft.componentId,
+		quantity: parseQuantity(draft.quantity),
+	}));
+	return lines.every((line) => line.quantity !== null) ? (lines as TCompositionLine[]) : null;
 }

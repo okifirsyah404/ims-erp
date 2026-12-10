@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@ims-erp/ui/components/button';
 import { Input } from '@ims-erp/ui/components/input';
 import { Label } from '@ims-erp/ui/components/label';
-import { siteRadiusQueryOptions } from '@/lib/project-api';
+import { projectSitesQueryOptions } from '@/lib/project-api';
 
 /** Browser position, with the accuracy the API reports. */
 export type TPosition = { latitude: number; longitude: number; accuracyMeters: number | null };
@@ -59,10 +59,11 @@ async function grabFrame(video: HTMLVideoElement): Promise<File> {
  * unavailable or refused, the plain `<input capture>` still opens the phone's
  * camera. The bytes are what the server sniffs - never the extension.
  */
-export function SelfieCapture({ onCapture }: { onCapture: (file: File | null) => void }) {
+export function SelfieCapture({ projectId, onCapture }: { projectId: string; onCapture: (file: File | null) => void }) {
 	const { t } = useTranslation('employee');
-	// OG1, PK-1: the radius in force, from the project settings.
-	const radius = useQuery(siteRadiusQueryOptions);
+	// OG1, PK-1, BE-3-3: the radius of the project's default site (else its first site).
+	const sites = useQuery(projectSitesQueryOptions(projectId));
+	const site = sites.data?.find((row) => row.isDefault) ?? sites.data?.[0];
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const streamRef = useRef<MediaStream | null>(null);
 	const [preview, setPreview] = useState<string | null>(null);
@@ -137,9 +138,9 @@ export function SelfieCapture({ onCapture }: { onCapture: (file: File | null) =>
 				}}
 			/>
 			{message ? <p className='text-xs text-destructive'>{message}</p> : null}
-			{radius.data ? (
+			{site ? (
 				<p className='flex items-center gap-1 text-xs text-muted-foreground'>
-					<MapPin className='size-3' /> {t('projects.radiusRule', { radius: radius.data.radiusMeters })}
+					<MapPin className='size-3' /> {t('projects.radiusRule', { radius: site.radiusMeters })}
 				</p>
 			) : null}
 		</div>

@@ -7,7 +7,7 @@
  * 1. Self check-in writes a `self` row and is refused twice (409) or on a
  *    leave day.
  * 2. Check-out needs a check-in first.
- * 3. A task or leave request belonging to another employee is a 404, not a
+ * 3. A leave request belonging to another employee is a 404, not a
  *    silent write.
  * 4. The profile update touches the whitelisted fields only.
  */
@@ -48,7 +48,6 @@ function attendance(overrides: Partial<TAttendanceSelect> = {}): TAttendanceSele
 
 function service(options: {
 	day?: TAttendanceSelect | null;
-	task?: { id: string; employeeId: string } | null;
 	leave?: { id: string; employeeId: string; status: string } | null;
 } = {}) {
 	const writes: { inserted?: unknown; updated?: Record<string, unknown> } = {};
@@ -85,12 +84,8 @@ function service(options: {
 			listOvertime: async () => ({ meta: {}, data: [] }),
 			createOvertime: async () => ({}),
 		} as never,
-		{
-			findById: async () => options.task ?? null,
-			update: async () => ({ id: 'task-1', employeeId: employee.id, status: 'done', employee: null }),
-		} as never,
 		{ listBetween: async () => [] } as never,
-		{ findPrimary: async () => null, savePrimaryResidence: async () => ({}) } as never,
+		{ listByOwner: async () => [], upsertDefault: async () => null } as never,
 		{ listOrganizationsForUser: async () => [] } as never,
 	);
 	return { instance, writes, profileUpdates };
@@ -129,13 +124,6 @@ describe('EmployeePortalService attendance', () => {
 });
 
 describe('EmployeePortalService ownership', () => {
-	test("another employee's task is a 404", async () => {
-		const { instance } = service({ task: { id: 'task-1', employeeId: 'other' } });
-		await expect(instance.setTaskStatus(employee.id, employee.organizationId!, 'task-1', 'done')).rejects.toThrow(
-			HrNotFoundError,
-		);
-	});
-
 	test("another employee's leave is a 404", async () => {
 		const { instance } = service({ leave: { id: 'leave-1', employeeId: 'other', status: 'submitted' } });
 		await expect(instance.cancelLeave(employee.id, employee.organizationId!, 'user-1', 'leave-1')).rejects.toThrow(
@@ -167,12 +155,14 @@ describe('portal context for the menu (PK-10)', () => {
 			{} as never,
 			{} as never,
 			{} as never,
-			{} as never,
 			{ listOrganizationsForUser: async () => [] } as never,
+			// The project lookup keeps the active ones (all of them here).
+			{ activeProjectsOf: async (ids: string[]) => projects.filter((project) => ids.includes(project.id)) } as never,
+			// ADR-0035: the task module facade, by employee.
 			{
-				activeTaskProjects: async (userId: string) => {
-					asked.push(userId);
-					return projects;
+				activeTaskProjects: async (employeeId: string) => {
+					asked.push(employeeId);
+					return projects.map((project) => project.id);
 				},
 			} as never,
 		);
@@ -184,7 +174,7 @@ describe('portal context for the menu (PK-10)', () => {
 		const { instance, asked } = contextService({ employmentType: 'freelance', placement: 'field' } as never, [project]);
 		const context = await instance.context('user-ade', employee.id, 'org-1');
 		expect(context).toMatchObject({ placement: 'field', employmentType: 'freelance', activeTaskProjects: [project] });
-		expect(asked).toEqual(['user-ade']);
+		expect(asked).toEqual([employee.id]);
 	});
 
 	test('an office employee without a task', async () => {

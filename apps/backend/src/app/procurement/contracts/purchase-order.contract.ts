@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { quantityToMilli } from '@utils/money.util';
+import { catalogItemTypeSchema } from '@shared/catalog/catalog-item';
 import {
 	PO_VAT_MODES,
 	PURCHASE_CATEGORIES,
@@ -35,7 +36,8 @@ const quantity = z
 	}, 'Quantity must be above 0 with at most three decimals');
 
 export const purchaseOrderLineSchema = z.object({
-	productId: z.uuid().describe('Active item of the product master'),
+	itemType: catalogItemTypeSchema,
+	itemId: z.uuid().describe('Active catalog item of `itemType`'),
 	quantity: quantity.describe('Quantity above 0 with at most three decimals (number or string)'),
 	/** Defaults to the item's purchase price. */
 	unitPrice: z
@@ -106,15 +108,15 @@ export const purchaseOrderCloseSchema = z.object({
 	reason: z.string().trim().min(1).max(1000).describe('Why the rest of the order is no longer expected'),
 });
 
-/** FU6: `?productIds=a,b` - the items whose last purchase price the form needs (max 100). */
+/** FU6: `?itemIds=a,b` - the catalog items whose last purchase price the form needs (max 100). */
 export const lastPurchasePricesQuerySchema = z.object({
-	productIds: z
+	itemIds: z
 		.string()
 		.trim()
 		.min(1)
 		.transform((value) => [...new Set(value.split(',').map((id) => id.trim()).filter(Boolean))])
 		.pipe(z.array(z.uuid()).min(1).max(100))
-		.describe('Comma-separated item ids, 1 to 100 (duplicates are ignored)'),
+		.describe('Comma-separated catalog item ids, 1 to 100 (duplicates are ignored)'),
 });
 
 /** Server-side sort of the list endpoint (whitelisted columns, id tie-breaker). */

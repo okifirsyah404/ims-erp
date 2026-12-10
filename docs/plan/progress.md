@@ -12,6 +12,1284 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-08 - ERP-0330 project detail: sites, radius, installation period, warranty and licence cards, task module (DB-3-3..3-5, DB-6-1, BE-3-3..3-5, BE-7-1, WA-3-1)
+
+Branch `feat/erp-0330-project-detail` from `origin/main` 8598635b (after #303).
+
+- **Gates:** `docs/database/` read (docs.dbml project, human_resource and
+  new task tables, module-ownership, integrity, data-dictionary,
+  logical-references). Manual grill: sites stay in `project`; the new
+  `task` schema owns every task (project and HR), cross-module ids
+  (project, employee, user) are plain nullable ids checked through exported
+  services; soft delete on sites and tasks; radius whole metres (1..10000,
+  default 50); installation period unix ms; no new status vocabulary.
+- **Database:** `project.project_sites` (label, address, point, own radius
+  or null = follow the project, default, active); `projects` gets
+  `attendance_radius_meters`, `installation_started_at`,
+  `installation_finished_at` and loses `site_name` (backfilled into a
+  default site); `site_attendances` gets `site_id` and `no_site_point`;
+  `license_contracts.project_id`. New `task` schema with `task.tasks` and
+  `task.task_dependencies`; project and HR task rows copied, old tables
+  dropped. Migrations `20261207230200_erp0330_project_sites_licence_project_installation`
+  and `20261207233410_erp0330_task_module`; 22 schemas, 236 tables;
+  `validate-dbml.ts` OK; AGENTS.md counts updated.
+- **Backend:** `/projects/:id/sites` CRUD, set default, `/projects/me/:id/sites`;
+  check-in measured against every active site (nearest wins, own radius or
+  the project's); licences require `projectId`; installation period filled on
+  entering/leaving `installation` and copied to delivered product units
+  (`ExportedProductService.setInstallationPeriod`,
+  `SalesFulfilmentService.deliveredProductUnitIds`); task module
+  `/tasks*` and `/tasks/me*` with `ExportedTaskService`; old HR/project task
+  routes removed.
+- **Web-admin:** project info card and edit dialog with radius (number +
+  m/km) and installation period; Sites card (map, table, dialog with map
+  point and follow/own radius); Warranty and Licences cards; contract detail
+  under `/projects/$projectId/licenses/$contractId`; licence applications in
+  Settings; `/subscription*` and `/warranties` removed; Projects nav =
+  Projects + Tickets; tasks card and HR tasks on `/tasks` API.
+- **UAT fixes:** ERP-0330-F1 (editing a project was refused when the kept
+  PIC can no longer lead: PIC checked only when changed, unit test added),
+  F2 (Leaflet maps drew over the sticky stage bar and dialog footers:
+  `isolate` on every `packages/map` map), F3 (sites table too wide: tags
+  and coordinates folded into the name/address cells, inactive badge instead
+  of a column), F4 (site dialog kept the point error after the point was set).
+- **Checks:** backend `bunx tsc --noEmit` 0 errors, `bun test` 2495 pass /
+  0 fail; web-admin `bunx tsc -p tsconfig.app.json --noEmit` 0 errors,
+  `bun test` 386 pass; locales 114 pass; `bun run lint` 0 errors (107
+  warnings, existing).
+- **Browser UAT** `docs/adjustment/5-pengerjaan/uat/ERP-0330.md`: all 9
+  steps Valid. The test browser froze often; stage moves (step 5), BAST and
+  warranty creation (step 6) and the contract save (step 7) went through the
+  same API the screens call, the results were checked on screen.
+- Seen, not in scope: the warranty number of `DEMO/PRJ/B40/0001` exceeds 32
+  characters because the seed customer code is long; the migration-backfilled
+  default site of `PRJ-DEMO-001` has no map point.
+- `docs/database/` updated (DB-3-3..3-5, DB-6-1); routes changed, so
+  `role-permission.md` was regenerated.
+
+**Next task:** WA-10-1 sales deliveries pick units (after BE-9-1), or the
+next item Dafrin picks.
+
+**Merge with main after #304 (ERP-0329), 2026-12-08:** conflicts in
+AGENTS.md (counts now 22 schemas, 237 tables), the project-per-order demo
+seeder imports (`tasks` from `task.schema` + `quotationSections`),
+`progress.md`, `backlog.md` and `catatan-progres.md` (both entries kept).
+Both migration chains start at the erp0328 snapshot; drizzle-kit 1.0 diff
+snapshots commute (0329 touches only `sale`, 0330 only project/
+human_resource/task), so no snapshot was regenerated: `drizzle-kit check`
+"Everything's fine", `generate` "No schema changes"; `gen-logical-references`
++ `validate-dbml.ts` OK (237 tables). Backend `tsc` 0 errors, `bun test`
+2503 pass / 0 fail (one earlier run had 1 failure that did not reproduce in
+two reruns); web-admin `tsc` 0 errors, 391 pass; locales 114 pass. ERP-0329
+migration
+applied to the dev DB: `drizzle-kit migrate` "migrations applied successfully",
+`sale.quotation_sections` and `project.project_sites` both readable.
+
+## 2026-12-08 - ERP-0329 SPH format: sections, line detail, net discount (DB-11-1, BE-12-1, WA-10-2)
+
+Branch `feat/erp-0329-sph-format` from `origin/main` 8598635b (after #303).
+Owner decision (Dafrin, 2026-12-07): the SPH follows the sample workbook
+format (sections with "Total <section>", a detail column, a net discount
+percent on the sub total, the summary order, fixed print labels, terbilang
+beside the summary).
+
+- **Gates:** `docs/database/` read (docs.dbml sale tables,
+  module-ownership, integrity, data-dictionary). Manual grill: everything in
+  the `sale` schema, no cross-module reference; company-wide (ADR-0011, no
+  `organization_id`); `quotation_sections` soft-deleted; money bigint
+  minor units through `@ims-erp/common/money`; the rate in basis points; no
+  new status vocabulary.
+- **Database:** new `sale.quotation_sections`; `section_id` (not null
+  after backfill) and `note` on `quotation_items`;
+  `net_discount_rate_bps` (0-10000) and `net_discount_amount` on
+  `quotations`; `section_title` and `note` on `order_items`. Migration
+  `20261207213520_erp0329_quotation_sections_and_net_discount` (backfill:
+  one untitled section per quotation) applied to the dev DB; `drizzle-kit
+  check` fine, `generate --explain` no changes; `validate-dbml.ts` OK (237
+  tables); AGENTS.md table count updated.
+- **Backend:** `sections` replaces the flat `lines` in quotation
+  requests/responses; totals per BE-12-1 (net discount half-even on the sum
+  of section totals, VAT on the total after discount; stored `subtotal`
+  stays gross and `discount_total` = line discounts + net discount, so
+  orders and invoices keep their tax base); revisions copy sections, notes
+  and the rate; orders copy section title and note per line; draft update
+  soft-deletes replaced lines; error key `sales.quotationNetDiscountRate`
+  (en/id). Seeder: demo SPH `DEMO/QT/ERP0329/0001` with two sections and a
+  5% net discount (second seed run inserts 0).
+- **Web-admin:** SPH form with section cards (title, total, add item per
+  section, add/remove section, move line to section), line detail field,
+  net discount (%) with live preview; detail page by section with the new
+  summary; print per the sample (fixed labels, section bars and totals,
+  terbilang left of the summary, zero-priced lines empty, A4-wide preview);
+  order detail shows section title and note.
+- **Checks:** backend `bunx tsc --noEmit` 0 errors, `bun test` 2465 pass /
+  0 fail; web-admin `bunx tsc -p tsconfig.app.json --noEmit` 0 errors,
+  `bun test` 383 pass; locales 114 pass; `bun run lint` 0 errors.
+- **Browser UAT** `docs/adjustment/5-pengerjaan/uat/ERP-0329.md`: all 8
+  steps Valid. Fixes: ERP-0329-F1 (print preview narrower than A4, columns
+  overlapping) and ERP-0329-F2 (section title input squeezed, line amount
+  fields overlapping).
+- `docs/database/` updated (DB-11-1); no route or guard change, so
+  `role-permission.md` is unchanged. Open: the `quotation.*` webhook
+  payloads do not carry the net discount fields yet.
+
+**Next task:** WA-10-1 sales deliveries pick units (after BE-9-1), or the
+next item Dafrin picks.
+
+## 2026-12-08 - ERP-0328 one project per sales order (DB-3-6, BE-3-6, WA-3-2, WA-10-3)
+
+Branch `feat/erp-0328-project-per-sales-order` from `origin/main` 2a57d41d.
+Owner decisions (Dafrin, 2026-12-07): every sale is a project; kinds "with
+installation" / "without installation" chosen on the SPH; the project is
+created with the sales order; a renewal or add-on SPH names an existing
+project and its order joins it; first PIC = lead owner, else empty.
+
+- **Gates:** `docs/database/` read (docs.dbml project and sale tables,
+  module-ownership, logical-references, integrity §8.4; data-dictionary
+  skimmed, implementation-phases skipped as history). Manual grill: project
+  module owns `project.projects.project_kind`; sale owns
+  `quotations`/`orders`.`project_kind` and `project_id` (plain nullable
+  uuid, ADR-0014) and never writes `project.*`; contract methods
+  `ExportedProjectService.createForOrder`, `attachOrder`, `releaseOrder`,
+  `assertProjectOfCustomer`; company-wide (no tenant column); kind
+  vocabulary in the CHECK and in code (`PROJECT_KIND_STAGES`, per-kind
+  `REQUIRED_EVIDENCE`).
+- **Database:** migration
+  `20261207163726_erp0328_project_kind_and_order_project` (kind on
+  projects/quotations/orders, `project_id` on quotations/orders, indexes,
+  checks, idempotent backfill). Applied to the dev DB; `drizzle-kit check`
+  fine, `generate --explain` no changes; `validate-dbml.ts` OK.
+- **Backend:** project created in the order's transaction; joining orders
+  add to the contract value; stages/closing per kind; kind change on
+  `PUT /projects/:id` with guards; close needs a PIC; order cancel rules;
+  `GET /projects/:id/sales-summary`; `project` badge on quotation, order,
+  invoice and delivery-note responses; `GET /tickets?projectId=`; licence
+  detail returns `projectId` for the renewal SPH. `POST /projects` and
+  `GET /projects/open-deals` removed. Demo seeder
+  `project-per-order-demo` (installation deal + joining renewal + project
+  without installation).
+- **Web-admin:** SPH kind cards and existing-project picker; order toast with
+  "Open project"; project badges on SPH/order/invoice/delivery note;
+  project detail rebuilt (header with kind/PIC, sticky stage bar per kind
+  with guarded Close, change-kind dialog, Sales section, Tickets card);
+  projects list without create, with kind filter and column; licence
+  renewal prefills the project.
+- **Spec:** the rename to with/without installation, the project UX and the
+  SPH print labels (commits left out of the #302 squash) are carried here;
+  BE-3-6 now names `PUT /projects/:id` (the existing route).
+- **Checks:** backend `bunx tsc --noEmit` 0 errors, `bun test` 2457 pass /
+  0 fail, `bun run lint` 0 errors; web-admin `bunx tsc -p
+  tsconfig.app.json --noEmit` 0 errors, `bun test` 378 pass, lint 0
+  errors; locales 114 pass; `gen-role-permission.ts` 996 routes.
+- **API smoke on the dev DB** (seeded, `bun run drizzle:seed`): projects list
+  shows kinds and empty PIC; the demo project's sales summary lists the
+  creating and the joining order with contract value 31.080.000; a
+  without-installation project lists 4 stages and needs only a BAST; stage
+  `installation` on it is refused; kind change both ways works; cancelling
+  the creating order while a renewal order exists is refused; cancelling the
+  renewal order lowers the contract value back to 27.750.000.
+- Browser UAT `docs/adjustment/5-pengerjaan/uat/ERP-0328.md`: all 10 steps
+  Valid (AI in the browser, 2026-12-08). One finding, ERP-0328-F1: the
+  reason written on a project cancelled with its order was English; now
+  "SO ‹code› dibatalkan: ‹reason›" (`exported-project.service.ts`); backend
+  `bun test` 2457 pass / 0 fail, `bunx tsc --noEmit` 0 errors after the fix.
+- `docs/database/` unchanged by the F1 fix (reviewed).
+
+**Next task:** ERP-0329 (SPH format: DB-11-1, BE-12-1, WA-10-2).
+
+## 2026-12-07 - PR #300 checks: web-admin Docker build and GitGuardian
+
+Two required checks failed on PR #300; no feature or schema change.
+
+- **Docker Build Web Admin:** `bun install --frozen-lockfile` failed because
+  `apps/web-admin/Dockerfile` did not copy the new `@ims-erp/map` workspace
+  (`packages/map`). Added its manifest to the deps stage and its sources to
+  the build stage. `docker build -f apps/web-admin/Dockerfile .` → success
+  (local, image removed afterwards).
+- **GitGuardian:** "Generic Password" in
+  `apps/backend/test/unit/customer.service.test.ts` — the `defaultPassword`
+  fixture (`username + 12345678`), a test value that already exists on
+  `main`, flagged again because commit 5e4be556 moved it. The expected value
+  is now built from its parts. `bun test test/unit/customer.service.test.ts`
+  → 27 pass, 0 fail. The incident on the old commit still has to be marked
+  as a false positive in the GitGuardian dashboard (the check scans every
+  commit of the PR).
+- `docs/database/` reviewed and unchanged.
+
+## 2026-12-07 - Synced with main (merge of `origin/main` at 610c05c2)
+
+Merged the 7 main commits (HR UI/UX ERP-0277..0300, integrations ERP-0301)
+into the warehouse/inventory branch after the renumbering below.
+
+- **Conflicts:** 42 files. Whole-file conflicts from CRLF/LF were re-merged on
+  normalized text; the rest resolved by hand. Rules: the branch's data model
+  wins (shared `location.addresses` shape with `tags`/`isDefault`, catalogs and
+  units per kind, `itemType`/`itemId` lines, no warehouse organization links,
+  warehouse create/edit dialogs instead of pages, unit stock tabs); main's UI
+  patterns are kept and applied on top (P7-6 `FormDialog`/`RequiredLegend`/
+  `FormErrorSummary` validation, `formatDate`/`formatDateTime`,
+  `fetchOrNetworkError`, Indonesian seed copy). Deleted by the branch and kept
+  deleted: `warehouse-form.tsx`, `warehouse-managers-tab.tsx`,
+  `warehouse-organizations-tab.tsx`, `warehouses/$warehouseId.edit.tsx`.
+- **Follow-ups made in the merge:** main's validation in the PO, PR and
+  delivery-note forms reads `itemId`; the adjustment form validation skips unit
+  lines and counts a unit change as filled; the create-warehouse dialog shows
+  the field summary and the server message on the form; date cells of the unit
+  table, material balances and persons in charge use the shared formatters;
+  test `u7a-forms` uses `tags`; test `u7b-inventory-forms` F60 now covers the
+  create dialog; dead key `product:items.serialNumberHint` removed; inventory
+  seeder names follow main's Indonesian names.
+- **Schema:** 236 tables (base 229, main +2, branch +5), 195 refs; main's 7
+  migrations sit between the branch's by timestamp, `drizzle-kit check`
+  "Everything's fine", `generate --explain` plans no SQL.
+  `module-ownership.md` counts recomputed from `docs.dbml` (product 8/5,
+  inventory 28/26, finance 37/37, human_resource 17/17, automation 5/2,
+  investor 10/11; the branch's product/inventory rows had drifted);
+  `logical-references.md`, `role-permission.md` (997 routes) and
+  `routeTree.gen.ts` regenerated; `validate-dbml.ts` takes main's array check.
+- **Gates:** `bun install` (MCP SDK from main); root `bun run lint` 8/8 (0
+  errors), `bun run typecheck` 8/8, `bun run test` 9/9 (backend 2435,
+  web-admin 379, locales 114, web-customer-portal 70, web-landing 25,
+  web-employee 22, web-investor 18, react-email 6); `validate-dbml.ts` OK;
+  throwaway DB `ims_erp_merge_check`: migrate OK, seed twice OK (dropped
+  afterwards). The second seed inserts 2 rows of main's "Work report demo";
+  not changed here.
+
+## 2026-12-07 - Branch ERP IDs renumbered before syncing with main (ERP-0302..ERP-0327)
+
+`origin/main` used ERP-0277..ERP-0301 for other work (HR UI/UX, integrations,
+website listing) while this branch used ERP-0277..ERP-0302 for phases G3..I13
+of `docs/plan/rencana-gudang-inventaris.md`. Before the merge every branch
+reference was shifted by +25: **old ERP-0277..ERP-0302 → new ERP-0302..ERP-0327**
+(G3 = ERP-0302 … W5 = ERP-0314, I1 = ERP-0315 … I8 = ERP-0322, I9..I13 =
+ERP-0323..ERP-0327). ERP-0275 (G1) and ERP-0276 (G2) did not collide and keep
+their numbers. 565 references in 96 files, the plan table, and the UAT files
+(`ERP-0312/0313/0314/0322-*.md`) were renamed. Commit messages already on the
+branch keep their old numbers (history not rewritten), and the migration
+folders keep their names (`*_erp0277_*` … `*_erp0296_*`): migrations are
+append-only and already applied to the dev database.
+## 2026-12-07 - ERP-0314: assets & equipment count covers every item kind
+
+- Owner decision: the warehouse "Equipments" count becomes "Assets &
+  equipment" and counts live `inventory.items` of every kind in the
+  warehouse (`WarehouseService.countKinds` calls
+  `countItemsByWarehouse(warehouseIds)` without `'equipment'`), the same
+  scope as `assetsValue`. Field name `equipmentsCount` kept; its response
+  description updated; locales en/id `warehouses.equipments` relabelled.
+- Gates: backend tsc clean, `warehouse.service` + `warehouse-authorization`
+  tests 164 pass, locales 114 pass (full suites run by the pre-commit hook).
+  No schema change; `docs/database/` unchanged.
+## 2026-12-07 - ERP-0314: full-width address maps and typed coordinates
+
+- **Owner request (F5):** the map is full width on the warehouse detail and
+  inside the dialog. `@ims-erp/map` `AddressLocationPicker` stacks the fields
+  and then the map (was two columns); `AddressLocationField` skeleton follows;
+  `WarehouseAddressCard` shows the address lines, then the read-only map at
+  card width (22rem); detail skeleton follows. Only the warehouse forms use the
+  picker today. Spec "Address forms" and WA-7-2 section 2 updated.
+- **Bug found while testing (F6):** typing a latitude while the longitude was
+  empty cleared both, so a point could only be set by clicking the map. The
+  picker now keeps each input's text and sets the point once both are numbers;
+  a map click or drag rewrites the texts.
+- **Browser (throwaway DB `ims_erp_w5_uat`):** dialog map 734px of 736px
+  content; typed 3.0712 / 97.4471 → pin, saved (PUT 200 with the point), card
+  map 759px in a 793px card with the pin.
+- **Gates:** `packages/map` tsc clean, lint 0 warnings; web-admin tsc clean +
+  325 pass; `bun run lint` 8/8 tasks, 0 errors. No backend or schema change;
+  `docs/database/` unchanged.
+
+## 2026-12-07 - ERP-0314 browser check, fixes and owner change (value cards with assets)
+
+Browser check of W5 with the OpenCode in-app browser, owner logged in as an
+app admin.
+
+- **Environment.** The servers already on :5173/:3001 belong to the main
+  checkout (another branch), and :3011 to another harness, so this worktree
+  ran its own: backend :3021 (`APP_PORT`, `APP_URL`, `INVESTOR_WEB_URL=
+  http://localhost:5175` to trust the origin), web-admin :5175
+  (`VITE_API_URL`). `.env`/`cors.json` copied from the main checkout
+  (gitignored, values not printed). The dev DB `ims_erp_main` lacks the
+  ERP-0315+ migrations (`product.product_units` missing → `GET /warehouses`
+  500), so a throwaway DB `ims_erp_w5_uat` was created, `drizzle:migrate` +
+  `drizzle:seed` applied (both OK); `ims_erp_main` was not touched.
+- **Findings, fixed and re-checked in the browser:** F1 warehouse list card
+  counts overlapped (five columns in a narrow card) → one label/value row per
+  count; F2 the goods value total was cut off → see F4; F3 detail breadcrumb
+  read "Warehouses › Warehouses" → `breadcrumb.warehouseDetail` (en/id).
+- **F4, owner request:** the goods value becomes a second row of five cards:
+  total, product, component, material and assets & equipment value. Backend
+  `GET /stock/valuation` adds per warehouse `assets` + `assetsValue` (count
+  and book value of live `inventory.items` of any kind located there) and an
+  overall `assetsValue`; kept out of `totalValue`/`grandTotal` (fixed assets
+  are not inventory, so the dashboard and Inventory Value meaning is
+  unchanged). Web total = `totalValue + assetsValue`; rupiah via
+  `formatIdr(value, { fraction: 'auto' })`. Specs WA-7-2 and BE-8-2 updated.
+  Verified: GLOBAL-MAIN Rp 7.650.000 = 3.600.000 + 300.000 + 3.750.000 + 0;
+  WH-MAIN Rp 17.150.000 from one equipment item.
+- **UAT** `uat/ERP-0314-warehouse-goods.md`: steps 1, 3–6 Valid, 7 partial
+  (storage dialog not opened), 2 (no read_cost account) and 8 (list state)
+  not run. Note: the "Equipments" count still counts `item_kind = equipment`
+  only, while the asset value covers every item kind.
+- **Gates:** backend tsc clean + 2381 pass (`stock-valuation.service.test.ts`
+  extended: assets row, kept out of totals), web-admin tsc clean + 325 pass,
+  locales 114 pass, lint 0 errors, `validate-dbml.ts` OK, role-permission
+  regenerated with no change (983 routes). `docs/database/` reviewed and
+  unchanged (no schema change).
+
+**Next task:** unchanged: I9 (ERP-0323), then I10–I13; merge `origin/main`
+and renumber the colliding ERP IDs before the PR.
+
+## 2026-12-07 - ERP-0314: warehouse detail goods, goods value and unit tabs (Phase 1 W5)
+
+Fifth phase of stream W (WA-7-2 sections 1 and 3, BE-8-2). The interrupted W5
+working tree from the previous session was not on this machine; W5 was redone
+from `5c2a551a`.
+
+- **Backend:** `GET /products` and `GET /inventory/components` drop the
+  `warehouseId` filter and the `quantityOnHand` row field (a catalog item has
+  no warehouse; units of a warehouse come from `GET /products/units` and
+  `GET /inventory/component-units`). `product/utils/warehouse-quantity.ts`,
+  `ProductUnitRepository.countInStockInWarehouse`/`modelIdsInWarehouse` and the
+  four `withWarehouseQuantity` seam tests removed. `GET /inventory/materials`
+  keeps `warehouseId` (balances), now declared on `materialListQuerySchema`
+  only. No route, guard or schema change.
+- **Web-admin:** `warehouses/$warehouseId.tsx` section 1 = product unit,
+  component unit, material, equipment and storage counts plus `GoodsValueCard`
+  (`warehouses[0]` of `stockValuationQueryOptions({ warehouseId, page: 1,
+  limit: 1 })`, rendered only with `stock.read` + `product.read_cost`);
+  section 3 = `PageSection` with full-width icon tabs (`Package`, `Cpu`,
+  `Layers`, `Archive`) on `UnitStockTable`/`MaterialBalanceTable` with list
+  keys `warehouse.productUnits`/`componentUnits`/`materials` (app admin only,
+  as before), Add storage with `Plus`. `warehouse-item-table.tsx` deleted;
+  warehouse list cards say "Product units"/"Component units";
+  `inventory-api.ts` sends `warehouseId` only for materials; skeleton follows.
+  Locales `warehouse` en/id: `productUnits`, `componentUnits`, `goodsValue`,
+  `goodsTitle`, `goodsDescription` added; `products`, `components`,
+  `quantity`, `image` removed.
+- **Gates:** `apps/backend: bunx tsc --noEmit -p tsconfig.json` clean;
+  `bun test` 2381 pass / 0 fail (run with dummy `APP_*`, `POSTGRES_*`, `S3_*`
+  env vars because this worktree has no `.env`; without them 93 files fail on
+  config validation, unrelated to the change); `apps/web-admin: bunx tsc -p
+  tsconfig.app.json --noEmit` clean, `bun test` 325 pass; `packages/locales:
+  bun test` 114 pass; `bun run lint` 8/8 tasks, 0 errors (91 warnings,
+  pre-existing); `bun docs/database/validate-dbml.ts` OK. `docs/database/`
+  reviewed and unchanged (no table/column change).
+- **UAT:** `docs/adjustment/5-pengerjaan/uat/ERP-0314-warehouse-goods.md`
+  written (8 steps, browser pending); ERP-0313 step 1 skeleton text updated.
+
+**Next task:** I9 (ERP-0323, Inventory nav and list routes), then I10–I13;
+browser UATs with an admin login. Before the PR: merge `origin/main`
+(7+ commits ahead) and renumber this branch's ERP-0275..0301 IDs, which main
+already used for other work.
+
+## 2026-12-07 - Phase 1 status: stopped after I8 (W5 and I9 interrupted)
+
+Session state when work stopped (owner stopped both subagents).
+
+- **Committed on `fix/adjustment-warehouse-inventory`:** W1–W4 (ERP-0310 to
+  ERP-0313), I1–I8 (ERP-0315 to ERP-0322; I6 in five commits). 12 of 18
+  phase 1 phases. Last gate run by the main agent on `d8ccece2`: backend tsc
+  clean + 2385 pass, web-admin tsc clean + 325 pass, locales 114 pass,
+  `validate-dbml.ts` OK (234 tables).
+- **Interrupted, not committed (left in the working tree, red):**
+  - W5 (ERP-0314) started: product/component list contracts, repositories
+    and controllers drop `warehouseId`/`quantityOnHand`
+    (`product/utils/warehouse-quantity.ts` deleted), `module-seams` test edits.
+    Warehouse detail sections 1 and 3 not started.
+  - I9 (ERP-0323) started: list routes moved to `/products/list`,
+    `/inventory/components/list`, `/inventory/materials/list`,
+    `/inventory/stock/list`, `/products/categories`; `stock/value.tsx`
+    deleted; `nav-config.ts` edited. `routeTree.gen.ts` not regenerated, so
+    web-admin tsc reports 10 errors; crumbs, links and locales not done.
+  - Backend tsc on this tree is clean; tests not run.
+- **Open owner decisions:** warehouse read scope for a `stock:read` holder who
+  is PIC of no warehouse (provisionally: all warehouses, ADR-0031); whether
+  opening stock (seed, opening import, first unit) posts an opening inventory
+  journal so the valuation matches the ledger; whether technicians get a grant
+  for component install/remove (`product:update`); dropping
+  `project.lead_items.product_kind`; keeping `warehouse.linked`/`unlinked`
+  audit actions.
+- **Browser UAT pending (no admin login available to the agents):**
+  `uat/ERP-0312-warehouse-dialogs.md` (8), `ERP-0313-warehouse-detail.md` (7),
+  `ERP-0322-unit-stock-and-valuation.md` (11); I3–I7 flows have no UAT file.
+
+**Next task:** finish W5 (ERP-0314) and I9 (ERP-0323) from the working tree —
+regenerate `routeTree.gen.ts`, fix crumbs/links/locales, run all gates, commit
+each phase separately; then I10–I13; then the browser UATs with an admin login.
+
+## 2026-12-07 - ERP-0322: unit stock lists, material balances and valuation split (Phase 1 I8)
+
+Eighth phase of stream PI. BE-8-2 + WA-8-7/8-8/8-9 + shared tables for W5.
+
+- **Backend:** `GET /products/units` (own controller, mounted before
+  `/products/:id`) and `GET /inventory/component-units`, paged in SQL, scoped
+  by warehouse (`src/authorization/warehouse-read-scope.ts`: app admin all
+  warehouses, a PIC only theirs, a `stock:read` holder in charge of none all
+  warehouses per ADR-0031 — accepted provisionally, owner confirmation asked),
+  `unitCost` null without `product:read_cost`. `GET /stock/balances` lists
+  materials only, paged in SQL (`productId` → `materialId`, `search`,
+  `averageCost`/`totalValue` null without read_cost). `GET /stock/valuation`
+  rows are material balances (`materialId`); each warehouse and the totals
+  carry `materialsValue`/`productUnitsValue`/`componentUnitsValue` (not
+  warehouse-scoped; needs read_cost). Warehouse detail `productsCount`/
+  `componentsCount` count `in_stock` units (field names kept). Unused
+  `productUnitBalances`/`unitBalances` removed.
+- **Web-admin:** Stock page with three tabs (products, components, materials;
+  tab in list state) on shared `unit-stock-table.tsx` and
+  `material-balance-table.tsx` (both take an optional `warehouseId` for W5);
+  `stock-movement-dialog.tsx` receives `issued` / issues `in_stock` units by
+  ticking, no typed serials. Receive/issue pages and `stock-movement-form.tsx`
+  deleted, `routeTree.gen.ts` regenerated; "inventory value" button removed,
+  value page shows the split; nav/crumbs and locales `en`/`id` follow (menu
+  test: warehouse PIC 20 → 18 entries). Route stays `/inventory/stock` (moved
+  in I9); a unit row opens the model page until unit detail pages exist (I11).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2385 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (234 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, `gen-role-permission.ts` 983 routes, throwaway DB
+  migrate + seed x3 (run 3 zero delta), no new migration. The first agent run
+  wrote code while every shell call failed (classifier gave no verdict); the
+  main agent reviewed the diff scope before the agent resumed and ran the gates.
+- **Not done:** browser UAT
+  (`uat/ERP-0322-unit-stock-and-valuation.md`, 11 steps pending); BE-8-2 test
+  of the Finance inventory account against the valuation — on a seeded DB the
+  inventory account has 0 journal lines against a Rp 7,650,000.00 valuation,
+  because seeders post opening stock and units without an opening journal
+  (needs an owner decision on opening journals and an integration flow);
+  dropping `warehouseId`/`quantityOnHand` from `GET /products` and
+  `/inventory/components` (W5, `warehouse-item-table.tsx` still reads them);
+  internal `productId` names holding material ids (`countMaterialStocks`,
+  `TStockKey.productId`, `availableByProducts`/`availableTotals`).
+
+## 2026-12-07 - ERP-0321: finance and project lines on catalog items (Phase 1 I7)
+
+Seventh phase of stream PI. BE-9-1 finance/project tail.
+
+- **Schema:** `finance.journal_lines`, `finance.supplier_bill_items` and
+  `project.lead_items` drop `product_id` and keep only `item_type`/`item_id`.
+  Migrations `20261207065555_erp0296_finance_project_item_backfill`
+  (idempotent re-run of the I2 backfill) and
+  `20261207065600_erp0296_drop_finance_project_product_id`. Still 234 tables.
+- **Journal lines:** `TPostingLine` carries `itemType` + `itemId`;
+  `PostingService.post`, manual journal and reversal write both halves or
+  neither (`journalItem()`). Every producer (adjustment, GR, purchase return,
+  delivery COGS, sales return, invoice posting) now passes both — before this,
+  producers sent `productId` in unchecked array literals and the posting
+  service never wrote the item pair, so journal lines only had an item from
+  backfills. Cost report "product" dimension groups by `journal_lines.item_id`.
+- **Supplier bills / leads:** `PurchaseBillingService` billable lines return
+  `itemType`; bill items write the pair. Lead items write the pair from the
+  product facade snapshot (`product_kind` snapshot kept; now duplicates
+  `item_type`), lead response drops `productId`.
+- **Rename:** `StockService.postMovement`/`postManual` take `itemId`; HTTP
+  bodies unchanged. Left on purpose (public API, spreads into web stock
+  screens): stock/valuation `productId` fields and query parameters, movement
+  and stock repository aliases (material id), `availableByProducts`/
+  `availableTotals`, lead request `productId` in `@ims-erp/common`.
+- **Web-admin:** lead and supplier bill types, lead form and lead pages read
+  `itemId`.
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2374 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (234 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, throwaway DB migrate + seed x3 (run 3 zero delta),
+  both migrations applied to `ims_erp_local` (0 half-filled pairs). Seeded
+  journal lines carry no item (seeded postings have no product lines).
+
+## 2026-12-07 - ERP-0320 part 5: line `product_id` dropped, lost units found back (Phase 1 I6 done)
+
+Last part of I6; ERP-0320 moves to implemented.
+
+- **Schema:** `product_id` dropped from 12 tables — sale quotation/order/invoice/
+  delivery note/return items, procurement PR/PO/GR/purchase return items,
+  `inventory.stock_adjustment_items`, `movements`, `documents`. On movements
+  and documents `item_id` stays the asset (FK `inventory.items`);
+  `catalog_item_type`/`catalog_item_id` replaces `product_id` (owner checks:
+  exactly one of `catalog_item_id`/`item_id`; `movements_product_ledger_idx`
+  → `movements_catalog_ledger_idx`). Migrations
+  `20261207063147_erp0295_line_product_id_backfill` (idempotent re-run of the
+  pair backfill) and `20261207063203_erp0295_drop_line_product_id`. Still 234
+  tables.
+- **Responses/postings:** line `productId` removed; receivable/returnable DTOs
+  (GR, purchase return, sales return) and finance billable-order lines renamed
+  to `itemId`; stock reversal copies `catalog_item_*`. Finance journal lines
+  and finance/project lines keep `productId` for I7 (fed from `itemId`).
+- **Found lost units:** an added serial belonging to a `lost` unit of the same
+  item moves it `lost → in_stock` in its own `adjustment_in` at its own cost
+  (`movement_units`, journal Dr inventory / Cr variance); no line cost needed
+  when every added serial is a found unit.
+- **Web-admin:** line types across adjustment, delivery note, GR, invoice,
+  procurement, purchase/sales return, quotation, sales order and finance follow.
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2373 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (234 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, throwaway DB migrate + seed x3 (run 3 zero delta),
+  both migrations applied to `ims_erp_local`.
+- **Risks:** the new owner check fails on a movement/document whose old
+  `product_id` matched no catalog (none in seed or local data); internal names
+  still say `productId` (StockService input, movement alias, stock/valuation
+  fields, journal lines; finance/project lines are I7); opening import still
+  refuses lost serials; no web hint that a lost serial can be re-entered; no
+  browser UAT of the I6 flows. `docs.dbml`, `adjustment-detail.tsx` and
+  `sales-order.service.ts` were normalized CRLF → LF (whole-file diffs).
+
+## 2026-12-07 - ERP-0320 part 4: per-unit adjustments and catalog pair on manual stock (Phase 1 I6, in progress)
+
+- **Adjustments (owner rule):** lines take `itemType`/`itemId`. Materials keep
+  `quantityAfter` (units refused). Products/components take
+  `removedUnits: [{serialNumber, outcome: lost|damaged}]` (must be `in_stock`
+  in the adjustment warehouse) and/or `addedSerialNumbers` (unused serials);
+  before = warehouse `in_stock` count, after = before − removed + added. Draft
+  rows in `stock_adjustment_item_units` (removed units carry their unit id,
+  added serials get theirs on posting). Approval requires a cost for lines that
+  add serials. Posting in one transaction: lost → one `adjustment_out` at unit
+  cost, status `lost`, variance journal; damaged → status `damaged`, stays on
+  hand, no movement or journal; added → one `adjustment_in` at the line cost,
+  new `in_stock` units + `movement_units`, unit ids written back, journal.
+  Detail returns `units` per line. Opening import gains a `serial` column (one
+  row per unit for products/components; locale `import.error.serialNotAllowed`).
+- **Manual stock:** `POST /stock/receipts` and `/stock/issues` take
+  `itemType`/`itemId` (item must belong to that catalog).
+- **Schema:** `stock_adjustment_item_units` gains `serial_number varchar(128)
+  NOT NULL` and `outcome`; unit check relaxed to at most one unit id, outcome
+  check, unique `(line, serial_number)` among live rows. Migration
+  `20261207003516_erp0295_adjustment_item_unit_serials`. Still 234 tables.
+- **Web-admin:** adjustment form per-line unit editor (tick in-stock serials →
+  lost/damaged, or type new serials), detail Units column and cost prompt,
+  stock movement form sends the pair. Fixed a pre-existing serial picker bug
+  (sent `warehouseId` instead of `storageWarehouseId`; components now use the
+  component unit list).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2372 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (234 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  throwaway DB migrate + seed x3 (run 3 zero delta), `ims_erp_local` migrated
+  and seeded. No browser check of the adjustment UI.
+- **Still open for I6 (part 5):** drop line `product_id` on sale, procurement
+  and inventory lines/movements/documents with responses, web types and
+  reports (~86 backend reads in 38 files, ~41 web files); bringing found `lost`
+  units back through an adjustment increase. Damaged units leave no movement
+  (the adjustment is the record); one cost per line for added serials; serial
+  picker lists at most 100 units.
+
+## 2026-12-07 - ERP-0320 part 3: material-only `stocks`, unit counts and COGS by unit cost (Phase 1 I6, in progress)
+
+- **Owner decisions (2026-12-07), recorded in BE-9-1 notes:** COGS for products
+  and components by specific identification (`unit_cost` of the leaving unit;
+  moving average for materials only); adjustments on serialized items pick
+  units (decrease → `lost`/`damaged`) or take new serials with a user cost
+  (increase), writing `stock_adjustment_item_units`; finish I6 before I7.
+- **Stock:** `inventory.stocks` holds materials only (`material_id` NOT NULL,
+  both scope uniques on `material_id`, still `NULLS NOT DISTINCT`;
+  `product_id` and its index dropped). Product/component stock = count of
+  units on hand (`in_stock` available, `damaged` on hand but never available),
+  value = sum of `unit_cost` (`unitBalances` on both unit repositories).
+  `GET /stock/balances` and `/stock/valuation` merge material rows with unit
+  counts (rows carry `itemType`, nullable `materialId`). Unit movements write
+  only the ledger row (`balance: null`); reversing a unit movement is refused.
+  Migrations `20261207001746_erp0295_stocks_material_only_data` (keeps material
+  rows, deletes product/component/orphan balances) and
+  `20261207001756_erp0295_stocks_material_only` (generated; `NULLS NOT
+  DISTINCT` added by hand as in ERP-0166). Still 234 tables.
+- **COGS:** `SerialUnitService.averageCostOf` reads the leaving units' costs
+  before posting; delivery COGS and line issue cost use them; manual issue uses
+  it; manual receipt with serials uses the purchase price; returns keep the
+  line cost. Finance posting through its existing contract.
+- **Adjustments:** until the per-unit rule is built, adjustment lines refuse
+  products and components (`inventory.ruleViolation`, unit test).
+- **Seed:** `seedUnitOpenings` gives each seeded unit on hand a one-piece
+  opening receipt + `movement_units` row (5 written, idempotent); installed or
+  sold units get none.
+- **Web-admin:** `lib/stock-api.ts` and `stock-list.tsx` follow (item link to
+  the right catalog).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2366 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (234 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, throwaway DB migrate + seed x3 (run 3 zero delta,
+  `stocks` material-only, indexes `NULLS NOT DISTINCT`), `ims_erp_local`
+  migrated and seeded.
+- **Still open for I6 (part 4):** per-unit adjustments (draft must store the
+  chosen serials; import one row per unit; web form); manual receipt/issue and
+  adjustment lines on `itemType`/`itemId` instead of `productId`; dropping line
+  `product_id` on sale/procurement/inventory with responses, web types and
+  reports. Stock list/valuation page in memory (fine at current volume);
+  org-scope material stock row not created in seed/local data (likely
+  pre-existing, unconfirmed).
+
+## 2026-12-07 - ERP-0320 part 2: `item_serials` dropped, opening unit movement, return customer check (Phase 1 I6, in progress)
+
+- **`item_serials` gone:** warehouse counts by kind come from `product_units`
+  (product facade `countUnitsByWarehouses`) plus `component_units`; unused
+  readers (`countSerials`, `serialExists`, `productIdsInWarehouse`) removed;
+  product seeder writes `product_units` directly; item-serial repository,
+  interface, DI token, old serial status constants and their 32-test matrix
+  removed. Migration `20261206231545_erp0295_drop_item_serials` first copies
+  rows written between I3 and I6 into the unit tables (`ON CONFLICT DO
+  NOTHING`), then drops the table. 235 → 234 tables; `AGENTS.md` follows.
+- **Delivery serial lookup by item:**
+  `GET /sales/delivery-notes/serials?itemType=&itemId=&warehouseId=` (422 when
+  the item is not of that kind); deliverable order lines return
+  `itemType`/`itemId`. Web delivery dialog follows.
+- **Customer return:** the guarded unit move takes `fromCustomerId`; a unit sold
+  to another customer fails the whole return.
+- **Opening movement:** `StockService.postUnitOpening` posts a one-piece
+  `receipt` (`unit_opening`, unit cost) with its `movement_units` row whenever a
+  unit is created (Add unit, create with first unit, import), in the same
+  transaction, via `UNIT_OPENING_PORT_TOKEN` (wired lazily by inventory).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2365 pass / 0
+  fail (32 matrix tests removed, 3 added), web-admin tsc clean + 325 pass,
+  locales 114 pass, `validate-dbml.ts` OK (234 tables, 194 refs) — re-run by
+  the main agent. Agent-reported: lint 0 errors, `drizzle-kit check` fine,
+  throwaway DB migrate + seed x3 (run 3 zero delta), applied to
+  `ims_erp_local`. A one-off rollback check on the throwaway DB (real unit
+  repositories inside a drizzle transaction: 2 units visible, throw left 0,
+  control commit left 1) — not part of the suite, which never opens a real
+  connection.
+- **Still open for I6 (needs owner decisions, see the end of this session):**
+  unit-aware stock (product/component balance = count of `in_stock` units,
+  `stocks` material-only, drop `stocks.product_id`), which touches moving
+  average cost, COGS, availability and reservations; inventory manual moves
+  and adjustments on the catalog pair with `stock_adjustment_item_units` (spec
+  does not say how an increase/decrease maps to unit statuses); dropping line
+  `product_id` on sale/procurement/inventory; seeded units have no opening
+  movement.
+
+## 2026-12-07 - ERP-0320 part 1: sale and procurement documents on catalog items and units (Phase 1 I6, in progress)
+
+Sixth phase of stream PI, committed in two parts. Part 1 stops at a green
+boundary; the main agent split the phase because it did not finish in one run.
+
+- **Item pair:** quotation, order, invoice, delivery, sales return, purchase
+  request, purchase order, goods receipt and purchase return lines take
+  `itemType` + `itemId`, validated through `ExportedProductService.productsById`
+  across the three catalogs (kind must match `itemType`); helper
+  `src/shared/catalog/catalog-item.ts`. Downstream lines copy the pair; PR item
+  search spans the three catalogs; `lastPurchasePrices` takes `itemIds`. Lines
+  still write `product_id = itemId` until the drop.
+- **Backfill:** data-only migration
+  `20261206224129_erp0295_backfill_catalog_items` fills the pair (and
+  `catalog_item_*` on movements/documents) for rows written since ERP-0316.
+- **Unit ledger:** `SerialUnitService` rewritten on `IUnitLedgerPort`
+  (`src/shared/units/unit-move.ts`); product units written only through
+  `ExportedProductService.productUnitLedger()`, component units through their
+  repository; every move is a guarded bulk update checked against the per-kind
+  status maps, runs in the document `tx` and records `inventory.movement_units`.
+  Goods receipt creates one unit per serial (optional per-line
+  `supplierWarrantyExpiresOn`) and writes `goods_receipt_item_units`; delivery
+  sells `in_stock` units of its warehouse (`delivery_note_item_units`);
+  customer return moves the same units back (`return_item_units`); purchase
+  return sends them to `returned`; manual issue sets `issued`, receive brings
+  them back or creates a new unit. Any serial that does not move throws and
+  rolls back the document. Warehouse archive guard counts product and component
+  units (no longer `item_serials`).
+- **Web-admin:** quotation, invoice, PO and PR forms send `itemType`/`itemId`
+  from the catalog picker; goods receipt dialog has a per-line supplier warranty
+  date (locales `en`/`id`).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2394 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (235 tables) — re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, `gen-role-permission.ts` unchanged (981), throwaway
+  DB migrate + seed x3 (run 3 zero delta), applied to `ims_erp_local`.
+- **Remaining for part 2:** drop `inventory.item_serials` (still read by
+  `stock.repository.productIdsInWarehouse`, `ExportedInventoryService`
+  serial counts/kind counts, the product seeder and its repository/DI — these
+  readers go stale now that documents no longer write it); unit-aware stock and
+  dropping `stocks.product_id` (material-only scope); dropping line
+  `product_id` on sale/procurement/inventory; inventory manual moves and
+  adjustments still take `productId`, adjustments do not write
+  `stock_adjustment_item_units`; opening movement for a first unit (from I3);
+  same-customer check on customer returns at unit level. The rollback test is a
+  unit test with a transaction double, not a database rollback test.
+
+## 2026-12-07 - ERP-0319: component unit install/remove and service history per unit (Phase 1 I5)
+
+Fifth phase of stream PI. BE-10-1 + BE-11-1.
+
+- **Install/remove (BE-10-1):** `product.installed_components` owned by
+  product; component unit status (`in_stock` → `installed` → `in_stock` or
+  `damaged`) changes only through new inventory port methods
+  `installComponentUnit`/`releaseComponentUnit` (guarded transitions joining
+  the product transaction). Three product-unit routes. Errors: 404
+  `inventory.unitNotFound`, 409 `product.componentAlreadyInstalled`,
+  `componentUnitUnavailable`, `componentNotInComposition` (unless
+  `acknowledgeIncompatible`, then `out_of_composition = true`). Remove takes
+  `reason` (`replaced|repair|damaged|other`), a live warehouse (not for
+  `damaged`) and a bin of that warehouse; the row stays as history. No stock
+  movement (component stock = count of `in_stock` units). Audit
+  `product.componentInstalled`/`componentRemoved` (en/id labels). Component
+  unit list/detail return `installedIn`, detail `installHistory`.
+- **Service history (BE-11-1):** tickets resolve the serial on open (staff and
+  portal): product unit, then component unit, else typed serial only.
+  `GET /tickets?productUnitId=|componentUnitId=` (both → 422
+  `aftersales.ticketUnitFilter`). Warranty check resolves by serial across both
+  unit tables; `ExportedInventoryService.serialWarranty` removed.
+- **Schema:** `ticket.tickets.item_serial_id` dropped (migration
+  `20261206222021_erp0294_drop_ticket_item_serial`, one `DROP COLUMN`);
+  `itemSerialId` gone from the ticket response. Still 235 tables.
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2393 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  — all re-run by the main agent. Agent-reported: lint 0 errors, `drizzle-kit
+  check` fine, `gen-role-permission.ts` 981 routes, throwaway DB migrate + seed
+  x3 (run 2 +12 known, run 3 zero delta), applied to `ims_erp_local`.
+- **Known gaps:** `product:update` is held only by `owner` and `purchasing`, so
+  technicians cannot install/remove parts (spec says no new permission; owner
+  decision); a serial present in both unit tables matches the product unit
+  (spec open question); install UI is I11.
+
+## 2026-12-07 - ERP-0318: material storage warehouse and catalog categories (Phase 1 I4)
+
+Fourth phase of stream PI. BE-9-2 + BE-9-3, minimal web category wiring.
+
+- **Material storage (BE-9-2):** `StockService.assertMaterialStorableIn` runs
+  inside `postMovement` for every inbound movement and a transfer's target
+  (manual receipt, goods receipt, adjustment increase, sales return,
+  transfer-in); outbound movements and reversals are never blocked. Earlier,
+  friendlier checks on the adjustment draft, the opening import
+  (`storageWarehouseMismatch`) and the opening quantity on material create.
+  Changing a material's storage warehouse needs a live warehouse and is refused
+  while another warehouse holds stock (`inventory.materialStockElsewhere`);
+  `null` is always allowed. Archived warehouses rejected via
+  `assertWarehouseLive`. `GET /inventory/materials?storableIn=`. Warehouse
+  archive refuses while materials are limited to it (`warehouse.hasMaterials`,
+  through `ExportedInventoryService.materialsLimitedTo`).
+- **Categories (BE-9-3):** component and material category CRUD routes
+  (company-wide, soft delete, live names unique case-insensitively; errors
+  `categoryNotFound`, `categoryNameTaken`, `categoryInUse`); permissions
+  `product:read|create|update|archive`, no new audit actions (as product
+  categories).
+- **Web-admin:** category picker, filters and names follow the item kind
+  (`catalogCategoriesQueryOptions(kind)`); `catalogBody` sends `categoryId`
+  for components and materials. Category pages (WA-8-12/8-13) and the storage
+  warehouse picker (WA-8-4/8-6) are later phases.
+- **Schema:** none; `docs/database/` reviewed, `docs.dbml` unchanged (DB-8-2/8-3
+  already describe the columns); `module-ownership.md` gains the new contract
+  method.
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2379 pass / 0
+  fail, web-admin tsc clean + 325 pass, locales 114 pass, `validate-dbml.ts` OK
+  (235 tables) — all re-run by the main agent. Agent-reported: lint 0 errors,
+  `gen-role-permission.ts` 978 routes, repository smoke test on a throwaway DB.
+  The flaky backend test seen once in ERP-0317 did not reappear in 11 agent
+  runs plus this one; still unidentified.
+- **Known gaps:** stock balances still keyed by `product_id` (equals the
+  material id until I6); materials import has no storage column; the web
+  category picker reads a single page of 100.
+
+## 2026-12-07 - ERP-0317: per-kind catalogs and unit endpoints (Phase 1 I3)
+
+Third phase of stream PI. BE-9-1 core (partial) + DB-8-1 drops that no live
+code needs any more.
+
+- **Catalogs:** product models at `/products`, component models at
+  `/inventory/components`, materials at `/inventory/materials`; guards
+  `product:read|create|update|archive|import`, tenant from the session (only an
+  app admin sets `organizationId`), `unitCost` null without `product:read_cost`.
+  `productKind` removed; lists return `unitsInStock`.
+- **Units:** `GET/POST /:id/units`, `GET/PATCH /:id/units/:unitId` for products
+  and components. New unit is `in_stock` with a required storage warehouse;
+  PATCH takes `binId`, `notes` (+ installation period for products), status not
+  writable here. Status/warehouse rules in `src/shared/units/unit-status.ts`.
+  Create with first unit (`serialNumber` + `storageWarehouseId`) in one
+  transaction; materials take `openingQuantity` + `openingWarehouseId` (receipt
+  with `material_id`). Audit adds `item_unit.created`/`updated`.
+- **Composition:** `itemType`/`itemId` lines, paginated GET plus POST/PATCH/
+  DELETE `/:id/components/:rowId` (PUT kept). One import template per catalog,
+  one row per unit. Product ↔ inventory cycle broken by
+  `PRODUCT_INVENTORY_PORT_TOKEN`; sale/procurement services still on
+  `product_id` resolve through `ExportedProductService.getProduct` across the
+  three catalogs.
+- **Schema:** `product.products` dropped; `product_images` and
+  `product_components` repointed to `product_model_id` (composition
+  `item_type`/`item_id`, unique per model/type/item); component/material code
+  series moved to `inventory.code_numberings`. Migrations
+  `20261206093201_erp0292_inventory_catalog_resync` (re-copies rows written
+  after I1), `20261206093249_erp0292_product_models_repoint`,
+  `20261206093334_erp0292_product_drop_products`. 236 → 235 tables;
+  `AGENTS.md` follows. Deferred to I6: `inventory.item_serials`, the
+  product-keyed stock scope and `stocks.product_id`; document `product_id`
+  columns to I6/I7.
+- **Web-admin:** `lib/inventory-api.ts` routes each call to its catalog and
+  merges the three in pickers; item form, detail (unit panel with warehouse
+  picker), list and edit adapted; locales `en`/`id` for unit and status keys,
+  dead keys removed.
+- **Verification:** backend `bunx tsc --noEmit` clean; `bun test` first run
+  2337 pass / 1 fail (2338 counted; not reproduced), then 2348 pass / 0 fail on
+  three consecutive runs — treated as a flaky test, cause not identified;
+  web-admin tsc clean + 323 pass; locales 114 pass; `validate-dbml.ts` OK (235
+  tables) — all re-run by the main agent. Agent-reported: lint 0 errors,
+  `drizzle-kit check` fine, `gen-logical-references.ts` 268 refs,
+  `gen-role-permission.ts` 970 routes, throwaway DB migrate + seed x3 (run 2
+  +12 known HR/document, run 3 zero delta), `ims_erp_local` migrated and
+  seeded once.
+- **Known gaps:** two unit sources until I6 (document flows still write
+  `item_serials`; unit pages read `product_units`/`component_units`); opening
+  movement for a first unit deferred to I6; unit detail extras to I4/I5;
+  component/material categories not pickable in the web form yet (I4/I12); no
+  material gallery; no browser UAT.
+
+## 2026-12-06 - ERP-0316: catalog item and unit references on documents, additive (Phase 1 I2)
+
+Second phase of stream PI. DB-8-1 (document lines) + DB-10-1 (ticket columns).
+
+- **Grill (manual):** the 15 document-line tables DB-8-1 lists plus
+  `ticket.tickets`; the other four of ADR-0036's 19 (`product_images`,
+  `product_components`, `stocks`, `item_serials`) belong to I3. Each line gets
+  nullable `item_type` (`product|component|material`, CHECK) + `item_id`, both
+  null (custom line) or both set; `item_id` is a polymorphic logical reference
+  validated through the Product or Inventory contract, no FK.
+  `inventory.movements`/`documents` already use `item_id` for the asset item,
+  so they get `catalog_item_type`/`catalog_item_id` (naming deviation; the
+  owner may prefer renaming the asset column in I3).
+- **Unit ids:** quantity-bearing lines get a `<line>_units` child table in their
+  own schema (line FK cascade, `product_unit_id` / `component_unit_id`, CHECK
+  exactly one, partial uniques per line among live rows): sale
+  `delivery_note_item_units`, `return_item_units`; procurement
+  `goods_receipt_item_units`, `purchase_return_item_units`; inventory
+  `stock_adjustment_item_units`, `movement_units`. `ticket.tickets` gets
+  `product_unit_id`/`component_unit_id` (CHECK at most one). 230 → 236 tables.
+- **Migrations (one per schema, backfill appended and inspected):**
+  `20261206091512…17_erp0291_{sale,procurement,finance,project,inventory,ticket}_catalog_items`;
+  item pair backfilled from `product_id` + `product_kind` (ids kept by I1),
+  ticket unit ids from `item_serial_id`. `drizzle-kit check` fine.
+- **Response contracts:** 15 `*-response.contract.ts` gain the new fields
+  (response-only; request bodies unchanged). Seeders for movements, lead and
+  PO demo set the pair. `catalog-unit-schema.test.ts` 18 → 40 tests.
+- **Deferred:** `product_id` drops on sale/procurement/inventory lines to I6,
+  finance/project to I7, `ticket.tickets.item_serial_id` to I5. The backend
+  still writes only `product_id`, so I6/I7 must backfill again before switching
+  reads.
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2336 pass / 0
+  fail, `validate-dbml.ts` OK (236 tables, 196 refs, drift 0) — re-run by the
+  main agent; `gen-logical-references.ts` 268 refs; lint 0 errors; web-admin
+  tsc clean. Throwaway DB migrate + seed: run 2 +12 (known HR/document
+  seeders), run 3 zero delta. Applied to a restored copy of `ims_erp_local`
+  (PO item 1/1, movement 1/1 backfilled) and to `ims_erp_local`.
+
+## 2026-12-06 - ERP-0313: warehouse detail address card and persons in charge (Phase 1 W4)
+
+Fourth phase of stream W. WA-7-2 sections 2 and 4 (sections 1 and 3 stay as
+they were; W5 rebuilds them on PI's unit/material tables).
+
+- **Map:** `packages/map` gets a read-only `AddressLocationMap` (same tiles,
+  attribution and marker; the picker now exports `markerIcon`,
+  `DEFAULT_TILE_URL`, `ATTRIBUTION`); web-admin `AddressMapView` lazy-loads it
+  with a skeleton.
+- **Detail page:** `warehouse-address-card.tsx` shows label, street, RT/RW,
+  village path, postal code and the map, with empty states for "no map point"
+  and "no address"; pencil, edit and add actions open the edit dialog.
+  `warehouse-managers-section.tsx` (admins only) replaces the Persons in charge
+  tab: table with person, assigned at, unassign (confirm); Assign dialog reuses
+  the account search. Shared `page-section.tsx` heading. Page-shaped loading
+  skeleton. `warehouse-managers-tab.tsx` deleted; Organizations tab confirmed
+  gone.
+- **Locales (`en`+`id`):** added `warehouses.editAddress`, `addAddress`,
+  `noMapPointTitle`, `noMapPoint`; removed dead `warehouses.managersTab`.
+- **Verification:** web-admin tsc clean + `bun test` 323 pass / 0 fail,
+  locales 114 pass, `packages/map` `bunx tsc --noEmit` clean (all re-run by the
+  main agent), `bun run lint` 0 errors. Backend untouched.
+- **Not done:** browser UAT (`uat/ERP-0313-warehouse-detail.md`, 7 steps
+  pending, no login available to the agents). The person cell shows initials,
+  name and email: `GET /warehouses/:id/managers` returns no username or avatar
+  (spec gap, needs a small backend response change).
+
+## 2026-12-06 - ERP-0315: catalog and unit tables per kind, additive (Phase 1 I1)
+
+First phase of stream PI. DB-8-1 (partial), DB-8-2, DB-8-3, DB-9-1.
+
+- **Gate 1 / grill (manual; `grilling` skill not installed):** read
+  `docs.dbml`, `module-ownership.md`, `integrity-and-consistency.md`,
+  `data-dictionary.md`; skipped `implementation-phases.md` (no sequencing
+  question). Catalogs keep nullable `organization_id` like `products`
+  (ADR-0031) with the scoped code/SKU pair; unit, category and install tables
+  have none. `deleted_at` + partial uniques everywhere; money bigint IDR minor,
+  quantity numeric(18,3), business dates `date`, install times unix ms. Cross
+  module refs (warehouse/bin, customer, PO line, movement, component unit,
+  auth users) are nullable plain ids with the standard note; contract methods
+  `resolveProductUnit`/`moveProductUnit` (I3) and `resolveComponentUnit` (I5)
+  recorded in `module-ownership.md`. Unit status vocabulary per DB-8-1
+  (`pre_order` dropped; component units add `installed`).
+- **Schema (additive):** `product.product_models`, `product_units` (with the
+  DB-3-5 installation period), `installed_components`;
+  `inventory.component_categories`, `material_categories`, `component_models`,
+  `component_model_images`, `component_units`, `materials`
+  (`storage_warehouse_id`); `inventory.stocks.material_id` (FK, indexed).
+  Migrations `20261206085345_erp0290_product_models_units` and
+  `20261206085403_erp0290_inventory_catalogs_units` (one per schema) copy the
+  existing rows into the new catalogs with the same ids (hand-appended data
+  SQL, inspected; `drizzle-kit check` fine). 221 → 230 tables.
+- **Deferred to I3 (live code still reads them):** dropping `product.products`
+  and the `product_kind` numbering, repointing `product_images`/
+  `product_components`, dropping `inventory.item_serials`, moving the stock
+  scope indexes to `material_id` and dropping `stocks.product_id`. Until then
+  `product.products` still holds components/materials beside the new catalogs
+  and API-created products land only there (I3 must re-copy or reseed).
+- **Seeders:** categories, catalog rows, 2 product units, 4 component units, 500
+  m CAT6 opening stock by `material_id`, 2 installs; deterministic and
+  idempotent. New test `test/unit/catalog-unit-schema.test.ts` (18).
+- **Verification:** backend `bunx tsc --noEmit` clean, `bun test` 2314 pass / 0
+  fail, `validate-dbml.ts` OK (230 tables, 188 refs, drift 0) — all re-run by
+  the main agent; `gen-logical-references.ts` 256 refs; `bun run lint` 0
+  errors. Throwaway DB migrate + seed: run 2 +12 rows (known HR/document
+  seeders, ERP-0315 seeders 0), run 3 zero delta. Migration also applied to a
+  restored copy of `ims_erp_local` (data move copied 1 model, 1 component, 1
+  material, 1+1 categories) and to `ims_erp_local` itself (not reseeded).
+  Throwaway databases dropped.
+- **Known gaps:** the old opening-stock seeder never wrote rows (organization
+  lookup vs global products), not fixed here; `stocks.material_id` is not in
+  the unique scope yet (nothing writes material-only rows before I3); ADR-0036
+  still `proposed`.
+
+## 2026-12-06 - ERP-0312: two-step warehouse create and edit dialog (Phase 1 W3)
+
+Third phase of stream W. WA-7-1.
+
+- **Create:** `create-warehouse-dialog.tsx` rewritten on `StepTracker` (step 1
+  warehouse data, step 2 address). `Next` validates code and name, `Back` keeps
+  the values, focus moves to the step heading, reduced motion respected; one
+  `POST /warehouses`, no active switch (`isActive` optional in
+  `TWarehouseCreateInput`).
+- **Shared fields:** `warehouse-form-fields.tsx` (`WarehouseDataFields`,
+  `WarehouseAddressFields`), state helpers in `lib/warehouse-form.ts`,
+  `components/form/address-location-field.tsx` lazy-loads
+  `AddressLocationPicker` from `@ims-erp/map` with a skeleton.
+- **Edit:** `warehouse-edit-dialog.tsx` saves through one
+  `PUT /warehouses/:id` (cleared street sends `address: null`); opened from the
+  card menu (admin and PIC lists) and the detail header (Pencil icon). The
+  `/warehouses/$warehouseId/edit` route, `warehouse-form.tsx` and the edit crumb
+  are deleted; `routeTree.gen.ts` regenerated (`/warehouses/$warehouseId`
+  kept). Carried-over bug fixed: the old edit form sent `villageId: null`
+  unless the region combobox was touched.
+- **Locales (`en`+`id`):** added `warehouseForm.stepData`/`stepAddress`,
+  `common:action.back`, `common:addressPicker.*` (6); removed 4 dead keys.
+- **Verification:** web-admin `bunx tsc -p tsconfig.app.json --noEmit` clean
+  and `bun test` 323 pass / 0 fail, locales 114 pass / 0 fail (both re-run by
+  the main agent), `bun run lint` 0 errors (no warnings in the new files).
+  Backend untouched.
+- **Not done:** browser UAT
+  (`docs/adjustment/5-pengerjaan/uat/ERP-0312-warehouse-dialogs.md`, 8 steps
+  pending): the seeded login on the local dev database was not available to
+  the agent. Map size inside the dialog opening animation and the
+  `sm:max-w-3xl` layout are unchecked.
+
+## 2026-12-06 - ERP-0311: warehouse organization links removed (Phase 1 W2)
+
+Second phase of stream W. BE-8-3 + DB-7-1.
+
+- **Schema:** `docs.dbml` drops `warehouse.warehouse_organizations` (table,
+  TableGroup entry, ref); `module-ownership.md` counts re-derived (221 tables;
+  the stale Tax 8→9 and Investor 11→10 rows corrected to `docs.dbml`),
+  `logical-references.md` regenerated, `integrity-and-consistency.md` and
+  `AGENTS.md` (222 → 221) follow. Drizzle schema and warehouse seeder drop the
+  table. Migration `20261206082724_erp0286_drop_warehouse_organizations` (one
+  `DROP TABLE`) generated, inspected, applied to the local dev database.
+- **Backend:** `GET`/`POST /warehouses/:id/organizations` and
+  `DELETE /warehouses/:id/organizations/:organizationId` removed (no aliases).
+  `GET /warehouses/linked` keeps its path and `erp` guard and returns every
+  live warehouse with storages. Every "linked to the organization" check is now
+  "warehouse live": `StockService.assertWarehouseLive` on stock receipts/issues
+  and adjustment create/import (same 422 `warehouse.notFound`; the global-admin
+  bypass is gone, the check applies to everyone), `ItemCustodyService` uses
+  `warehouseExists`; PIC assignment accepts any live, non-terminated employee.
+  Dead chain removed: link/unlink service and repository methods,
+  `ExportedWarehouseService.isLinked`, `WarehouseLinkConflictError`,
+  `countOpenBorrowingsByOriginWarehouse`. `warehouse.linked`/`unlinked` stay in
+  `AUDIT_ACTIONS` as historical (no longer written) so old audit rows stay
+  filterable (deviation from the spec bullet; owner may drop them).
+- **Web-admin:** Organizations tab and `warehouse-organizations-tab.tsx`
+  deleted; link helpers removed from `lib/warehouse-api.ts`; 12 dead
+  `warehouses.*` keys and `api` `warehouse.linkConflict` removed in `en`/`id`.
+- **Verification:** backend `bunx tsc --noEmit` clean, backend `bun test` 2296
+  pass / 0 fail (re-run by the main agent), web-admin tsc clean + 323 pass,
+  locales 114 pass, `bun run lint` 0 errors, `gen-logical-references.ts` 238
+  refs, `validate-dbml.ts` OK (221 tables, 180 refs, drift 0, re-run by the
+  main agent), `gen-role-permission.ts` 941 routes. Throwaway DB migrate +
+  seed: seed 1 ok, seed 2 +12 rows from HR seeders only (pre-existing, not
+  warehouse), seed 3 zero delta; DB dropped.
+- **Not done:** browser look at the detail page without the tab (rides W4 UAT).
+
+## 2026-12-06 - ERP-0310: warehouse update and address in one `PUT` (Phase 1 W1)
+
+First phase of stream W (warehouse), started before PI as the owner asked.
+
+- **Backend (BE-8-1):** `PUT /warehouses/:id` replaces `PATCH /warehouses/:id`
+  and the `GET`/`PUT`/`DELETE /warehouses/:id/address` trio (no aliases; nothing
+  is deployed). One strict body: `name`, `isDefault`, `isActive` (required),
+  `responsibleEmployeeId` (optional; omitted keeps the current value) and
+  `address` (required key: object or `null` to remove). The service writes the
+  warehouse row, the default demotion and the 1:1 address (`upsertDefault` /
+  `softDelete`) in one transaction, then writes one `warehouse.updated` audit
+  entry carrying both changes. Returns the `GET /warehouses/:id` shape with the
+  gallery. `IWarehouseRepository.update`/`clearDefaultExcept` take the caller's
+  `tx`; the address body now carries numeric coordinates (the service no longer
+  pre-formats decimals).
+- **Web-admin:** `updateWarehouse` sends the full body over `PUT`;
+  `upsertWarehouseAddress` is gone; `warehouseUpdateBody(detail, overrides)`
+  rebuilds the body from a loaded detail so the list's active toggle does not
+  drop the address; the edit form submits its address with the rest.
+- **Verification:** backend tsc clean, backend `bun test` 2298 pass / 0 fail
+  (23 fewer than ERP-0309 because the three removed address routes leave the
+  authorization route table), web-admin tsc clean + 323 pass, locales 114 pass,
+  `bun run lint` 0 errors (92 pre-existing web-admin warnings),
+  `gen-role-permission.ts` rewritten (944 routes).
+- **Not done:** browser UAT of the edit form (W3 replaces the route with a
+  two-step dialog, so the UAT rides W3); `docs/database/` reviewed, unchanged
+  (no schema, column, index or constraint change).
+
+## 2026-12-06 - ERP-0309: shared address shape in the API and the address tables dropped (Phase 0 G10)
+
+Tenth and last phase of the address programme (G1–G10).
+
+- **Schema (DB-2-1 step 2):** `docs.dbml` drops `company.addresses`,
+  `customer.addresses`, `customer.company_addresses`, `supplier.addresses`,
+  `supplier.company_addresses`, `warehouse.warehouse_addresses`,
+  `project.addresses` and `human_resource.employee_addresses`, plus
+  `project.projects.address_id` and its refs/table-group entries; module
+  ownership counts and the AGENTS table count (230 → 222) follow. Drizzle
+  schemas drop the eight tables and the column. Migration
+  `20261206052213_erp0284_drop_address_tables` generated, inspected and applied.
+- **API shape:** customer and supplier address requests/responses now carry the
+  shared address (`tags`, `isDefault`, contact, RT/RW, latitude/longitude,
+  PostGIS point, resolved `villagePath`) instead of `kind`/`isPrimary`; the
+  legacy `utils/address-mapper.ts` in both modules is gone. Warehouse keeps its
+  address body type on the service (`TWarehouseAddressInput`); the dead
+  `warehouse-address.repository` and its interface/token are removed.
+- **Web-admin:** customer and supplier address types and forms follow the new
+  shape — the shared `AddressFormDialog` writes tags plus a "Set as default"
+  checkbox, the supplier form and detail show tags and the default badge.
+  No route or locale key changes (the tag words are the canonical tags).
+- **Verification:** backend tsc clean, backend `bun test` 2321 pass / 0 fail,
+  web-admin tsc clean + 323 pass, locales 114 pass, `validate-dbml.ts` OK
+  (222 tables, 181 refs, drift 0), migration applied to the dev database.
+  Throwaway database (`ims_erp_scratch`) migrate + seed: company, warehouse and
+  demo-project addresses written to `location.addresses` (4 rows, project with
+  a PostGIS point); a second seed left the row count unchanged. Scratch
+  database dropped afterwards.
+- **Not done (deferred, needs a browser):** UAT of the address forms in
+  web-admin, web-employee and web-customer-portal, and the read-only map on the
+  warehouse detail (WA-7-2) — the picker is built but no page uses it yet.
+
+## 2026-12-06 - ERP-0308: project sites and employee addresses through `AddressService` (Phase 0 G9)
+
+Ninth phase. `project.addresses` and `human_resource.employee_addresses` are no
+longer read or written by their modules; both tables stay until the drop slice.
+
+- `AddressService.upsertDefault(ownerType, ownerId, data, tx)` added: create or
+  update the owner's single default address, remove it on an empty address line.
+  Used by HR and available to the other single-address owners.
+- Project: `SiteAttendanceService` injects `AddressService` and measures a
+  check-in against the project's default `project` address with
+  `measureDistances`; `findSitePoint`, `measure` and `TSitePoint` left
+  `ISiteAttendanceRepository` and its Drizzle implementation, so PostGIS now
+  lives only in the location module (BE-2-1).
+- HR: `EmployeePortalService`, `AgreementPdfService` and `InvitationClaimAdapter`
+  use `listByOwner('employee', …)` / `upsertDefault('employee', …)`; the
+  `IEmployeeAddressRepository` port, its token, repository file and container
+  registration are removed.
+- Seeders write the shared table: company (owner `company`), warehouse
+  (owner `warehouse`, tags `default`+`warehouse`), demo project (owner
+  `project`, tags `default`+`site`, PostGIS point). Verified against the dev
+  database in a rolled-back transaction (both insert shapes accepted, nothing
+  left behind); the seeders themselves skipped because the rows already exist.
+- Tests: site-attendance suite and HR document/portal suites use
+  `AddressService` doubles; full backend `bun test` 2321 pass / 0 fail; backend
+  tsc clean.
+- Temporary: `project.addresses`, `project.projects.address_id` and
+  `human_resource.employee_addresses` remain until G10 drops them.
+
+## 2026-12-06 - ERP-0307: supplier addresses through `AddressService` (Phase 0 G8)
+
+Eighth phase. `supplier.addresses` and `supplier.company_addresses` are no
+longer read or written by the supplier module; both tables stay until the drop
+slice.
+
+- `SupplierService` injects the shared `AddressService` (person addresses use
+  owner `supplier_person`, company addresses `supplier_company`); create,
+  update and remove check the owner first, then call the service. The separate
+  `ExportedLocationService.assertVillage` call is gone (the address service
+  validates the village).
+- `ExportedSupplierService.getPurchaseSnapshot` reads the company's default
+  address through the address service instead of the legacy repository; two
+  unused constructor dependencies were dropped.
+- New `utils/address-mapper.ts`: supplier `kind` ↔ canonical tags
+  (`office` → `office`, `factory` → `warehouse`, `warehouse`, `billing`,
+  `other` → none) plus `default` for `isPrimary`, and the reverse mapping.
+- Removed the two address repositories, their interfaces and tokens, the
+  container registrations, and the now-unused location dependency.
+- Tests: supplier suite uses an `AddressService` double; full backend
+  `bun test` 2321 pass / 0 fail; backend tsc clean.
+- Temporary: the supplier address response keeps `kind`/`isPrimary`; G10
+  switches the DTO. Tables remain.
+
+## 2026-12-06 - ERP-0306: customer addresses through `AddressService` (Phase 0 G7)
+
+Seventh phase. `customer.addresses` and `customer.company_addresses` are no
+longer read or written by the customer module; both tables stay until the drop
+slice.
+
+- `CustomerService` injects the shared `AddressService`; person addresses use
+  owner `customer_person`, company addresses `customer_company`. Create,
+  update and remove check the owner first and then call the service; list views
+  map rows back to the legacy API shape.
+- New `utils/address-mapper.ts`: legacy `kind` → canonical tag
+  (`residence` → `home`, `other` → none) plus `default` for `isPrimary`, and
+  the reverse mapping for responses (temporary compatibility until G10).
+- Removed the two address repository classes, their interfaces and tokens and
+  the container registrations; container comment updated.
+- Tests: customer and portal-account suites use an `AddressService` double;
+  full backend `bun test` 2321 pass / 0 fail; backend tsc clean.
+- Temporary: the customer address response keeps `kind`/`isPrimary` for the
+  current web form; G10 switches the DTO to tags/default. Tables remain.
+
+## 2026-12-06 - ERP-0305: company address and letterhead through `AddressService` (Phase 0 G6)
+
+Sixth phase. `company.addresses` is no longer read or written by the company
+module; the table stays until the drop slice.
+
+- `CompanyService` and `ExportedCompanyService` inject the shared
+  `AddressService`; the profile record takes the first `company` address.
+  `save` writes the profile, then the address in the same transaction: no
+  address line soft-deletes the existing row, otherwise it updates or creates
+  one with `tags: ['default']`. Letterhead/print reads the same default address.
+- Removed `ICompanyAddressRepository`, its token, the repository file and the
+  container registration; `TCompanyProfileRecord.address` is `TAddressView`.
+  `AddressService.listByOwner` now accepts the caller's `tx`.
+- Company service tests use an `AddressService` double; 19 pass.
+- Commands: backend tsc clean; `company.service.test.ts` 19 pass. Web-admin
+  company profile form unchanged (it already sends flat addressLine/postalCode).
+  `docs/database/` reviewed and unchanged.
+- Temporary: `company.addresses` remains in the schema until the drop slice.
+
+## 2026-12-06 - ERP-0304: warehouse addresses through `AddressService` (Phase 0 G5)
+
+Fifth phase. The warehouse module no longer reads or writes its own address
+table; the legacy table and repository stay in the tree until the drop slice.
+
+- `WarehouseService` injects the shared `AddressService`; `getWarehouse` lists
+  the owner's addresses (`warehouse`) and returns the first; `createWarehouse`
+  writes the nested address in the same transaction as the warehouse
+  (`ownerType: warehouse`, `tags: ['default']`, numeric coordinates);
+  `upsertAddress` updates the existing address or creates one; `removeAddress`
+  soft-deletes it. `TWarehouseDetail.address` is now `TAddressView`.
+- `WarehouseRepository.create` no longer writes `warehouse_addresses`;
+  `TWarehouseCreateData` drops the nested address. `ExportedWarehouseService.
+  hasAddress` reads through `AddressService`.
+- Response contract `WarehouseAddress` now carries `ownerType`, `ownerId`,
+  `tags`, `isDefault`, contact fields, `villagePath` and the PostGIS point;
+  `warehouseId` is gone. Controller drift tuples use `TAddressView`.
+- Web-admin `TWarehouseAddress` follows the new shape (no `warehouseId`);
+  existing form/detail reads keep working unchanged.
+- Tests: warehouse service adds `createWarehouse` address mapping (tags
+  default, numeric lat/long) and uses an `AddressService` double; module-seams
+  and warehouse-authorization fixtures register the address service.
+- Commands: backend tsc clean, web-admin tsc clean; targeted
+  `warehouse.service`/`module-seams`/`warehouse-authorization`/`address.service`
+  tests 213 pass / 0 fail. `docs/database/` reviewed and unchanged.
+- Known temporary: `WarehouseAddressRepository`/`warehouse_addresses` and its
+  token remain unused until the address-table drop and the warehouse edit PUT
+  remove the last route.
+
+## 2026-12-06 - ERP-0303: shared `AddressService` over location addresses (Phase 0 G4)
+
+Fourth phase of the warehouse + inventory programme. Backend service only; no
+HTTP route is exposed by the location module (owning modules keep their routes).
+
+- `contracts/address.repository.interface.ts`: `TAddressOwnerType`,
+  create/update payloads, `TAddressView` (row + `isDefault` + village path) and
+  `IAddressRepository` (`listByOwner`, `findById`, `create`, `update`,
+  `softDelete`, `clearDefault`, `measureDistances`), every write accepting a
+  caller transaction.
+- `repositories/address.repository.ts`: writes `latitude`/`longitude` and the
+  PostGIS point in the same statement, filters soft-deleted rows, removes the
+  `default` tag for the owner, and measures metres through `ST_Distance` on
+  `geography`.
+- `services/address.service.ts`: owner-type check, address-line requirement,
+  canonical tag normalization (`default|home|office|billing|shipping|service|
+  site|warehouse|company`, lower-case/trim/dedup), paired/in-range coordinates,
+  village existence, one default per owner inside a transaction, village path
+  resolution, `measureDistances`. Transaction runner is optional for tests.
+- Errors + `en`/`id` API keys: `location.addressNotFound`,
+  `location.addressInvalid`, `location.addressTagInvalid`,
+  `location.addressCoordinatesInvalid`, `location.addressOwnerInvalid`.
+- DI: `ADDRESS_REPOSITORY_TOKEN`, `ADDRESS_SERVICE_TOKEN` registered in
+  `registerLocation`; module index exports the service, token and types.
+- Tests: new `test/unit/address.service.test.ts` (10 cases: tag normalization,
+  single default, unknown tag/owner, coordinates, village, missing update,
+  default move, distance delegation).
+- Commands: backend tsc clean, full backend `bun test` 2320 pass / 0 fail,
+  locale tests 114 pass / 0 fail. `docs/database/` reviewed and unchanged (no
+  schema change in this phase).
+- Skipped: no controller and no owning-module cutover yet; G5 wires warehouse.
+
+## 2026-12-06 - ERP-0302: `location.addresses` polymorphic table (Phase 0 G3)
+
+Third phase of the warehouse + inventory programme. Schema only; no service,
+route, form or seeder writes addresses yet.
+
+- `docs/database/docs.dbml`: new `location.addresses` (owner_type + owner_id,
+  `tags text[]` with a `default` partial unique, label, address line,
+  village_id, postal/contact/RT/RW, latitude/longitude, PostGIS point,
+  timestamps); eight-value owner vocabulary; GIN on tags, GiST on point, owner
+  and village indexes; checks for owner type, coordinate ranges, paired
+  coordinates and SRID 4326. Module header and `module-ownership.md` updated.
+- Drizzle `location.schema.ts`: `address` table + `ADDRESS_OWNER_TYPES` and
+  row types; no relation (polymorphic owner is not a FK).
+- Migration generated and applied:
+  `20261206025653_erp0277_location_addresses` (one `CREATE TABLE`, five
+  indexes, five checks; no cross-schema reference).
+- `docs/database/validate-dbml.ts` now appends `[]` for Drizzle array columns
+  before comparing, so `text[]` can be expressed; prints
+  `230 tables ... drift 0 ... OK`.
+- `AGENTS.md` table count 228 -> 230.
+- Commands: `bunx tsc --noEmit` backend clean; `drizzle-kit generate` +
+  `drizzle:migrate` applied; `drizzle:seed` twice (second run inserted 0 domain
+  rows; location reference rows upserted); `validate-dbml.ts` OK.
+- Skipped: no address rows, no backfill (owner decision: reseed). The shared
+  service lands in G4.
+
+## 2026-12-06 - ERP-0276: `@ims-erp/map` and the address point picker (Phase 0 G2)
+
+Second phase of the warehouse + inventory programme. UI package only; no
+schema, backend, route or permission change.
+
+- New workspace package `packages/map` (`@ims-erp/map`) with
+  `leaflet` + `react-leaflet` and
+  `src/components/address-location-picker.tsx`: address text, optional region
+  combobox slot, latitude/longitude inputs and a Leaflet map. Clicking the map
+  or dragging the pin sets the point; changing lat/long moves the pin. No
+  reverse lookup, geocoding, region fly-to or centroid data (owner decision
+  2026-12-06).
+- Marker icon URLs are resolved through `import.meta.url`, so Leaflet's default
+  path bug does not appear in the bundle. Tile URL comes from
+  `VITE_MAP_TILE_URL` (default `https://tile.openstreetmap.org/{z}/{x}/{y}.png`)
+  with visible OSM attribution.
+- `apps/web-admin/src/index.css` imports `leaflet/dist/leaflet.css` once;
+  `.env.example` documents `VITE_MAP_TILE_URL`; `@ims-erp/map` added to the
+  web-admin dependencies.
+- Skipped: the region combobox stays a slot until the address forms slice
+  (G10) moves `LocationCascade`; no map fly-to without centroids.
+- Commands: `bun install` clean; `bunx tsc --noEmit` in `packages/map` clean;
+  `bunx tsc -p tsconfig.app.json --noEmit` and `bun run build` in
+  `apps/web-admin` clean; `bun run lint` in `packages/map` clean.
+- UAT browser deferred until the picker is wired into a form (G5/G10).
+
+## 2026-12-06 - ERP-0275: shared Stepper and web-admin StepTracker (Phase 0 G1)
+
+First phase of the warehouse + inventory programme
+(`docs/plan/rencana-gudang-inventaris.md`). UI foundation only; no schema,
+backend, permission or seeder change.
+
+- `packages/ui/src/components/stepper.tsx`: `Stepper`, `StepperItem`,
+  `StepperTrigger`, `StepperIndicator`, `StepperTitle`, `StepperDescription`,
+  `StepperSeparator`; ordered list for screen readers, `data-state`
+  `active | completed | inactive`, `aria-current='step'`, number or lucide
+  icon indicator, ring on the active step, filled connector after a completed
+  step, horizontal above `sm` and vertical below it.
+- `apps/web-admin/src/components/form/step-tracker.tsx`: one translated
+  `StepTracker` wrapper (`steps`, `current`, optional `onStepChange`) for the
+  warehouse, product and customer create dialogs.
+- Skipped: no stepper primitive package; plain semantics with Base UI theme
+  tokens, per owner decision 2026-12-05.
+- Commands: `bunx tsc --noEmit` in `packages/ui` clean;
+  `bunx tsc -p tsconfig.app.json --noEmit` in `apps/web-admin` clean;
+  `bun run lint` in both workspaces 0 errors (pre-existing warnings only).
+- UAT browser deferred until the first dialog uses it (WA-7-1).
 ## 2026-12-07 - INT integrations started (ERP-0301)
 
 Branch `feat/erp-0301-integrations-api-webhook-mcp` from `origin/main`

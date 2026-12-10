@@ -7,25 +7,24 @@ import { EXPORTED_USER_SERVICE_TOKEN } from '@app/user/constants/di';
 import type { ExportedUserService, TAccountSummary } from '@app/user/services/exported-user.service';
 import type {
 	PortalRole,
-	TCustomerAddressSelect,
-	TCustomerCompanyAddressSelect,
 	TCustomerCompanySelect,
 	TCustomerInsert,
 	TCustomerSelect,
 } from '@drizzle/schemas/customer.schema';
+
 import type { TPaginationResult } from '@ims-erp/common';
 import { inject, injectable } from 'tsyringe';
 import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
 
 import {
-	COMPANY_ADDRESS_REPOSITORY_TOKEN,
 	COMPANY_REPOSITORY_TOKEN,
 	CUSTOMER_ACCOUNT_SERVICE_TOKEN,
-	CUSTOMER_ADDRESS_REPOSITORY_TOKEN,
 	CUSTOMER_AUDIT_WRITER_TOKEN,
 	CUSTOMER_NUMBERING_SERVICE_TOKEN,
 	CUSTOMER_PERSON_REPOSITORY_TOKEN,
 } from '../constants/di';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
 import type { CustomerNumberingService } from './customer-numbering.service';
 import { defaultPassword, type CustomerAccountService, type TCustomerCredentials } from './customer-account.service';
 import type {
@@ -39,13 +38,12 @@ import type {
 	TUpdateCustomerInput,
 } from '../contracts/customer.contract';
 import type {
-	ICompanyAddressRepository,
 	ICompanyRepository,
-	ICustomerAddressRepository,
 	ICustomerPersonRepository,
 	TCompanyPaginationRequest,
 	TCustomerPaginationRequest,
 } from '../contracts/customer.repository.interface';
+import type { TAddressView } from '@app/location/contracts/address.repository.interface';
 import {
 	CustomerAccountMissingError,
 	CustomerAddressNotFoundError,
@@ -79,7 +77,7 @@ export type TCustomerCompanyRow = TCustomerCompanySelect & { owner: TCustomerRef
 
 /** One company with its addresses and owner, the detail view. */
 export type TCustomerCompanyView = TCustomerCompanyRow & {
-	addresses: TCustomerCompanyAddressSelect[];
+	addresses: TAddressView[];
 };
 
 /**
@@ -94,7 +92,7 @@ export type TCustomerPersonRow = TCustomerSelect & {
 
 /** One person with their addresses, the detail view. */
 export type TCustomerPersonView = TCustomerPersonRow & {
-	addresses: TCustomerAddressSelect[];
+	addresses: TAddressView[];
 };
 
 /** A create returns the credentials once (shown to staff, emailed to the customer). */
@@ -136,10 +134,8 @@ export class CustomerService {
 		private readonly companies: ICompanyRepository,
 		@inject(CUSTOMER_PERSON_REPOSITORY_TOKEN)
 		private readonly people: ICustomerPersonRepository,
-		@inject(COMPANY_ADDRESS_REPOSITORY_TOKEN)
-		private readonly companyAddresses: ICompanyAddressRepository,
-		@inject(CUSTOMER_ADDRESS_REPOSITORY_TOKEN)
-		private readonly addresses: ICustomerAddressRepository,
+		@inject(ADDRESS_SERVICE_TOKEN)
+		private readonly addresses: AddressService,
 		@inject(CUSTOMER_NUMBERING_SERVICE_TOKEN)
 		private readonly numbering: Pick<CustomerNumberingService, 'next'>,
 		@inject(CUSTOMER_ACCOUNT_SERVICE_TOKEN)
@@ -190,7 +186,8 @@ export class CustomerService {
 		const company = await this.companies.findById(id);
 		if (!company) throw new CustomerNotFoundError();
 		const owner = company.ownerCustomerId ? await this.people.findById(company.ownerCustomerId) : null;
-		return { ...company, owner: ref(owner), addresses: await this.companyAddresses.listByCompany(id) };
+		const addresses = await this.addresses.listByOwner('customer_company', id);
+		return { ...company, owner: ref(owner), addresses };
 	}
 
 	/**
@@ -639,36 +636,99 @@ export class CustomerService {
 
 	async addCompanyAddress(companyId: string, data: TCompanyAddressInput) {
 		await this.assertCompany(companyId);
-		return this.companyAddresses.create(companyId, data);
+		const view = await this.addresses.create({
+			ownerType: 'customer_company',
+			ownerId: companyId,
+			tags: data.tags,
+			label: data.label ?? null,
+			contactName: data.contactName ?? null,
+			contactPhone: data.contactPhone ?? null,
+			addressLine: data.addressLine,
+			villageId: data.villageId ?? null,
+			postalCode: data.postalCode ?? null,
+			rt: data.rt ?? null,
+			rw: data.rw ?? null,
+			latitude: data.latitude ?? null,
+			longitude: data.longitude ?? null,
+		});
+		return view;
 	}
 
 	async updateCompanyAddress(companyId: string, addressId: string, patch: TUpdateCompanyAddressInput) {
-		const row = await this.companyAddresses.update(companyId, addressId, patch);
-		if (!row) throw new CustomerAddressNotFoundError();
-		return row;
+		await this.requireCompanyAddress(companyId, addressId);
+		return this.addresses.update(addressId, {
+			tags: patch.tags,
+			label: patch.label,
+			contactName: patch.contactName,
+			contactPhone: patch.contactPhone,
+			addressLine: patch.addressLine,
+			villageId: patch.villageId,
+			postalCode: patch.postalCode,
+			rt: patch.rt,
+			rw: patch.rw,
+			...(patch.latitude === undefined && patch.longitude === undefined
+				? {}
+				: { latitude: patch.latitude ?? null, longitude: patch.longitude ?? null }),
+		});
 	}
 
 	async removeCompanyAddress(companyId: string, addressId: string): Promise<void> {
-		if (!(await this.companyAddresses.softDelete(companyId, addressId))) {
-			throw new CustomerAddressNotFoundError();
-		}
+		await this.requireCompanyAddress(companyId, addressId);
+		await this.addresses.softDelete(addressId);
 	}
 
 	async addCustomerAddress(customerId: string, data: TCustomerAddressInput) {
 		if (!(await this.people.findById(customerId))) throw new CustomerNotFoundError();
-		return this.addresses.create(customerId, data);
+		return this.addresses.create({
+			ownerType: 'customer_person',
+			ownerId: customerId,
+			tags: data.tags,
+			label: data.label ?? null,
+			addressLine: data.addressLine,
+			villageId: data.villageId ?? null,
+			postalCode: data.postalCode ?? null,
+			rt: data.rt ?? null,
+			rw: data.rw ?? null,
+			latitude: data.latitude ?? null,
+			longitude: data.longitude ?? null,
+		});
 	}
 
 	async updateCustomerAddress(customerId: string, addressId: string, patch: TUpdateCustomerAddressInput) {
-		const row = await this.addresses.update(customerId, addressId, patch);
-		if (!row) throw new CustomerAddressNotFoundError();
-		return row;
+		await this.requirePersonAddress(customerId, addressId);
+		return this.addresses.update(addressId, {
+			tags: patch.tags,
+			label: patch.label,
+			addressLine: patch.addressLine,
+			villageId: patch.villageId,
+			postalCode: patch.postalCode,
+			rt: patch.rt,
+			rw: patch.rw,
+			...(patch.latitude === undefined && patch.longitude === undefined
+				? {}
+				: { latitude: patch.latitude ?? null, longitude: patch.longitude ?? null }),
+		});
 	}
 
 	async removeCustomerAddress(customerId: string, addressId: string): Promise<void> {
-		if (!(await this.addresses.softDelete(customerId, addressId))) {
-			throw new CustomerAddressNotFoundError();
-		}
+		await this.requirePersonAddress(customerId, addressId);
+		await this.addresses.softDelete(addressId);
+	}
+
+	private async requireCompanyAddress(companyId: string, addressId: string) {
+		const existing = (await this.addresses.listByOwner('customer_company', companyId)).find(
+			(row) => row.id === addressId,
+		);
+		if (!existing) throw new CustomerAddressNotFoundError();
+		return existing;
+	}
+
+	private async requirePersonAddress(customerId: string, addressId: string) {
+		const existing = (await this.addresses.listByOwner('customer_person', customerId)).find(
+			(row) => row.id === addressId,
+		);
+		if (!existing) throw new CustomerAddressNotFoundError();
+		return existing;
 	}
 
 	/* ------------------------------ internals ------------------------------ */
@@ -755,6 +815,7 @@ export class CustomerService {
 
 	private async view(person: TCustomerSelect): Promise<TCustomerPersonView> {
 		const [row] = await this.rows([person]);
-		return { ...row!, addresses: await this.addresses.listByCustomer(person.id) };
+		const addresses = await this.addresses.listByOwner('customer_person', person.id);
+		return { ...row!, addresses };
 	}
 }

@@ -25,8 +25,6 @@ import {
 	myOvertimeListQuerySchema,
 	myProfileUpdateSchema,
 	myScheduleQuerySchema,
-	myTaskListQuerySchema,
-	myTaskStatusSchema,
 } from '../contracts/employee-portal.contract';
 import { attendanceMonthRowSchema } from '../contracts/attendance-response.contract';
 import {
@@ -39,7 +37,6 @@ import {
 	hrPortalLeaveTypeSchema,
 	hrPortalOvertimeSchema,
 	hrPortalProfileSchema,
-	hrPortalTaskSchema,
 	hrPortalTodaySchema,
 	hrPortalWorkReportDaySchema,
 	hrPortalWorkReportPeriodSchema,
@@ -51,7 +48,6 @@ import type { TAttendanceMonthRow, TAttendanceView } from '../services/attendanc
 import type { TMyPortalContext, TMyProfile, TMyToday } from '../services/employee-portal.service';
 import type { TLeaveBalance, TLeaveView, TOvertimeView } from '../services/leave.service';
 import type { TScheduleWeek } from '../services/schedule.service';
-import type { TTaskView } from '../services/task.service';
 import { leaveForm } from '../utils/leave-form';
 import type { TWorkReportPeriod, TWorkReportView } from '../services/work-report.service';
 
@@ -68,7 +64,6 @@ export type TEmployeePortalDocs = [
 	AssertDoc<DocFits<TLeaveBalance, typeof hrPortalLeaveBalanceSchema>>,
 	AssertDoc<DocFits<TLeaveView, typeof hrPortalLeaveSchema>>,
 	AssertDoc<DocFits<TOvertimeView, typeof hrPortalOvertimeSchema>>,
-	AssertDoc<DocFits<TTaskView, typeof hrPortalTaskSchema>>,
 	AssertDoc<DocFits<TWorkReportView, typeof hrPortalWorkReportSchema>>,
 	AssertDoc<DocFits<TWorkReportPeriod, typeof hrPortalWorkReportPeriodSchema>>,
 	AssertDoc<DocFits<TFreelanceWageView, typeof hrPortalFreelanceWageSchema>>,
@@ -324,32 +319,6 @@ export class EmployeePortalController {
 					errors: {
 						422: 'The caller is a freelance employee, who has no overtime: field days are paid as freelance days (`hr.freelance.overtime`), or the caller is not active (`hr.employeeState.inactive`)',
 					},
-				}),
-			})
-			.get('/tasks', async ({ query, erp }) =>
-				okPaginated(await service.taskList(erp.employee.id, erp.organizationId, myTaskListQuerySchema.parse(query))),
-			{
-				employeePortal: { enabled: true },
-				detail: routeDoc({
-					summary: 'List my tasks',
-					description: `The tasks HR assigned to the caller (HR tasks, not project tasks), optionally of one status. ${WHO}`,
-					query: myTaskListQuerySchema,
-					response: hrPortalTaskSchema,
-					paginated: true,
-				}),
-			})
-			.post('/tasks/:id/status', async ({ params, body, erp }) =>
-				ok(await service.setTaskStatus(erp.employee.id, erp.organizationId, id(params), myTaskStatusSchema.parse(body).status)),
-			{
-				employeePortal: { enabled: true },
-				detail: routeDoc({
-					summary: 'Set the status of my task',
-					description: `Marks one of the caller's own tasks \`open\`, \`done\` or \`cancelled\`; \`done\` stamps the completion time, any other status clears it. Someone else's task is reported as not found. ${WHO}`,
-					params: idSchema,
-					body: myTaskStatusSchema,
-					response: hrPortalTaskSchema,
-					successDescription: 'The updated task',
-					errors: { 404: 'The task does not exist or is not the caller\'s (`hr.notFound.task`)' },
 				}),
 			})
 			// B-44 (LK-1 to LK-4): the caller's daily work reports.

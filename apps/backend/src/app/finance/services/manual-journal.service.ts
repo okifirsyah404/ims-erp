@@ -15,7 +15,7 @@ import {
 	JournalTransitionError,
 } from '../errors/ledger.errors';
 import { CASH_BANK_JOURNAL_KEY_PREFIXES } from './cash-bank.service';
-import type { PostingService, TPostingLine, TPostingResult } from './posting.service';
+import { journalItem, type PostingService, type TPostingLine, type TPostingResult } from './posting.service';
 
 export type TManualJournalActor = { organizationId: string; actorUserId: string };
 
@@ -220,7 +220,7 @@ export class ManualJournalService {
 				projectId: line.projectId ?? null,
 				partyType: line.partyType ?? null,
 				partyId: line.partyId ?? null,
-				productId: line.productId ?? null,
+				...journalItem(line),
 			})),
 			tx,
 		);

@@ -1,0 +1,195 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "632cb89c-ede8-4ace-9d20-aa1ba67c4a0a",
+  "prevIds": [
+    "3460c2b5-75d9-4b15-927e-d54d586953c8"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "stocks",
+        "stocks_product_id_idx"
+      ],
+      "writes": [
+        "s|idx|inventory.stocks_product_id_idx",
+        "n|idx|inventory.stocks_product_id_idx",
+        "e|idx|inventory.stocks_product_id_idx",
+        "n|rel|inventory.stocks_product_id_idx"
+      ],
+      "reads": [
+        "e|tbl|inventory.stocks",
+        "n|sch|inventory",
+        "e|col|inventory.stocks.product_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "stocks",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|inventory.stocks.product_id",
+        "n|col|inventory.stocks.product_id",
+        "e|col|inventory.stocks.product_id"
+      ],
+      "reads": [
+        "n|tbl|inventory.stocks",
+        "n|sch|inventory"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "inventory",
+        "stocks",
+        "material_id"
+      ],
+      "writes": [
+        "s|colprop|inventory.stocks.material_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|inventory.stocks",
+        "n|sch|inventory",
+        "n|col|inventory.stocks.material_id"
+      ],
+      "sqlHash": "9a22b401fa329900"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "stocks",
+        "stocks_org_scope_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.stocks_org_scope_uq",
+        "n|idx|inventory.stocks_org_scope_uq",
+        "e|idx|inventory.stocks_org_scope_uq",
+        "n|rel|inventory.stocks_org_scope_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.stocks",
+        "n|sch|inventory",
+        "n|col|inventory.stocks.organization_id",
+        "n|col|inventory.stocks.warehouse_id",
+        "n|col|inventory.stocks.material_id",
+        "n|col|inventory.stocks.bin_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "inventory",
+        "stocks",
+        "stocks_global_scope_uq"
+      ],
+      "writes": [
+        "s|idx|inventory.stocks_global_scope_uq",
+        "n|idx|inventory.stocks_global_scope_uq",
+        "e|idx|inventory.stocks_global_scope_uq",
+        "n|rel|inventory.stocks_global_scope_uq"
+      ],
+      "reads": [
+        "n|tbl|inventory.stocks",
+        "n|sch|inventory",
+        "n|col|inventory.stocks.warehouse_id",
+        "n|col|inventory.stocks.material_id",
+        "n|col|inventory.stocks.bin_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"inventory\",\"stocks\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"inventory\",\"stocks_product_id_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"inventory\",\"stocks\",\"material_id\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"inventory\",\"stocks_org_scope_uq\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "organization_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "warehouse_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "material_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "bin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"inventory\",\"stocks_global_scope_uq\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "warehouse_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "material_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "bin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

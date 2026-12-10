@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { drizzleDB } from '../../../drizzle/db';
 import { organizations, users } from '../../../drizzle/schemas/auth.schema';
 import {
@@ -7,7 +7,6 @@ import {
 	leaveTypes,
 	overtimeRequests,
 } from '../../../drizzle/schemas/human-resource.schema';
-import { projectSettings } from '../../../drizzle/schemas/project.schema';
 import { documentSignatureRequests as signatureRequests, documents } from '../../../drizzle/schemas/document.schema';
 import {
 	EMPLOYEE_DOCUMENT_MODULE,
@@ -132,13 +131,6 @@ export async function seedPortalDemo(): Promise<void> {
 		});
 	}
 
-	const [radius] = await drizzleDB
-		.select({ value: projectSettings.settingValue })
-		.from(projectSettings)
-		.where(eq(projectSettings.settingKey, 'site_radius_meters'))
-		.orderBy(desc(projectSettings.updatedAt))
-		.limit(1);
-
 	// One pending signature request on the caller's own employment agreement, so
 	// the portal's signature inbox has something real to act on. Anchored on
 	// (document, signer): the partial unique index already refuses a second
@@ -186,7 +178,6 @@ export async function seedPortalDemo(): Promise<void> {
 			employeeCode: person.employeeCode,
 			email: person.email,
 			username: person.username,
-			radiusMeters: radius?.value ?? null,
 		},
 		'Portal demo ready: sign in with this account',
 	);

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
 	ADJUSTMENT_STATUSES,
 	ADJUSTMENT_TYPES,
+	ADJUSTMENT_UNIT_OUTCOMES,
 } from '@drizzle/schemas/inventory.schema';
 import { inventoryPaginationSchema } from './pagination.contract';
 
@@ -32,19 +33,38 @@ export const countedQuantitySchema = z.coerce
  * One adjustment line.
  *
  * @remarks
- * `quantityAfter` is the counted **total**, not a delta. The service snapshots
- * the current on-hand as `quantityBefore` and derives direction from their
- * difference, so a client never states which way stock moves.
+ * A material line carries `quantityAfter`, the counted **total**, not a delta:
+ * the service snapshots the current on-hand as `quantityBefore` and derives
+ * direction from their difference. A product or component line names units
+ * instead (ERP-0320, owner decision 2026-12-07): `removedUnits` become `lost`
+ * or `damaged`, `addedSerialNumbers` become new `in_stock` units at
+ * `unitCost`.
  */
 export const adjustmentLineSchema = z.object({
-	productId: z.uuid().describe('Product counted; it may appear once per storage'),
-	binId: z.uuid().nullable().optional().describe('Storage inside the warehouse'),
-	quantityAfter: countedQuantitySchema.describe('Counted total the stock should become (0 or more); not a delta'),
+	itemType: z.enum(['product', 'component', 'material']).describe('Catalog of `itemId` (ADR-0036)'),
+	itemId: z.uuid().describe('Catalog item adjusted; it may appear once per storage'),
+	binId: z.uuid().nullable().optional().describe('Storage inside the warehouse (for a product or component: where added units are placed)'),
+	quantityAfter: countedQuantitySchema.optional().describe('Material only, required there: counted total the stock should become (0 or more); not a delta'),
+	removedUnits: z
+		.array(
+			z.object({
+				serialNumber: z.string().trim().min(1).max(128).describe('Serial of an `in_stock` unit of the warehouse'),
+				outcome: z.enum(ADJUSTMENT_UNIT_OUTCOMES).describe('`lost` leaves stock at the unit cost; `damaged` stays on hand, never available'),
+			}),
+		)
+		.max(500)
+		.optional()
+		.describe('Product or component only: units the line removes'),
+	addedSerialNumbers: z
+		.array(z.string().trim().min(1).max(128))
+		.max(500)
+		.optional()
+		.describe('Product or component only: new serials created `in_stock` at `unitCost` when the adjustment posts'),
 	/**
 	 * Cost an increase enters stock at, IDR minor units (opening stock,
-	 * ADR-0011 §6). Absent = the current moving average.
+	 * ADR-0011 §6). Absent = the current moving average (materials).
 	 */
-	unitCost: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable().optional().describe('Cost an increase enters stock at, IDR minor units; null = the current average. Dropped unless the caller holds `product:read_cost`'),
+	unitCost: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable().optional().describe('Cost an increase enters stock at, IDR minor units (added serials: each new unit\'s own cost); null = the current average (materials) or entered at approval. Dropped unless the caller holds `product:read_cost`'),
 	note: z.string().max(1000).nullable().optional().describe('Note on the line'),
 });
 

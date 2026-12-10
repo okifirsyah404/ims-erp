@@ -1,0 +1,27 @@
+{
+  "name": "@ims-erp/map",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "oxlint",
+    "typecheck": "bunx tsc --noEmit"
+  },
+  "dependencies": {
+    "@ims-erp/ui": "workspace:*",
+    "leaflet": "^1.9.4",
+    "react-leaflet": "^5.0.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.20",
+    "oxlint": "^1.95.0",
+    "typescript": "~6.0.2"
+  },
+  "exports": {
+    "./components/*": "./src/components/*.tsx"
+  }
+}

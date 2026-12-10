@@ -1,3 +1,4 @@
+import type { IUnitOpeningPort } from '@shared/units/unit-move';
 /**
  * DI tokens for the product module.
  *
@@ -19,7 +20,11 @@ import type { ProductListingService } from '../services/product-listing.service'
 import type { ProductCodeNumberingRepository } from '../repositories/code-numbering.repository';
 import type { ProductNumberingService } from '../services/product-numbering.service';
 import type { ExportedProductService } from '../services/exported-product.service';
-import type { TProductSerialCounts } from '../contracts/product-counts.port';
+import type { TProductInventoryPort } from '../contracts/product-counts.port';
+import type { IProductUnitRepository } from '../contracts/product-unit.repository.interface';
+import type { ProductUnitService } from '../services/product-unit.service';
+import type { IInstalledComponentRepository } from '../contracts/installed-component.repository.interface';
+import type { InstalledComponentService } from '../services/installed-component.service';
 
 export const PRODUCT_REPOSITORY_TOKEN: InjectionToken<IProductRepository> =
 	Symbol('PRODUCT_REPOSITORY');
@@ -46,7 +51,7 @@ export const PRODUCT_LISTING_SERVICE_TOKEN: InjectionToken<ProductListingService
 /** `product.code_numberings` (ADR-0024 Q6). */
 export const PRODUCT_CODE_NUMBERING_REPOSITORY_TOKEN: InjectionToken<ProductCodeNumberingRepository> =
 	Symbol('PRODUCT_CODE_NUMBERING_REPOSITORY');
-/** Issues the `item_product` / `item_material` / `item_component` codes. */
+/** Issues the `item_product` codes (components and materials number in inventory, ADR-0036). */
 export const PRODUCT_NUMBERING_SERVICE_TOKEN: InjectionToken<ProductNumberingService> =
 	Symbol('PRODUCT_NUMBERING_SERVICE');
 /**
@@ -57,12 +62,28 @@ export const PRODUCT_NUMBERING_SERVICE_TOKEN: InjectionToken<ProductNumberingSer
 export const EXPORTED_PRODUCT_SERVICE_TOKEN: InjectionToken<ExportedProductService> =
 	Symbol('EXPORTED_PRODUCT_SERVICE');
 /**
- * `TProductSerialCounts` (live units per product), wired to the inventory
- * facade for the inventory side of the graph and to a throwing placeholder on
- * the product side. See `contracts/product-counts.port.ts`.
+ * `TProductInventoryPort` (component and material catalog reads), wired to the
+ * inventory facade by `registerInventory` and to a throwing placeholder by
+ * `registerProduct`. See `contracts/product-counts.port.ts`.
  */
-export const PRODUCT_SERIAL_COUNTS_TOKEN: InjectionToken<TProductSerialCounts> =
-	Symbol('PRODUCT_SERIAL_COUNTS');
+export const PRODUCT_INVENTORY_PORT_TOKEN: InjectionToken<TProductInventoryPort> =
+	Symbol('PRODUCT_INVENTORY_PORT');
+/**
+ * ERP-0320: the opening movement of a new unit ({@link IUnitOpeningPort}),
+ * wired to `StockService` by `registerInventory` (lazily, per call) and to
+ * a throwing placeholder by `registerProduct`.
+ */
+export const UNIT_OPENING_PORT_TOKEN: InjectionToken<IUnitOpeningPort> = Symbol('UNIT_OPENING_PORT');
+/** Token resolving to the {@link ProductUnitRepository} (`product.product_units`). */
+export const PRODUCT_UNIT_REPOSITORY_TOKEN: InjectionToken<IProductUnitRepository> =
+	Symbol('PRODUCT_UNIT_REPOSITORY');
+/** Token resolving to the {@link ProductUnitService}. */
+export const PRODUCT_UNIT_SERVICE_TOKEN: InjectionToken<ProductUnitService> = Symbol('PRODUCT_UNIT_SERVICE');
+/** BE-10-1: `product.installed_components`. */
+export const INSTALLED_COMPONENT_REPOSITORY_TOKEN: InjectionToken<IInstalledComponentRepository> =
+	Symbol('INSTALLED_COMPONENT_REPOSITORY');
+export const INSTALLED_COMPONENT_SERVICE_TOKEN: InjectionToken<InstalledComponentService> =
+	Symbol('INSTALLED_COMPONENT_SERVICE');
 /**
  * The product-kind lookup as a bare factory target, registered by the inventory
  * module's facade port (`src/app/inventory/services/product-kinds.port.ts`).

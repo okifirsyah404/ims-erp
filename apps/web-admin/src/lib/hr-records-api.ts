@@ -5,7 +5,7 @@ import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
  * API client for the M08 employee records (`/human-resources/*`): attendance, leave,
- * overtime, tasks, schedules, monthly salary summaries, salary periods, plus the
+ * overtime, schedules, monthly salary summaries, salary periods, plus the
  * employee payee accounts that finance owns (`/finance/employee-bank-accounts`).
  * Employees themselves are ERP-0034 (`@/lib/hr-api`). Money is IDR minor
  * units; business dates `YYYY-MM-DD`; times `HH:MM`.
@@ -19,8 +19,6 @@ export type TAttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 export const MANUAL_ATTENDANCE_STATUSES = ATTENDANCE_STATUSES.filter((status) => status !== 'leave');
 export const REQUEST_STATUSES = ['submitted', 'approved', 'rejected', 'cancelled'] as const;
 export type TRequestStatus = (typeof REQUEST_STATUSES)[number];
-export const TASK_STATUSES = ['open', 'done', 'cancelled'] as const;
-export type TTaskStatus = (typeof TASK_STATUSES)[number];
 
 export const REQUEST_STATUS_VARIANT: Record<TRequestStatus, 'default' | 'secondary' | 'outline' | 'destructive'> = {
 	submitted: 'secondary',
@@ -98,17 +96,6 @@ export type TOvertime = {
 	status: TRequestStatus;
 	recordedBy: string;
 	decisionNote: string | null;
-};
-
-export type TTask = {
-	id: string;
-	employeeId: string;
-	employee: TPersonRef | null;
-	title: string;
-	description: string | null;
-	dueDate: string | null;
-	status: TTaskStatus;
-	doneAt: string | null;
 };
 
 /** U-23 (RU-18): itemised allowances and other deductions. */
@@ -314,24 +301,6 @@ export const overtimeEstimateQueryOptions = (params: { employeeId: string; workD
 	single<TOvertimeEstimate>(['hr', 'overtime', 'estimate', params], `/human-resources/overtime/estimate${query(params)}`);
 export const decideOvertime = (id: string, action: 'approve' | 'reject' | 'cancel', note: string | null) =>
 	send<TOvertime>(`/human-resources/overtime/${id}/${action}`, 'POST', { note });
-
-// Tasks
-export const tasksQueryOptions = (params: {
-	page?: number;
-	/** Rows per page, at most 200 (the employee detail section, U-15). */
-	limit?: number;
-	status?: TTaskStatus;
-	employeeId?: string;
-	sort?: 'title' | 'status' | 'dueDate' | 'createdAt';
-	order?: 'asc' | 'desc';
-}) =>
-	paginated<TTask>(['hr', 'tasks', params], `/human-resources/employee-tasks${query(params)}`);
-export const createTask = (input: { employeeId: string; title: string; description: string | null; dueDate: string | null }) =>
-	send<TTask>('/human-resources/employee-tasks', 'POST', input);
-export const updateTask = (id: string, input: { employeeId: string; title: string; description: string | null; dueDate: string | null }) =>
-	send<TTask>(`/human-resources/employee-tasks/${id}`, 'PUT', input);
-export const removeTask = (id: string) => send<{ removed: true }>(`/human-resources/employee-tasks/${id}`, 'DELETE');
-export const setTaskStatus = (id: string, status: TTaskStatus) => send<TTask>(`/human-resources/employee-tasks/${id}/status`, 'POST', { status });
 
 // Work schedule (ERP-0118)
 /** One shift; a day off has no times, an end before the start is an overnight shift. */

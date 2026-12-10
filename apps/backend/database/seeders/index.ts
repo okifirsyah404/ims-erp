@@ -8,9 +8,9 @@ import { village } from '../../drizzle/schemas/location.schema';
 import { isProductionEnv } from '../../config/providers/env';
 import { seedLocations } from './seed/location.seeder';
 import { seedAuth } from './seed/auth.seeder';
-import { seedProduct } from './seed/product.seeder';
+import { seedProduct, seedProductUnits } from './seed/product.seeder';
 import { seedWarehouse } from './seed/warehouse.seeder';
-import { seedInventory } from './seed/inventory.seeder';
+import { seedInventory, seedUnitOpenings } from './seed/inventory.seeder';
 import { seedWarehouseManagers } from './seed/warehouse-managers.seeder';
 import { seedBorrowingDemo } from './seed/borrowing-demo.seeder';
 import { seedFinance } from './seed/finance.seeder';
@@ -24,7 +24,7 @@ import { seedLeaveTypes } from './seed/hr-leave-types.seeder';
 import { seedPurchaseTermTemplates } from './seed/procurement-term-templates.seeder';
 import { seedHrEmployees } from './seed/hr.seeder';
 import { seedHrSchedules } from './seed/hr-schedules.seeder';
-import { seedHrTasks } from './seed/hr-tasks.seeder';
+import { seedTasks } from './seed/task.seeder';
 import { seedHrSalaries } from './seed/hr-salaries.seeder';
 import { seedHrDocuments } from './seed/hr-documents.seeder';
 import { seedDemoProject } from './seed/project-demo.seeder';
@@ -51,6 +51,7 @@ import { seedQuotationValidityDemo } from './seed/quotation-validity-demo.seeder
 import { seedLicenseDemo } from './seed/license-demo.seeder';
 import { seedTicketDemo } from './seed/ticket-demo.seeder';
 import { seedCustomerHistoryDemo } from './seed/customer-history-demo.seeder';
+import { seedProjectPerOrderDemo } from './seed/project-per-order-demo.seeder';
 import { seedTicketConfirmDemo } from './seed/ticket-confirm-demo.seeder';
 import { seedPortalDemo } from './seed/portal-demo.seeder';
 import { seedNotificationTemplates } from './seed/notification-templates.seeder';
@@ -100,6 +101,11 @@ export async function runSeeders(): Promise<void> {
 		isProduction: isProductionEnv(),
 	});
 	if (estate) await seedInventory(estate);
+	// ERP-0315: product units and installs need the warehouse and the component
+	// units that `seedInventory` created.
+	if (estate) await seedProductUnits(estate.globalWarehouse);
+	// ERP-0320: every seeded unit on hand gets its opening receipt in the ledger.
+	if (estate) await seedUnitOpenings();
 	// Needs the live warehouse rows above and the seeded `warehouse` role
 	// account from `seedOrganizationMembers` (ADR-0017).
 	await seedWarehouseManagers();
@@ -113,7 +119,6 @@ export async function runSeeders(): Promise<void> {
 	await seedHrEmployees();
 	// Needs the employees above (ERP-0118).
 	await seedHrSchedules();
-	await seedHrTasks();
 	// Salary periods + payee accounts of the employees above (ERP-0119).
 	await seedHrSalaries();
 	// Draft employment agreements of the employees above (ERP-0121).
@@ -121,6 +126,8 @@ export async function runSeeders(): Promise<void> {
 	// Demo project for the employee portal (Phase B): PIC employee, site
 	// coordinates and the attendance radius. Needs the HR employees above.
 	await seedDemoProject();
+	// DB-6-1 (ADR-0035): demo employee tasks, after the employees and the demo project.
+	await seedTasks();
 	// B-45: one freelance field technician paid per day, with accepted check-ins (dev only).
 	await seedFreelanceDemo();
 	await seedMealZoneDemo();
@@ -161,12 +168,15 @@ export async function runSeeders(): Promise<void> {
 	await seedCustomerWithholdingCredits();
 	// PH-SPH: a sent quotation past its valid-until date (dev only).
 	await seedQuotationValidityDemo();
-	// B-14: one active license contract over a leap day (dev only, needs an active customer).
-	await seedLicenseDemo();
 	// B-31: one resolved, paid ticket out of warranty (dev only, needs an active customer).
 	await seedTicketDemo();
 	// B-40: one active project of the first active customer (dev only), for the customer history.
 	await seedCustomerHistoryDemo();
+	// BE-3-6 (ERP-0328): every order has its project; one without installation, one renewal joining (dev only).
+	await seedProjectPerOrderDemo();
+	// B-14: one active license contract over a leap day (dev only). DB-3-4 (ERP-0330):
+	// it belongs to a project, so it runs after the projects above.
+	await seedLicenseDemo();
 	// B-36: one resolved ticket waiting for confirmation, for a customer with a portal login (dev only).
 	await seedTicketConfirmDemo();
 	// A pending leave request, an approved overtime record and the portal account

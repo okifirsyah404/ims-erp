@@ -25,7 +25,7 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
   silently not counted:
   `Logical reference to <target>.id. Cross-module FK intentionally omitted.
   Validated through the <Module> module contract.`
-- 244 such logical reference columns exist across 31 targets (re-derived on each run of `gen-logical-references.ts` and checked by `validate-dbml.ts`; counted 2026-12-02).
+- 254 such logical reference columns exist across 32 targets (re-derived on each run of `gen-logical-references.ts` and checked by `validate-dbml.ts`; counted 2026-12-08, ERP-0330).
 - Every one of them is a **nullable** plain id column (ADR-0014); presence is
   a service-layer fact, enforced by the owning module's contract method, not
   by the database.
@@ -33,35 +33,37 @@ parsing it (`@dbml/core` 11.0.0, transient, outside the repo).
 - Cross-module reads and writes go through the owning module's exported
   service contract. Another module's repository is never imported.
 
-## The 21 modules
+## The 22 modules
 
-Counts re-derived from `docs.dbml` on 2026-12-02 (M11-4); `validate-dbml.ts`
-printed `parsed: 227 tables, 187 refs`.
+Counts re-derived from `docs.dbml` on 2026-12-08 (ERP-0330, DB-6-1: the new
+`task` schema; `Table` and `Ref:` lines per schema); `validate-dbml.ts` printed
+`parsed: 236 tables, 197 refs` (its ref count also includes inline refs).
 
 | # | Module | Schema | Tables | Refs |
 |---|---|---|---|---|
 | 1 | Identity | `auth` | 11 | 9 |
-| 2 | Location | `location` | 4 | 3 |
-| 3 | Company | `company` | 5 | 0 |
-| 4 | Customer | `customer` | 6 | 4 |
-| 5 | Supplier | `supplier` | 6 | 3 |
-| 6 | Product | `product` | 6 | 4 |
-| 7 | Warehouse | `warehouse` | 9 | 6 |
-| 8 | Inventory | `inventory` | 21 | 17 |
-| 9 | Sale | `sale` | 18 | 20 |
-| 10 | Procurement | `procurement` | 10 | 11 |
-| 11 | Finance | `finance` | 37 | 34 |
-| 12 | Tax | `tax` | 8 | 3 |
+| 2 | Location | `location` | 5 | 3 |
+| 3 | Company | `company` | 4 | 0 |
+| 4 | Customer | `customer` | 4 | 2 |
+| 5 | Supplier | `supplier` | 4 | 1 |
+| 6 | Product | `product` | 8 | 5 |
+| 7 | Warehouse | `warehouse` | 7 | 4 |
+| 8 | Inventory | `inventory` | 28 | 26 |
+| 9 | Sale | `sale` | 20 | 22 |
+| 10 | Procurement | `procurement` | 12 | 13 |
+| 11 | Finance | `finance` | 37 | 37 |
+| 12 | Tax | `tax` | 9 | 4 |
 | 13 | Payment | `payment` | 5 | 2 |
-| 14 | Project | `project` | 29 | 23 |
+| 14 | Project | `project` | 28 | 23 |
 | 15 | Ticket | `ticket` | 6 | 4 |
-| 16 | Human Resource | `human_resource` | 17 | 17 |
+| 16 | Human Resource | `human_resource` | 16 | 16 |
 | 17 | Document | `document` | 12 | 10 |
 | 18 | Notification | `notification` | 2 | 1 |
 | 19 | Audit | `audit` | 1 | 0 |
 | 20 | Automation | `automation` | 5 | 2 |
-| 21 | Investor | `investor` | 11 | 12 |
-| | **Total** | **21 schemas** | **231** | **190** |
+| 21 | Investor | `investor` | 10 | 11 |
+| 22 | Task | `task` | 2 | 2 |
+| | **Total** | **22 schemas** | **236** | **197** |
 
 The `webhook` module (ADR-0024 Q38) has **no schema and no tables**: it owns
 the inbound provider HTTP edge and hands every call to `payment` through its
@@ -69,8 +71,8 @@ exported webhook service (the WhatsApp provider was removed by ADR-0034).
 
 Table and `Ref:` counts are re-derived from `docs.dbml` on every validation run
 (`validate-dbml.ts`), and the cross-module references are in
-`logical-references.md` (244 logical reference columns, 31 targets, 0
-cross-module `Ref:`, 2026-12-02).
+`logical-references.md` (254 logical reference columns, 32 targets, 0
+cross-module `Ref:`, 2026-12-08).
 ## Module profiles
 
 Source of truth for every table is `docs.dbml`; this section states who owns
@@ -99,6 +101,10 @@ no central code-number module.
 - **Owns** `provinces`, `regencies`, `districts`, `villages`: global reference
   data, not tenant scoped, seeded idempotently from
   `database/seeders/raw/location/*.json`.
+- **Owns** `addresses`: one polymorphic table (`owner_type` + `owner_id`) for
+  every module's addresses. No `owner_id` foreign key (ADR-0014); the owning
+  module's route validates the owner and calls the location address contract.
+  Tags carry `default` (partial unique per owner), the point is PostGIS.
 - Address tables elsewhere store only `village_id`; the rest of the path is
   derived (ADR-0024 Q10).
 - **Contract**: `ExportedLocationService.assertVillage`, `resolveVillagePath`.
@@ -137,64 +143,182 @@ no central code-number module.
 
 ### 6. Product - `product` (new, split out of inventory, ADR-0026)
 
-- **Owns** the product (SKU) master `products` — including the website
-  listing columns that were `catalog.web_listings` (ADR-0024 Q14) —
-  `product_categories`, `settings` and `code_numberings` (`item_product`,
-  `item_material`, `item_component`; pattern `{TYPE}-{COMPANY}-{SEQ:5}`).
-- Stock balances, the ledger and serial units are **not** here: a unit's
-  custody is an inventory fact. This module reads availability, the
-  warehouse-scoped quantity and unit counts back through
-  `ExportedInventoryService`.
+- **Owns** the product model catalog `product_models` (ADR-0036) — including
+  the website listing columns that were `catalog.web_listings` (ADR-0024
+  Q14) — `product_units` (one row per real product: status,
+  `storage_warehouse_id`, warranty and installation period),
+  `installed_components` (which component unit is in which product unit,
+  with history; `component_unit_id` is a logical reference into
+  `inventory.component_units`), `product_images` and `product_components`
+  (both FK to `product_models`; a composition line is `item_type` +
+  `item_id` into the inventory catalogs), `product_categories`, `settings`
+  and `code_numberings` (`item_product`; pattern `{TYPE}-{COMPANY}-{SEQ:5}`).
+- **ERP-0317 (phase I3)** dropped `products` and moved the backend to the
+  models: `/products` serves product models, `/products/:id/units` the
+  product units (`GET/POST`, `GET/PATCH /:unitId`), `/products/:id/components`
+  the paginated composition. The `item_component` / `item_material` code
+  series moved to `inventory.code_numberings`. Since ERP-0320 (I6) the
+  document flows write `product_units` and `component_units`;
+  `inventory.item_serials` was dropped (ERP-0320).
+- Component models and materials are **not** here: they are `inventory`
+  catalogs, read through the inventory port `PRODUCT_INVENTORY_PORT_TOKEN`
+  (`catalogItemsByIds`, `catalogItemBySku`, `searchCatalogIds`), registered by
+  `registerInventory` over `ExportedInventoryService` so the two facades do not
+  close a constructor cycle.
 - Rows may carry a null `organization_id` (global scope, ADR-0008).
-- **Contract**: `ExportedProductService` (`assertProduct`, `isProductActive`,
-  `productsById`, `getNameMap`, `productKinds`, `countUnits`,
-  `categoryExists`, `findBySearch`; the snapshot carries `warrantyMonths`,
-  B-30), plus `ProductService`,
+- **Contract**: `ExportedProductService` (`assertProduct` / `getProduct`,
+  `isProductActive`, `productsById`, `productsBySku`, `getNameMap`,
+  `productKinds`, `categoryExists`, `findBySearch`, `resolveProductUnit`;
+  BE-11-1 `resolveProductUnitBySerial` (ticket unit, warranty check); BE-10-1
+  `listInstallsOfComponentUnit` / `currentInstallsOfComponentUnits` (read by
+  the component unit list and detail: `installedIn`, install history); the
+  item reads span the three catalogs, so a legacy `product_id` of any kind
+  resolves; the snapshot carries `organizationId`, `productKind`,
+  `isSerialized` and `warrantyMonths`, B-30), plus `ProductService`,
   `ProductCategoryService`, `ProductImageService` and
-  `ProductListingService` through their DI tokens.
+  `ProductListingService` through their DI tokens. **ERP-0320 (I6)**:
+  `productUnitLedger()` returns the product unit writes of receipts,
+  deliveries, returns and manual moves (`serialsIn`, `serialsTaken`,
+  `createUnits`, `moveBySerials`, each taking the caller's `tx`); inventory's
+  `SerialUnitService` is its only caller, so `product.product_units` keeps
+  one writing module.
 
 ### 7. Warehouse - `warehouse` (new, split out of inventory, ADR-0026)
 
-- **Owns** the physical estate: `warehouses`, `warehouse_addresses` (strict
-  1:1), `warehouse_storages` (bins, one level, ADR-0008), `warehouse_managers`
-  (PIC grants, ADR-0017), `warehouse_organizations` (ADR-0010),
+- **Owns** the physical estate: `warehouses` (address in
+  `location.addresses`, owner_type `warehouse`), `warehouse_storages` (bins, one level, ADR-0008), `warehouse_managers`
+  (PIC grants, ADR-0017),
   `warehouse_settings` (per warehouse), plus the module-wide `settings` and
   `code_numberings` (`warehouse`; pattern `{TYPE}-{COMPANY}-{SEQ:4}`).
-- Warehouses are global: `organization_id` stays frozen at NULL and access
-  comes from `warehouse_organizations` (ADR-0010). Writes are
+- Warehouses are global: `organization_id` stays frozen at NULL and
+  every live warehouse is available to the single organization (ADR-0031;
+  DB-7-1 dropped `warehouse_organizations`). Writes are
   application-admin-only.
 - What is physically in a warehouse (units, materials, equipment, open
   borrowings) is read through `ExportedInventoryService`.
 - **Contract**: `ExportedWarehouseService` (`warehouseExists`,
   `warehouseIsActive`, `storageInWarehouse`, `getNameMap`, `organizationScope`,
-  `isLinked`, `hasAddress`, `warehousesById`, `idsInScope`), plus
+  `hasAddress`, `warehousesById`, `idsInScope`), plus
   `WarehouseService` and `WarehouseManagerService` through their DI tokens.
 
 ### 8. Inventory - `inventory` (absorbs `assets`; product and warehouse split out)
 
-- **Owns** serial units (`item_serials`), physical units (`items`,
+- **Owns** physical units (`items`,
   `item_categories`, `documents`), the stock ledger (`movements`) and balances
   (`stocks`), adjustments, borrowing (`borrowing_requests`, `borrowings`,
   `borrowing_items`, both event tables), `maintenances`, `condition_checks`,
   `disposals`, tool sets, `settings` and `code_numberings` (`asset`,
   `stock_movement`, `stock_adjustment`, `borrowing`, `maintenance`, `disposal`,
   `tool_set`).
+- **ADR-0036 (ERP-0315, phase I1)** adds `component_categories` and
+  `material_categories` (DB-8-3, company-wide, copied from
+  `product.product_categories` with the same id), `component_models` +
+  `component_model_images` (component catalog, `CMP-`), `component_units`
+  (one row per real component, plus the `installed` status), `materials`
+  (quantity catalog, `MAT-`, optional `storage_warehouse_id`, DB-8-2) and
+  `stocks.material_id`. Catalog rows were copied from `product.products` by
+  kind with the same id.
+- **ERP-0317 (phase I3)** serves the catalogs: `/inventory/components` (model
+  CRUD, gallery, import, units `GET/POST /:id/units`, `GET/PATCH
+  /:id/units/:unitId`) and `/inventory/materials` (CRUD, import, opening
+  quantity posted as a receipt with `material_id`); `code_numberings` gains
+  `item_component` and `item_material`. `item_serials` and the product-keyed
+  stock rows stay live until phase I6 (sale, procurement and adjustments still
+  post through `SerialUnitService` and product-keyed balances).
+- **ERP-0320 (phase I6, part 3)**: `stocks` is material-only (`product_id`
+  dropped, scope indexes on `material_id`). Product and component stock is
+  counted from their units on hand (`ExportedProductService.productUnitBalances`
+  for product units, the component unit repository for component units) and
+  valued at each unit's own `unit_cost` (specific identification); materials
+  keep the moving average. Adjustment lines of products and components
+  store their units in `stock_adjustment_item_units` (`serial_number`,
+  `outcome` lost/damaged; an added serial gets its unit id when the adjustment
+  posts; a serial of a `lost` unit of the item is found, `lost -> in_stock`).
+- **ERP-0322 (phase I8, BE-8-2)**: no table change. `GET /stock/balances`
+  lists the material `stocks` rows only; product and component stock is read
+  per unit through `GET /products/units` (product module) and
+  `GET /inventory/component-units` (inventory module), both narrowed to the
+  caller's warehouses through `IWarehousePicResolver`. The stock value adds,
+  per warehouse, the `in_stock` units at their own cost through
+  `ExportedProductService.unitValueByWarehouse` and the component unit
+  repository's `unitValueByWarehouse`; the warehouse counts read
+  `in_stock` units only (`countProductUnitsByWarehouses`,
+  `IComponentUnitRepository.countByWarehouses`). The ERP-0320
+  `ExportedProductService.productUnitBalances` and the repositories'
+  `unitBalances` are removed (nothing reads them any more).
+- **ERP-0320 (phase I6, part 5)**: line `product_id` is dropped from
+  `stock_adjustment_items`, `movements` and `documents` (and from the sale and
+  procurement lines); the movement ledger index and the owner checks key on
+  `catalog_item_id` (exactly one of `catalog_item_id` / asset `item_id`).
+- **ERP-0316 (phase I2)** adds the catalog item pair to `stock_adjustment_items`
+  (`item_type`/`item_id`), `movements` and `documents` (`catalog_item_type`/
+  `catalog_item_id`, because their `item_id` already names an asset item),
+  backfilled from `product_id`; and the unit child tables
+  `stock_adjustment_item_units` and `movement_units` (one row per product or
+  component unit; `component_unit_id` is an intra-schema FK, `product_unit_id`
+  a logical reference). `product_id` was dropped in I6 part 5.
+- **ERP-0320 (phase I6, partial)**: `SerialUnitService` is the unit ledger of
+  documents. Goods receipt creates one unit per serial on the catalog's unit
+  table (product units through `ExportedProductService.productUnitLedger()`,
+  component units through `COMPONENT_UNIT_REPOSITORY_TOKEN`); delivery,
+  customer return, purchase return and manual issue/receipt move the same unit
+  rows with guarded bulk updates in the document transaction, and record
+  `movement_units`; the document modules record their `<line>_units`.
+  Sale and procurement lines and their contracts now take `itemType` +
+  `itemId`. Part 2 dropped `inventory.item_serials` (warehouse unit counts
+  and the archive guard read the unit tables; product units through
+  `ExportedProductService.countUnitsInWarehouse` /
+  `countUnitsByWarehouses`), and a unit created outside a document posts
+  its opening receipt through `UNIT_OPENING_PORT_TOKEN` (product module
+  token, wired to `StockService.postUnitOpening` by `registerInventory`).
+  Part 3 made `stocks` material-only and part 5 dropped the sale,
+  procurement and inventory line `product_id`.
+- **Cross-module catalog item pair (ERP-0316, ADR-0036).** Sale, procurement,
+  finance and project document lines carry `item_type` (`product | component |
+  material`) + `item_id`, a polymorphic logical reference validated through
+  `ExportedProductService` (product models) or `ExportedInventoryService`
+  (component models, materials); delivery, sale return, goods receipt and
+  purchase return lines record their units in `<line>_units` child tables in
+  their own schema. `ticket.tickets.product_unit_id` / `component_unit_id`
+  (DB-10-1) point at the units, resolved from the typed serial (BE-11-1);
+  `item_serial_id` was dropped in ERP-0319. ERP-0320 (I6) dropped the old
+  `product_id` of the sale and procurement lines; ERP-0321 (I7) dropped it
+  from `finance.journal_lines`, `finance.supplier_bill_items` and
+  `project.lead_items`, which now write the pair (journal lines through the
+  posting line `itemType`/`itemId`, bill items from the procurement billable
+  order line, lead items from the product facade snapshot).
 - The product master and the warehouse estate moved out (ADR-0026); every id
   pointing at them is a plain nullable column validated by the owning module's
   contract.
 - Rows may carry a null `organization_id` (global scope, ADR-0008).
-- **Contract**: `ExportedInventoryService` (`availableByProducts`,
+- **Contract**: `ExportedInventoryService` (`catalogItemsByIds`,
+  `catalogItemBySku`, `searchCatalogIds` - the product module's inventory
+  port, ERP-0317; BE-10-1 port `componentUnitsByIds`,
+  `searchComponentUnitIds`, `installComponentUnit`, `releaseComponentUnit` -
+  the product module installs and removes component units only through these,
+  in its own transaction, and never writes `inventory.component_units`;
+  `resolveComponentUnit`; `availableByProducts`,
   `productIdsInWarehouse`, `countSerials`, `serialExists`, `countLiveUnits`,
   `countOpenBorrowingsByOriginWarehouse`, `countMaterialStocks`,
   `countSerialKindsByWarehouse`, `countItemsByWarehouse`, `isItemOwnedBy`,
   `projectMaterialMovements` - manual stock issues/receipts for a project,
   read by `project` as material cost, B-29;
-  `serialWarranty` - B-30: a serial's product and own warranty end, any scope)
+  `resolveComponentUnitBySerial` - BE-11-1: the component unit of a serial
+  with its model and own warranty end (replaced `serialWarranty`, ERP-0319);
+  `materialsLimitedTo` - BE-9-2: live materials whose storage warehouse is
+  the given one, read by `warehouse` to refuse archiving it)
   plus the stock, item and serial-unit services other modules call through DI
   tokens (`StockService`, `ItemService`, `SerialUnitService`).
   `StockService.postMovement` takes `condition: 'damaged'` for an inbound
   movement of damaged goods (B-13: sale's customer returns); damaged stock is
   on hand but never available, and only a `return_out` consumes it.
+  BE-9-2 (ERP-0318): every inbound `postMovement` (and the target of a
+  transfer) calls `StockService.assertMaterialStorableIn`, so a material
+  limited by `materials.storage_warehouse_id` enters no other warehouse
+  whatever module posts it (goods receipt, sales return, adjustment, manual
+  receipt). Component and material categories (BE-9-3) are intra-module:
+  `component_models.category_id` / `materials.category_id` are validated
+  against `inventory.component_categories` / `inventory.material_categories`.
 
 ### 9. Sale - `sale` (was `sales`)
 
@@ -206,6 +330,22 @@ no central code-number module.
   `ExportedInvoiceService.findById`. An invoice without an order (B-42)
   checks and snapshots its customer through `ExportedCustomerService`
   (`getActiveCustomer`, `getSnapshot`, `activeCustomerOptions`).
+- DB-11-1 / BE-12-1 (ERP-0329): `quotation_sections` (titled groups of
+  quotation lines, intra-module FK, soft delete; totals computed, never
+  stored), `quotation_items.section_id` / `note`,
+  `quotations.net_discount_rate_bps` / `net_discount_amount`, and
+  `order_items.section_title` / `note` copied from the SPH line. No
+  cross-module reference added.
+- DB-3-6 / BE-3-6 (ERP-0328): `quotations.project_kind` / `orders.project_kind`
+  (`with_installation | without_installation`) and the logical references
+  `quotations.project_id` (the existing project a renewal or add-on joins,
+  checked with `ExportedProjectService.assertProjectOfCustomer`) and
+  `orders.project_id` (written in the order's transaction from
+  `ExportedProjectService.createForOrder` or `attachOrder`; cancelling calls
+  `releaseOrder`). Read side for the project module (all repository-only):
+  `ExportedOrderService.projectOrders` (orders of a project with SPH,
+  delivery notes, returns), `ExportedInvoiceService.invoicesOfOrders`
+  (invoices with receipts) and `SalesFulfilmentService.orderIdsOfProject`.
 - B-41: the SPH and invoice PDF links (`POST .../share-link`) file the PDF on
   the registry row through `DocumentService.attachGeneratedFile` /
   `createShare` and reuse an open link through `findLiveShare`; the public
@@ -314,7 +454,7 @@ no central code-number module.
 
 ### 14. Project - `project` (was `projects`; absorbs leads, licensing, warranty)
 
-- **Owns** projects and their tasks, phases, milestones, costs, evidence,
+- **Owns** projects and their phases, milestones, costs, evidence,
   handover, daily reports, site assignments, site attendance (field check-ins
   with PostGIS radius verification), KPIs, changes, work plans, leads
   and lead activities/attachments, warranties, and the license tables
@@ -325,27 +465,52 @@ no central code-number module.
   and margin of a project for the investor project-fund settlement, ERP-0254
   (provisional rule R-3, reviewed by Dafrin), `activeProjectOptions` - the inventory stock screens'
   project picker, B-29; `verifiedSiteDays` - accepted site check-ins for
-  HR's freelance pay recap, B-45; `tasksDoneBy` - project tasks done per
-  assignee for HR's weekly/monthly work report, B-44; M09-18:
+  HR's freelance pay recap, B-45; `activeProjectsOf` - which of the given
+  projects are live and `active` (HR's employee portal and finance's advance
+  rule keep the employee's task projects from the task module with it,
+  ADR-0035); M09-18:
   `recordLaborCosts` / `voidLaborCosts` - the `costs` rows of category
   `labor` a freelance wage writes and voids inside HR's transaction, carrying
   HR's accrual journal; `ProjectService.voidCost` refuses a `labor` row and the
-  cost form cannot pick that category; M09-19: `hasTaskInProject` - whether
-  a user holds a task (any status) in a project, checked by finance before an
-  employee files travel costs for it, and `recordTravelCosts` - one `costs`
+  cost form cannot pick that category; M09-19: `recordTravelCosts` - one `costs`
   row per travel line of an approved settlement or claim, written inside
   finance's approval transaction with finance's journal, `source_type`
   `expense_settlement` / `expense_claim` and payment source
   `employee_advance` / `employee_claim`; `ProjectService.voidCost` refuses a
   row with `source_type`).
-  B-45: a task assignee holds `task:update` or is an active employee with a
-  login (`ExportedEmployeeService.activeWorkers`, labelled with placement and
-  employment type); `project.tasks.field_start_time` (KL-9).
+  ADR-0035: tasks moved to the `task` module. The project reads its
+  checklist (detail, customer portal), seeds the stage tasks of a new project
+  (inside the order transaction) and asks for worked tasks (order cancel)
+  only through `ExportedTaskService`; visibility "PIC or a live task" goes
+  through `ProjectInvolvementService` (caller login -> employee through
+  `ExportedEmployeeService.findEmployeeByUserId`, then
+  `ExportedTaskService.taskProjectIds`). `evidence.task_id` is a logical
+  reference into `task.tasks`, checked with `ExportedTaskService.findTask`.
+  For the task module `ExportedProjectService` adds `taskProject` (code,
+  status, kind, PIC and the kind's stages of a project) and
+  `projectIdsLedBy`.
   The
   service-ticket warranty check (`WarrantyService.check`, B-30) reads the
-  project certificate, then `ExportedInventoryService.serialWarranty`, then
+  project certificate, then the unit's own warranty end
+  (`ExportedProductService.resolveProductUnitBySerial`, else
+  `ExportedInventoryService.resolveComponentUnitBySerial`, BE-11-1), then
   delivery date + `ExportedProductService.productsById().warrantyMonths` for a
   sale without a project.
+  DB-3-6 / BE-3-6 (ERP-0328): every sales order belongs to a project.
+  `ExportedProjectService` (depends only on project repositories, the project
+  numbering, organization/permission lookups and
+  `ExportedTicketService.hasProjectTickets`; never on Sale) is Sale's contract:
+  `createForOrder` (inside the order transaction; kind from the order, first
+  PIC = the lead owner when they hold `project:update`, else null),
+  `assertProjectOfCustomer`, `attachOrder` (contract value + order total),
+  `releaseOrder` (order cancel: an empty `preparation` project of the
+  creating order is cancelled with it, a project with work is `blocked`, a
+  joining order lowers the contract value) and `badge` / `badges` (project
+  code, stage and kind on sales documents). `projects.project_kind` decides
+  the stages and the closing evidence (code vocabulary
+  `PROJECT_KIND_STAGES` / `REQUIRED_EVIDENCE`). `ProjectLookupService.liveProjectOfOrder`
+  also finds the project a joining order belongs to (through
+  `SalesFulfilmentService.getOrder`). There is no manual project create.
 
 ### 15. Ticket - `ticket` (absorbs `aftersales` tickets)
 
@@ -360,10 +525,13 @@ no central code-number module.
 ### 16. Human Resource - `human_resource` (was `hr`)
 
 - **Owns** employees and addresses, attendance, leave types/requests,
-  overtime, tasks, salaries and salary records, schedules, settings, and the
+  overtime, salaries and salary records, schedules, settings, and the
   employee work reports (B-44: `work_reports`, `work_report_photos`,
-  `work_report_reviews`; `work_reports.project_id` / `task_id` are logical
-  references to `project`, checked with `ProjectLookupService.getProject`).
+  `work_report_reviews`; `work_reports.project_id` is a logical reference to
+  `project`, checked with `ProjectLookupService.getProject`; `task_id` one to
+  `task.tasks`, ADR-0035). Tasks done in a period come from
+  `ExportedTaskService.doneCount`; the employee portal's active task projects
+  from `ExportedTaskService.activeTaskProjects` + `ProjectLookupService.activeProjectsOf`.
 - **Contract**: `ExportedEmployeeService` (`findEmployeeById`,
   `findEmployeeByUserId`, `activeWorkers` - B-45 task assignee picker).
   B-45: `employees.placement` (office/field), `employment_type` `freelance`
@@ -457,6 +625,30 @@ no central code-number module.
   `/investors` (admin, `erp+session`) and
   `/investors/portal/v1` (guard `investor-portal`: app role `investor`, active
   investor row).
+
+### 22. Task - `task` (new, ADR-0035, DB-6-1 / BE-7-1)
+
+- **Owns** `tasks` (employee tasks with `project_id` null and project
+  checklist tasks with `stage`, `position`, `field_start_time`; statuses
+  `todo | in_progress | done | cancelled`) and the target-only
+  `task_dependencies` (moved from `project`). Was
+  `human_resource.employee_tasks` and `project.tasks`; the data copy
+  (`20261207233410_erp0330_task_module`) kept every id. Company-wide: no
+  `organization_id`.
+- **Cross-module ids** (nullable, ADR-0014): `tasks.project_id` (checked
+  through `ExportedProjectService.taskProject`: exists, visible, active, the
+  stage is one of its kind) and `tasks.assignee_employee_id` (checked through
+  `ExportedEmployeeService.findEmployeeById`: active; with a login for a
+  project task, B-45); `done_by`, `created_by`, `deleted_by` are `auth.users`
+  ids.
+- **Contract**: `ExportedTaskService` (repository-only, so project, finance
+  and HR read tasks without a service cycle): `seedStageTasks`,
+  `listByProject`, `findTask`, `progressOf`, `hasActiveTask`,
+  `hasTaskInProject`, `doneCount`, `activeTaskProjects`, `taskProjectIds`,
+  `fieldStartTime`, `hasWorkedTask`. HTTP: `/tasks` (guard `erp`,
+  `task:read|create|update|assign`) and `/tasks/me` (guard
+  `employee-portal`). The `task-due` queue reminds the assignee of every open
+  task due tomorrow (`project.task_due` / `task.due`).
 
 ### Not a schema: `webhook`
 

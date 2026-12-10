@@ -1,9 +1,11 @@
 import type { TApiPaginatedResponse, TApiResponse } from '@ims-erp/common';
+import { percentOf } from '@ims-erp/common/money';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import type { TCompanyProfile } from './company-api';
-import type { TItemUnitLabel } from './inventory-api';
+import type { TItemUnitLabel, TProductKind } from './inventory-api';
 import type { TPerson } from './lead-api';
+import type { TProjectBadge, TProjectKind } from './project-api';
 import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
@@ -76,6 +78,10 @@ export type TQuotation = {
 	companyId: string | null;
 	customerSnapshot: TQuotationCustomerSnapshot;
 	leadId: string | null;
+	/** BE-3-6: the kind of the project the order creates or joins. */
+	projectKind: TProjectKind;
+	/** BE-3-6: existing project a renewal or add-on joins; null = the order creates one. */
+	projectId: string | null;
 	attention: string | null;
 	status: TQuotationStatus;
 	/** `YYYY-MM-DD` (Asia/Jakarta). */
@@ -88,9 +94,15 @@ export type TQuotation = {
 	vatRateBps: number;
 	/** OC4: why the VAT rate differs from the tax master's; null when it does not. */
 	vatRateReason: string | null;
-	/** Integer IDR minor units. */
+	/** Integer IDR minor units: sum of quantity × unit price before any discount (stored cache). */
 	subtotal: number;
+	/** BE-12-1: net discount on the sub total in basis points (500 = 5%). */
+	netDiscountRateBps: number;
+	/** BE-12-1: sub total × rate, half-even to the sen. */
+	netDiscountAmount: number;
+	/** Line discounts plus the net discount. */
 	discountTotal: number;
+	/** VAT on the total after discount. */
 	taxTotal: number;
 	grandTotal: number;
 	notes: string | null;
@@ -107,10 +119,15 @@ export type TQuotation = {
 
 export type TQuotationItem = {
 	id: string;
-	productId: string | null;
+	/** BE-12-1: the section the line is grouped in. */
+	sectionId: string;
+	itemType: TProductKind | null;
+	itemId: string | null;
 	sku: string | null;
 	name: string;
 	specification: string | null;
+	/** BE-12-1: the DETAIL column of the SPH. */
+	note: string | null;
 	/** Short-lived URL of the snapshotted item photo. */
 	imageUrl: string | null;
 	unit: TItemUnitLabel;
@@ -131,24 +148,53 @@ export type TQuotationHistoryEntry = {
 	by: TPerson | null;
 };
 
-export type TQuotationDetail = TQuotation & {
+/** BE-12-1: a titled group of lines with its computed total. */
+export type TQuotationSection = {
+	id: string;
+	/** Empty for an untitled section. */
+	title: string;
+	sortOrder: number;
+	/** Sum of the line totals of the section (integer IDR minor units). */
+	total: number;
 	items: TQuotationItem[];
+};
+
+export type TQuotationDetail = TQuotation & {
+	/** BE-12-1: sections in print order (a quotation without titles has one untitled section). */
+	sections: TQuotationSection[];
+	/** Sum of the section totals: the printed "Sub total". */
+	sectionsSubtotal: number;
+	/** sectionsSubtotal − netDiscountAmount: the VAT base. */
+	totalAfterDiscount: number;
 	revisions: Pick<TQuotation, 'id' | 'code' | 'revision' | 'status' | 'grandTotal' | 'createdAt'>[];
 	history: TQuotationHistoryEntry[];
 	creator: TPerson | null;
 	approver: TPerson | null;
 	/** The live sales order of a Deal (`won`) SPH. */
 	salesOrder: { id: string; code: string; status: string } | null;
+	/** BE-3-6: the project of the Deal order, or the existing project the SPH names. */
+	project: TProjectBadge | null;
 };
 
 export type TQuotationLineInput = {
-	productId: string | null;
+	itemType: TProductKind | null;
+	itemId: string | null;
 	name: string | null;
 	specification: string | null;
 	unit: TItemUnitLabel | null;
 	quantity: string;
 	unitPrice: number | null;
 	discountAmount: number;
+	/** BE-12-1: detail/note (up to 200 characters). */
+	note?: string | null;
+};
+
+/** BE-12-1: one section of the request; `id` keeps an existing section on update. */
+export type TQuotationSectionInput = {
+	id?: string | null;
+	title: string;
+	sortOrder?: number;
+	items: TQuotationLineInput[];
 };
 
 export type TQuotationInput = {
@@ -157,6 +203,10 @@ export type TQuotationInput = {
 	leadId?: string | null;
 	/** B-31: the paid service ticket this SPH bills (create only). */
 	ticketId?: string | null;
+	/** BE-3-6: required kind (server default `with_installation`). */
+	projectKind: TProjectKind;
+	/** BE-3-6: a live project of the same customer the order joins; null = new project. */
+	projectId: string | null;
 	title: string;
 	heading: string | null;
 	attention: string | null;
@@ -172,7 +222,10 @@ export type TQuotationInput = {
 	vatRateReason: string | null;
 	notes: string | null;
 	terms: string | null;
-	lines: TQuotationLineInput[];
+	/** BE-12-1: net discount on the sub total in basis points (0–10000, default 0). */
+	netDiscountRateBps?: number;
+	/** BE-12-1: replaces the flat lines. */
+	sections: TQuotationSectionInput[];
 };
 
 export type TQuotationListParams = {
@@ -288,11 +341,57 @@ export function previewLineTotal(line: Pick<TQuotationLineInput, 'quantity' | 'u
 	return Math.round(Math.round(quantity * 1000) * line.unitPrice / 1000) - line.discountAmount;
 }
 
-/** Subtotal, discounts, VAT and total as the server computes them (UX preview). */
-export function previewTotals(lines: TQuotationLineInput[], vatEnabled: boolean, vatRateBps: number) {
-	const discountTotal = lines.reduce((sum, line) => sum + line.discountAmount, 0);
-	const subtotal = lines.reduce((sum, line) => sum + previewLineTotal(line) + line.discountAmount, 0);
-	const taxBase = subtotal - discountTotal;
-	const taxTotal = vatEnabled ? Math.round((taxBase * vatRateBps) / 10_000) : 0;
-	return { subtotal, discountTotal, taxTotal, grandTotal: taxBase + taxTotal };
+/** The live preview of a quotation's totals (WA-10-2), one entry per section. */
+export type TQuotationPreview = {
+	/** Sum of the line totals of each section, in section order. */
+	sectionTotals: number[];
+	/** Sum of quantity × unit price before any discount. */
+	subtotal: number;
+	/** Sum of the section totals: the printed "Sub total" (SUB JUMLAH). */
+	sectionsSubtotal: number;
+	/** sectionsSubtotal × net discount rate, half-even to the sen. */
+	netDiscountAmount: number;
+	/** Line discounts plus the net discount. */
+	discountTotal: number;
+	/** sectionsSubtotal − netDiscountAmount: the VAT base. */
+	totalAfterDiscount: number;
+	taxTotal: number;
+	grandTotal: number;
+};
+
+/**
+ * Section totals, sub total, net discount, VAT and grand total as the server
+ * computes them (BE-12-1). UX preview only: the backend recomputes and owns
+ * the saved totals.
+ */
+export function previewTotals(
+	sections: readonly (readonly Pick<TQuotationLineInput, 'quantity' | 'unitPrice' | 'discountAmount'>[])[],
+	vatEnabled: boolean,
+	vatRateBps: number,
+	netDiscountRateBps = 0,
+): TQuotationPreview {
+	const sectionTotals = sections.map((lines) => lines.reduce((sum, line) => sum + previewLineTotal(line), 0));
+	const lineDiscounts = sections.flat().reduce((sum, line) => sum + line.discountAmount, 0);
+	const sectionsSubtotal = sectionTotals.reduce((sum, total) => sum + total, 0);
+	const netDiscountAmount = netDiscountRateBps > 0 ? percentOf(sectionsSubtotal, netDiscountRateBps) : 0;
+	const totalAfterDiscount = sectionsSubtotal - netDiscountAmount;
+	const taxTotal = vatEnabled ? Math.round((totalAfterDiscount * vatRateBps) / 10_000) : 0;
+	return {
+		sectionTotals,
+		subtotal: sectionsSubtotal + lineDiscounts,
+		sectionsSubtotal,
+		netDiscountAmount,
+		discountTotal: lineDiscounts + netDiscountAmount,
+		totalAfterDiscount,
+		taxTotal,
+		grandTotal: totalAfterDiscount + taxTotal,
+	};
+}
+
+/** Terms typed one per line become list items; a typed "1." or "-" marker is dropped (the SPH print numbers them, WA-10-2). */
+export function termLines(terms: string): string[] {
+	return terms
+		.split(/\r?\n/)
+		.map((line) => line.replace(/^\s*(?:\d+[.)]|[-•*])\s*/, '').trim())
+		.filter((line) => line !== '');
 }

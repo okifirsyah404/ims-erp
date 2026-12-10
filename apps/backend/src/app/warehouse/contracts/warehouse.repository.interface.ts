@@ -47,10 +47,10 @@ export type TWarehousePaginationRequest = {
  * Item-kind + storage counts for one warehouse.
  *
  * @remarks
- * Serialized kinds (`product`, `component`) count live serialized units, so
- * they answer "what is physically here". Materials are not serialized:
- * `materialsCount` counts distinct material items with a positive on-hand
- * quantity in `stock_balances` for the warehouse.
+ * Serialized kinds (`product`, `component`) count the units with status
+ * `in_stock` stored here (BE-8-2), so they answer "what is physically here".
+ * Materials are not serialized: `materialsCount` counts distinct materials
+ * with a positive on-hand quantity in `inventory.stocks` for the warehouse.
  */
 export type TWarehouseKindCounts = {
 	warehouseId: string;
@@ -68,23 +68,6 @@ export type TWarehouseCreateData = Omit<
 	'id' | 'createdAt' | 'updatedAt' | 'deletedAt'
 > & {
 	createdAt?: Date;
-	/**
-	 * Optional 1:1 address, written in the same transaction as the warehouse.
-	 *
-	 * @remarks
-	 * Kept off the drizzle insert row type deliberately: it is a second table,
-	 * not a column.
-	 */
-	address?: {
-		label?: string | null;
-		addressLine: string;
-		rt?: string | null;
-		rw?: string | null;
-		postalCode?: string | null;
-		villageId?: string | null;
-		latitude?: string | null;
-		longitude?: string | null;
-	};
 };
 
 /**
@@ -131,46 +114,6 @@ export interface IWarehouseRepository {
 	findAlive(ids?: readonly string[]): Promise<TWarehouseSelect[]>;
 
 	/**
-	 * Whether an alive `warehouse_organizations` link row exists for the pair
-	 * (ERP-0031).
-	 */
-	isLinked(warehouseId: string, organizationId: string): Promise<boolean>;
-
-	/** Alive warehouses linked to one organization, ordered by name. */
-	listLinked(organizationId: string): Promise<TWarehouseSelect[]>;
-
-	/**
-	 * Alive organizations linked to one warehouse, ordered by name.
-	 *
-	 * @remarks
-	 * Rows are `{ organizationId, createdAt }` only — resolving names is the
-	 * caller's job (the admin UI joins against the organization API), so this
-	 * module never reads `auth.organizations`.
-	 */
-	listOrganizations(
-		warehouseId: string,
-	): Promise<Array<{ organizationId: string; createdAt: Date }>>;
-
-	/**
-	 * Creates an alive link, reviving a soft-deleted one for the same pair.
-	 *
-	 * @remarks
-	 * Idempotent: an already-alive link is left untouched (`created=false`).
-	 * The partial unique `warehouse_organizations_uq` would otherwise reject
-	 * the second insert for a pair.
-	 */
-	linkOrganization(
-		warehouseId: string,
-		organizationId: string,
-	): Promise<{ created: boolean }>;
-
-	/** Soft-deletes the alive link for the pair. `false` when none exists. */
-	unlinkOrganization(
-		warehouseId: string,
-		organizationId: string,
-	): Promise<boolean>;
-
-	/**
 	 * Fetches one alive warehouse by scope + code.
 	 *
 	 * @param organizationId - `null` matches global rows only
@@ -195,6 +138,7 @@ export interface IWarehouseRepository {
 	update(
 		id: string,
 		data: TWarehouseUpdateData,
+		tx?: TTx,
 	): Promise<TWarehouseSelect | null>;
 
 	/** Soft-deletes an alive warehouse. */
@@ -224,6 +168,7 @@ export interface IWarehouseRepository {
 	clearDefaultExcept(
 		organizationId: string | null,
 		exceptId: string,
+		tx?: TTx,
 	): Promise<void>;
 
 	/** Alive warehouses by id, as `{ id, code, name }` rows (labels for other modules). */

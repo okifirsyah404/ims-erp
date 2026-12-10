@@ -2,7 +2,7 @@ import { rupiah } from '@ims-erp/common/money';
 import { and, eq, isNull, ne, or } from 'drizzle-orm';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
-import { products } from '../../../drizzle/schemas/product.schema';
+import { componentModels } from '../../../drizzle/schemas/inventory.schema';
 import { purchaseOrderItems, purchaseOrders } from '../../../drizzle/schemas/procurement.schema';
 import { supplierCompanies } from '../../../drizzle/schemas/supplier.schema';
 import { isProductionEnv } from '../../../config/providers/env';
@@ -55,11 +55,13 @@ export async function seedPurchaseOrderDemo(): Promise<void> {
 		.from(supplierCompanies)
 		.where(and(eq(supplierCompanies.code, DEMO.supplierCode), isNull(supplierCompanies.deletedAt)))
 		.limit(1);
-	const [product] = await drizzleDB
-		.select({ id: products.id, sku: products.sku, name: products.name, unit: products.unitLabel })
-		.from(products)
-		.where(and(eq(products.sku, DEMO.sku), isNull(products.deletedAt)))
-		.limit(1);
+	// ERP-0317: the demo item is a component model (ADR-0036).
+	const product = await drizzleDB
+		.select({ id: componentModels.id, sku: componentModels.sku, name: componentModels.name, unit: componentModels.unitLabel })
+		.from(componentModels)
+		.where(and(eq(componentModels.sku, DEMO.sku), isNull(componentModels.deletedAt)))
+		.limit(1)
+		.then(([row]) => (row ? { ...row, kind: 'component' as const } : undefined));
 	if (!supplier || !product) {
 		logger.info('Purchase order demo skipped: the demo supplier or item is missing');
 		return;
@@ -100,7 +102,9 @@ export async function seedPurchaseOrderDemo(): Promise<void> {
 		.returning({ id: purchaseOrders.id });
 	await drizzleDB.insert(purchaseOrderItems).values({
 		purchaseOrderId: order!.id,
-		productId: product.id,
+		// ERP-0316: the catalog item pair names the same id (ADR-0036).
+		itemType: product.kind,
+		itemId: product.id,
 		sku: product.sku,
 		name: product.name,
 		unit: product.unit,

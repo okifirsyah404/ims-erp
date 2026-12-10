@@ -43,6 +43,7 @@ import { toast } from '@/components/toast';
 import { CardActionsMenu, type TCardAction } from '@/components/card-actions-menu';
 import {
 	archiveProduct,
+	catalogPath,
 	createProduct,
 	productsQueryOptions,
 	updateProduct,
@@ -108,7 +109,7 @@ export function ItemKindList({
 	const { t } = useTranslation(['inventory', 'common', 'product']);
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
-	const categoryNames = useItemCategoryNames();
+	const categoryNames = useItemCategoryNames(kind);
 	const canCreate = usePermission('product.create');
 	const canImport = usePermission('product.import');
 	const canUpdate = usePermission('product.update');
@@ -148,7 +149,7 @@ export function ItemKindList({
 	/** Mutation shared by "Archive" (inactive) and "Activate". */
 	const setActive = useMutation({
 		mutationFn: (input: { id: string; isActive: boolean }) =>
-			updateProduct(input.id, { isActive: input.isActive }),
+			updateProduct(input.id, { isActive: input.isActive }, kind),
 		onSuccess: async () => {
 			toast.success(t('product:form.updated'));
 			await queryClient.invalidateQueries({ queryKey: ['inventory', 'products'] });
@@ -158,7 +159,7 @@ export function ItemKindList({
 
 	/** "Delete" is the existing soft delete; the backend refuses while units exist. */
 	const remove = useMutation({
-		mutationFn: (id: string) => archiveProduct(id),
+		mutationFn: (id: string) => archiveProduct(id, kind),
 		onSuccess: async () => {
 			toast.success(t('product:form.archived'));
 			await queryClient.invalidateQueries({ queryKey: ['inventory', 'products'] });
@@ -441,7 +442,7 @@ function CreateItemDialog({
 			// A failed photo upload must not lose the item that was just created:
 			// report it and carry on (the detail page can retry).
 			if (imageFiles.length) {
-				const errors = await uploadGalleryImages(`/products/${created.id}`, imageFiles);
+				const errors = await uploadGalleryImages(`${catalogPath(created.productKind)}/${created.id}`, imageFiles);
 				if (errors.length) toast.error(errors.join(' '));
 			}
 			if (composition?.length) {

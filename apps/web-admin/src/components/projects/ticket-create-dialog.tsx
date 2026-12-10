@@ -34,16 +34,21 @@ import { checkWarranty, createTicket, STAFF_TICKET_CHANNELS, type TTicketChannel
 export function TicketCreateDialog({
 	open,
 	onOpenChange,
+	customerId: initialCustomerId,
+	projectId: initialProjectId,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	/** WA-3-2: preselection from the project detail tickets card. */
+	customerId?: string;
+	projectId?: string;
 }) {
 	const { t, i18n } = useTranslation(['projects', 'common']);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const projects = useQuery(projectsQueryOptions({ limit: 100 }));
-	const [customerId, setCustomerId] = useState('');
-	const [projectId, setProjectId] = useState('');
+	const [customerId, setCustomerId] = useState(initialCustomerId ?? '');
+	const [projectId, setProjectId] = useState(initialProjectId ?? '');
 	const [serialNumber, setSerialNumber] = useState('');
 	const [deviceDescription, setDeviceDescription] = useState('');
 	const [channel, setChannel] = useState<TTicketChannel>('whatsapp');

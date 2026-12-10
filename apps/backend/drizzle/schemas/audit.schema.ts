@@ -65,9 +65,16 @@ export const AUDIT_ACTIONS = [
 	'item.created',
 	'item.updated',
 	'item.archived',
+	// ERP-0317 (ADR-0036): a product or component unit added or edited.
+	'item_unit.created',
+	'item_unit.updated',
+	'product.componentInstalled',
+	'product.componentRemoved',
 	'warehouse.created',
 	'warehouse.updated',
 	'warehouse.archived',
+	// Historical only (BE-8-3 / DB-7-1 removed the organization links): no
+	// longer written, kept so older audit rows stay filterable and labelled.
 	'warehouse.linked',
 	'warehouse.unlinked',
 	// ADR-0017: person-in-charge grants, admin-only and audited.

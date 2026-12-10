@@ -1,10 +1,10 @@
 import { DRIZZLE_TOKEN } from '@di/provider';
-import { movements } from '@drizzle/schemas/inventory.schema';
+import { movementUnits, movements } from '@drizzle/schemas/inventory.schema';
 import type { TPaginationResult } from '@ims-erp/common';
 import { paginationResult } from '@utils/pagination.util';
 import { orderByColumns } from '@utils/sort-order.util';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { inject, injectable } from 'tsyringe';
 import {
 	OUTBOUND_TYPES,
@@ -19,7 +19,9 @@ import type {
 import type { TTx } from '@drizzle/types';
 
 /** Stock-ledger rows only: item (asset) movements share the table but never count here. */
-const productMovement = and(isNotNull(movements.productId), isNotNull(movements.warehouseId));
+const productMovement = and(isNotNull(movements.catalogItemId), isNotNull(movements.warehouseId));
+/** ERP-0320: only material movements make up a `stocks` balance; products and components count units. */
+const balanceMovement = and(productMovement, or(isNull(movements.catalogItemType), eq(movements.catalogItemType, 'material')));
 
 /**
  * SQL for a movement's signed contribution to a balance.
@@ -124,7 +126,7 @@ export class MovementRepository implements IMovementRepository {
 			productMovement,
 			...scopeFilter(scopeOrganizationId),
 			warehouseId ? eq(movements.warehouseId, warehouseId) : undefined,
-			productId ? eq(movements.productId, productId) : undefined,
+			productId ? eq(movements.catalogItemId, productId) : undefined,
 			movementType
 				? eq(movements.movementType, movementType)
 				: undefined,
@@ -200,6 +202,18 @@ export class MovementRepository implements IMovementRepository {
 			.orderBy(asc(movements.occurredAt));
 	}
 
+	async recordUnits(
+		movementId: string,
+		units: ReadonlyArray<{ productUnitId: string | null; componentUnitId: string | null }>,
+		tx?: TTx,
+	): Promise<void> {
+		if (units.length === 0) return;
+		const now = new Date();
+		await (tx ?? this.database)
+			.insert(movementUnits)
+			.values(units.map((unit) => ({ movementId, productUnitId: unit.productUnitId, componentUnitId: unit.componentUnitId, createdAt: now })) as never);
+	}
+
 	async create(
 		data: TMovementCreateData,
 		tx?: TTx,
@@ -260,7 +274,7 @@ export class MovementRepository implements IMovementRepository {
 	async ledgerRows(warehouseIds: string[]) {
 		const rows = await this.database
 			.select({
-				productId: movements.productId,
+				productId: movements.catalogItemId,
 				warehouseId: movements.warehouseId,
 				binId: movements.binId,
 				movementType: movements.movementType,
@@ -268,7 +282,7 @@ export class MovementRepository implements IMovementRepository {
 				unitCost: movements.unitCost,
 			})
 			.from(movements)
-			.where(and(productMovement, balanceScopeFilter(warehouseIds), ne(movements.status, 'draft')))
+			.where(and(balanceMovement, balanceScopeFilter(warehouseIds), ne(movements.status, 'draft')))
 			.orderBy(asc(movements.occurredAt), asc(movements.createdAt), asc(movements.id));
 		return rows as Array<(typeof rows)[number] & { productId: string; warehouseId: string }>;
 	}
@@ -287,7 +301,7 @@ export class MovementRepository implements IMovementRepository {
 	> {
 		const rows = await this.database
 			.select({
-				productId: movements.productId,
+				productId: movements.catalogItemId,
 				warehouseId: movements.warehouseId,
 				binId: movements.binId,
 				quantity: sql<string>`sum(${signedQuantitySql})`,
@@ -296,7 +310,7 @@ export class MovementRepository implements IMovementRepository {
 			.from(movements)
 			.where(
 				and(
-					productMovement,
+					balanceMovement,
 					balanceScopeFilter(warehouseIds),
 					// A draft movement was never posted, so it must not appear in
 					// the ledger's totals at all.
@@ -304,7 +318,7 @@ export class MovementRepository implements IMovementRepository {
 				),
 			)
 			.groupBy(
-				movements.productId,
+				movements.catalogItemId,
 				movements.warehouseId,
 				movements.binId,
 			);

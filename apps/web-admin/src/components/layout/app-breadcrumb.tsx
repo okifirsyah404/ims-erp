@@ -21,6 +21,8 @@ import {
 import { productQueryOptions } from '@/lib/inventory-api';
 import { customerQueryOptions } from '@/lib/customer-api';
 import { leadQueryOptions } from '@/lib/lead-api';
+import { contractQueryOptions } from '@/lib/license-api';
+import { projectQueryOptions } from '@/lib/project-api';
 import { buildCrumbs, collapseCrumbs } from './build-crumbs';
 
 const MAX_VISIBLE = 4;
@@ -52,6 +54,17 @@ export function AppBreadcrumb() {
 		if (customerId && fullPath === '/crm/customers/$customerId') {
 			const customer = queryClient.getQueryData(customerQueryOptions(customerId).queryKey);
 			if (customer?.name) return customer.name;
+		}
+		// WA-3-1: project code, and the licence contract code under it.
+		const projectId = params.projectId;
+		if (projectId && fullPath === '/projects/$projectId') {
+			const project = queryClient.getQueryData(projectQueryOptions(projectId).queryKey);
+			if (project?.code) return project.code;
+		}
+		const contractId = params.contractId;
+		if (contractId && fullPath === '/projects/$projectId/licenses/$contractId') {
+			const contract = queryClient.getQueryData(contractQueryOptions(contractId).queryKey);
+			if (contract?.code) return contract.code;
 		}
 		return undefined;
 	};

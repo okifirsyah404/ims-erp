@@ -1,3 +1,5 @@
+import { PROJECT_INVOLVEMENT_SERVICE_TOKEN } from '../constants/di';
+import type { ProjectInvolvementService } from './project-involvement.service';
 import { EXPORTED_CUSTOMER_SERVICE_TOKEN } from '@app/customer/constants/di';
 import type { ExportedCustomerService } from '@app/customer/services/exported-customer.service';
 import { PROJECT_NUMBERING_SERVICE_TOKEN } from '../constants/di';
@@ -24,7 +26,8 @@ import type { TPaginationResult } from '@ims-erp/common';
 import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
 import { inTransaction, type ITransactionRunner, TRANSACTION_RUNNER_TOKEN } from '@providers/database/transaction-runner';
-import { WARRANTY_REPOSITORY_TOKEN } from '../constants/di';
+import { PROJECT_SITE_SERVICE_TOKEN, WARRANTY_REPOSITORY_TOKEN } from '../constants/di';
+import type { ProjectSiteService } from './project-site.service';
 import type {
 	IWarrantyRepository,
 	TWarrantyBodyRequest,
@@ -91,12 +94,18 @@ export class WarrantyService {
 		/** P7-5: document number + write in one transaction; optional for unit tests built by hand. */
 		@inject(TRANSACTION_RUNNER_TOKEN)
 		private readonly transactions?: ITransactionRunner,
-		/** B-30: a serial's own warranty date (inventory owns the units). */
+		/** B-30, BE-11-1: a component unit's own warranty date (inventory owns the component units). */
 		@inject(EXPORTED_INVENTORY_SERVICE_TOKEN)
-		private readonly units?: Pick<ExportedInventoryService, 'serialWarranty'>,
-		/** B-30: the product's standard warranty months. */
+		private readonly units?: Pick<ExportedInventoryService, 'resolveComponentUnitBySerial'>,
+		/** B-30, BE-11-1: a product unit's own warranty date and the catalog's standard warranty months. */
 		@inject(EXPORTED_PRODUCT_SERVICE_TOKEN)
-		private readonly products?: Pick<ExportedProductService, 'productsById'>,
+		private readonly products?: Pick<ExportedProductService, 'productsById' | 'resolveProductUnitBySerial'>,
+		/** DB-3-3: the certificate's project location is the project's default site. */
+		@inject(PROJECT_SITE_SERVICE_TOKEN)
+		private readonly sites?: Pick<ProjectSiteService, 'siteName'>,
+		/** ADR-0035: PIC or a live task in the task module. */
+		@inject(PROJECT_INVOLVEMENT_SERVICE_TOKEN)
+		private readonly involvement?: Pick<ProjectInvolvementService, 'of'>,
 	) {}
 
 	/** The project's certificate, or `null`. */
@@ -106,8 +115,9 @@ export class WarrantyService {
 	}
 
 	/** Certificates across the projects visible to the caller. */
-	list(ctx: TProjectContext, query: TWarrantyListQuery): Promise<TPaginationResult<TWarrantyRow>> {
-		return this.certificates.paginate({ ...query, involvedUserId: ctx.canViewAll ? undefined : ctx.actorUserId });
+	async list(ctx: TProjectContext, query: TWarrantyListQuery): Promise<TPaginationResult<TWarrantyRow>> {
+		const involved = ctx.canViewAll ? undefined : ((await this.involvement?.of(ctx.actorUserId)) ?? { userId: ctx.actorUserId, projectIds: [] });
+		return this.certificates.paginate({ ...query, involved });
 	}
 
 	/** Prefilled fields: shipped devices with their serials, the profile's texts. */
@@ -143,7 +153,7 @@ export class WarrantyService {
 			months: DEFAULT_WARRANTY_MONTHS,
 			productSummary: project.title,
 			projectName: project.title,
-			projectLocation: project.siteName,
+			projectLocation: this.sites ? await this.sites.siteName(project.id) : null,
 			projectOwner: project.customerName,
 			items,
 			coverage: textOrDefault(profile?.warrantyCoverage, DEFAULT_WARRANTY_COVERAGE),
@@ -230,8 +240,8 @@ export class WarrantyService {
 		let endsOn: string | null = certificate?.endDate ?? null;
 		let source: TWarrantyCheck['warrantySource'] = certificate ? 'certificate' : null;
 		let serialKnown: boolean | null = query.serialNumber ? !!shipment : null;
-		if (!certificate && query.serialNumber && this.units) {
-			const unit = await this.units.serialWarranty(query.serialNumber);
+		if (!certificate && query.serialNumber && (this.units || this.products)) {
+			const unit = await this.serialWarranty(query.serialNumber);
 			if (unit) serialKnown = true;
 			if (unit?.warrantyExpiresOn) {
 				endsOn = unit.warrantyExpiresOn;
@@ -257,6 +267,18 @@ export class WarrantyService {
 			warrantySource: source,
 			serialKnown,
 		};
+	}
+
+	/**
+	 * The unit with this serial (BE-11-1): a product unit first, else a
+	 * component unit. `productId` is the catalog model id of either kind.
+	 */
+	private async serialWarranty(serialNumber: string): Promise<{ productId: string; warrantyExpiresOn: string | null } | null> {
+		const productUnit = await this.products?.resolveProductUnitBySerial(serialNumber);
+		if (productUnit) return { productId: productUnit.productModelId, warrantyExpiresOn: productUnit.warrantyExpiresOn };
+		const componentUnit = await this.units?.resolveComponentUnitBySerial(serialNumber);
+		if (componentUnit) return { productId: componentUnit.componentModelId, warrantyExpiresOn: componentUnit.warrantyExpiresOn };
+		return null;
 	}
 
 	/**

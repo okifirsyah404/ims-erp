@@ -135,6 +135,11 @@ export function notificationText(
 					dueDate: variables.dueDate ?? '',
 				}),
 			};
+		case 'task.due':
+			return {
+				title: t('template.task.due.title', { title: variables.title ?? '' }),
+				body: t('template.task.due.body', { title: variables.title ?? '', dueDate: variables.dueDate ?? '' }),
+			};
 		case 'hr.leave_decided':
 			return {
 				title: t('template.hr.leaveDecided.title', {

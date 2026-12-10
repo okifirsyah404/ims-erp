@@ -382,6 +382,9 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 
 ## M02 CRM and Sales
 
+### implemented (SPH format)
+- ERP-0329 SPH format (2026-12-08, **implemented, UAT valid**, branch `feat/erp-0329-sph-format`): SPH lines grouped in titled sections with their totals, a detail column per line, a net discount percent on the sub total, the summary order of the owner's sample, and a print with the sample's fixed labels and terbilang beside the summary; revisions and sales orders keep sections and details.
+
 ### implemented (follow-ups)
 - ERP-0277 U-18 searchable employee picker (2026-12-06, **done**, branch `feat/erp-0277-u18-pemilih-karyawan`): every employee field and filter on the HR pages is a type-to-search box (name or code) instead of a long dropdown. Browser UAT valid.
 - ERP-0278 U-14 employee page (2026-12-06, **done**, PR #292): roles as checkboxes without a default, personal data in the edit form and on `/accounts`, Detail action, archived filter with Restore, the employee export works again, tidier edit form and wider bank dialog.
@@ -637,6 +640,96 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
   value view exists, see implemented).
 
 ### implemented
+- ERP-0275 Shared Stepper + web-admin StepTracker (2026-12-06): `packages/ui/components/stepper`
+  (ordered list, `data-state` active/completed/inactive, `aria-current`, icon-or-number
+  indicator, horizontal above `sm`, vertical below) and `components/form/step-tracker.tsx`
+  for multi-step create dialogs. UI only; UAT deferred until WA-7-1 uses it.
+- ERP-0276 Address point picker (2026-12-06): new `@ims-erp/map` package with
+  `AddressLocationPicker` (address text, region slot, lat/long, click/drag Leaflet pin,
+  OSM tiles via `VITE_MAP_TILE_URL`, explicit marker icons, no geocoding/fly-to).
+  Leaflet CSS imported once in web-admin. UI only; no form uses it yet.
+- ERP-0302 Shared address table (2026-12-06): `location.addresses` polymorphic
+  (owner_type + owner_id, tags with a default partial unique, PostGIS point,
+  coordinate/owner checks, GIN/GiST indexes); docs.dbml, module ownership and
+  AGENTS table count updated; migration applied; no service or form yet.
+- ERP-0303 Shared `AddressService` (2026-12-06): owner/tag/coordinate
+  validation, one default per owner in a transaction, village path,
+  `measureDistances`; repository writes the point with lat/long; 10 tests.
+  Owning modules still keep their own address tables until their cutover.
+- ERP-0304 Warehouse address cutover (2026-12-06): warehouse create/read/upsert/
+  remove now go through `AddressService` in the warehouse transaction; the
+  response carries tags/isDefault/villagePath and no `warehouseId`; legacy
+  address repository/table unused pending their drop.
+- ERP-0305 Company address/letterhead cutover (2026-12-06): company profile save
+  and letterhead reads go through `AddressService` (profile + default address
+  in one transaction); legacy company address repository removed.
+- ERP-0306 Customer address cutover (2026-12-06): person and company addresses
+  read/write through `AddressService`; legacy address repositories removed;
+  response keeps `kind`/`isPrimary` until the web DTO switch in G10.
+- ERP-0307 Supplier address cutover (2026-12-06): person and company addresses
+  read/write through `AddressService`; PO snapshot reads the default shared
+  address; legacy address repositories removed.
+- ERP-0308 Project sites and employee addresses (2026-12-06): check-in distance
+  measured through `AddressService` (PostGIS only in `location`); HR portal,
+  agreement PDF and claim adapter use `upsertDefault`/`listByOwner`; company,
+  warehouse and demo-project seeders write `location.addresses`.
+- ERP-0309 Shared address shape + legacy tables dropped (2026-12-06): eight
+  per-module address tables and `project.projects.address_id` removed
+  (migration `…erp0284_drop_address_tables`); customer and supplier address API
+  carries tags/isDefault/coordinates/villagePath; web-admin forms and lists
+  follow. 222 tables in the contract. Browser UAT of the forms still pending.
+- ERP-0310 Warehouse update and address in one `PUT` (2026-12-06): the edit
+  body carries the row and its 1:1 address in one transaction and one audit
+  entry; `PATCH /:id` and the address routes are gone; web-admin sends the full
+  body and rebuilds it for the list's active toggle.
+- ERP-0311 Warehouse organization links removed (2026-12-06): one organization,
+  so `warehouse_organizations` and its three routes are gone; stock, adjustment
+  and custody writes only require a live warehouse; the detail page loses the
+  Organizations tab. 221 tables in the contract.
+- ERP-0312 Warehouse create and edit dialogs (2026-12-06): two-step create
+  (data, then address with the map pin picker) and an edit dialog that saves
+  with one `PUT`; the edit page is gone. Browser UAT pending.
+- ERP-0315 Catalog and unit tables per kind (2026-12-06): product models and
+  units, component models and units, materials, categories per kind and
+  installed components exist beside the old tables (data copied with the same
+  ids); the backend still reads the old tables until I3.
+- ERP-0313 Warehouse detail address and persons in charge (2026-12-06): the
+  detail page shows the address with a read-only map and an admin section to
+  assign or unassign persons in charge. Browser UAT pending.
+- ERP-0316 Documents reference catalog items and units (2026-12-06): sale,
+  procurement, finance, project and inventory lines carry the catalog item
+  pair, quantity lines get unit child tables and tickets get unit ids, all
+  backfilled; the backend switches over in I5–I7.
+- ERP-0317 Per-kind catalogs and unit endpoints (2026-12-07): products,
+  components and materials are separate catalogs; products and components get
+  serial units with storage-warehouse rules; composition and import follow
+  per catalog; `product.products` is gone. Document flows move to units in I6.
+- ERP-0318 Material storage warehouse and catalog categories (2026-12-07): a
+  material limited to one warehouse can only be received there; component and
+  material categories have their own routes and the web forms pick them.
+- ERP-0319 Component install and service history per unit (2026-12-07):
+  component units are installed into or removed from product units with a
+  kept history; tickets link to the unit and can be listed per unit. UI in I11.
+- ERP-0320 Sale, procurement and inventory on units (2026-12-07): document
+  lines carry the catalog item; goods receipts create units per serial,
+  deliveries and returns move those same units. Stock balances, adjustments and
+  the old serial table moved over too (stocks material-only, COGS by unit cost,
+  per-unit adjustments, line `product_id` dropped). Browser UAT pending.
+- ERP-0321 Finance and project on catalog items (2026-12-07): journal lines,
+  supplier bill items and lead items reference the catalog item; journal lines
+  now really carry the item from every posting.
+- ERP-0322 Unit stock, material balances and valuation split (2026-12-07): the
+  Stock page lists product units, component units and material balances in
+  tabs, receive/issue pick units in a dialog, and the valuation shows the value
+  per kind. Browser UAT pending.
+- ERP-0314 Warehouse detail goods and value (2026-12-07): the detail page
+  counts units, materials, equipment and bins, shows the warehouse goods value
+  to users who may see cost, and lists the product units, component units and
+  material balances stored there in icon tabs beside the storage tab. Product
+  and component catalog lists no longer filter by warehouse. The value row
+  shows total, product, component, material and assets & equipment value (book
+  value). Checked in the browser on a throwaway database (5 of 8 UAT steps valid,
+  1 partial, 2 not run).
 - ERP-0165 Purchase order document templates (2026-11-26): uploaded letterhead (kop surat) library on `/settings/documents` (`company.letterheads`, header + optional footer image, one default, soft delete keeps old prints), purchase term templates on `/procurement/term-templates` (`procurement.purchase_term_templates`, one default prefilled on new POs), `purchase_orders.letterhead_id`, and `{{placeholders}}` (`@ims-erp/common` `po-placeholders`) validated on save and resolved on the browser print. Verified with unit tests, a live API walk-through on a throwaway database and a browser check (letterhead images swapped for local SVGs, no S3 upload).
 - ERP-0168 Goods receipt of a non-stock product (2026-11-26): a licence or service line is received against the PO but posts no movement, no balance and no inventory journal line; its purchase return moves no stock either. Verified live (licence line: no stock row, GR/IR covers only the stock lines).
 - ERP-0166 Stock balance scope indexes `NULLS NOT DISTINCT` (2026-11-26): every bin-less movement used to insert two duplicate `inventory.stocks` rows and apply the delta to all of them; a hand-written append-only migration rebuilds both indexes. Verified live: one balance row per product after two receipts (door 2, cable 100).
@@ -810,6 +903,19 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
   register (ADR-0010, proposed).
 
 ## M07 Projects and After-Sales
+
+### in progress
+- ERP-0330 Project detail (2026-12-08, **implemented, UAT valid**,
+  branch `feat/erp-0330-project-detail`): project sites with a map and an
+  own or project-wide attendance radius, the installation period filled by
+  the stages, warranty and licence cards on the project, contract detail
+  under the project, and all tasks in the new task module.
+- ERP-0328 One project per sales order (2026-12-08, **implemented, UAT
+  valid**, branch `feat/erp-0328-project-per-sales-order`): every SO
+  creates its project or joins the one its SPH names (renewals, add-ons);
+  projects are "with installation" or "without installation" (stages and
+  closing per kind); the project detail shows the deal's SPH, orders,
+  deliveries, returns, invoices, payments and tickets.
 
 ### implemented
 - ERP-0108 M07 sidebar restructure (2026-11-22): section renamed to Projects;

@@ -41,37 +41,19 @@ export class WarehouseHasUnitsError extends AppError {
 }
 
 /**
- * A warehouse↔organization link cannot be cut (ERP-0031).
- *
- * @remarks
- * 409, not 422: the conflict is with concurrent custody state (open
- * borrowings), and the caller can retry once those are returned.
- */
-export class WarehouseLinkConflictError extends AppError {
-	constructor(count: number) {
-		super(
-			409,
-			'warehouse.linkConflict',
-			`Cannot unlink while the organization holds ${count} open borrowing(s) originating in this warehouse`,
-			{ count },
-		);
-	}
-}
-
-/**
  * The requested warehouse PIC (responsible employee) is not assignable.
  *
  * @remarks
- * 422: the request is well-formed but the employee is unknown, inactive, or
- * belongs to an organization not linked to the warehouse (ERP-0034; ADR-0010
- * keeps the field display-only — this only gates *assignment*, not access).
+ * 422: the request is well-formed but the employee is unknown, soft-deleted
+ * or terminated (ERP-0034, BE-8-3; ADR-0010 keeps the field display-only —
+ * this only gates *assignment*, not access).
  */
 export class WarehousePicInvalidError extends AppError {
 	constructor() {
 		super(
 			422,
 			'warehouse.picInvalid',
-			'The responsible employee is unknown, inactive, or not from a linked organization',
+			'The responsible employee is unknown or no longer employed',
 		);
 	}
 }
@@ -152,5 +134,12 @@ export class WarehouseRuleViolationError extends AppError {
 		message = rule,
 	) {
 		super(422, key, message, { rule });
+	}
+}
+
+/** Archive refused while live materials are limited to the warehouse (BE-9-2). */
+export class WarehouseHasMaterialsError extends AppError {
+	constructor(materials: string) {
+		super(422, 'warehouse.hasMaterials', `Cannot archive the storage warehouse of materials ${materials}`, { materials });
 	}
 }

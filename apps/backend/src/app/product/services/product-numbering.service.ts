@@ -10,8 +10,8 @@ import { PRODUCT_CODE_NUMBERING_REPOSITORY_TOKEN } from '../constants/di';
 import type { ProductCodeNumberingRepository } from '../repositories/code-numbering.repository';
 
 /**
- * Issues the codes of the product schema (`item_product`, `item_material`,
- * `item_component`) and serves their numbering settings.
+ * Issues the code of the product schema (`item_product`; ADR-0036 moved
+ * `item_component`/`item_material` to inventory) and serves its numbering settings.
  *
  * @remarks
  * Allocates in `product.code_numberings`, joining the caller's transaction when

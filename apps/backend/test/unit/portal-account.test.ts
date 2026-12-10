@@ -267,8 +267,7 @@ function customerService(usersFake: ReturnType<typeof fakeUsers>) {
 	return new CustomerService(
 		fakeCompanies() as ICompanyRepository,
 		fakePeople(),
-		{} as never,
-		{ listByCustomer: async () => [] } as never,
+		{ listByOwner: async () => [] } as never,
 		{ next: async () => `CUS-${++seq}` } as never,
 		credentials,
 		usersFake as never,

@@ -11,8 +11,10 @@ import { type IPdfRenderer, PDF_RENDERER_TOKEN } from '@providers/pdf/pdf-render
 import { createRenderToken, verifyRenderToken } from '@providers/pdf/render-token';
 import { businessDateOf } from '@utils/business-date.util';
 import { inject, injectable } from 'tsyringe';
-import { EMPLOYEE_ADDRESS_REPOSITORY_TOKEN, EMPLOYEE_REPOSITORY_TOKEN } from '../constants/di';
-import { EMPLOYEE_DOCUMENT_MODULE, EMPLOYMENT_AGREEMENT, type IEmployeeAddressRepository } from '../contracts/employee-document.contract';
+import { EMPLOYEE_REPOSITORY_TOKEN } from '../constants/di';
+import { ADDRESS_SERVICE_TOKEN } from '@app/location/constants/di';
+import type { AddressService } from '@app/location/services/address.service';
+import { EMPLOYEE_DOCUMENT_MODULE, EMPLOYMENT_AGREEMENT } from '../contracts/employee-document.contract';
 import type { IEmployeeRepository } from '../contracts/employee.repository.interface';
 
 /** Render-token kind of the employment agreement print view. */
@@ -61,7 +63,7 @@ export class AgreementPdfService {
 	constructor(
 		@inject(DOCUMENT_SERVICE_TOKEN) private readonly documents: Pick<DocumentService, 'find' | 'attachGeneratedFileTo'>,
 		@inject(EMPLOYEE_REPOSITORY_TOKEN) private readonly employees: Pick<IEmployeeRepository, 'findById'>,
-		@inject(EMPLOYEE_ADDRESS_REPOSITORY_TOKEN) private readonly addresses: Pick<IEmployeeAddressRepository, 'findPrimary'>,
+		@inject(ADDRESS_SERVICE_TOKEN) private readonly addresses: Pick<AddressService, 'listByOwner'>,
 		@inject(USER_PERSONAL_FIELDS_PORT_TOKEN) private readonly personal: IUserPersonalFieldsPort,
 		@inject(EXPORTED_LOCATION_SERVICE_TOKEN) private readonly locations: Pick<ExportedLocationService, 'resolveVillagePath'>,
 		@inject(COMPANY_SERVICE_TOKEN) private readonly company: Pick<CompanyService, 'get'>,
@@ -79,7 +81,7 @@ export class AgreementPdfService {
 		if (!employee) return null;
 		const [fields, address, profile] = await Promise.all([
 			employee.userId ? this.personal.get(employee.userId) : Promise.resolve(null),
-			this.addresses.findPrimary(employee.id),
+			this.addresses.listByOwner('employee', employee.id).then((rows) => rows[0] ?? null),
 			this.company.get(),
 		]);
 		const [path] = address?.villageId ? await this.locations.resolveVillagePath([address.villageId]) : [];
