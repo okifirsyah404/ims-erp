@@ -207,7 +207,7 @@ Menu Aqim yang terlihat saat masuk (PM-6):
 | 6 | Lainnya (tertutup): semua grup lain |
 | 7 | Pengaturan |
 
-Catatan: Aqim juga membuat PO sendiri (K2c). Karena Pembelian tidak dipilih
+Catatan: sejak 11/12/2026 PO dibuat Bilal (Pembelian, K2c diubah); Aqim tetap boleh membuat PO sendiri. Karena Pembelian tidak dipilih
 sebagai menu harian, PO dibuka lewat Lainnya, Ctrl+K, atau favorit. Bila PO
 sering dibuat, cukup disematkan sebagai favorit.
 

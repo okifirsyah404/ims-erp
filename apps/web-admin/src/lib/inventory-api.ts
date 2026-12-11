@@ -70,6 +70,17 @@ export const SERIAL_STATUSES = [
 ] as const;
 export type TSerialStatus = (typeof SERIAL_STATUSES)[number];
 
+/**
+ * The unit statuses that keep a storage warehouse. Every other status
+ * (sold, issued, returned, installed, ...) clears it on the move, so a
+ * warehouse or bin filter can never match those units (ERP-0331).
+ */
+export const STORED_SERIAL_STATUSES: readonly TSerialStatus[] = ['in_stock', 'damaged'];
+
+export function isStoredSerialStatus(status: string): boolean {
+	return (STORED_SERIAL_STATUSES as readonly string[]).includes(status);
+}
+
 /** One catalog row as the screens read it; the kind flags are filled by this client. */
 export type TProduct = {
 	id: string;

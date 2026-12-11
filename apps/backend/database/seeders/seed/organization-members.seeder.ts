@@ -21,50 +21,12 @@ const logger = pino({
 });
 
 /**
- * Per-role member seeding configuration. `userCount` is how many accounts
- * to seed with that role in the target organization (`0` skips the role).
- *
- * Edit this array directly to control seed volume — e.g. bump `hr` to 24 to
- * generate users-table pagination volume. Instances beyond the first of a
- * role get suffixed anchors (`hr.seed.01@entragate.local` / `hr_seed_01`).
- *
- * Not listed here: `owner` (the initial admin, seeded by
- * organization.seeder.ts). `investor` and `customer` are application roles
- * (ADR-0018), not organization roles, so they are never seeded as members;
- * portal identities arrive with their portal modules. Role semantics come
- * from the shared catalog (`erpRoleNames` / `erpRoleGrants`) — no duplicate
- * definitions.
- */
-export type TMemberSeedEntry = {
-	role: ErpRoleName;
-	userCount: number;
-};
-export type TMemberSeedConfig = readonly TMemberSeedEntry[];
-
-/**
- * The member seeding plan; edited in-place to change volumes. One account per
- * offered role (P7-4): the removed roles (`admin`, `sales_manager`,
- * `accountant`, `auditor`) and the base `member` role get no account.
- */
-export const MEMBER_SEED_CONFIG: TMemberSeedConfig = [
-	{ role: 'operations_manager', userCount: 1 },
-	{ role: 'sales', userCount: 1 },
-	{ role: 'project_manager', userCount: 1 },
-	{ role: 'technician', userCount: 1 },
-	{ role: 'freelancer', userCount: 1 },
-	{ role: 'purchasing', userCount: 1 },
-	{ role: 'warehouse', userCount: 1 },
-	{ role: 'finance', userCount: 1 },
-	{ role: 'hr', userCount: 24 },
-	{ role: 'customer_service', userCount: 1 },
-	{ role: 'marketing', userCount: 1 },
-];
-
-/**
  * One test account per person with that person's role mix (K2, P7-4,
- * `rancangan-data-seeder.md` section 3). Used by the P7-4 UAT: two sales
- * people approve each other's quotations, Bella is the merged finance role,
- * Dafrin and Oki are freelancers. The full per-person seeder rework is L-16.
+ * `rancangan-data-seeder.md` section 3). These are the only seeded members:
+ * the per-role `<role>.seed@entragate.local` accounts were dropped in
+ * ERP-0332 because UAT uses the per-person accounts only. The initial admin
+ * (`owner`) comes from organization.seeder.ts; `investor` and `customer` are
+ * application roles (ADR-0018) and are never seeded as members.
  */
 export type TPersonSeedEntry = {
 	/** Anchor slug: `<slug>.seed@example.com` / `<slug>_seed`. */
@@ -83,11 +45,13 @@ export const PERSON_SEED_CONFIG: readonly TPersonSeedEntry[] = [
 	// (`rancangan-data-seeder.md` section 3: "Pemilik, SDM, admin aplikasi").
 	{ slug: 'aqim', name: 'Aqim (uji)', roles: ['owner', 'hr'], appRole: GLOBAL_ADMIN_ROLE },
 	{ slug: 'bella', name: 'Bella (uji)', roles: ['finance'] },
-	{ slug: 'agus_md', name: 'Agus MD (uji)', roles: ['sales'] },
+	// ERP-0332: Agus MD dropped (he is an investor, not a sales member).
 	{
 		slug: 'bilal',
 		name: 'Bilal (uji)',
-		roles: ['sales', 'warehouse', 'customer_service', 'marketing'],
+		// ERP-0332 (K2c revised 2026-12-11): Bilal also holds purchasing, so
+		// someone besides Aqim can add items, suppliers and POs.
+		roles: ['sales', 'warehouse', 'customer_service', 'marketing', 'purchasing'],
 	},
 	{
 		slug: 'agus',
@@ -101,47 +65,12 @@ export const PERSON_SEED_CONFIG: readonly TPersonSeedEntry[] = [
 	{ slug: 'fahri', name: 'Fahri (uji)', roles: ['technician'] },
 	// PK-10: a freelancer with a login (portal menu without leave or payslips).
 	{ slug: 'ade', name: 'Ade (uji)', roles: ['freelancer'] },
+	// ERP-0332: Jamil runs projects and operations.
+	{ slug: 'jamil', name: 'Jamil (uji)', roles: ['project_manager', 'operations_manager'] },
 ];
 
 /**
- * Deterministic, collision-free identity for a role's seed account.
- *
- * @remarks
- * Email and username are the seeder's idempotency anchors — deliberately NOT
- * faker-generated (see the `faker` skill). Fake content (`name`, `bio`,
- * `phone`) is generated separately by {@link seedAccountContent}.
- *
- * The first account of a role keeps the bare anchors
- * (`hr.seed@entragate.local` / `hr_seed`) so existing seeded databases stay
- * idempotent. Additional accounts (config `userCount > 1`) get a 1-based
- * zero-padded suffix: `hr.seed.01@entragate.local` / `hr_seed_01`, …
- */
-function seedIdentity(
-	role: ErpRoleName,
-	instance: number,
-): {
-	email: string;
-	username: string;
-} {
-	const bare = {
-		email: `${role}.seed@entragate.local`,
-		username: `${role}_seed`,
-	};
-	if (instance === 0) return bare;
-	const suffix = String(instance).padStart(2, '0');
-	return {
-		email: `${role}.seed.${suffix}@entragate.local`,
-		username: `${role}_seed_${suffix}`,
-	};
-}
-
-/** Dev-only deterministic password: `<role>123456` (e.g. admin123456). */
-function seedRolePassword(role: ErpRoleName): string {
-	return `${role}123456`;
-}
-
-/**
- * Deterministic faker seed for role-account content generation.
+ * Deterministic faker seed for seed-account content generation.
  *
  * @remarks
  * Identity fields (email, username, password) are fixed anchors and carry
@@ -153,12 +82,12 @@ function seedRolePassword(role: ErpRoleName): string {
 const FAKER_SEED = 20261103;
 
 /**
- * Generates the fake contact content for one role account.
+ * Generates the fake contact content for one seed account.
  *
  * @remarks
  * The phone is derived deterministically from the account's email anchor
- * (not the loop position, which changes when {@link MEMBER_SEED_CONFIG}
- * volumes change) using a distinct `+62 899` prefix. That namespace cannot
+ * (not the loop position, which changes when {@link PERSON_SEED_CONFIG}
+ * changes) using a distinct `+62 899` prefix. That namespace cannot
  * collide with any historical `+62 811` row, and the email hash is unique
  * per account — so the unique `users_phone_live_idx` index can never be
  * violated regardless of config edits or re-seeding order.
@@ -183,33 +112,32 @@ function seedAccountContent(email: string): {
 }
 
 /**
- * Idempotent role-account seeder: login-capable accounts per internal role,
- * added to the Entragate organization with that role. Account volume comes
- * from the {@link MEMBER_SEED_CONFIG} array in this file.
+ * Idempotent per-person account seeder: login-capable accounts from
+ * {@link PERSON_SEED_CONFIG}, added to the Entragate organization with each
+ * person's roles.
  *
  * - Accounts are created via the Better Auth API (hashing/username
  *   normalization match real sign-up); membership via `auth.api.addMember`.
- * - Identity fields are fixed anchors (`<role>.seed@entragate.local`,
- *   `<role>_seed`, `<role>123456`; suffixed `.01`, `.02`… beyond the first
- *   account of a role); faker fills content (`name`, `bio`, `phone`)
+ * - Identity fields are fixed anchors (`<slug>.seed@example.com`,
+ *   `<slug>_seed`, `<slug>123456`); faker fills content (`bio`, `phone`)
  *   deterministically under `FAKER_SEED`. `phone` is written directly via
  *   Drizzle (`input: false` additionalField owned by the user-management
  *   module).
  * - Existence check is the membership row itself: an existing account
  *   without membership is joined; both present means skip. Existing
  *   accounts are reused as-is (password/name/phone never reset).
- * - Passwords are deterministic dev-only values (`<role>123456`, e.g.
- *   `admin123456`); never logged. Re-runs never reset passwords.
+ * - Passwords are deterministic dev-only values (`<slug>123456`, e.g.
+ *   `bella123456`); never logged. Re-runs never reset passwords.
  * - Missing organization is a no-op, not an error: in production the
  *   organization seeder is skipped by design (ADR-0007) and seeding must not
  *   abort the remaining seeders.
  */
 export async function seedOrganizationMembers(): Promise<void> {
-	// Dev-only: the accounts have guessable passwords (`<role>123456`). Since
+	// Dev-only: the accounts have guessable passwords (`<slug>123456`). Since
 	// ADR-0012 the organization also exists in production, so the guard can no
 	// longer rely on a missing organization.
 	if (isProductionEnv()) {
-		logger.info('Production environment; skipping role accounts');
+		logger.info('Production environment; skipping seed accounts');
 		return;
 	}
 	const [organization] = await drizzleDB
@@ -220,20 +148,16 @@ export async function seedOrganizationMembers(): Promise<void> {
 
 	if (!organization) {
 		logger.info(
-			'Organization "entragate" not found (organization seeding skipped); skipping role accounts',
+			'Organization "entragate" not found (organization seeding skipped); skipping seed accounts',
 		);
 		return;
 	}
 
 	const created = await addSeedMembersTo(organization.id);
-	const requested = MEMBER_SEED_CONFIG.reduce(
-		(sum, entry) => sum + entry.userCount,
-		0,
-	);
 
 	logger.info(
-		{ created, requested, roles: MEMBER_SEED_CONFIG.length },
-		'Role account seeding complete',
+		{ created, requested: PERSON_SEED_CONFIG.length },
+		'Seed account seeding complete',
 	);
 }
 
@@ -248,40 +172,17 @@ export async function seedOrganizationMembers(): Promise<void> {
  * additional organizations (ADR-0007). Accounts are global-unique users, so
  * the same account may hold a membership in several organizations; the
  * existence check is the `(organizationId, userId)` membership row.
- * `userCount: 0` entries are skipped entirely.
  */
 export async function addSeedMembersTo(
 	organizationId: string,
 ): Promise<number> {
-	// Fixed faker seed: content fields (name, bio, phone) are deterministic,
-	// so re-runs and fresh databases produce identical accounts (see the
-	// `faker` skill). Identity anchors (email, username, password) are
-	// faker-independent.
-	faker.seed(FAKER_SEED);
-
-	// Fixed faker seed: content fields (name, bio) are deterministic, so
-	// re-runs and fresh databases produce identical accounts (see the
-	// `faker` skill). Identity anchors (email, username, password) and the
-	// email-derived phone are faker-independent.
+	// Fixed faker seed: content fields (bio) are deterministic, so re-runs
+	// and fresh databases produce identical accounts (see the `faker` skill).
+	// Identity anchors (email, username, password) and the email-derived
+	// phone are faker-independent.
 	faker.seed(FAKER_SEED);
 
 	let created = 0;
-	for (const { role, userCount } of MEMBER_SEED_CONFIG) {
-		for (let instance = 0; instance < userCount; instance++) {
-			const identity = seedIdentity(role, instance);
-			const content = seedAccountContent(identity.email);
-			created += await upsertSeedMember(
-				organizationId,
-				`${role}#${instance}`,
-				[role],
-				identity,
-				content,
-				seedRolePassword(role),
-			);
-		}
-	}
-	// Per-person accounts after the per-role ones, so adding them leaves the
-	// faker sequence of the role accounts unchanged.
 	for (const person of PERSON_SEED_CONFIG) {
 		const identity = {
 			email: `${person.slug}.seed@example.com`,
@@ -309,7 +210,8 @@ export async function addSeedMembersTo(
  * The membership carries the base `member` role plus the given roles
  * (P7-4), the same shape the backend writes for every member. An `appRole`
  * is ensured on `user.role` for new and reused accounts alike, so an
- * existing database picks it up on the next seed run (ERP-0264).
+ * existing database picks it up on the next seed run (ERP-0264). The
+ * membership role list is ensured the same way (ERP-0332).
  */
 async function upsertSeedMember(
 	organizationId: string,
@@ -349,7 +251,7 @@ async function upsertSeedMember(
 	if (existingUser) {
 		logger.info(
 			{ account: label, userId, organizationId },
-			'Role account already exists; reusing (password/phone NOT reset)',
+			'Seed account already exists; reusing (password/phone NOT reset)',
 		);
 	} else {
 		// `phone` is an `input: false` additionalField: Better Auth's API
@@ -377,7 +279,7 @@ async function upsertSeedMember(
 	}
 
 	const [existingMember] = await drizzleDB
-		.select({ id: members.id })
+		.select({ id: members.id, role: members.role })
 		.from(members)
 		.where(
 			and(
@@ -387,15 +289,31 @@ async function upsertSeedMember(
 		)
 		.limit(1);
 
+	const role = withBaseMemberRole(roles).join(',');
+
 	if (existingMember) {
-		logger.info(
-			{ account: label, userId, organizationId },
-			'Role account already a member; skipping',
-		);
+		// ERP-0332: a changed role mix in PERSON_SEED_CONFIG reaches existing
+		// databases on the next run (like `appRole` above). Written directly:
+		// `updateMemberRole` needs an acting owner session, and an `owner`
+		// grant would be refused by the escalation hook.
+		if (existingMember.role !== role) {
+			await drizzleDB
+				.update(members)
+				.set({ role })
+				.where(eq(members.id, existingMember.id));
+			logger.info(
+				{ account: label, userId, organizationId, role },
+				'Seed account roles updated',
+			);
+		} else {
+			logger.info(
+				{ account: label, userId, organizationId },
+				'Seed account already a member; skipping',
+			);
+		}
 		return 0;
 	}
 
-	const role = withBaseMemberRole(roles).join(',');
 	if (roles.includes('owner')) {
 		// Better Auth's escalation hook refuses an `owner` grant without an
 		// acting owner session, so a seeded co-owner is written directly (the
@@ -420,7 +338,7 @@ async function upsertSeedMember(
 	}
 	logger.info(
 		{ account: label, userId, organizationId },
-		'Role account added to organization',
+		'Seed account added to organization',
 	);
 	return 1;
 }

@@ -16,7 +16,7 @@ import { ServerSortHeader, type TServerSort } from '@/components/data-table/serv
 import { EmptyState, ErrorState } from '@/components/empty-state';
 import { ItemThumb } from '@/components/item-thumb';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
-import { formatDateTime, formatIdr } from '@/lib/format';
+import { formatDateTime, formatIdr, formatNumber } from '@/lib/format';
 import { useListState } from '@/lib/list-state-store';
 import { balancesQueryOptions, type TBalanceListParams, type TStockBalance } from '@/lib/stock-api';
 import { useClampPage } from '@/lib/use-clamp-page';
@@ -130,22 +130,27 @@ export function MaterialBalanceTable({
 				accessorKey: 'quantityOnHand',
 				header: sortHeader(t('inventory:stock.onHand'), 'quantityOnHand'),
 				meta: { align: 'right', cellClassName: 'font-mono' },
+				// The API sends 3-decimal strings ("100.000"); shown raw they read as 100 thousand in Indonesian (ERP-0331).
+				cell: ({ row }) => formatNumber(row.original.quantityOnHand, i18n.language),
 			},
 			{
 				accessorKey: 'quantityReserved',
 				header: sortHeader(t('inventory:stock.reserved'), 'quantityReserved'),
 				meta: { align: 'right', cellClassName: 'font-mono text-muted-foreground' },
+				cell: ({ row }) => formatNumber(row.original.quantityReserved, i18n.language),
 			},
 			{
 				// B-13: damaged returns stay on hand but are never available.
 				accessorKey: 'quantityDamaged',
 				header: sortHeader(t('inventory:stock.damaged'), 'quantityDamaged'),
 				meta: { align: 'right', cellClassName: 'font-mono text-muted-foreground' },
+				cell: ({ row }) => formatNumber(row.original.quantityDamaged, i18n.language),
 			},
 			{
 				accessorKey: 'quantityAvailable',
 				header: sortHeader(t('inventory:stock.available'), 'quantityAvailable'),
 				meta: { align: 'right', cellClassName: 'font-mono font-medium' },
+				cell: ({ row }) => formatNumber(row.original.quantityAvailable, i18n.language),
 			},
 			...(canSeeCost
 				? [

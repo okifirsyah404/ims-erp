@@ -39,7 +39,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@ims-erp/ui/components/select';
-import { AdminOnly } from '@/components/inventory/admin-only';
+import { ProductAccessGate } from '@/components/inventory/product-access-gate';
 import { useItemCategoryNames } from '@/lib/item-category-api';
 import {
 	archiveProduct,
@@ -53,7 +53,7 @@ import {
 import { ImageGalleryField } from '@/components/image-gallery-field';
 import { ProductCompositionPanel } from '@/components/inventory/product-composition';
 import { ProductWebsiteListing } from '@/components/inventory/product-website-listing';
-import { formatIdr } from '@/lib/format';
+import { formatIdr, formatNumber } from '@/lib/format';
 import { itemDetailLink, itemEditLink, itemListLink } from '@/lib/item-routes';
 import { usePermission } from '@/lib/use-permission';
 import { warehousesQueryOptions } from '@/lib/warehouse-api';
@@ -67,7 +67,7 @@ import { warehousesQueryOptions } from '@/lib/warehouse-api';
  * own route, so a link may point at any kind and still land correctly.
  */
 export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: string }) {
-	const { t } = useTranslation(['inventory', 'common', 'product']);
+	const { t, i18n } = useTranslation(['inventory', 'common', 'product']);
 	const categoryNames = useItemCategoryNames(kind);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
@@ -84,9 +84,9 @@ export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: s
 
 	if (!item) {
 		return (
-			<AdminOnly>
+			<ProductAccessGate>
 				<EmptyState icon={SearchX} title={t('product:detail.notFound')} bordered />
-			</AdminOnly>
+			</ProductAccessGate>
 		);
 	}
 
@@ -111,7 +111,7 @@ export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: s
 	}
 
 	return (
-		<AdminOnly>
+		<ProductAccessGate>
 			<div className='flex flex-col gap-6'>
 				<div className='flex items-start justify-between'>
 					<div>
@@ -183,7 +183,7 @@ export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: s
 						{item.productKind === 'material' && (
 							<Detail
 								label={t('product:items.minStockQty')}
-								value={item.minStockQty}
+								value={item.minStockQty == null ? null : formatNumber(item.minStockQty, i18n.language)}
 							/>
 						)}
 						<Detail
@@ -251,7 +251,7 @@ export function ItemDetailPage({ kind, itemId }: { kind: TProductKind; itemId: s
 				{/* WA-5-2: the Website Listing section replaces the Website Catalog page (ADR-0034). */}
 				{item.productKind === 'product' && <ProductWebsiteListing productId={itemId} productName={item.name} />}
 			</div>
-		</AdminOnly>
+		</ProductAccessGate>
 	);
 }
 

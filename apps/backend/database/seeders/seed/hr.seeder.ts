@@ -1,4 +1,4 @@
-import { eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
 import {
@@ -17,15 +17,15 @@ const logger = pino({
 	},
 });
 
-/** Which seeded roles get an employee record, and how many per role. */
-const HR_SEED_ROLES = [
-	'admin',
-	'operations_manager',
-	'hr',
-	'warehouse',
-	'finance',
-	'sales',
-] as const;
+/**
+ * Office seed accounts (`organization-members.seeder`) that get a base
+ * employee record here. Since ERP-0332 there are no per-role accounts any
+ * more, so the people are named: Aqim (owner, HR) and Jamil (project and
+ * operations manager). Bella, Bilal, Ade, Fahri and the other field or
+ * freelance people get their employee rows from the demo seeders that need
+ * them (portal menu, freelance, advances), which reuse an existing row.
+ */
+const HR_SEED_EMAILS = ['aqim.seed@example.com', 'jamil.seed@example.com'] as const;
 
 /** Company-level (organization_id NULL) employees get deterministic anchors. */
 const COMPANY_LEVEL = [
@@ -83,15 +83,13 @@ export async function seedHrEmployees(): Promise<void> {
 
 	let created = 0;
 
-	for (const role of HR_SEED_ROLES) {
-		const roleUsers = await drizzleDB
+	for (const email of HR_SEED_EMAILS) {
+		const matched = await drizzleDB
 			.select({ id: users.id, name: users.name, email: users.email })
 			.from(members)
 			.innerJoin(users, eq(users.id, members.userId))
-			.where(eq(members.organizationId, organization.id))
-			.limit(50);
-		// Filter by role seed anchor on the email (…/role.seed…/…).
-		const matched = roleUsers.filter((u) => u.email.startsWith(`${role}.`));
+			.where(and(eq(members.organizationId, organization.id), eq(users.email, email)))
+			.limit(1);
 		for (const user of matched) {
 			const employeeCode = await numbering.next('employee');
 			const row: TEmployeeInsert = {

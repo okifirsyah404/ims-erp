@@ -7,7 +7,7 @@ import { StockList } from '@/components/inventory/stock-list';
  * and material balances, with the receive and issue dialogs.
  *
  * @remarks
- * Not wrapped in `AdminOnly`: stock reads ride `erpGuard` on `stock:read`, so
+ * Not wrapped in `ProductAccessGate`: stock reads ride `erpGuard` on `stock:read`, so
  * an ordinary member with a stock grant (or a person in charge of a
  * warehouse) must be able to see them; the server narrows the rows to the
  * warehouses they may see. Pagination, filters and the active tab live in the
