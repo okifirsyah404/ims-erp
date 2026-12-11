@@ -1,18 +1,20 @@
 ---
 import LayoutGrid from "@lucide/astro/icons/layout-grid";
-import { catalogCategories, mobileChipSlugs } from "../../data/catalog";
-import { catalogHref, type CatalogQuery } from "../../lib/catalog";
+import { catalogHref, mobileChipCategories, type CatalogQuery } from "../../lib/catalog";
+import type { CatalogCategory } from "../../types/catalog";
 import { icons } from "../../lib/icons";
 
 /** Category Chips (02.01 Catalog Hero). Desktop chips carry icons; mobile is a text-only subset. */
 interface Props {
   query: CatalogQuery;
+  /** From `getCatalogCategories` (ERP in live mode). */
+  categories: CatalogCategory[];
 }
 
-const { query } = Astro.props;
+const { query, categories } = Astro.props;
 const isAll = query.categories.length === 0;
 const isOnly = (slug: string) => query.categories.length === 1 && query.categories[0] === slug;
-const mobileCategories = catalogCategories.filter((c) => mobileChipSlugs.includes(c.slug));
+const mobileCategories = mobileChipCategories(categories);
 ---
 
 <nav aria-label="Product categories">
@@ -31,7 +33,7 @@ const mobileCategories = catalogCategories.filter((c) => mobileChipSlugs.include
       </a>
     </li>
     {
-      catalogCategories.map((category) => {
+      categories.map((category) => {
         const Icon = icons[category.icon];
         const active = isOnly(category.slug);
         return (

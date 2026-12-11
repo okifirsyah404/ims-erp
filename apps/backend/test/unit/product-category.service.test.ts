@@ -20,6 +20,12 @@ import {
 import { ProductCategoryService } from '../../src/app/product/services/product-category.service';
 import type { ExportedProductService } from '../../src/app/product/services/exported-product.service';
 
+/** Stores nothing; presigned URLs name the key. */
+const storage = {
+	put: async () => {},
+	presignGet: (key: string) => `https://storage.local/${key}`,
+};
+
 class FakeCategories implements IProductCategoryRepository {
 	rows: TProductCategorySelect[] = [];
 	liveItems = new Map<string, number>();
@@ -36,6 +42,7 @@ class FakeCategories implements IProductCategoryRepository {
 	async create(data: TProductCategoryCreateInput) {
 		const row = {
 			...data,
+			imageObjectKey: null as string | null,
 			id: crypto.randomUUID(),
 			createdAt: new Date(),
 			updatedAt: new Date(),
@@ -44,7 +51,7 @@ class FakeCategories implements IProductCategoryRepository {
 		this.rows.push(row);
 		return row;
 	}
-	async update(id: string, data: TProductCategoryUpdateInput) {
+	async update(id: string, data: TProductCategoryUpdateInput & { imageObjectKey?: string | null }) {
 		const row = await this.findById(id);
 		return row ? Object.assign(row, data) : null;
 	}
@@ -82,7 +89,7 @@ describe('ProductCategoryService', () => {
 
 	beforeEach(() => {
 		repository = new FakeCategories();
-		service = new ProductCategoryService(repository, fakeExported(repository) as never);
+		service = new ProductCategoryService(repository, fakeExported(repository) as never, storage as never);
 	});
 
 	test('slugs are kebab-case and unique among live categories', async () => {
@@ -127,5 +134,20 @@ describe('ProductCategoryService', () => {
 		await expect(
 			service.update('01920000-0000-7000-8000-00000000ffff', { name: 'x' }),
 		).rejects.toBeInstanceOf(ProductCategoryNotFoundError);
+	});
+
+	// ERP-0333 (WP-3) -----------------------------------------------------------
+
+	test('the website icon comes from a fixed list; removing the image clears it', async () => {
+		expect(() => createProductCategorySchema.parse({ ...input('icons'), icon: 'rocket' })).toThrow();
+		const category = await service.create(createProductCategorySchema.parse({ ...input('icons'), icon: 'door-open' }));
+		expect(category).toMatchObject({ icon: 'door-open', imageObjectKey: null, imageUrl: null });
+		repository.rows.find((row) => row.id === category.id)!.imageObjectKey = 'product/categories/x.webp';
+		expect((await service.get(category.id)).imageUrl).toBe('https://storage.local/product/categories/x.webp');
+		const cleared = await service.setImage(category.id, null);
+		expect(cleared).toMatchObject({ imageObjectKey: null, imageUrl: null });
+		await expect(service.setImage('01920000-0000-7000-8000-00000000ffff', null)).rejects.toBeInstanceOf(
+			ProductCategoryNotFoundError,
+		);
 	});
 });

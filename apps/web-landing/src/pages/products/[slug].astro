@@ -7,7 +7,8 @@ import ProductInfo from "../../components/product/ProductInfo.astro";
 import EngineeringBand from "../../components/product/EngineeringBand.astro";
 import RelatedProducts from "../../components/product/RelatedProducts.astro";
 import { stockBadges } from "../../components/product/stock";
-import { catalogCategories, getProduct, getRelatedProducts } from "../../lib/catalog";
+import { getProduct } from "../../lib/catalog";
+import { catalogIsSample } from "../../lib/server/catalog";
 import type { ProductDetail } from "../../types/catalog";
 
 /** 02.02 Product Details — on demand so price/stock stay live once backed by the ERP. */
@@ -16,16 +17,14 @@ export const prerender = false;
 const result = await getProduct(Astro.params.slug ?? "");
 if (!result) return Astro.rewrite("/404");
 
-const { summary: product } = result;
-const category = catalogCategories.find((c) => c.slug === product.categorySlug);
+const { summary: product, related } = result;
 const model = product.specs.split("·")[0]?.trim() ?? product.name;
 
-/** Products without designed rich content fall back to their catalog summary. */
+/** Products without detail content (demo samples without a design) fall back to their catalog summary. */
 const detail: ProductDetail = result.detail ?? {
   slug: product.slug,
   eyebrow: product.category,
   model,
-  reviewCount: 0,
   summary: product.specs,
   stockLabel: stockBadges[product.stock].label,
   priceUnit: product.price === null ? "· project pricing" : "· excl. PPN 11%",
@@ -41,7 +40,6 @@ const detail: ProductDetail = result.detail ?? {
   specs: [],
   related: [],
 };
-const related = await getRelatedProducts(product, detail.related);
 const categoryHref = `/products?category=${product.categorySlug}`;
 const compareHref = `/products/compare?${[product.slug, ...related.slice(0, 2).map((p) => p.slug)].map((s) => `p=${s}`).join("&")}`;
 ---
@@ -51,7 +49,7 @@ const compareHref = `/products/compare?${[product.slug, ...related.slice(0, 2).m
     <div class="container-page flex flex-col gap-3 pt-3 xl:gap-7 xl:pt-7 xl:pb-20">
       <Breadcrumb
         class="hidden xl:block"
-        items={[{ label: "Home", href: "/" }, { label: "Products", href: "/products" }, { label: category?.name ?? product.category }]}
+        items={[{ label: "Home", href: "/" }, { label: "Products", href: "/products" }, { label: product.category }]}
       />
       <Breadcrumb
         class="xl:hidden"
@@ -77,5 +75,5 @@ const compareHref = `/products/compare?${[product.slug, ...related.slice(0, 2).m
 
   {(detail.features.length > 0 || detail.specs.length > 0) && <ProductInfo detail={detail} />}
   {detail.band && <EngineeringBand band={detail.band} />}
-  <RelatedProducts products={related} seeAllHref={categoryHref} compareHref={compareHref} />
+  <RelatedProducts products={related} seeAllHref={categoryHref} compareHref={catalogIsSample ? compareHref : undefined} />
 </PublicLayout>

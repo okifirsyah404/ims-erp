@@ -73,6 +73,7 @@ tulis entri di [`catatan-progres.md`](catatan-progres.md).
 | [`menu-dan-form-per-role.md`](3-rancangan/menu-dan-form-per-role.md) | Menu per role dan per orang (dihitung dari kode 27/11, target sesudah keputusan), daftar semua form |
 | [`menu-per-peran-sekarang.md`](3-rancangan/menu-per-peran-sekarang.md) | **Keadaan sekarang** (04/12, sesudah B-51): akun uji, peran, jumlah menu, menu dan alamat halaman per peran; kenapa Keuangan 62 menu; usulan uji UI/UX per peran |
 | [`rancangan-menu-dasbor-dan-form.md`](3-rancangan/rancangan-menu-dasbor-dan-form.md) | Menu per pekerjaan, pemangkasan menu, Perlu Tindakan, dasbor per role, aturan baku form, 13 form utama |
+| [`rancangan-produk-website.md`](3-rancangan/rancangan-produk-website.md) | Produk website dinamis (ERP-0333): keputusan WP-1–WP-8, kolom baru Website Listing dan kategori, bagian landing yang pindah dari data statis ke ERP |
 | [`rancangan-portal-pesanan.md`](3-rancangan/rancangan-portal-pesanan.md) | Portal pelanggan dan pesanan online (B-38): keputusan PP-1–PP-8, alur target, urutan port P2+P7 → P3 → P5 → P4 |
 | [`rancangan-laporan-kerja-dan-potongan-gaji.md`](3-rancangan/rancangan-laporan-kerja-dan-potongan-gaji.md) | Laporan kerja harian/mingguan/bulanan + penilaian (LK-1–LK-7) dan pengaturan potongan gaji (PG-1–PG-5) |
 | [`rancangan-karyawan-kantor-lapangan-freelance.md`](3-rancangan/rancangan-karyawan-kantor-lapangan-freelance.md) | Aplikasi mana dipakai siapa (folder `apps/`), penempatan Kantor/Lapangan, teknisi freelance (KL-1–KL-6) |

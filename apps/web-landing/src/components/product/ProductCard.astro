@@ -1,6 +1,5 @@
 ---
 import Heart from "@lucide/astro/icons/heart";
-import Star from "@lucide/astro/icons/star";
 import ShoppingCart from "@lucide/astro/icons/shopping-cart";
 import FileText from "@lucide/astro/icons/file-text";
 import Bell from "@lucide/astro/icons/bell";
@@ -59,10 +58,7 @@ const badge = stockBadges[product.stock];
           {product.price === null ? "Request Price" : formatRupiah(product.price)}
         </span>
       </div>
-      <span class="flex items-center gap-1 text-[12px] font-semibold text-fg-secondary">
-        <Star size={13} class="text-rating" aria-hidden="true" />
-        <span><span class="sr-only">Rated </span>{product.rating.toFixed(1)}</span>
-      </span>
+      {product.featured && <span class="text-[11px] font-semibold text-blue-600">Featured</span>}
     </div>
     <div class="flex gap-2 pt-2">
       {

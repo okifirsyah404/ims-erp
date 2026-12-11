@@ -101,7 +101,10 @@ export class ProductCategoryRepository implements IProductCategoryRepository {
 	}
 
 	/** Updates a live category and evicts its cache entries. */
-	async update(id: string, data: TProductCategoryUpdateInput): Promise<TProductCategorySelect | null> {
+	async update(
+		id: string,
+		data: TProductCategoryUpdateInput & { imageObjectKey?: string | null },
+	): Promise<TProductCategorySelect | null> {
 		const [row] = await this.database
 			.update(productCategories)
 			.set({ ...data, updatedAt: new Date() })

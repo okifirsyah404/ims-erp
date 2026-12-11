@@ -1,4 +1,4 @@
-import type { TApiResponse } from '@ims-erp/common';
+import type { TApiResponse, TWebsiteSpecRow } from '@ims-erp/common';
 import { queryOptions } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import { fetchOrNetworkError } from '@/lib/network-error';
@@ -41,6 +41,16 @@ export type TListing = {
 	applications: string[];
 	popularity: number;
 	updatedAt: string | null;
+	/** ERP-0333 (WP-1): introduction on the website product page. */
+	websiteSummary: string | null;
+	/** Feature bullets on the website product page. */
+	websiteFeatures: string[];
+	/** Specification table on the website product page. */
+	websiteSpecs: TWebsiteSpecRow[];
+	/** Short-lived URL of the datasheet PDF; null = none. */
+	datasheetUrl: string | null;
+	/** ERP-0333 (WP-3): featured on the website home page. */
+	isFeatured: boolean;
 };
 
 /** Body of the save call; mirrors `listingBodySchema` on the backend. */
@@ -53,6 +63,10 @@ export type TListingInput = {
 	leadTimeLabel: string | null;
 	applications: string[];
 	popularity: number;
+	summary: string | null;
+	features: string[];
+	specTable: TWebsiteSpecRow[];
+	featured: boolean;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<TApiResponse<T>> {
@@ -85,6 +99,23 @@ export const publishListing = (productId: string, published: boolean) =>
 	send<TListing>(`/product-listings/${productId}/publish`, 'POST', { published });
 /** Removes the listing; the product itself stays. */
 export const removeListing = (productId: string) => send<void>(`/product-listings/${productId}`, 'DELETE');
+
+/** ERP-0333 (WP-1): replaces the datasheet PDF (at most 10 MB) of a listing. */
+export async function uploadDatasheet(productId: string, file: File): Promise<TListing> {
+	const body = new FormData();
+	body.set('file', file, file.name);
+	// No JSON Content-Type: the FormData body sets its own multipart boundary.
+	const response = await fetchOrNetworkError(`${API_URL}/product-listings/${productId}/datasheet`, {
+		method: 'PUT',
+		credentials: 'include',
+		headers: { 'Accept-Language': currentLanguage() },
+		body,
+	});
+	const envelope = (await response.json()) as TApiResponse<TListing>;
+	if (!response.ok) throw new Error(envelope.errors?.[0]?.message ?? envelope.message ?? 'Request failed');
+	return envelope.data as TListing;
+}
+export const removeDatasheet = (productId: string) => send<TListing>(`/product-listings/${productId}/datasheet`, 'DELETE');
 
 /** `Kamera CCTV 2MP` → `kamera-cctv-2mp`. */
 export function slugify(text: string): string {

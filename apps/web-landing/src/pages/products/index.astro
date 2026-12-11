@@ -8,19 +8,23 @@ import FilterSheet from "../../components/catalog/FilterSheet.astro";
 import HelpCard from "../../components/catalog/HelpCard.astro";
 import PerksBand from "../../components/catalog/PerksBand.astro";
 import CatalogResults from "../../components/catalog/CatalogResults.astro";
-import { getCatalogFacets, listProducts, parseCatalogQuery } from "../../lib/catalog";
+import { getCatalogCategories, getCatalogFacets, listProducts, parseCatalogQuery } from "../../lib/catalog";
 import { catalogIsSample } from "../../lib/server/catalog";
 
 /** 02.01 Product Catalog — rendered on demand so filters, sort and paging read the URL. */
 export const prerender = false;
 
 const query = parseCatalogQuery(Astro.url.searchParams);
-const [result, facets] = await Promise.all([
+const [result, facets, categories] = await Promise.all([
   listProducts(query).catch((error) => {
     console.error("[catalog] listProducts failed", error);
     return null;
   }),
   getCatalogFacets().catch(() => ({ total: 0, categories: {}, availability: {} })),
+  getCatalogCategories().catch((error) => {
+    console.error("[catalog] listCategories failed", error);
+    return [];
+  }),
 ]);
 const hasFilters =
   query.q !== "" ||
@@ -47,12 +51,12 @@ const hasFilters =
       <div class="hidden xl:block"><CatalogSearch query={query} variant="desktop" /></div>
       <div class="xl:hidden"><CatalogSearch query={query} variant="mobile" /></div>
     </Fragment>
-    <div data-catalog-region="chips"><CategoryChips query={query} /></div>
+    <div data-catalog-region="chips"><CategoryChips query={query} categories={categories} /></div>
   </PageHero>
 
   <div class="container-page flex gap-10 pt-5 pb-10 xl:pt-10 xl:pb-24" data-catalog>
     <div class="hidden w-[280px] shrink-0 flex-col xl:flex">
-      <CatalogFilters query={query} facets={facets} idPrefix="sidebar" />
+      <CatalogFilters query={query} facets={facets} categories={categories} idPrefix="sidebar" />
       <HelpCard variant="sidebar" />
     </div>
 
@@ -62,12 +66,12 @@ const hasFilters =
       aria-label="Products"
       data-catalog-region="results"
     >
-      <CatalogResults query={query} result={result} catalogTotal={facets.total} sample={catalogIsSample} />
+      <CatalogResults query={query} result={result} catalogTotal={facets.total} sample={catalogIsSample} categories={categories} />
     </section>
   </div>
 
   <PerksBand />
-  <FilterSheet query={query} facets={facets} />
+  <FilterSheet query={query} facets={facets} categories={categories} />
 </PublicLayout>
 
 <script>

@@ -13,7 +13,15 @@ import type { TListingBody, TProductQuery } from '../contracts/product-listing.c
 import type { IProductCategoryRepository } from '../contracts/product-category.repository.interface';
 import type { IProductRepository } from '../contracts/product.repository.interface';
 
-import { CatalogNotFoundError, ListingConflictError } from '../errors/listing.errors';
+import { CatalogNotFoundError, DatasheetInvalidError, ListingConflictError } from '../errors/listing.errors';
+import { WEBSITE_LISTING_LIMITS as LIMITS } from '@ims-erp/common';
+import { type IObjectStorage, OBJECT_STORAGE_TOKEN } from '@providers/s3/object-storage';
+
+/** A real PDF starts with `%PDF-` (the browser-sent type is not trusted). */
+function isPdf(bytes: Uint8Array): boolean {
+	const magic = [0x25, 0x50, 0x44, 0x46, 0x2d];
+	return bytes.length > magic.length && magic.every((byte, index) => bytes[index] === byte);
+}
 import { queryProducts, stockStatus, toRupiah, type TWebProduct } from '../utils/product-listing';
 import type { ProductImageService } from './product-image.service';
 import { PRODUCT_IMAGE_SERVICE_TOKEN, PRODUCT_UNIT_REPOSITORY_TOKEN } from '../constants/di';
@@ -35,28 +43,32 @@ export type TListingView = Pick<
 	| 'leadTimeLabel'
 	| 'applications'
 	| 'popularity'
+	| 'websiteSummary'
+	| 'websiteFeatures'
+	| 'websiteSpecs'
+	| 'isFeatured'
 	| 'updatedAt'
->;
+> & {
+	/** Short-lived URL of the datasheet PDF (ERP-0333); `null` = none. */
+	datasheetUrl: string | null;
+};
 
 export type TSolution = { slug: string; name: string; description: string; tags: string[] };
 
-const toView = (row: TProductSelect): TListingView => ({
-	id: row.id,
-	sku: row.sku,
-	name: row.name,
-	sellingPrice: row.sellingPrice,
-	slug: row.slug,
-	isPublished: row.isPublished,
-	publishedAt: row.publishedAt,
-	listingSpecs: row.listingSpecs,
-	priceMode: row.priceMode,
-	priceCaption: row.priceCaption,
-	outOfStockMode: row.outOfStockMode,
-	leadTimeLabel: row.leadTimeLabel,
-	applications: row.applications,
-	popularity: row.popularity,
-	updatedAt: row.updatedAt,
-});
+/** The website product page (ERP-0333, WP-1 and WP-5). */
+export type TWebProductDetail = {
+	product: TWebProduct;
+	summary: string | null;
+	features: string[];
+	specTable: { label: string; value: string }[];
+	gallery: { url: string; caption: string | null }[];
+	datasheetUrl: string | null;
+	related: TWebProduct[];
+};
+
+/** At most this many related products on the product page (WP-5). */
+const RELATED_LIMIT = 4;
+const PUBLIC_PREFIX = '/products/public/v1/catalog';
 
 /**
  * The website catalog (M04 stage 1), now a part of inventory.
@@ -84,15 +96,50 @@ export class ProductListingService {
 		@inject(PRODUCT_UNIT_REPOSITORY_TOKEN)
 		private readonly units: Pick<IProductUnitRepository, 'countInStock'>,
 		@inject(PRODUCT_IMAGE_SERVICE_TOKEN)
-		private readonly images: Pick<ProductImageService, 'urlFor'>,
+		private readonly images: Pick<ProductImageService, 'urlFor' | 'list'>,
 		@inject(LICENSING_SERVICE_TOKEN)
 		private readonly licensing: Pick<LicensingService, 'listApplications'>,
+		@inject(OBJECT_STORAGE_TOKEN)
+		private readonly storage: IObjectStorage,
 	) {}
+
+	/** Short-lived URL of a datasheet key (attachment download), or `null`. */
+	private datasheetLink(row: TProductSelect, expiresIn = 300): string | null {
+		const key = row.websiteDatasheetObjectKey;
+		if (!key) return null;
+		const fileName = `${row.slug ?? row.sku}-datasheet.pdf`;
+		return this.storage.presignGet(key, { fileName, expiresIn });
+	}
+
+	private toView(row: TProductSelect): TListingView {
+		return {
+			id: row.id,
+			sku: row.sku,
+			name: row.name,
+			sellingPrice: row.sellingPrice,
+			slug: row.slug,
+			isPublished: row.isPublished,
+			publishedAt: row.publishedAt,
+			listingSpecs: row.listingSpecs,
+			priceMode: row.priceMode,
+			priceCaption: row.priceCaption,
+			outOfStockMode: row.outOfStockMode,
+			leadTimeLabel: row.leadTimeLabel,
+			applications: row.applications,
+			popularity: row.popularity,
+			websiteSummary: row.websiteSummary,
+			websiteFeatures: row.websiteFeatures,
+			websiteSpecs: row.websiteSpecs,
+			isFeatured: row.isFeatured,
+			datasheetUrl: this.datasheetLink(row),
+			updatedAt: row.updatedAt,
+		};
+	}
 
 	// Admin -------------------------------------------------------------------
 
 	async listListings(): Promise<TListingView[]> {
-		return (await this.products.listListed()).map(toView);
+		return (await this.products.listListed()).map((row) => this.toView(row));
 	}
 
 	/** The product must be live and active, and a list price needs a selling price. */
@@ -126,12 +173,40 @@ export class ProductListingService {
 				leadTimeLabel: body.leadTimeLabel,
 				applications: body.applications,
 				popularity: body.popularity,
+				websiteSummary: body.summary,
+				websiteFeatures: body.features,
+				websiteSpecs: body.specTable,
+				isFeatured: body.featured,
 			});
 			if (!updated) throw new CatalogNotFoundError('listing');
-			return toView(updated);
+			return this.toView(updated);
 		} catch (error) {
 			this.conflict(error);
 		}
+	}
+
+	/**
+	 * Replaces (or, with `null`, removes) the datasheet PDF of a listing (WP-1).
+	 *
+	 * @remarks
+	 * Every upload gets a fresh object key; the previous file is left in
+	 * storage, like replaced photos.
+	 * @throws {CatalogNotFoundError} When the product has no listing
+	 * @throws {DatasheetInvalidError} When the file is not a PDF or too large
+	 */
+	async setDatasheet(productId: string, file: File | null): Promise<TListingView> {
+		const current = await this.products.findById(productId);
+		if (!current?.slug) throw new CatalogNotFoundError('listing');
+		let key: string | null = null;
+		if (file) {
+			const bytes = new Uint8Array(await file.arrayBuffer());
+			if (!isPdf(bytes)) throw new DatasheetInvalidError(LIMITS.datasheetMb);
+			key = `product/datasheets/${productId}/${crypto.randomUUID()}.pdf`;
+			await this.storage.put(key, bytes, 'application/pdf');
+		}
+		const updated = await this.products.update(productId, { websiteDatasheetObjectKey: key });
+		if (!updated) throw new CatalogNotFoundError('listing');
+		return this.toView(updated);
 	}
 
 	async setPublished(productId: string, published: boolean): Promise<TListingView> {
@@ -144,7 +219,7 @@ export class ProductListingService {
 			publishedAt: published ? (current.publishedAt ?? new Date()) : current.publishedAt,
 		});
 		if (!updated) throw new CatalogNotFoundError('listing');
-		return toView(updated);
+		return this.toView(updated);
 	}
 
 	/** Removes the listing (the product stays): the slug is cleared and it is hidden. */
@@ -156,12 +231,18 @@ export class ProductListingService {
 
 	// Public (website) --------------------------------------------------------
 
-	/** Absolute URL of the photo redirect, only where the website accepts it (https). */
-	private imageLink(slug: string): string | undefined {
+	/**
+	 * Absolute URL of a public redirect under the catalog prefix, only where
+	 * the website accepts it (https). Used for photos, gallery images, the
+	 * datasheet and category images.
+	 */
+	private publicLink(path: string): string | undefined {
 		const base = appConfig.app.url;
-		return base?.startsWith('https://')
-			? `${base.replace(/\/$/, '')}/products/public/v1/catalog/products/${encodeURIComponent(slug)}/image`
-			: undefined;
+		return base?.startsWith('https://') ? `${base.replace(/\/$/, '')}${PUBLIC_PREFIX}${path}` : undefined;
+	}
+
+	private imageLink(slug: string): string | undefined {
+		return this.publicLink(`/products/${encodeURIComponent(slug)}/image`);
 	}
 
 	/** Every published product, built from the product row and its stock. */
@@ -194,9 +275,9 @@ export class ProductListingService {
 					),
 					priceCaption: row.priceCaption ?? '',
 					price: row.priceMode === 'list' ? toRupiah(row.sellingPrice) : null,
-					rating: 0,
 					applications: row.applications,
 					popularity: row.popularity,
+					featured: row.isFeatured,
 					listedAt: (row.publishedAt ?? row.createdAt).toISOString(),
 					...(image ? { image } : {}),
 				},
@@ -214,14 +295,79 @@ export class ProductListingService {
 		return product;
 	}
 
-	/** Categories that have published products, with their counts. */
-	async listCategories(): Promise<{ slug: string; name: string; productCount: number }[]> {
+	/**
+	 * The website product page (WP-1, WP-5): the card, the detail fields, the
+	 * gallery (product photos, cover first), the datasheet link and up to four
+	 * other published products of the same category, most popular first.
+	 *
+	 * @throws {CatalogNotFoundError} When the slug is unknown or not published
+	 */
+	async getProductDetail(slug: string): Promise<TWebProductDetail> {
+		const [all, row] = await Promise.all([this.published(), this.products.findPublishedBySlug(slug)]);
+		const product = all.find((candidate) => candidate.slug === slug);
+		if (!product || !row) throw new CatalogNotFoundError('product');
+		const images = await this.images.list(row.id);
+		const encoded = encodeURIComponent(slug);
+		return {
+			product,
+			summary: row.websiteSummary,
+			features: row.websiteFeatures,
+			specTable: row.websiteSpecs,
+			gallery: images.flatMap((image) => {
+				const url = this.publicLink(`/products/${encoded}/images/${image.id}`);
+				return url ? [{ url, caption: image.caption }] : [];
+			}),
+			datasheetUrl: row.websiteDatasheetObjectKey ? (this.publicLink(`/products/${encoded}/datasheet`) ?? null) : null,
+			related: all
+				.filter((candidate) => candidate.slug !== slug && candidate.categorySlug === product.categorySlug)
+				.sort((a, b) => b.popularity - a.popularity || a.name.localeCompare(b.name))
+				.slice(0, RELATED_LIMIT),
+		};
+	}
+
+	/** Short-lived URL of one gallery image of a published product (public redirect). */
+	async galleryImageUrl(slug: string, imageId: string): Promise<string> {
+		const product = await this.products.findPublishedBySlug(slug);
+		const image = product ? (await this.images.list(product.id)).find((candidate) => candidate.id === imageId) : undefined;
+		if (!image?.url) throw new CatalogNotFoundError('product');
+		return image.url;
+	}
+
+	/** Short-lived URL of a published product's datasheet (public redirect). */
+	async datasheetUrl(slug: string): Promise<string> {
+		const product = await this.products.findPublishedBySlug(slug);
+		const url = product ? this.datasheetLink(product, 3600) : null;
+		if (!url) throw new CatalogNotFoundError('product');
+		return url;
+	}
+
+	/** Short-lived URL of an active category's website image (public redirect). */
+	async categoryImageUrl(slug: string): Promise<string> {
+		const category = (await this.categories.list(false)).find((candidate) => candidate.slug === slug);
+		const url = category ? this.images.urlFor(category.imageObjectKey) : null;
+		if (!url) throw new CatalogNotFoundError('product');
+		return url;
+	}
+
+	/** Categories that have published products, with their counts, icon and image (WP-3). */
+	async listCategories(): Promise<
+		{ slug: string; name: string; shortName: string | null; icon: string | null; image: string | null; productCount: number }[]
+	> {
 		const [products, categories] = await Promise.all([this.published(), this.categories.list(false)]);
 		const counts = new Map<string, number>();
 		for (const product of products) counts.set(product.categorySlug, (counts.get(product.categorySlug) ?? 0) + 1);
 		return categories
 			.filter((category) => counts.has(category.slug))
-			.map((category) => ({ slug: category.slug, name: category.name, productCount: counts.get(category.slug) ?? 0 }));
+			.map((category) => ({
+				slug: category.slug,
+				name: category.name,
+				shortName: category.shortName,
+				icon: category.icon,
+				image: category.imageObjectKey
+					? (this.publicLink(`/categories/${encodeURIComponent(category.slug)}/image`) ?? null)
+					: null,
+				productCount: counts.get(category.slug) ?? 0,
+			}));
 	}
 
 	async getFacets(): Promise<{

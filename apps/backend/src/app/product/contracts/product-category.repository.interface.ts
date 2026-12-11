@@ -15,7 +15,11 @@ export interface IProductCategoryRepository {
 
 	create(data: TProductCategoryCreateInput): Promise<TProductCategorySelect>;
 
-	update(id: string, data: TProductCategoryUpdateInput): Promise<TProductCategorySelect | null>;
+	/** `imageObjectKey` is set only by the image upload (ERP-0333, WP-3). */
+	update(
+		id: string,
+		data: TProductCategoryUpdateInput & { imageObjectKey?: string | null },
+	): Promise<TProductCategorySelect | null>;
 
 	/** Soft-deletes the category. */
 	archive(id: string): Promise<TProductCategorySelect | null>;

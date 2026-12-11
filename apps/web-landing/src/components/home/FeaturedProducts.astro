@@ -2,22 +2,28 @@
 import ProductCard from "../product/ProductCard.astro";
 import SectionHeading from "../ui/SectionHeading.astro";
 import { routes } from "../../data/site";
-import { featuredProductSlugs, mobileFeaturedSlugs, productTabs } from "../../data/home";
-import { getProductsBySlugs } from "../../lib/catalog";
+import { productTabs } from "../../data/home";
+import { getFeaturedProducts } from "../../lib/catalog";
+import { catalogIsSample } from "../../lib/server/catalog";
 
 /**
  * 01.01 Home · Featured Products (desktop RMVZw / mobile jgwKJ).
- * Tabs link to catalog filters until catalog data comes from the ERP API.
+ * Products marked "Unggulan" in the ERP (ERP-0333, WP-3); the most popular ones when none is.
+ * Tabs link to catalog filters; the category tabs exist only in the demo sample.
  */
 const tabHref: Record<string, string> = {
-  "Best Sellers": `${routes.products}?sort=best-sellers`,
+  "Best Sellers": routes.products,
   "New Arrivals": `${routes.products}?sort=newest`,
   Parking: `${routes.products}?category=parking`,
   Biometrics: `${routes.products}?category=biometrics`,
 };
-const activeTab = productTabs[0];
-const featuredProducts = await getProductsBySlugs(featuredProductSlugs);
-const mobileProducts = await getProductsBySlugs(mobileFeaturedSlugs);
+const tabs = catalogIsSample ? productTabs : productTabs.slice(0, 2);
+const activeTab = tabs[0];
+const featuredProducts = await getFeaturedProducts(4).catch((error) => {
+  console.error("[home] featured products failed", error);
+  return [];
+});
+const mobileProducts = featuredProducts;
 ---
 
 <section class="bg-white xl:bg-surface">
@@ -27,7 +33,7 @@ const mobileProducts = await getProductsBySlugs(mobileFeaturedSlugs);
       <SectionHeading class="w-[640px]" eyebrow="Featured Hardware" title="Best-selling access hardware." />
       <nav aria-label="Product collections" class="flex gap-0.5 rounded-md bg-surface-2 p-1">
         {
-          productTabs.map((tab) => (
+          tabs.map((tab) => (
             <a
               href={tabHref[tab]}
               aria-current={tab === activeTab ? "true" : undefined}

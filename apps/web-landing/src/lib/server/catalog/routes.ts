@@ -9,6 +9,7 @@ import type { CatalogRoutes } from "@/api/catalog";
 export const catalogRoutes: CatalogRoutes = {
   listProducts: "/products/public/v1/catalog/products",
   getProduct: "/products/public/v1/catalog/products/:slug",
+  getProductDetail: "/products/public/v1/catalog/products/:slug/detail",
   listCategories: "/products/public/v1/catalog/categories",
   getFacets: "/products/public/v1/catalog/facets",
   getStock: "/products/public/v1/catalog/stock",

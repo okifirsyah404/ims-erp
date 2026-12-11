@@ -8,8 +8,15 @@ import SectionHeading from "../ui/SectionHeading.astro";
 import { routes } from "../../data/site";
 import { categories, featuredCategories, mobileCategories, type FeatureCategory } from "../../data/home";
 import type { CategorySummary } from "../../types/catalog";
+import { getCatalogCategories } from "../../lib/catalog";
+import { icons } from "../../lib/icons";
+import { catalogIsSample } from "../../lib/server/catalog";
 
-/** 01.01 Home · Product Categories (desktop iK7MG bento / mobile QnEIl grid). */
+/**
+ * 01.01 Home · Product Categories (desktop iK7MG bento / mobile QnEIl grid). Live mode (ERP-0333,
+ * WP-3) shows the ERP categories with published products — image or icon from the category form,
+ * automatic product counts — in a plain grid; the designed bento stays for the demo sample.
+ */
 const href = (slug: string) => `${routes.products}?category=${slug}`;
 
 const rows: { kind: "feature" | "card"; item: FeatureCategory | CategorySummary }[][] = [
@@ -25,7 +32,66 @@ const rows: { kind: "feature" | "card"; item: FeatureCategory | CategorySummary 
   ],
 ];
 const tiles = [categories.rfid, categories.controllers, categories.accessories];
+const live = !catalogIsSample;
+const liveCategories = live
+  ? await getCatalogCategories().catch((error) => {
+      console.error("[home] categories failed", error);
+      return [];
+    })
+  : [];
 ---
+
+{
+  live ? (
+    <section class="bg-surface xl:bg-white">
+      <div class="container-page flex flex-col gap-6 py-12 xl:gap-12 xl:pt-28 xl:pb-24">
+        <div class="flex items-end justify-between">
+          <SectionHeading
+            class="xl:w-[640px]"
+            eyebrow="Product Categories"
+            title="Hardware built for every entrance."
+            description="Precision-engineered gates, barriers and readers — designed to look as good as they perform."
+          />
+          <Button href={routes.products} variant="secondary" icon={ArrowUpRight} class="hidden xl:inline-flex">View all products</Button>
+        </div>
+        <ul class="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 xl:gap-4">
+          {
+            liveCategories.map((category) => {
+              const Icon = icons[category.icon];
+              return (
+                <li>
+                  <a
+                    href={href(category.slug)}
+                    class="group flex h-full flex-col gap-2.5 rounded-lg bg-white p-2 ring-1 ring-border ring-inset hover:ring-border-strong xl:gap-4 xl:rounded-card xl:bg-surface xl:p-6 xl:ring-0"
+                  >
+                    {category.image ? (
+                      <Media src={category.image} alt={category.name} class="h-[130px] w-full rounded-md xl:h-[220px] xl:rounded-control" />
+                    ) : (
+                      <span class="flex h-[130px] w-full items-center justify-center rounded-md bg-blue-50 text-blue-600 xl:h-[220px] xl:rounded-control">
+                        <Icon size={40} aria-hidden="true" />
+                      </span>
+                    )}
+                    <span class="flex items-start justify-between gap-3 px-1.5 pb-1.5 xl:px-0 xl:pb-0">
+                      <span class="flex flex-col gap-0.5 xl:gap-1">
+                        <span class="font-heading text-[14px] font-bold text-fg xl:text-[20px]">{category.name}</span>
+                        <span class="text-[12px] text-fg-muted xl:text-[13px]">
+                          {category.productCount} {category.productCount === 1 ? "product" : "products"}
+                        </span>
+                      </span>
+                      <span class="hidden size-9 shrink-0 items-center justify-center rounded-pill bg-white text-fg transition-colors group-hover:text-blue-600 xl:flex">
+                        <ArrowUpRight size={16} aria-hidden="true" />
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              );
+            })
+          }
+        </ul>
+        <Button href={routes.products} variant="secondary" block icon={ArrowRight} class="xl:hidden">View all products</Button>
+      </div>
+    </section>
+  ) : (
 
 <section class="bg-surface xl:bg-white">
   <!-- Desktop -->
@@ -128,3 +194,5 @@ const tiles = [categories.rfid, categories.controllers, categories.accessories];
     <Button href={routes.products} variant="secondary" block icon={ArrowRight}>View all 9 categories</Button>
   </div>
 </section>
+  )
+}
