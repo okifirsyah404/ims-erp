@@ -1,6 +1,7 @@
 // Required on Bun too: tsyringe's CJS entry throws at load if `Reflect.getMetadata`
 // is missing, and this project has `emitDecoratorMetadata: true`. Must stay the
 // first import — before `tsyringe` itself is pulled in.
+import 'reflect-metadata';
 import { registerInventory } from '@app/inventory';
 import { registerProduct } from '@app/product';
 import { registerWarehouse } from '@app/warehouse';
@@ -46,7 +47,6 @@ import { startWorkers, stopWorkers } from '@providers/queue/worker-registry';
 import { Elysia } from 'elysia';
 import { i18next } from 'elysia-i18next';
 import { createInstance } from 'i18next';
-import 'reflect-metadata';
 import { container } from 'tsyringe';
 import { createApp } from './app/app';
 import { registerAudit } from './app/audit';
