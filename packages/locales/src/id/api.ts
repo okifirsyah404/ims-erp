@@ -922,6 +922,7 @@ const api: Record<keyof typeof en, string> = {
 	'catalog.listing.item': 'Barang ini sudah punya listing',
 	'catalog.listing.itemUnavailable': 'Barang sudah diarsipkan atau tidak aktif',
 	'catalog.listing.noPrice': 'Barang belum punya harga jual; gunakan harga lewat penawaran',
+	'catalog.listing.datasheetInvalid': 'Unggah berkas PDF maksimal {{max}} MB',
 
 	'notification.notFound': 'Notifikasi tidak ditemukan',
 	'accounting.terImport.type': 'Unggah berkas .csv',

@@ -1,7 +1,8 @@
 ---
 import CategoryChips from "../../components/catalog/CategoryChips.astro";
 import CatalogResults from "../../components/catalog/CatalogResults.astro";
-import { getCatalogFacets, listProducts, parseCatalogQuery } from "../../lib/catalog";
+import { getCatalogCategories, getCatalogFacets, listProducts, parseCatalogQuery } from "../../lib/catalog";
+import type { CatalogCategory } from "../../types/catalog";
 import { catalogIsSample } from "../../lib/server/catalog";
 
 /**
@@ -15,9 +16,11 @@ export const prerender = false;
 const query = parseCatalogQuery(Astro.url.searchParams);
 let result = null;
 let total = 0;
+let categories: CatalogCategory[] = [];
 try {
-  const [page, facets] = await Promise.all([listProducts(query), getCatalogFacets()]);
+  const [page, facets, list] = await Promise.all([listProducts(query), getCatalogFacets(), getCatalogCategories()]);
   result = page;
+  categories = list;
   total = facets.total;
 } catch (error) {
   console.error("[catalog] fragment failed", error);
@@ -27,5 +30,5 @@ Astro.response.headers.set("Cache-Control", "no-store");
 Astro.response.headers.set("X-Robots-Tag", "noindex");
 ---
 
-<template data-region="chips"><CategoryChips query={query} /></template>
-<template data-region="results"><CatalogResults query={query} result={result} catalogTotal={total} sample={catalogIsSample} /></template>
+<template data-region="chips"><CategoryChips query={query} categories={categories} /></template>
+<template data-region="results"><CatalogResults query={query} result={result} catalogTotal={total} sample={catalogIsSample} categories={categories} /></template>

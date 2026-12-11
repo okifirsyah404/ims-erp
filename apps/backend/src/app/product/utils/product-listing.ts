@@ -17,7 +17,8 @@ export type TWebProduct = {
 	stock: TStockStatus;
 	priceCaption: string;
 	price: number | null;
-	rating: number;
+	/** ERP-0333 (WP-3): shown among the featured products of the home page. */
+	featured: boolean;
 	applications: string[];
 	popularity: number;
 	listedAt: string;
@@ -51,6 +52,7 @@ export function queryProducts(products: TWebProduct[], query: TProductQuery): TP
 		(product) =>
 			(!q || `${product.name} ${product.category} ${product.specs}`.toLowerCase().includes(q)) &&
 			(query.category.length === 0 || query.category.includes(product.categorySlug)) &&
+			(query.featured === undefined || product.featured === query.featured) &&
 			(query.availability.length === 0 || query.availability.includes(product.stock)) &&
 			(query.application.length === 0 || query.application.some((tag) => product.applications.includes(tag))) &&
 			(query.min === undefined || (product.price !== null && product.price >= query.min)) &&

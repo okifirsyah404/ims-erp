@@ -923,6 +923,7 @@ const api = {
 	'catalog.listing.item': 'This item already has a listing',
 	'catalog.listing.itemUnavailable': 'The item is archived or inactive',
 	'catalog.listing.noPrice': 'The item has no selling price; use quotation pricing',
+	'catalog.listing.datasheetInvalid': 'Upload a PDF file of at most {{max}} MB',
 
 	'notification.notFound': 'Notification not found',
 	'accounting.terImport.type': 'Upload a .csv file',

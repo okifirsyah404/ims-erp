@@ -46,7 +46,7 @@ const inventory = {
 	'manualStock.discardTitle': 'Discard this line?',
 	'manualStock.discardBody': 'The item, quantity or units you entered have not been posted and will be lost.',
 	// Shell.
-	'adminOnly': 'Inventory management is available to application administrators only.',
+	'productNoAccess': 'You do not have access to the item master.',
 
 	// Item list (shared by the four kind routes).
 
@@ -105,6 +105,8 @@ const inventory = {
 	'stockUnits.unitCost': 'Unit cost',
 	'stockUnits.search': 'Search serial number, name or SKU…',
 	'stockUnits.allWarehouses': 'All warehouses',
+	'stockUnits.notInWarehouseHint':
+		'Units with this status are no longer in any warehouse, so the warehouse and storage filters do not apply.',
 	'stockUnits.allBins': 'All storages',
 	'stockUnits.allCategories': 'All categories',
 	'stockUnits.emptyProduct': 'No product unit matches.',

@@ -40,8 +40,7 @@ const inventory = {
 	'manualStock.issuedDone': 'Stok dikeluarkan: mutasi {{code}}.',
 	'manualStock.discardTitle': 'Buang baris ini?',
 	'manualStock.discardBody': 'Barang, jumlah, atau unit yang diisi belum diposting dan akan hilang.',
-	'adminOnly':
-		'Pengelolaan inventaris hanya tersedia untuk administrator aplikasi.',
+	'productNoAccess': 'Anda tidak punya akses ke data barang.',
 
 	// Warehouse list.
 
@@ -85,6 +84,8 @@ const inventory = {
 	'stockUnits.unitCost': 'Harga pokok unit',
 	'stockUnits.search': 'Cari nomor seri, nama, atau SKU…',
 	'stockUnits.allWarehouses': 'Semua gudang',
+	'stockUnits.notInWarehouseHint':
+		'Unit dengan status ini sudah tidak berada di gudang mana pun, jadi filter gudang dan penyimpanan tidak dipakai.',
 	'stockUnits.allBins': 'Semua penyimpanan',
 	'stockUnits.allCategories': 'Semua kategori',
 	'stockUnits.emptyProduct': 'Tidak ada unit produk yang cocok.',

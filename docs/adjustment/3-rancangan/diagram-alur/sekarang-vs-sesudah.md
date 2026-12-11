@@ -88,7 +88,7 @@ Aqim membeli sebagai Pemilik.
 |---|---|---|
 | K1 | Pemilik boleh menyetujui dokumennya sendiri, tercatat di audit | jawaban programmer B 27/11: (b) |
 | K2 | Susunan role per orang | jawaban programmer B 27/11: (a) |
-| K2c | Role Pembelian tidak dipakai | jawaban programmer B 27/11: (a) |
+| K2c | Role Pembelian tidak dipakai | jawaban programmer B 27/11: (a); **diubah 11/12/2026 ke (b): Pembelian dipegang Bilal** (diagram di bawah belum digambar ulang) |
 | OA5–OA7 | Audit ikut transaksi, daftar peristiwa wajib, tanda `meta.self_approved` | jawaban programmer B 27/11: wajib, dikerjakan sebelum K1 |
 
 ### Sekarang

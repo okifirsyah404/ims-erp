@@ -25,3 +25,10 @@ export class ListingConflictError extends AppError {
 		super(kind === 'slug' ? 409 : 422, `catalog.listing.${kind}` as const, messages[kind]);
 	}
 }
+
+/** The datasheet upload is missing, empty, too large or not a PDF (ERP-0333, WP-1). */
+export class DatasheetInvalidError extends AppError {
+	constructor(maxMb: number) {
+		super(422, 'catalog.listing.datasheetInvalid' as const, 'Upload a PDF file', { max: maxMb });
+	}
+}

@@ -16,9 +16,16 @@ import { MAX_COMPARE, compareGroups, comparePitch, compareValues, defaultCompare
 import { products } from "../../data/catalog";
 import { routes } from "../../data/site";
 import { formatRupiah } from "../../lib/format";
+import { catalogIsSample } from "../../lib/server/catalog";
 
 /** 02.03 Product Comparison (desktop Bui1D / mobile xmhvl). `?p=slug` (repeatable, max 4). */
 export const prerender = false;
+
+/**
+ * ERP-0333 (WP-4): comparison values are not kept in the ERP yet, so with live (ERP) data the page
+ * says "Coming soon" instead of comparing sample attributes. Demo mode keeps the designed page.
+ */
+const comingSoon = !catalogIsSample;
 
 const requested = Astro.url.searchParams.getAll("p");
 const slugs = [...new Set(requested.length ? requested : defaultCompare)].filter((slug) => products.some((p) => p.slug === slug)).slice(0, MAX_COMPARE);
@@ -34,6 +41,18 @@ const quoteItems = JSON.stringify(selected.map((p) => ({ slug: p.slug, qty: 1 })
 const allLabel = selected.length === 2 ? "both" : `all ${selected.length}`;
 ---
 
+{comingSoon ? (
+<PublicLayout title="Compare products | Entragate" description="Product comparison is coming soon.">
+  <section class="bg-surface">
+    <div class="container-page flex flex-col gap-6 pt-5 pb-16 xl:pt-9 xl:pb-24">
+      <Breadcrumb items={[{ label: "Home", href: routes.home }, { label: "Products", href: routes.products }, { label: "Compare" }]} />
+      <EmptyState title="Product comparison — coming soon" description="We are preparing side-by-side specifications. Meanwhile, open a product page or ask our engineers for a recommendation.">
+        <a href={routes.products} class="rounded-md bg-blue-600 px-5 py-3 text-[14px] font-semibold text-white hover:bg-blue-700">Browse products</a>
+      </EmptyState>
+    </div>
+  </section>
+</PublicLayout>
+) : (
 <PublicLayout title="Compare products | Entragate" description="Compare Entragate barrier gates, turnstiles and readers side by side.">
   <section class="bg-surface">
     <div class="container-page flex flex-col gap-4 pt-5 pb-10 xl:gap-8 xl:pt-9 xl:pb-24" data-compare data-quote-items={quoteItems}>
@@ -224,6 +243,7 @@ const allLabel = selected.length === 2 ? "both" : `all ${selected.length}`;
     </div>
   </section>
 </PublicLayout>
+)}
 
 <script>
   import { addToCart } from "../../lib/client/cart";

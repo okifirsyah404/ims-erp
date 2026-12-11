@@ -87,6 +87,8 @@ function makeCategory(id: string, isActive: boolean): TProductCategorySelect {
 		name: id,
 		shortName: null,
 		description: null,
+		icon: null,
+		imageObjectKey: null,
 		sortOrder: 0,
 		isActive,
 		createdAt: new Date(0),

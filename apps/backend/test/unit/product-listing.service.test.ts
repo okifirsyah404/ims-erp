@@ -7,7 +7,7 @@
  * pricing, and the listing rules (no list price without a selling price, unique
  * slug).
  */
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, mock, test } from 'bun:test';
 import type {
 	TProductCategorySelect,
 	TProductModelSelect as TProductSelect,
@@ -18,6 +18,7 @@ import {
 } from '../../src/app/product/contracts/product-listing.contract';
 import {
 	CatalogNotFoundError,
+	DatasheetInvalidError,
 	ListingConflictError,
 } from '../../src/app/product/errors/listing.errors';
 import { ProductListingService } from '../../src/app/product/services/product-listing.service';
@@ -31,6 +32,12 @@ const INSTALL = '0190a1b2-0000-7000-8000-0000000000c4';
 let products: TProductSelect[];
 let stock: Map<string, number>;
 let service: ProductListingService;
+const GALLERY_IMAGE = '0190a1b2-0000-7000-8000-0000000000f1';
+/** Records datasheet uploads; presigned URLs name the key. */
+const storage = {
+	put: mock(async (_key: string, _data: Uint8Array, _type: string) => {}),
+	presignGet: (key: string) => `https://storage.local/${key}`,
+};
 
 const category = (
 	id: string,
@@ -45,6 +52,8 @@ const category = (
 		name,
 		shortName,
 		sortOrder,
+		icon: slug === 'gate' ? 'door-open' : null,
+		imageObjectKey: slug === 'gate' ? 'product/categories/gate.webp' : null,
 		isActive: true,
 		deletedAt: null,
 	}) as TProductCategorySelect;
@@ -82,6 +91,11 @@ const product = (
 		leadTimeLabel: null,
 		applications: [],
 		popularity: 0,
+		websiteSummary: null,
+		websiteFeatures: [],
+		websiteSpecs: [],
+		websiteDatasheetObjectKey: null,
+		isFeatured: false,
 		createdAt: new Date('2026-11-01T00:00:00Z'),
 		updatedAt: new Date('2026-11-01T00:00:00Z'),
 		deletedAt: null,
@@ -132,7 +146,10 @@ beforeEach(() => {
 		{
 			countInStock: async (ids: string[]) => new Map(ids.map((id) => [id, stock.get(id) ?? 0])),
 		},
-		{ urlFor: (key: string | null) => (key ? `https://storage.local/${key}` : null) },
+		{
+			urlFor: (key: string | null) => (key ? `https://storage.local/${key}` : null),
+			list: async (id: string) => (id === CAM ? [{ id: GALLERY_IMAGE, url: `https://storage.local/g1`, caption: null, sortOrder: 0 }] : []),
+		},
 		{
 			listApplications: async () =>
 				[
@@ -145,6 +162,7 @@ beforeEach(() => {
 					{ code: 'ZK', name: 'ZKBio', description: null, source: 'third_party' },
 				] as never,
 		},
+		storage as never,
 	);
 });
 
@@ -289,10 +307,13 @@ describe('public catalog', () => {
 	});
 
 	test('categories, facets, stock, pricing, solutions and search', async () => {
-		expect(await service.listCategories()).toEqual([
-			{ slug: 'security', name: 'Keamanan', productCount: 2 },
-			{ slug: 'gate', name: 'Gerbang Otomatis', productCount: 1 },
+		const listed = await service.listCategories();
+		expect(listed.map(({ image: _image, ...rest }) => rest)).toEqual([
+			{ slug: 'security', name: 'Keamanan', shortName: 'Keamanan', icon: null, productCount: 2 },
+			{ slug: 'gate', name: 'Gerbang Otomatis', shortName: 'Gerbang', icon: 'door-open', productCount: 1 },
 		]);
+		// No image key = no image link; with a key the link depends on an https app URL.
+		expect(listed[0]!.image).toBeNull();
 		expect(await service.getFacets()).toEqual({
 			total: 3,
 			categories: { security: 2, gate: 1 },
@@ -373,5 +394,66 @@ describe('public catalog', () => {
 			(await service.listProducts(productQuerySchema.parse({}))).meta.total,
 		).toBe(2);
 		expect(products.find((row) => row.id === CAM)?.publishedAt).not.toBeNull();
+	});
+
+	// ERP-0333 (WP-1, WP-3, WP-5) ----------------------------------------------
+
+	test('the product page carries the website fields and related products of the same category', async () => {
+		await service.saveListing(
+			CAM,
+			listingBodySchema.parse({
+				slug: 'kamera-cctv',
+				summary: 'Kamera 4 MP untuk kantor.',
+				features: ['Night vision', 'IP67'],
+				specTable: [{ label: 'Resolusi', value: '4 MP' }],
+				featured: true,
+			}),
+		);
+		const detail = await service.getProductDetail('kamera-cctv');
+		expect(detail).toMatchObject({
+			product: { slug: 'kamera-cctv', featured: true },
+			summary: 'Kamera 4 MP untuk kantor.',
+			features: ['Night vision', 'IP67'],
+			specTable: [{ label: 'Resolusi', value: '4 MP' }],
+			datasheetUrl: null,
+		});
+		// Same category (security), published, not itself; the gate is another category.
+		expect(detail.related.map((product) => product.slug)).toEqual(['jasa-instalasi']);
+		expect(detail.product).not.toHaveProperty('rating');
+		await expect(service.getProductDetail('kabel-utp')).rejects.toBeInstanceOf(CatalogNotFoundError);
+	});
+
+	test('the featured filter keeps only featured products', async () => {
+		await service.saveListing(GATE, listingBodySchema.parse({ slug: 'swing-gate', featured: true }));
+		const page = await service.listProducts(productQuerySchema.parse({ featured: 'true' }));
+		expect(page.data.map((product) => product.slug)).toEqual(['swing-gate']);
+		expect((await service.listProducts(productQuerySchema.parse({}))).meta.total).toBe(3);
+	});
+
+	test('a datasheet must be a real PDF; a PDF is stored under a fresh key', async () => {
+		const fake = new File(['not a pdf'], 'x.pdf', { type: 'application/pdf' });
+		await expect(service.setDatasheet(CAM, fake)).rejects.toBeInstanceOf(DatasheetInvalidError);
+		const pdf = new File(['%PDF-1.7\n...'], 'sheet.pdf', { type: 'application/pdf' });
+		const view = await service.setDatasheet(CAM, pdf);
+		const key = products.find((row) => row.id === CAM)?.websiteDatasheetObjectKey;
+		expect(key).toMatch(new RegExp(`^product/datasheets/${CAM}/.+\\.pdf$`));
+		expect(storage.put).toHaveBeenCalledWith(key, expect.any(Uint8Array), 'application/pdf');
+		expect(view.datasheetUrl).toBe(`https://storage.local/${key}`);
+		expect(await service.datasheetUrl('kamera-cctv')).toBe(`https://storage.local/${key}`);
+		const cleared = await service.setDatasheet(CAM, null);
+		expect(cleared.datasheetUrl).toBeNull();
+		await expect(service.datasheetUrl('kamera-cctv')).rejects.toBeInstanceOf(CatalogNotFoundError);
+		// A product without a listing has no datasheet to set.
+		await expect(service.setDatasheet('0190a1b2-0000-7000-8000-0000000000ff', pdf)).rejects.toBeInstanceOf(
+			CatalogNotFoundError,
+		);
+	});
+
+	test('a gallery image is served only for a published product', async () => {
+		expect(await service.galleryImageUrl('kamera-cctv', GALLERY_IMAGE)).toBe('https://storage.local/g1');
+		await expect(service.galleryImageUrl('kabel-utp', GALLERY_IMAGE)).rejects.toBeInstanceOf(CatalogNotFoundError);
+		await expect(
+			service.galleryImageUrl('kamera-cctv', '0190a1b2-0000-7000-8000-0000000000f2'),
+		).rejects.toBeInstanceOf(CatalogNotFoundError);
 	});
 });

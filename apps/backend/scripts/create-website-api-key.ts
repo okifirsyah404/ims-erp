@@ -4,7 +4,9 @@
 // env var and never commit or share it. Usage:
 //   bun run scripts/create-website-api-key.ts <organization-slug> [name]
 // List / revoke later through Better Auth's API key endpoints.
-import { and, eq } from 'drizzle-orm';
+// First import: tsyringe (pulled in through the auth provider) needs the Reflect polyfill.
+import 'reflect-metadata';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { drizzleDB } from '../drizzle/db';
 import { members, organizations } from '../drizzle/schemas/auth.schema';
 import { auth } from '../src/providers/better-auth/auth';
@@ -27,11 +29,13 @@ async function main(): Promise<number> {
 		console.error('Organization not found:', slug);
 		return 1;
 	}
-	// Better Auth checks the creator's org permission; the owner has it.
+	// Better Auth checks the creator's org permission; the owner has it. A member
+	// holds several roles as a comma-separated list (`member,owner`).
 	const [owner] = await drizzleDB
 		.select({ userId: members.userId })
 		.from(members)
-		.where(and(eq(members.organizationId, organization.id), eq(members.role, 'owner')))
+		.where(and(eq(members.organizationId, organization.id), sql`'owner' = any(string_to_array(${members.role}, ','))`))
+		.orderBy(asc(members.createdAt))
 		.limit(1);
 	if (!owner) {
 		console.error('No owner member in organization:', slug);

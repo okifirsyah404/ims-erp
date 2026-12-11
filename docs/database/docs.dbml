@@ -1014,6 +1014,11 @@ Table product.product_models {
   lead_time_label varchar(60)
   applications jsonb [not null, default: `'[]'`, note: "Use-case tags (string array)."]
   popularity integer [not null, default: 0, note: "Manual weight for the popular sort."]
+  website_summary text [note: "ERP-0333 (WP-1): introduction on the website product page; NULL hides the section."]
+  website_features jsonb [not null, default: `'[]'`, note: "ERP-0333 (WP-1): feature bullets on the website product page (string array, at most 20)."]
+  website_specs jsonb [not null, default: `'[]'`, note: "ERP-0333 (WP-1): technical specification table on the website product page (array of {label, value}, at most 40 rows)."]
+  website_datasheet_object_key text [note: "ERP-0333 (WP-1): object-storage key of the datasheet PDF; never a public URL. NULL = no datasheet."]
+  is_featured boolean [not null, default: false, note: "ERP-0333 (WP-3): shown among the featured products of the website home page (published listings only)."]
   created_by text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
   created_at bigint [not null]
   updated_at bigint
@@ -1113,6 +1118,8 @@ Table product.product_categories {
   short_name varchar(60)
   sort_order integer [not null, default: 0]
   description text
+  icon varchar(40) [note: "ERP-0333 (WP-3): icon name of the website category card, from a fixed list validated by the service. NULL = default icon."]
+  image_object_key text [note: "ERP-0333 (WP-3): object-storage key of the website category card image (WebP); never a public URL."]
   is_active boolean [not null, default: true]
   created_at bigint [not null]
   updated_at bigint [not null]

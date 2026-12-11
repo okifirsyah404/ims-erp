@@ -2,6 +2,7 @@
 import X from "@lucide/astro/icons/x";
 import CatalogFilters from "./CatalogFilters.astro";
 import type { CatalogFacets, CatalogQuery } from "../../lib/catalog";
+import type { CatalogCategory } from "../../types/catalog";
 
 /**
  * Mobile filter sheet opened by the Search Row filter button. Not drawn in the .pen
@@ -11,9 +12,10 @@ import type { CatalogFacets, CatalogQuery } from "../../lib/catalog";
 interface Props {
   query: CatalogQuery;
   facets: CatalogFacets;
+  categories: CatalogCategory[];
 }
 
-const { query, facets } = Astro.props;
+const { query, facets, categories } = Astro.props;
 ---
 
 <dialog
@@ -25,7 +27,7 @@ const { query, facets } = Astro.props;
   <div class="flex max-h-[90dvh] flex-col">
     <div class="flex justify-center pt-2.5 pb-1.5"><span class="h-[5px] w-10 rounded-pill bg-border-strong"></span></div>
     <div class="overflow-y-auto overscroll-contain px-5 pt-2">
-      <CatalogFilters query={query} facets={facets} idPrefix="sheet" autoSubmit={false}>
+      <CatalogFilters query={query} facets={facets} categories={categories} idPrefix="sheet" autoSubmit={false}>
         <div class="sticky bottom-0 -mx-5 flex gap-2.5 border-t border-border bg-white px-5 pt-3 pb-5">
           <button
             type="button"

@@ -1,6 +1,7 @@
 import { container } from 'tsyringe';
-import type { TProductCategorySelect } from '@drizzle/schemas/product.schema';
 import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
+import { documentImageFrom } from '@providers/s3/document-image';
+import type { TProductCategoryView } from '../services/product-category.service';
 import { domainPlugin } from '@http/plugin';
 import { created, ok } from '@http/response';
 import { PRODUCT_CATEGORY_SERVICE_TOKEN } from '../constants/di';
@@ -13,9 +14,10 @@ import { productCategorySchema } from '../contracts/product-response.contract';
 import { idParamSchema } from '../contracts/product.contract';
 
 /** `/docs` must match the category row the service returns. */
-export type TProductCategoryDocs = [AssertDoc<DocFits<TProductCategorySelect, typeof productCategorySchema>>];
+export type TProductCategoryDocs = [AssertDoc<DocFits<TProductCategoryView, typeof productCategorySchema>>];
 
 const NOT_FOUND = 'The category does not exist or is archived (`product.categoryNotFound`)';
+const BAD_IMAGE = 'The `file` field is missing, empty, over 2 MB or not a decodable image (`common.imageInvalid`)';
 
 /**
  * REST controller for product categories (`/product-categories`).
@@ -78,10 +80,42 @@ export class ProductCategoryController {
 					detail: routeDoc({
 						summary: 'Update a product category',
 						description:
-							'Changes the sent fields of a live category (name, short name, sort order, description, active flag). The slug is fixed and rejected if sent.',
+							'Changes the sent fields of a live category (name, short name, sort order, description, website icon, active flag). The slug is fixed and rejected if sent.',
 						permission: ['product:update'],
 						params: idParamSchema,
 						body: updateProductCategorySchema,
+						response: productCategorySchema,
+						errors: { 404: NOT_FOUND },
+					}),
+				},
+			)
+			.put(
+				'/:id/image',
+				async ({ params, body }) => ok(await service.setImage(idParamSchema.parse(params).id, documentImageFrom(body))),
+				{
+					erp: { permission: ['product:update'] },
+					detail: routeDoc({
+						summary: 'Replace the website category image',
+						description:
+							'ERP-0333 (WP-3): sets the image of the category card on the website home page. The image is normalised to WebP and stored under a fresh key. Answers the category with its new `imageUrl`.',
+						permission: ['product:update'],
+						params: idParamSchema,
+						upload: { field: 'file', description: 'The image (PNG, JPG, WebP, HEIC…), at most 2 MB' },
+						response: productCategorySchema,
+						errors: { 404: NOT_FOUND, 422: BAD_IMAGE },
+					}),
+				},
+			)
+			.delete(
+				'/:id/image',
+				async ({ params }) => ok(await service.setImage(idParamSchema.parse(params).id, null)),
+				{
+					erp: { permission: ['product:update'] },
+					detail: routeDoc({
+						summary: 'Remove the website category image',
+						description: 'ERP-0333 (WP-3): clears the category card image; the website falls back to its default picture.',
+						permission: ['product:update'],
+						params: idParamSchema,
 						response: productCategorySchema,
 						errors: { 404: NOT_FOUND },
 					}),

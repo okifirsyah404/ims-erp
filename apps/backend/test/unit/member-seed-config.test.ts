@@ -1,47 +1,18 @@
 import { describe, expect, test } from 'bun:test';
-import {
-	MEMBER_SEED_CONFIG,
-	PERSON_SEED_CONFIG,
-	type TMemberSeedEntry,
-} from '../../database/seeders/seed/organization-members.seeder';
+import { PERSON_SEED_CONFIG } from '../../database/seeders/seed/organization-members.seeder';
 import { erpRoleNames } from '@ims-erp/common';
 import { GLOBAL_ADMIN_ROLE } from '@providers/better-auth/ac/admin-ac';
-
-describe('MEMBER_SEED_CONFIG', () => {
-	test('every configured role exists in the shared ERP catalog', () => {
-		for (const entry of MEMBER_SEED_CONFIG) {
-			expect(erpRoleNames).toContain(entry.role);
-		}
-	});
-
-	test('counts are non-negative integers', () => {
-		for (const entry of MEMBER_SEED_CONFIG) {
-			expect(Number.isInteger(entry.userCount)).toBe(true);
-			expect(entry.userCount).toBeGreaterThanOrEqual(0);
-		}
-	});
-
-	test('roles are unique', () => {
-		const roles = MEMBER_SEED_CONFIG.map(
-			(entry: TMemberSeedEntry) => entry.role,
-		);
-		expect(new Set(roles).size).toBe(roles.length);
-	});
-
-	test('seeds at least one account overall (pagination demo volume)', () => {
-		const total = MEMBER_SEED_CONFIG.reduce(
-			(sum, entry) => sum + entry.userCount,
-			0,
-		);
-		expect(total).toBeGreaterThan(20);
-	});
-});
 
 describe('PERSON_SEED_CONFIG', () => {
 	test('every person role exists in the shared ERP catalog', () => {
 		for (const person of PERSON_SEED_CONFIG) {
 			for (const role of person.roles) expect(erpRoleNames).toContain(role);
 		}
+	});
+
+	test('slugs are unique (they are the email and username anchors)', () => {
+		const slugs = PERSON_SEED_CONFIG.map((person) => person.slug);
+		expect(new Set(slugs).size).toBe(slugs.length);
 	});
 
 	// ERP-0264 (rancangan-data-seeder.md section 3): Aqim is owner, HR and the
@@ -51,5 +22,22 @@ describe('PERSON_SEED_CONFIG', () => {
 		expect(withAppRole.map((person) => person.slug)).toEqual(['aqim']);
 		expect(withAppRole[0]?.appRole).toBe(GLOBAL_ADMIN_ROLE);
 		expect(withAppRole[0]?.roles).toEqual(['owner', 'hr']);
+	});
+
+	// ERP-0332: per-person accounts only; Agus MD is an investor, not a
+	// member; Jamil is project and operations manager.
+	test('Agus MD is not seeded as a member', () => {
+		expect(PERSON_SEED_CONFIG.map((person) => person.slug)).not.toContain('agus_md');
+	});
+
+	// K2c revised 2026-12-11: someone besides Aqim maintains items and POs.
+	test('Bilal also holds purchasing', () => {
+		const bilal = PERSON_SEED_CONFIG.find((person) => person.slug === 'bilal');
+		expect(bilal?.roles).toContain('purchasing');
+	});
+
+	test('Jamil is project manager and operations manager', () => {
+		const jamil = PERSON_SEED_CONFIG.find((person) => person.slug === 'jamil');
+		expect(jamil?.roles).toEqual(['project_manager', 'operations_manager']);
 	});
 });

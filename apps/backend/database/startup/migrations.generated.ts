@@ -106,6 +106,7 @@ import m101 from '../migrations/20261207163726_erp0328_project_kind_and_order_pr
 import m102 from '../migrations/20261207213520_erp0329_quotation_sections_and_net_discount/migration.sql' with { type: 'text' };
 import m103 from '../migrations/20261207230200_erp0330_project_sites_licence_project_installation/migration.sql' with { type: 'text' };
 import m104 from '../migrations/20261207233410_erp0330_task_module/migration.sql' with { type: 'text' };
+import m105 from '../migrations/20261211190143_erp0333_website_product_detail/migration.sql' with { type: 'text' };
 
 /** `[folder name, migration.sql content]`, in apply order. */
 export const embeddedMigrations: ReadonlyArray<readonly [string, string]> = [
@@ -214,4 +215,5 @@ export const embeddedMigrations: ReadonlyArray<readonly [string, string]> = [
 	['20261207213520_erp0329_quotation_sections_and_net_discount', m102],
 	['20261207230200_erp0330_project_sites_licence_project_installation', m103],
 	['20261207233410_erp0330_task_module', m104],
+	['20261211190143_erp0333_website_product_detail', m105],
 ];
