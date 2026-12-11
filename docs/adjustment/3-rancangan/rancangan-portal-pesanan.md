@@ -27,15 +27,16 @@ digabung.
 | PP-1 | **Alur pesanan:** pesanan dari portal atau website → **draf SPH** → Penjualan memeriksa, mengajukan, rekan/Aqim menyetujui (K1, K2b), mengirim → pelanggan **menerima** (atau minta revisi) di portal → **SO** → faktur → bayar lewat gateway | Pemilik 14/11, ditegaskan 28/11 |
 | PP-2 | **Keranjang:** barang berharga dan barang "harga menyusul" masuk **satu draf SPH**; harga yang menyusul diisi Penjualan. Barang "minta penawaran" tetap lewat **form RFQ terpisah** | 20/11, 23/11, ditegaskan 28/11 |
 | PP-3 | **Akun portal:** satu jenis akun, masuk dengan **Google** (K13, OA4). **Anggota akun dan peran dalam portal dihapus** (approver/finance/viewer, batas persetujuan, undang anggota). Pelanggan perusahaan boleh punya beberapa kontak yang masing-masing login sendiri | 28/11 (mengganti rancangan portal lama dan keputusan D4 port) |
-| PP-4 | **Pemegang SPH pesanan online:** **Bilal** sebagai petugas bawaan (di pengaturan, bisa diganti). SPH Bilal disetujui Agus MD (K2b) | 28/11 |
+| PP-4 | **Pemegang SPH pesanan online:** **selalu Bilal** (petugas bawaan di pengaturan, bisa diganti), juga bila pelanggan sudah punya petugas penjualan. SPH Bilal disetujui Agus MD (K2b) | 28/11, ditegaskan Dafrin 12/12 |
 | PP-5 | **Bayar per termin:** setiap faktur termin yang diterbitkan Bella **tampil di portal dengan tombol Bayar**; tautan gateway dibuat otomatis untuk pelanggan (tidak lagi dikirim manual); kuitansi tercatat otomatis lewat webhook dan bisa diunduh | 28/11 |
 | PP-6 | **Stok:** keranjang **menampilkan ketersediaan** (tersedia / inden) dari ERP, tanpa memesan stok; stok dicek lagi saat surat jalan dikirim (FU5) | 28/11 |
 | PP-7 | **Data perusahaan dari portal** (nama, NPWP, industri) menjadi **permintaan** yang diperiksa Penjualan, bukan langsung berubah; NPWP tetap unik (FU2) | 20/11, ditegaskan 28/11 |
-| PP-8 | **Cakupan dan urutan (semua prioritas Tinggi):** (1) **P2 + P7** halaman akun dan modul website, (2) **P3** pesanan, SPH, faktur, bayar, (3) **P5** unduh dokumen + notifikasi pelanggan, (4) **P4** lacak pesanan | 28/11 |
+| PP-8 | **Cakupan dan urutan (semua prioritas Tinggi):** (1) **P2 + P7** halaman akun dan modul website, (2) **P3** pesanan, SPH, faktur, bayar, (3) **P5** unduh dokumen + notifikasi pelanggan, (4) **P4** lacak pesanan | 28/11, urutan ditegaskan Dafrin 12/12 |
+| PP-9 | **Checkout = kirim pesanan, belum bayar.** Isian checkout: kontak, alamat kirim, perlu pemasangan ya/tidak, catatan. Hasilnya draf SPH (PP-1). Metode bayar baru dipilih saat membayar faktur di portal (PP-5). **Kode promo** dan **pilihan ongkir** tampil "Segera hadir"; ongkir dihitung Penjualan di SPH | Dafrin 12/12 |
 
-**Catatan PP-4:** aturan lama ERP-0070 mendahulukan petugas penjualan
-pelanggan (bila sudah ada) sebelum petugas bawaan. Dicek ulang dengan
-programmer B saat desain P3.
+**Catatan PP-4 (selesai 12/12):** aturan lama ERP-0070 mendahulukan petugas
+penjualan pelanggan sebelum petugas bawaan. Diputuskan Dafrin 12/12: pesanan
+online **selalu** dipegang Bilal (petugas bawaan), aturan lama tidak dipakai.
 
 ## 2. Alur sesudah (target)
 

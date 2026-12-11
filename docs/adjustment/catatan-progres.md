@@ -4734,3 +4734,14 @@ baris harga 0 dicetak kosong.
 - UAT browser `5-pengerjaan/uat/ERP-0329.md`: 8 langkah Valid. Temuan
   ERP-0329-F1 (pratinjau cetak lebih sempit dari A4, kolom bertumpuk) dan
   ERP-0329-F2 (judul bagian terpotong di form) sudah diperbaiki.
+
+## 2026-12-12 - B-38 pesanan online: keputusan checkout dan pemegang SPH
+
+- Urutan PP-8 ditegaskan: **P2 + P7** dulu (halaman akun portal dan modul
+  website), lalu P3 pesanan.
+- PP-9 baru: checkout = kirim pesanan (kontak, alamat kirim, pemasangan
+  ya/tidak, catatan) menjadi draf SPH; bayar nanti per faktur di portal;
+  kode promo dan pilihan ongkir "Segera hadir", ongkir dihitung Penjualan.
+- Catatan PP-4 selesai: pesanan online selalu dipegang Bilal.
+- Dicatat di `2-keputusan/lembar-keputusan-rapat.md` (8d) dan
+  `3-rancangan/rancangan-portal-pesanan.md`. Belum ada kode.

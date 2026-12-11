@@ -311,11 +311,12 @@ Rincian di `3-rancangan/rancangan-portal-pesanan.md`. **Disetujui Pemilik 28/11 
 | PP-1 | Pesanan portal/website → draf SPH → disetujui (K1, K2b) dan dikirim → pelanggan menerima/minta revisi di portal → SO → faktur → bayar gateway |
 | PP-2 | Barang berharga + "harga menyusul" jadi satu draf SPH; "minta penawaran" tetap form RFQ |
 | PP-3 | Satu jenis akun, login Google; anggota dan peran dalam portal dihapus |
-| PP-4 | Pemegang SPH pesanan online: Bilal (petugas bawaan) |
+| PP-4 | Pemegang SPH pesanan online: selalu Bilal (petugas bawaan), juga bila pelanggan punya petugas penjualan (ditegaskan Dafrin 12/12) |
 | PP-5 | Faktur termin tampil di portal dengan tombol Bayar; kuitansi otomatis dan bisa diunduh |
 | PP-6 | Keranjang menampilkan ketersediaan stok, tanpa memesan stok |
 | PP-7 | Ubah data perusahaan dari portal = permintaan yang diperiksa Penjualan |
-| PP-8 | Semua prioritas Tinggi, urutan: P2 + P7 → P3 → P5 → P4 |
+| PP-8 | Semua prioritas Tinggi, urutan: P2 + P7 → P3 → P5 → P4 (ditegaskan Dafrin 12/12) |
+| PP-9 | Checkout = kirim pesanan (kontak, alamat kirim, pemasangan ya/tidak, catatan) → draf SPH; bayar nanti per faktur di portal; kode promo dan pilihan ongkir "Segera hadir", ongkir dihitung Penjualan di SPH (Dafrin 12/12) |
 
 ### 8e. Tambahan programmer B: laporan kerja dan potongan gaji (28/11)
 
