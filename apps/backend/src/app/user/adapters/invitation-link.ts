@@ -11,9 +11,9 @@ export type TInvitationLinkConfig = {
  * The claim link of an invitation email.
  *
  * @remarks
- * Staff invitations open the admin web app (`APP_WEB_URL`, falling back to
+ * Staff invitations open the admin web app (`WEB_ADMIN_URL`, falling back to
  * `APP_URL` for single-origin deploys). ERP-0254 (G19): an investor
- * invitation opens the investor portal, `${INVESTOR_WEB_URL}/invite/<token>`;
+ * invitation opens the investor portal, `${WEB_INVESTOR_URL}/invite/<token>`;
  * web-admin refuses investor tokens and web-investor refuses the others.
  */
 export function invitationClaimUrl(

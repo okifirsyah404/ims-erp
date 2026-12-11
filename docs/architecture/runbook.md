@@ -212,11 +212,12 @@ Rules:
   (default **100 m** when absent), snapshotted onto each `project.site_attendances`
   row at check-in.
 - **The employee portal's dev origin must be allowed twice** (verified
-  2026-11-26 by browser walk-through): `cors.json` `allow` needs
+  2026-11-26 by browser walk-through): `CORS_ORIGINS` in
+  `apps/backend/.env` (comma separated; `cors.json` before 2026-12-11) needs
   `http://localhost:5174` for credentialed XHR, **and**
-  `betterAuthTrustedOrigins` needs it too — without the second entry every
+  `betterAuthTrustedOrigins` needs it too (dev 5174 is built in; a deployed portal sets `WEB_EMPLOYEE_URL` in `apps/backend/.env`) — without the second entry every
   portal sign-in answers "Invalid origin" even though CORS passes. The
-  committed template `cors.example.json` already carries both origins.
+  committed `.env.example` already carries the three dev origins.
 - Never run `drizzle-kit push` or migrations against a database you cannot
   recreate. Push only ever runs against such a database.
 - Before a `generate` run, confirm `drizzle-kit check` is clean; if the chain
@@ -269,7 +270,7 @@ the server's `.env`; only the names are listed here.
 
 | Part | Variables | Notes |
 |---|---|---|
-| PDF (SPH, payslip, agreement) | `PDF_CHROMIUM_PATH` (set by the image: `/usr/bin/chromium-browser`), `PDF_RENDER_BASE_URL` (empty = `APP_WEB_URL`) | The backend image installs Alpine `chromium` and fonts. Chromium opens the admin print page, so the render URL must be reachable **from the backend container**. |
+| PDF (SPH, payslip, agreement) | `PDF_CHROMIUM_PATH` (set by the image: `/usr/bin/chromium-browser`), `PDF_RENDER_BASE_URL` (empty = `WEB_ADMIN_URL`) | The backend image installs Alpine `chromium` and fonts. Chromium opens the admin print page, so the render URL must be reachable **from the backend container**. |
 | File storage | `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION`, `S3_BUCKET`, `S3_ENDPOINT` (empty = AWS), `S3_USE_PATH_STYLE` (compose default `true`) | The bucket must exist; the backend never creates it. |
 | Email | `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_SMTP_HOST`, `MAIL_SMTP_PORT` (compose default 587), `MAIL_SMTP_USER`, `MAIL_SMTP_PASSWORD`, `MAIL_SMTP_SECURE`, or `MAIL_RESEND_API_KEY` | Before P7-7 the compose file passed `SMTP_*`, which the config loader never read, so no email left a Docker deploy. |
 | Scheduled reminders | `SCHEDULER_ENABLED` (compose default `true`), `SCHEDULER_*_CRON` | Exactly one backend instance should run the scheduler. |

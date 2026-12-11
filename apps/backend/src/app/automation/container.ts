@@ -50,7 +50,8 @@ export function registerAutomation(container: DependencyContainer): void {
 				c.resolve(DELIVERY_DISPATCHER_TOKEN),
 				c.resolve(PERMISSION_CHECK_TOKEN),
 				c.resolve(WEBHOOK_HTTP_CLIENT_TOKEN),
-				appConfig.webhooks,
+				// Signing secrets are encrypted with APP_KEY (`app.key`).
+				{ secretKey: appConfig.app.key ?? null, allowPrivateTargets: appConfig.webhooks.allowPrivateTargets },
 				// Creator names come from the user module contract (resolved lazily: `user` registers later).
 				async (ids) => {
 					const found = await c.resolve(EXPORTED_USER_SERVICE_TOKEN).summaries(ids);

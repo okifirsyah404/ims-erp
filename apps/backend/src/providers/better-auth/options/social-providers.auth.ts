@@ -37,7 +37,7 @@ export const betterAuthSocialProviders: SocialProviders = buildSocialProviders(
 
 /**
  * Origins of the investor portal (apps/web-investor, ERP-0254): its dev server
- * (5175) and `INVESTOR_WEB_URL`. Trusted by Better Auth, allowed by CORS, and
+ * (5175) and `WEB_INVESTOR_URL`. Trusted by Better Auth and
  * the only origins whose sign-in may open an investor-only session.
  */
 export const investorPortalOrigins: string[] = [
@@ -53,10 +53,11 @@ export const investorPortalOrigins: string[] = [
 export const betterAuthTrustedOrigins: string[] = [
 	appConfig.app.url!,
 	'http://localhost:5173',
-	// The employee portal's dev server (same Better Auth backend, own origin —
-	// without it every portal sign-in fails Better Auth's origin check with
-	// "Invalid origin").
+	// The employee portal: its dev server and `WEB_EMPLOYEE_URL` (same Better
+	// Auth backend, own origin — without it every portal sign-in fails Better
+	// Auth's origin check with "Invalid origin").
 	'http://localhost:5174',
+	...(appConfig.app.employeeWebUrl ? [new URL(appConfig.app.employeeWebUrl).origin] : []),
 	// The customer portal's reset-password page (ERP-0022): password links
 	// redirect there, so Better Auth must accept it as a callback origin.
 	...(appConfig.app.portalUrl ? [new URL(appConfig.app.portalUrl).origin] : []),

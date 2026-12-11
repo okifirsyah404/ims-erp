@@ -62,7 +62,7 @@ bun run dev                   # http://localhost:5175 (web-admin 5173, web-emplo
 ```
 
 The backend must allow this origin (CORS / Better Auth `trustedOrigins` via
-`INVESTOR_WEB_URL`), or sign-in and every portal call fail.
+`WEB_INVESTOR_URL`), or sign-in and every portal call fail.
 
 ## Checks
 

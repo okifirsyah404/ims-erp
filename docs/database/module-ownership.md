@@ -442,7 +442,7 @@ no central code-number module.
 
 - **Owns** the single payment ledger (`payments`, channel `manual|gateway`),
   polymorphic `payment_allocations`, provider `gateways` (write-only secrets
-  sealed with AES-256-GCM, `PAYMENT_SECRET_KEY`), settings.
+  sealed with AES-256-GCM, `PAYMENT_GATEWAY_SECRET_KEY`), settings.
 - **Contract**: `ExportedPaymentService` (`listAllocations`,
   `requireExecuted`; M10-1: `countByWithholdingTaxIds(organizationId, taxIds)`,
   live payments per `withholding_tax_id` for the tax rate lock),

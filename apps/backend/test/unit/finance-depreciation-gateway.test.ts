@@ -78,7 +78,7 @@ const row = (patch: Partial<TPaymentGatewaySelect> = {}): TPaymentGatewaySelect 
 	}) as TPaymentGatewaySelect;
 
 beforeEach(() => {
-	process.env.PAYMENT_SECRET_KEY = KEY;
+	process.env.PAYMENT_GATEWAY_SECRET_KEY = KEY;
 	gateways = [];
 	config = new GatewayConfigService({
 		list: async () => gateways,
@@ -141,7 +141,7 @@ describe('GatewayConfigService', () => {
 	test('an unknown gateway and a missing key are refused', async () => {
 		await expect(config.update(ORG, 'missing', { name: 'x' })).rejects.toBeInstanceOf(GatewayNotFoundError);
 		await expect(config.get(ORG, 'missing')).rejects.toBeInstanceOf(GatewayNotFoundError);
-		delete process.env.PAYMENT_SECRET_KEY;
+		delete process.env.PAYMENT_GATEWAY_SECRET_KEY;
 		await expect(
 			config.create(ORG, { provider: 'xendit', code: 'X', name: 'X', mode: 'sandbox', secret: 'secret-1234' }, 'u'),
 		).rejects.toBeInstanceOf(GatewaySecretKeyMissingError);

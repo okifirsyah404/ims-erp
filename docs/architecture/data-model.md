@@ -65,7 +65,7 @@ Facts that hold across modules:
   `docs.dbml` for the current ones before relying on any name from older
   progress entries.
 - **Payment secrets are write-only.** Gateway secrets are sealed with
-  AES-256-GCM (`PAYMENT_SECRET_KEY`); the API returns only `hasSecret` and
+  AES-256-GCM (`PAYMENT_GATEWAY_SECRET_KEY`); the API returns only `hasSecret` and
   `secretLast4`.
 ## Conventions (pinned decisions)
 

@@ -1,5 +1,7 @@
 // @ts-check
 import { defineConfig, envField } from 'astro/config';
+import { fileURLToPath } from 'node:url';
+import { loadEnv } from 'vite';
 
 import tailwindcss from '@tailwindcss/vite';
 
@@ -7,6 +9,25 @@ import node from '@astrojs/node';
 
 // `astro dev` serves http://localhost, where a Secure cookie would be dropped by some browsers.
 const isDevServer = Boolean(/** @type {any} */ (globalThis).process?.argv?.includes("dev"));
+
+/**
+ * Split a comma-separated env value into trimmed, non-empty entries.
+ * @param {string | undefined} value
+ */
+const csv = (value) =>
+  (value ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+
+// Config-only keys from .env (Astro does not load .env before reading this file).
+const configEnv = loadEnv(isDevServer ? "development" : "production", fileURLToPath(new URL(".", import.meta.url)), "");
+// Origins allowed to call the dev server cross-origin, e.g.
+// "https://admin.example.test,http://localhost:3001". Empty = Vite's default (localhost only).
+const corsOrigins = csv(configEnv.CORS_ORIGINS);
+// Host names the dev/preview server answers to besides localhost, e.g.
+// "portal.example.test,.ngrok-free.app" (a leading dot allows subdomains).
+const allowedHosts = csv(configEnv.ALLOWED_HOSTS);
 
 // https://astro.build/config
 export default defineConfig({
@@ -64,9 +85,11 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    ...(corsOrigins.length > 0 ? { server: { cors: { origin: corsOrigins } } } : {}),
   },
 
   server: {
     port: 4321,
+    ...(allowedHosts.length > 0 ? { allowedHosts } : {}),
   },
 });

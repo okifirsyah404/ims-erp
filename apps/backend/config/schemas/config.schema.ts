@@ -31,12 +31,23 @@ export const AppConfigSchema = z.object({
 	 */
 	portalUrl: z.url().nullish(),
 	/**
+	 * Base URL of the employee portal (apps/web-employee, B-51) — trusted by
+	 * Better Auth so portal sign-ins pass its origin check.
+	 */
+	employeeWebUrl: z.url().nullish(),
+	/**
 	 * Base URL of the investor portal (apps/web-investor, ERP-0254) — where
 	 * investor invitation links point (`<url>/invite/<token>`).
 	 */
 	investorWebUrl: z.url().nullish(),
 	logLevel: z.enum(['debug', 'info', 'warn', 'error']).nullish(),
-	/** CORS allowlist loaded from the gitignored `cors.json` file. */
+	/**
+	 * `APP_KEY`: 32-byte key (64 hex chars or base64) that encrypts stored
+	 * secrets (the webhook signing secrets, ADR-0034). Null = webhooks cannot
+	 * be created or signed.
+	 */
+	key: z.string().min(1).nullish(),
+	/** CORS allowlist parsed from the comma-separated `CORS_ORIGINS` env value. */
 	corsOrigins: z.array(z.string()).nullish(),
 	/** Base URL of the DiceBear HTTP API used to render avatars. */
 	avatarApiUrl: z.url(),
@@ -163,7 +174,7 @@ export const SchedulerConfigSchema = z.object({
  * @remarks
  * No Chromium path or no render base URL = PDFs are off and `quotation.sent`
  * goes out without a link. `renderBaseUrl` is where Chromium opens the web
- * admin's public print routes (defaults to `APP_WEB_URL`).
+ * admin's public print routes (defaults to `WEB_ADMIN_URL`).
  */
 export const PdfConfigSchema = z.object({
 	chromiumPath: z.string().min(1).nullable(),
@@ -211,12 +222,11 @@ export const PaymentGatewayConfigSchema = z.object({
 
 /**
  * ADR-0034 (BE-5-2): webhook signing secrets are stored encrypted with
- * `secretKey` (32 bytes, hex or base64); without it webhooks cannot be
- * created. `allowPrivateTargets` lets a local receiver (`http://localhost`)
- * be used in development; it must stay off anywhere else (SSRF).
+ * `app.key` (`APP_KEY`). `allowPrivateTargets` lets a local receiver
+ * (`http://localhost`) be used in development; it must stay off anywhere
+ * else (SSRF).
  */
 export const WebhookConfigSchema = z.object({
-	secretKey: z.string().min(1).nullable(),
 	allowPrivateTargets: z.boolean(),
 });
 

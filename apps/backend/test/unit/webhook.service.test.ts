@@ -124,7 +124,7 @@ describe('registering a webhook', () => {
 		await expect(service().create({ userId: 'u-sales' }, { name: 'x', url: 'https://example.com', topics: ['invoice.issued'], isActive: true })).rejects.toBeInstanceOf(WebhookTopicError);
 	});
 
-	test('without WEBHOOK_SECRET_KEY nothing can be registered', async () => {
+	test('without APP_KEY nothing can be registered', async () => {
 		await expect(service({ secretKey: null, allowPrivateTargets: false }).create(OWNER, { name: 'x', url: 'https://example.com', topics: ['quotation.sent'], isActive: true })).rejects.toBeInstanceOf(WebhookSecretKeyMissingError);
 	});
 

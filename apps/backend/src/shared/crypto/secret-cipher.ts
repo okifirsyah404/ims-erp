@@ -2,8 +2,8 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 /**
  * AES-256-GCM helpers for stored secrets: the payment gateway secrets
- * (ADR-0024 Q18, `PAYMENT_SECRET_KEY`) and the webhook signing secrets
- * (ADR-0034, `WEBHOOK_SECRET_KEY`).
+ * (ADR-0024 Q18, `PAYMENT_GATEWAY_SECRET_KEY`) and the webhook signing secrets
+ * (ADR-0034, `APP_KEY`).
  *
  * @remarks
  * Each key lives in the environment, never in the database.
@@ -27,9 +27,9 @@ export function secretKey(raw: string, name: string): Buffer {
 	return key;
 }
 
-/** The payment gateway key (`PAYMENT_SECRET_KEY`). */
+/** The payment gateway key (`PAYMENT_GATEWAY_SECRET_KEY`). */
 export function paymentSecretKey(raw: string): Buffer {
-	return secretKey(raw, 'PAYMENT_SECRET_KEY');
+	return secretKey(raw, 'PAYMENT_GATEWAY_SECRET_KEY');
 }
 
 /** Encrypts a secret with a fresh IV. */

@@ -12,6 +12,127 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-11 - CORS origins from a comma-separated env value (backend + web apps)
+
+Branch `fix/app-configuration`. Configuration change requested by the owner;
+no ERP task, so `backlog.md` and `features.md` are unchanged.
+
+- **Backend:** the credentialed CORS allowlist is read again from
+  `CORS_ORIGINS` in `apps/backend/.env`, a comma-separated list of origins
+  (`parseCorsOrigins` in `config/loaders/config.loader.ts`: trims, drops
+  empty entries and duplicates, normalises to `URL.origin`, throws on a bare
+  host, path/query/hash, credentials or a non-http scheme). Unset or blank
+  falls back to `APP_WEB_URL`/`APP_URL`. Nothing else is merged in: the
+  investor portal origins (`investorPortalOrigins`) no longer reach CORS and
+  stay only in Better Auth's trusted origins and the investor-only session
+  check, so `CORS_ORIGINS` must list the investor portal too. `cors.json`, `cors.example.json`, `CORS_CONFIG_PATH`, the
+  blacklist and the compose bind-mount are gone (`cors.json` stays ignored by
+  git and Docker so a leftover local file is never committed or baked in).
+  `docker-compose.yml` passes `CORS_ORIGINS`.
+- **Web apps:** `web-admin`, `web-employee`, `web-investor`
+  (`vite.config.ts`) and `web-landing`, `web-customer-portal`
+  (`astro.config.mjs`) read optional, config-only `CORS_ORIGINS` (dev
+  server `cors.origin`) and `ALLOWED_HOSTS` (dev/preview `allowedHosts`),
+  both comma separated, via Vite `loadEnv`; unset keeps the framework
+  defaults. Documented in each `.env.example` and `README.md`.
+- **Verification:** `bun test test/unit/cors-config.test.ts` → 9 pass;
+  `apps/backend` `bun test` → 2501 pass, 0 fail; `bun run typecheck`
+  (backend) clean; `bunx tsc -p tsconfig.node.json --noEmit` in the three
+  Vite apps clean; `bun run typecheck` (`astro check`) in both Astro apps
+  0 errors; root `bun run lint` 0 errors. Vite `resolveConfig` on
+  web-employee with the env set gave the expected `cors.origin` and
+  `allowedHosts` (server and preview), and the defaults without it; both
+  Astro configs imported with the env set gave `server.allowedHosts` and
+  `vite.server.cors`. Not verified: a live cross-origin request against a
+  running backend.
+- **Payment gateway env names:** every gateway variable now carries the
+  `PAYMENT_GATEWAY_*` prefix: `XENDIT_{SECRET_KEY,CALLBACK_TOKEN,BASE_URL}` →
+  `PAYMENT_GATEWAY_XENDIT_*`, `SINGAPAY_{BASE_URL,PARTNER_ID,CLIENT_ID,CLIENT_SECRET,ACCOUNT_ID,WEBHOOK_PATH}`
+  → `PAYMENT_GATEWAY_SINGAPAY_*` (`config.loader.ts`, `.env.example`, the
+  gateway section of `docs/adjustment/3-rancangan/lintas-modul/notifikasi-otomasi-dan-integrasi.md`).
+  No old-name fallback: a deployment that sets the old names loses its
+  provider block until it renames them. `SINGAPAY_WEBHOOK_TOLERANCE_MS` is a
+  code constant, not env, and keeps its name. Not passed by
+  `docker-compose.yml` or CI, so nothing else changed.
+- **Web app URLs in the backend env:** grouped under one `WEB APPS`
+  section with the `WEB_*` prefix, named after the app folders:
+  `APP_WEB_URL` → `WEB_ADMIN_URL`, `PORTAL_URL` → `WEB_CUSTOMER_PORTAL_URL`,
+  `INVESTOR_WEB_URL` → `WEB_INVESTOR_URL` (loader, `.env.example`,
+  `docker-compose.yml`, code comments, tests, the `portal.notConfigured`
+  message in `packages/locales` en+id, README, runbook, the two portal
+  READMEs, the customer portal `.env.example`, and the live spec/design docs
+  in `docs/adjustment/spec` and `3-rancangan`). No old-name fallback.
+  New `WEB_EMPLOYEE_URL` (config `app.employeeWebUrl`): its origin joins
+  Better Auth's trusted origins next to the dev `http://localhost:5174`,
+  which was the only employee portal origin before (a deployed portal would
+  have failed sign-in with "Invalid origin"). web-landing has no backend URL:
+  the backend never links to or trusts it.
+  `docker-compose.yml` now also passes `WEB_CUSTOMER_PORTAL_URL`,
+  `WEB_EMPLOYEE_URL` and `WEB_INVESTOR_URL` (before, only the admin URL reached the container).
+  Config keys (`app.webUrl`, `app.portalUrl`, `app.investorWebUrl`) are
+  unchanged. Historical entries (this log, UAT files, ADRs, plans) keep the
+  old names as written.
+- **Entrypoint tidy-up:** the BullMQ workers, repeatable-job schedules,
+  inventory sweeps, notification retention and the SIGTERM shutdown moved
+  from `src/index.ts` to `src/app/background-jobs.ts`
+  (`startBackgroundJobs` / `stopBackgroundJobs`); each reminder is one
+  `{ label, worker, register }` entry, so a new queue is one line. Schedule
+  log lines now read "<label> registered" / "<label> not registered"; the lead
+  and quotation follow-up schedules register separately (same switch, so no
+  behaviour change). `src/index.ts` is down from 382 to 180 lines, then to
+  116: the module `register*` calls (and `registerAuthorization`) moved, order
+  and comments unchanged, into `registerModules(container)` in the new
+  `src/app/index.ts`; `src/index.ts` keeps `registerProvider` then
+  `registerModules`. AGENTS.md's registration paragraph follows; the
+  `elysia-tsyringe`/`elysia-module` skills still describe register calls in
+  `src/index.ts` (skill files change only through the skill manager).
+  After that move the compiled binary stopped at startup again with
+  "tsyringe requires a reflect polyfill" although `import 'reflect-metadata'`
+  was still the first line: `bun build` emits imported ES module bodies in
+  import order but evaluates the entry's own CommonJS side-effect imports
+  after all of them, so it had only worked by bundle-layout luck. The
+  polyfill now lives in its own ES module `src/reflect-polyfill.ts`, imported
+  first by `src/index.ts`; `entrypoint-order.test.ts` checks both files.
+  Verified: `bun build src/index.ts --compile` + 20 s run → "Elysia is running
+  at localhost:3001", no reflect error; typecheck clean; `bun test` 2503 pass.
+  The source test cannot catch a bundler-order change by itself; the compiled
+  start is the real check (the GHCR image build).
+  The working copy had `import 'reflect-metadata'` moved below the module
+  imports again (the startup crash #309 fixed); it is first again, and the
+  new `test/unit/entrypoint-order.test.ts` fails if it moves.
+  Verified: `bun run typecheck` clean, `bun test` 2502 pass, 0 fail;
+  `bun build src/index.ts --compile` then running the binary for 20 s logged
+  "mail worker started" and "Elysia is running at localhost:3001" with no
+  reflect error (Redis-backed scheduler off locally, so schedule registration
+  was not exercised).
+- **Undocumented env variables:** every variable the code reads is now in its
+  app's `.env.example` (checked by comparing `process.env.*`,
+  `import.meta.env.*`, Vite/Astro config reads and Astro `envField` keys with
+  each template; only Vite built-ins `MODE`/`PROD` are left out). The five
+  web apps were already complete. Backend additions: `REDIS_USER`,
+  `REDIS_URL`, `REDIS_CACHE_TTL`, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`,
+  `SCHEDULER_LATE_SWEEP_CRON`, `SCHEDULER_RETENTION_SWEEP_CRON`,
+  `GUEST_PII_RETENTION_MONTHS`, and the gateway secret key, renamed from
+  `PAYMENT_SECRET_KEY` to `PAYMENT_GATEWAY_SECRET_KEY` with the rest of the
+  gateway prefix (`gateway-config.service.ts`, `secret-cipher.ts`, comments,
+  the gateway test, `payment.schema.ts` and `docs.dbml` notes,
+  `module-ownership.md`, `data-model.md`, the payment design/spec docs; the
+  history in `implementation-phases.md` keeps the old name). Only the name
+  changed, so secrets sealed with the same key value still open.
+  `validate-dbml.ts` OK; `bun run typecheck` clean; `bun test` 2502 pass.
+- **`WEBHOOK_SECRET_KEY` → `APP_KEY`:** the key that encrypts the webhook
+  signing secrets is now the app-wide `APP_KEY` (config `app.key`;
+  `webhooks.secretKey` removed, `WEBHOOK_ALLOW_PRIVATE_TARGETS` unchanged).
+  The automation container and the service default pass `app.key`; the
+  `.env.example` entry moved to the APPLICATION section, compose passes
+  `APP_KEY`, and comments, the `automation.webhookSecretKeyMissing` message
+  (en+id), the `automation.schema.ts` and `docs.dbml` notes and the spec
+  reference say `APP_KEY`. Historical UAT/progress/task-map entries keep the
+  old name. Same value = existing webhook secrets still open.
+  `bun run typecheck` clean; `bun test` 2502 pass; locales 114 pass;
+  `validate-dbml.ts` OK.
+- `docs/database/` reviewed and unchanged.
+
 ## 2026-12-08 - ERP-0330 project detail: sites, radius, installation period, warranty and licence cards, task module (DB-3-3..3-5, DB-6-1, BE-3-3..3-5, BE-7-1, WA-3-1)
 
 Branch `feat/erp-0330-project-detail` from `origin/main` 8598635b (after #303).
