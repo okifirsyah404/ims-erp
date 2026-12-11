@@ -27,7 +27,7 @@ export class PortalAccountNotFoundError extends AppError {
 	}
 }
 
-/** Links point at the customer portal; without PORTAL_URL no link can be sent. */
+/** Links point at the customer portal; without WEB_CUSTOMER_PORTAL_URL no link can be sent. */
 export class PortalNotConfiguredError extends AppError {
 	constructor() {
 		super(503, 'portal.notConfigured', 'The customer portal URL is not configured');

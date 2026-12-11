@@ -99,7 +99,7 @@ const service = () =>
 		{ enqueue: async (id) => void queued.push(id) },
 	);
 
-// CI has no PDF_RENDER_BASE_URL / APP_WEB_URL while a developer's .env usually
+// CI has no PDF_RENDER_BASE_URL / WEB_ADMIN_URL while a developer's .env usually
 // does: run as CI does, so only the renderer's `configured` decides (it already
 // requires the base URL in production).
 const savedRenderBaseUrl = appConfig.pdf.renderBaseUrl;

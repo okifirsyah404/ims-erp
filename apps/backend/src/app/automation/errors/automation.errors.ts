@@ -28,7 +28,7 @@ export class WebhookTopicError extends AppError {
 	}
 }
 
-/** `WEBHOOK_SECRET_KEY` is not set, so secrets cannot be stored or used. */
+/** `APP_KEY` is not set, so secrets cannot be stored or used. */
 export class WebhookSecretKeyMissingError extends AppError {
 	constructor() {
 		super(503, 'automation.webhookSecretKeyMissing', 'Webhook signing is not configured on the server');

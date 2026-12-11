@@ -3,7 +3,7 @@ import { appConfig } from '../../../config/providers/config';
 import { drizzleDB } from '../../../drizzle/db';
 import { members, organizations, users } from '../../../drizzle/schemas/auth.schema';
 import { withBaseMemberRole } from '@ims-erp/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import pino from 'pino';
 
 const logger = pino({
@@ -98,7 +98,7 @@ export async function ensureOrganization(input: {
  * first organization; additional ones are created through the admin UI
  * (ADR-0012: multiple organizations are allowed, ADR-0007 §1).
  */
-export async function seedOrganization(): Promise<void> {
+export async function seedOrganization(): Promise<number> {
 	const [live] = await drizzleDB
 		.select({ id: organizations.id })
 		.from(organizations)
@@ -106,12 +106,36 @@ export async function seedOrganization(): Promise<void> {
 		.limit(1);
 	if (live) {
 		logger.info({ organizationId: live.id }, 'Organization already exists; skipping');
-		return;
+		return 0;
 	}
 
-	await ensureOrganization({
+	const created = await ensureOrganization({
 		name: SEED_ORGANIZATION_NAME,
 		slug: SEED_ORGANIZATION_SLUG,
 		ownerEmail: appConfig.auth.seedAdminEmail,
 	});
+	return created ? 1 : 0;
+}
+
+/**
+ * The organization the organization-scoped reference data belongs to: the
+ * seeded `entragate` one, else the oldest live organization (a deployment
+ * whose first organization was created under another slug).
+ *
+ * @returns its id, or `undefined` when no live organization exists
+ */
+export async function resolveSeedOrganization(): Promise<{ id: string } | undefined> {
+	const [seeded] = await drizzleDB
+		.select({ id: organizations.id })
+		.from(organizations)
+		.where(and(eq(organizations.slug, SEED_ORGANIZATION_SLUG), isNull(organizations.deletedAt)))
+		.limit(1);
+	if (seeded) return seeded;
+	const [oldest] = await drizzleDB
+		.select({ id: organizations.id })
+		.from(organizations)
+		.where(isNull(organizations.deletedAt))
+		.orderBy(asc(organizations.createdAt))
+		.limit(1);
+	return oldest;
 }

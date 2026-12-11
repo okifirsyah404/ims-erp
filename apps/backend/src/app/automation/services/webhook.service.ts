@@ -105,7 +105,7 @@ export function deliveryBody(event: TEventSelect): string {
  *   the creator must still be active and hold the topic's read permission,
  *   otherwise the delivery fails with the reason and the webhook is switched
  *   off.
- * - The signing secret is stored encrypted (`WEBHOOK_SECRET_KEY`) and shown
+ * - The signing secret is stored encrypted (`APP_KEY`) and shown
  *   only on create and rotate.
  * - Targets must be https and public (SSRF): checked here on save and by the
  *   HTTP client before every attempt.
@@ -118,13 +118,16 @@ export class WebhookService {
 		@inject(DELIVERY_DISPATCHER_TOKEN) private readonly dispatcher: IDeliveryDispatcher,
 		@inject(PERMISSION_CHECK_TOKEN) private readonly permissions: IPermissionCheck,
 		@inject(WEBHOOK_HTTP_CLIENT_TOKEN) private readonly http: IWebhookHttpClient,
-		private readonly config: { secretKey: string | null; allowPrivateTargets: boolean } = appConfig.webhooks,
+		private readonly config: { secretKey: string | null; allowPrivateTargets: boolean } = {
+			secretKey: appConfig.app.key ?? null,
+			allowPrivateTargets: appConfig.webhooks.allowPrivateTargets,
+		},
 		private readonly userNames: TUserNames = async () => new Map(),
 	) {}
 
 	private key(): Buffer {
 		if (!this.config.secretKey) throw new WebhookSecretKeyMissingError();
-		return secretKey(this.config.secretKey, 'WEBHOOK_SECRET_KEY');
+		return secretKey(this.config.secretKey, 'APP_KEY');
 	}
 
 	private assertUrl(url: string): void {
@@ -287,7 +290,7 @@ export class WebhookService {
 		try {
 			secret = openFromText(webhook.secretCiphertext, this.key());
 		} catch {
-			return fail('The signing secret cannot be read (WEBHOOK_SECRET_KEY missing or changed)');
+			return fail('The signing secret cannot be read (APP_KEY missing or changed)');
 		}
 		const result = await this.http.post({ url: webhook.url, secret, eventId: event.id, body: deliveryBody(event) });
 		if (result.ok) {

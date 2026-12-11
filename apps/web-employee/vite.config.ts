@@ -1,22 +1,48 @@
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+
+/** Split a comma-separated env value into trimmed, non-empty entries. */
+function csv(value: string | undefined): string[] {
+	return (value ?? '')
+		.split(',')
+		.map((entry) => entry.trim())
+		.filter((entry) => entry.length > 0);
+}
 
 // https://vite.dev/config/
-export default defineConfig({
-	plugins: [
-		tanstackRouter({
-			target: 'react',
-			autoCodeSplitting: true,
-		}),
-		tailwindcss(),
-		react(),
-	],
-	resolve: {
-		tsconfigPaths: true,
-	},
-	// 5174: web-admin owns 5173, so both apps can run side by side.
-	server: { port: 5174 },
-	preview: { port: 5174 },
+export default defineConfig(({ mode }) => {
+	// Prefix '' reads every key, not only VITE_*; these two are config-only and
+	// never reach the client bundle (Vite still exposes VITE_* alone there).
+	const env = loadEnv(mode, import.meta.dirname, '');
+	// Origins allowed to call the dev/preview server cross-origin, e.g.
+	// "https://admin.example.com,http://localhost:3001". Empty = Vite's
+	// default (localhost origins only).
+	const corsOrigins = csv(env.CORS_ORIGINS);
+	// Host names the dev/preview server answers to besides localhost, e.g.
+	// "erp.example.test,.ngrok-free.app" (a leading dot allows subdomains).
+	const allowedHosts = csv(env.ALLOWED_HOSTS);
+	const server = {
+		// 5174: web-admin owns 5173, so both apps can run side by side.
+		port: 5174,
+		...(corsOrigins.length > 0 ? { cors: { origin: corsOrigins } } : {}),
+		...(allowedHosts.length > 0 ? { allowedHosts } : {}),
+	};
+
+	return {
+		plugins: [
+			tanstackRouter({
+				target: 'react',
+				autoCodeSplitting: true,
+			}),
+			tailwindcss(),
+			react(),
+		],
+		resolve: {
+			tsconfigPaths: true,
+		},
+		server,
+		preview: server,
+	};
 });

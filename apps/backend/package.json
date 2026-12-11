@@ -11,7 +11,7 @@
 		"lint": "oxlint",
 		"typecheck": "bunx tsc --noEmit",
 		"auth:generate": "bunx auth@latest generate --config ./src/providers/better-auth/auth.ts --output ./src/drizzle/schemas/auth.schema.ts",
-		"drizzle:generate": "bunx --bun drizzle-kit generate",
+		"drizzle:generate": "bunx --bun drizzle-kit generate && bun scripts/gen-migration-manifest.ts",
 		"drizzle:migrate": "bunx --bun drizzle-kit migrate",
 		"drizzle:push": "bunx --bun drizzle-kit push",
 		"drizzle:pull": "bunx drizzle-kit pull",

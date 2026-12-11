@@ -32,7 +32,7 @@ yarn-error.log*
 .env.test.local
 .env.production.local
 
-# local CORS allowlist (template is cors.example.json)
+# legacy CORS allowlist file (no longer read: CORS_ORIGINS in .env)
 cors.json
 
 # vercel

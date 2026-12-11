@@ -102,7 +102,7 @@ export class PortalAccountService {
 		@inject(CACHE_CLIENT_TOKEN) private readonly cache: Pick<ICacheClient, 'get' | 'set' | 'del'>,
 	) {}
 
-	/** Base URL of the customer portal (`PORTAL_URL`); a field so tests can set it. */
+	/** Base URL of the customer portal (`WEB_CUSTOMER_PORTAL_URL`); a field so tests can set it. */
 	portalUrl: string | null = appConfig.app.portalUrl ?? null;
 
 	/* -------------------------------------------------------------------- *

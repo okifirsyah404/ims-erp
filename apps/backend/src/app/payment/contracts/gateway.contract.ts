@@ -23,7 +23,7 @@ export const gatewayCreateSchema = z.object({
 	mode: z.enum(GATEWAY_MODES).default('sandbox').describe('`sandbox` for testing, `live` for real money'),
 	config: z.record(z.string(), z.unknown()).nullish().transform((v) => v ?? null).describe('Non-secret provider settings'),
 	isActive: z.boolean().default(true).describe('An inactive gateway cannot open checkouts'),
-	/** Write-only; encrypted with `PAYMENT_SECRET_KEY` before it is stored. */
+	/** Write-only; encrypted with `PAYMENT_GATEWAY_SECRET_KEY` before it is stored. */
 	secret: secretText.optional().describe('Provider API secret. Write-only: sealed before it is stored and never returned'),
 	/** Write-only; the provider's webhook verification token. */
 	webhookToken: secretText.optional().describe('Token the provider’s webhooks are verified with. Write-only and never returned'),

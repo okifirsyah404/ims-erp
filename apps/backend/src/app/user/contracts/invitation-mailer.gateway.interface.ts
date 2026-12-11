@@ -8,7 +8,7 @@ export type TInviteEmailPayload = {
 	token: string;
 	/**
 	 * Invitation kind — selects the template (app vs organization) and the
-	 * claim app: `investor` links to `${INVESTOR_WEB_URL}/invite/<token>`
+	 * claim app: `investor` links to `${WEB_INVESTOR_URL}/invite/<token>`
 	 * (ERP-0254, G19), the others to the admin web app.
 	 */
 	type: 'app' | 'org' | 'investor';

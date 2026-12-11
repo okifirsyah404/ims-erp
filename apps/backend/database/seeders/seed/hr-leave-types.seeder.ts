@@ -28,7 +28,7 @@ const LEAVE_TYPES = [
  * edited is never overwritten. Idempotent: run it twice and nothing changes.
  * Employees themselves come from {@link seedHrEmployees} (ERP-0034).
  */
-export async function seedLeaveTypes(): Promise<void> {
+export async function seedLeaveTypes(): Promise<number> {
 	const now = new Date();
 	const existing = await drizzleDB
 		.select({ code: leaveTypes.code })
@@ -40,4 +40,5 @@ export async function seedLeaveTypes(): Promise<void> {
 		await drizzleDB.insert(leaveTypes).values(missing.map((type) => ({ ...type, createdAt: now, updatedAt: now })));
 	}
 	logger.info({ inserted: missing.length }, 'Leave types seeded');
+	return missing.length;
 }

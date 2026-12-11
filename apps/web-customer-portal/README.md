@@ -28,8 +28,8 @@ There is no service key: every call after sign-in carries the customer's own ses
 
 ### Running against the ERP
 
-1. Start the backend (`apps/backend`) and set its `PORTAL_URL` to this portal's origin
-   (invitation and password-reset emails link to `<PORTAL_URL>/reset-password?token=…`).
+1. Start the backend (`apps/backend`) and set its `WEB_CUSTOMER_PORTAL_URL` to this portal's origin
+   (invitation and password-reset emails link to `<WEB_CUSTOMER_PORTAL_URL>/reset-password?token=…`).
 2. In the portal `.env`: `PORTAL_DATA_SOURCE=erp` and `ERP_API_BASE_URL=http://localhost:3001`.
 3. `bun run dev`. Demo mode still works by setting `PORTAL_DATA_SOURCE=demo` (the default
    in development). In `erp` mode the "Demo mode" banner is hidden and nothing is fixture data.

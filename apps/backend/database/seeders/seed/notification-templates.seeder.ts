@@ -181,7 +181,7 @@ export const NOTIFICATION_TEMPLATE_SEEDS: ReadonlyArray<{
  * re-running is a no-op and an operator's edited copy is never overwritten.
  * Runs in every environment — these are reference rows, not demo content.
  */
-export async function seedNotificationTemplates(): Promise<void> {
+export async function seedNotificationTemplates(): Promise<number> {
 	const codes = NOTIFICATION_TEMPLATE_SEEDS.map((template) => template.code);
 	const existing = await drizzleDB
 		.select({ code: pushNotificationTemplates.code })
@@ -218,4 +218,5 @@ export async function seedNotificationTemplates(): Promise<void> {
 		{ inserted: missing.length, total: codes.length },
 		'Notification templates seeded',
 	);
+	return missing.length;
 }

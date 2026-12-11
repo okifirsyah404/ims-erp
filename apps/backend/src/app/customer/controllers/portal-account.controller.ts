@@ -15,7 +15,7 @@ import {
 /** `/docs` must match what the service returns. */
 export type TPortalAccountDocs = [AssertDoc<DocFits<TPortalAccountView, typeof portalAccountViewSchema>>];
 
-const NOT_CONFIGURED = 'The customer portal URL (`PORTAL_URL`) is not configured, so no link can be sent (`portal.notConfigured`)';
+const NOT_CONFIGURED = 'The customer portal URL (`WEB_CUSTOMER_PORTAL_URL`) is not configured, so no link can be sent (`portal.notConfigured`)';
 const ACCOUNT_NOT_FOUND = 'No portal login for that person (`portal.accountNotFound`)';
 
 /**
