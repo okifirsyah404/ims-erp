@@ -26,7 +26,7 @@ const logger = pino({
  * - No organization membership is seeded: a global admin intentionally does
  *   NOT gain ERP access until explicitly added to an organization.
  */
-export async function seedAuth(): Promise<void> {
+export async function seedAuth(): Promise<number> {
 	const { seedAdminEmail, seedAdminUsername, seedAdminPassword } =
 		appConfig.auth;
 
@@ -41,7 +41,7 @@ export async function seedAuth(): Promise<void> {
 			{ userId: existing.id },
 			'Initial admin already exists; skipping (password NOT reset)',
 		);
-		return;
+		return 0;
 	}
 
 	const created = await auth.api.createUser({
@@ -61,4 +61,5 @@ export async function seedAuth(): Promise<void> {
 		{ userId: created.user.id },
 		'Initial admin user created (global role: admin)',
 	);
+	return 1;
 }

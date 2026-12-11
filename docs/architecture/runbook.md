@@ -110,6 +110,33 @@ bun run drizzle:studio     # inspect
 bun run drizzle:seed       # seed runners (database/seeders) — verified idempotent (run twice)
 ```
 
+**On server start (2026-12-11).** `src/index.ts` calls `prepareDatabase()`
+(`database/startup/`) before it listens, in `bun run dev` and in the compiled
+image alike:
+
+1. Under a Postgres advisory lock (one instance at a time), apply pending
+   migrations. The SQL is embedded in the binary through
+   `database/startup/migrations.generated.ts` and run by drizzle's own
+   migrator, so `drizzle-kit migrate` and the server agree on what is applied.
+   `drizzle:generate` regenerates the manifest; `test/unit/migration-manifest.test.ts`
+   fails when it is stale (`bun scripts/gen-migration-manifest.ts`).
+2. Insert the missing reference rows: first admin, locations (JSON embedded),
+   organization, notification templates, chart of accounts, cash/bank
+   accounts, tax types, PPh 21 tables, leave types, purchase term templates.
+   Existing rows are never changed. The company profile, products,
+   warehouses, inventory and demo data are not seeded here (`drizzle:seed` only).
+3. Flush Redis only when step 2 inserted rows.
+
+Any failure logs and exits 1. The first admin comes from `INITIAL_ADMIN_*`
+and only while no admin exists; the defaults are refused. Switches:
+`DB_MIGRATE_ON_START`, `DB_SEED_ON_START` (default `true`; seeding needs
+migrations). Verified 2026-12-11 with the compiled binary against a throwaway
+PostGIS 18 container: defaults refused (exit 1, 105 migrations applied, 0
+rows seeded); explicit admin → 91 819 rows, Redis flushed, listening; two
+copies restarted together → both `inserted: 0`, Redis kept, an edited
+province name kept; `drizzle-kit migrate` afterwards applied nothing; the
+full `drizzle:seed` still ran clean on top.
+
 `auth:generate` is intentionally not listed: the `@better-auth/cli` 1.4.x
 generator regresses `drizzle/schemas/auth.schema.ts` and its script path is
 stale — hand-write auth-schema deltas instead (root `AGENTS.md` hard rule).

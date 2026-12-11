@@ -1,9 +1,8 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
-import { organizations } from '../../../drizzle/schemas/auth.schema';
 import { cashBankAccounts, bankAccountLinks, chartOfAccounts } from '../../../drizzle/schemas/finance.schema';
-import { SEED_ORGANIZATION_SLUG } from './organization.seeder';
+import { resolveSeedOrganization } from './organization.seeder';
 
 const logger = pino({
 	timestamp: false,
@@ -22,15 +21,11 @@ const logger = pino({
  * Runs after `seedOrganization`, because the account is organization-scoped,
  * and after `seedChartOfAccounts`, which creates the GL accounts linked below.
  */
-export async function seedFinance(): Promise<void> {
-	const [organization] = await drizzleDB
-		.select({ id: organizations.id })
-		.from(organizations)
-		.where(eq(organizations.slug, SEED_ORGANIZATION_SLUG))
-		.limit(1);
+export async function seedFinance(): Promise<number> {
+	const organization = await resolveSeedOrganization();
 	if (!organization) {
 		logger.info('Organization not found; skipping finance seed');
-		return;
+		return 0;
 	}
 
 	const accounts = [
@@ -115,7 +110,7 @@ export async function seedFinance(): Promise<void> {
 	}
 	logger.info({ inserted }, 'Finance cash/bank accounts seeded');
 
-	await linkChartOfAccounts(organization.id, cashAccountIdByCode);
+	return inserted + (await linkChartOfAccounts(organization.id, cashAccountIdByCode));
 }
 
 /**
@@ -139,7 +134,7 @@ const CASH_BANK_GL_CODES: Record<string, string> = {
 async function linkChartOfAccounts(
 	organizationId: string,
 	cashAccountIdByCode: Map<string, string>,
-): Promise<void> {
+): Promise<number> {
 	const glRows = await drizzleDB
 		.select({ id: chartOfAccounts.id, code: chartOfAccounts.code })
 		.from(chartOfAccounts)
@@ -181,4 +176,5 @@ async function linkChartOfAccounts(
 		linked += 1;
 	}
 	logger.info({ linked }, 'Cash/bank GL links seeded');
+	return linked;
 }

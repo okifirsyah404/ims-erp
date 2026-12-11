@@ -50,7 +50,7 @@ const TEMPLATES = [
  * flag is only set when no live default exists yet (the partial unique index
  * allows one). Idempotent: a second run inserts nothing.
  */
-export async function seedPurchaseTermTemplates(): Promise<void> {
+export async function seedPurchaseTermTemplates(): Promise<number> {
 	const now = new Date();
 	const live = await drizzleDB
 		.select({ name: purchaseTermTemplates.name, isDefault: purchaseTermTemplates.isDefault })
@@ -83,4 +83,5 @@ export async function seedPurchaseTermTemplates(): Promise<void> {
 		);
 	}
 	logger.info({ inserted: missing.length }, 'Purchase term templates seeded');
+	return missing.length;
 }

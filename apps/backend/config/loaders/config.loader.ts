@@ -112,6 +112,10 @@ export function loadEnvConfig(
 			password: process.env.POSTGRES_PASSWORD,
 			db: process.env.POSTGRES_DB,
 			url: process.env.POSTGRES_URL || null,
+			// On by default: every server start migrates, then seeds the
+			// missing reference data (database/startup). `false` turns off.
+			migrateOnStart: process.env.DB_MIGRATE_ON_START?.toLowerCase() !== 'false',
+			seedOnStart: process.env.DB_SEED_ON_START?.toLowerCase() !== 'false',
 		},
 
 		redis: {
@@ -166,10 +170,11 @@ export function loadEnvConfig(
 		},
 
 		auth: {
-			// Dev-only bootstrap credentials; override via env in any shared env.
-			seedAdminEmail: process.env.INITIAL_ADMIN_EMAIL ?? 'admin@example.com',
-			seedAdminUsername: process.env.INITIAL_ADMIN_USERNAME ?? 'admin',
-			seedAdminPassword: process.env.INITIAL_ADMIN_PASSWORD ?? 'admin123456',
+			// First-admin bootstrap; empty = unset. The startup seed refuses these
+			// defaults while no admin exists (database/startup/admin-credentials.ts).
+			seedAdminEmail: process.env.INITIAL_ADMIN_EMAIL || 'admin@example.com',
+			seedAdminUsername: process.env.INITIAL_ADMIN_USERNAME || 'admin',
+			seedAdminPassword: process.env.INITIAL_ADMIN_PASSWORD || 'admin123456',
 			social: {
 				google: {
 					clientId: process.env.GOOGLE_CLIENT_ID || null,

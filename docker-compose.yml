@@ -113,6 +113,15 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-ims_erp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${POSTGRES_DB:-ims_erp}
+      # Each start migrates, then inserts missing reference data, before it
+      # listens; a failure exits and the restart policy retries visibly.
+      DB_MIGRATE_ON_START: ${DB_MIGRATE_ON_START:-true}
+      DB_SEED_ON_START: ${DB_SEED_ON_START:-true}
+      # First admin, read only while the database has no admin. Required on
+      # the first start (defaults are refused); empty afterwards is fine.
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+      INITIAL_ADMIN_USERNAME: ${INITIAL_ADMIN_USERNAME:-}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
       # The Drizzle client connects via POSTGRES_URL only.
       # ponytail: assumes a URL-safe password; add percent-encoding when the
       # password contains @ / : # or other URL delimiters.

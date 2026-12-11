@@ -12,6 +12,74 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-11 - Server start migrates and seeds reference data (compiled binary included)
+
+No ERP ID (deployment fix from a design review with the owner); `backlog.md`
+and `features.md` unchanged. The compiled image (`bun build --compile`, only
+`/app/server`) had no way to migrate or seed: no drizzle-kit, no migrations
+folder, no seeders.
+
+- `database/startup/index.ts` `prepareDatabase()`, called by `src/index.ts`
+  before PostGIS and `.listen()`: under a session advisory lock on one
+  reserved connection, (1) migrations, (2) missing reference data, (3)
+  `redis.flushall()` only when (2) inserted rows. Any failure logs and exits 1.
+  Switches `DB_MIGRATE_ON_START` / `DB_SEED_ON_START` (config
+  `database.migrateOnStart/seedOnStart`, default true; seeding needs migrations).
+- Migrations: `scripts/gen-migration-manifest.ts` writes
+  `database/startup/migrations.generated.ts` (text import of every
+  `migration.sql`, 105 today); `drizzle:generate` runs it;
+  `test/unit/migration-manifest.test.ts` fails when stale.
+  `database/startup/migrate.ts` writes the embedded SQL to a temp folder and
+  calls drizzle's `migrate()`, so hashes match `drizzle-kit migrate`.
+- Seed (`database/startup/initial-seed.ts`): first admin, locations,
+  organization (+ role check), notification templates, chart of accounts,
+  cash/bank accounts, tax types, PPh 21 tables, leave types, purchase term
+  templates, in every environment. Not seeded: company profile, products,
+  warehouses, inventory, demo data (`drizzle:seed` only). Failures name the dataset.
+- First admin only while no user has the `admin` role; `INITIAL_ADMIN_*`
+  defaults (`admin@example.com`, `admin123456`, `change-me-in-shared-envs`)
+  or empty values are refused (`database/startup/admin-credentials.ts`). The
+  loader now treats an empty `INITIAL_ADMIN_*` as unset (`||`), so compose
+  can pass them empty once an admin exists.
+- Seeders: those used at startup return inserted counts. `location.seeder.ts`
+  embeds its JSON (`with { type: 'file' }`) and is insert-missing only
+  (`onConflictDoNothing`; it used to overwrite names). `seedTax` split into
+  `seedTaxTypes` (startup) plus the demo parts; COA/finance/tax resolve the
+  `entragate` organization, else the oldest live one
+  (`resolveSeedOrganization`).
+- Docs: `apps/backend/.env.example` (switches, first-admin note),
+  `docker-compose.yml` (passes both switches and `INITIAL_ADMIN_*`),
+  `docs/architecture/runbook.md` ("On server start").
+- `docs/database/` reviewed and unchanged (no table, column or lifecycle change).
+
+Commands and outcomes:
+
+- `cd apps/backend && bun run typecheck` → clean; `bun test` → 2510 pass, 0 fail.
+- `bun docs/database/validate-dbml.ts` → OK; root `bun run lint` → 8/8 tasks, 0 errors.
+- `docker compose -f docker-compose.yml -f docker-compose.local.yml config --quiet` (required vars set to dummies) → rc 0.
+- Compiled binary (`bun build src/index.ts --compile`) against a throwaway
+  `postgis/postgis:18-3.7-alpine` + `redis:8.4-alpine` (removed afterwards):
+  default admin values → exit 1, 105 migrations applied, nothing seeded;
+  explicit admin → 91 819 rows inserted, Redis flushed, listening; two copies
+  started together → both `inserted: 0`, Redis kept, an edited province name
+  kept; then `bunx --bun drizzle-kit migrate` applied nothing (still 105 rows)
+  and `bun run database/seeders/index.ts` finished with 0 errors.
+- Docker image built locally (`docker build -f apps/backend/Dockerfile -t ims-erp-backend:local .`,
+  rc 0; the image holds only `/app/server`, no migration or location files) and run
+  with `NODE_ENV=production` and the compose env against throwaway PostGIS 18 /
+  Redis 8.4 containers on a private network (all removed afterwards):
+  empty `INITIAL_ADMIN_*` → 105 migrations, then exit 1 naming the variables;
+  admin set → 91 819 rows in ~9 s, Redis flushed, listening, the admin signs in
+  (`POST /api/auth/sign-in/email` 200, role admin); restart plus a second copy at
+  once → both `inserted: 0`, Redis kept; an edited province, leave type and
+  notification template kept after another restart; `DB_MIGRATE_ON_START=false`
+  skips both steps and listens; unreachable database → exit 1. Rerun with
+  `DB_MIGRATE_ON_START=true` set explicitly: same results, plus an upgrade case: a
+  database brought to migration 104 of 105 by drizzle's migrator → the image
+  applied `20261207233410_erp0330_task_module` (`task.tasks` created,
+  `project.tasks` dropped), seeded and listened. The config
+  schema still requires the four `S3_*` values to start (unchanged, set in a real deploy).
+
 ## 2026-12-11 - CORS origins from a comma-separated env value (backend + web apps)
 
 Branch `fix/app-configuration`. Configuration change requested by the owner;

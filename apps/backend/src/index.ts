@@ -16,6 +16,7 @@ import { Elysia } from 'elysia';
 import { i18next } from 'elysia-i18next';
 import { createInstance } from 'i18next';
 import { container } from 'tsyringe';
+import { prepareDatabase } from '../database/startup';
 import { registerModules } from './app';
 import { createApp } from './app/app';
 import {
@@ -39,6 +40,18 @@ registerModules(container);
  * has no resources.
  */
 const apiI18n = createInstance();
+
+/**
+ * Migrations, then the missing reference data, before anything touches the
+ * database or the server listens (database/startup; switches
+ * `DB_MIGRATE_ON_START` / `DB_SEED_ON_START`). A failure exits the process:
+ * the server never serves on a half-migrated or unseeded database, and the
+ * container's restart loop keeps the error visible.
+ */
+await prepareDatabase().catch((error: unknown) => {
+	pinoLogger.fatal({ err: error }, 'Database preparation failed; exiting');
+	process.exit(1);
+});
 
 /**
  * PostGIS is a database capability, not a table, so it cannot live in the

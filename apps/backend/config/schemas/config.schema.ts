@@ -60,6 +60,10 @@ export const DatabaseConfigSchema = z.object({
 	password: z.string(),
 	db: z.string().min(1),
 	url: z.url().nullish(),
+	/** `DB_MIGRATE_ON_START`: apply pending migrations before the server listens. */
+	migrateOnStart: z.boolean(),
+	/** `DB_SEED_ON_START`: insert missing reference data after migrating. */
+	seedOnStart: z.boolean(),
 });
 
 export const RedisConfigSchema = z.object({

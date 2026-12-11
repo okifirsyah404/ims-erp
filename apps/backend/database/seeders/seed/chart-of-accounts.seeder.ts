@@ -1,7 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import pino from 'pino';
 import { drizzleDB } from '../../../drizzle/db';
-import { organizations } from '../../../drizzle/schemas/auth.schema';
 import {
 	ANY_POSTING_EVENT,
 	chartOfAccounts,
@@ -9,7 +8,7 @@ import {
 	postingRules,
 } from '../../../drizzle/schemas/finance.schema';
 import { DEFAULT_POSTING_RULE_CODES } from '../../../src/app/finance/constants/posting-roles';
-import { SEED_ORGANIZATION_SLUG } from './organization.seeder';
+import { resolveSeedOrganization } from './organization.seeder';
 
 const logger = pino({
 	timestamp: false,
@@ -214,15 +213,11 @@ const COST_CENTERS = [
  * in the list; `level` follows the parent. Runs before `seedFinance`, which
  * links the cash/bank accounts to `1-1110` / `1-1120` / `1-1130`.
  */
-export async function seedChartOfAccounts(): Promise<void> {
-	const [organization] = await drizzleDB
-		.select({ id: organizations.id })
-		.from(organizations)
-		.where(eq(organizations.slug, SEED_ORGANIZATION_SLUG))
-		.limit(1);
+export async function seedChartOfAccounts(): Promise<number> {
+	const organization = await resolveSeedOrganization();
 	if (!organization) {
 		logger.info('Organization not found; skipping chart-of-accounts seed');
-		return;
+		return 0;
 	}
 
 	const byCode = new Map<string, { id: string; level: number }>();
@@ -461,4 +456,5 @@ export async function seedChartOfAccounts(): Promise<void> {
 	}
 
 	logger.info({ inserted, rulesInserted, costCentersInserted }, 'Chart of accounts seeded');
+	return inserted + rulesInserted + costCentersInserted;
 }
