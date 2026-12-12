@@ -255,6 +255,9 @@ Rules:
 
 ## Docker
 
+The server-side deploy path (first deploy, env per app, proxy, updates, known
+gaps) is in [`../DEPLOYMENT.md`](../DEPLOYMENT.md); this section is the reference.
+
 Compose provides `postgres` + `redis` (local infra) plus `backend`, `web-admin`,
 `web-landing` (:4321) and `web-customer-portal` (:4322) services pulling
 published GHCR images (`ghcr.io/okifirsyah404/*`, `docker-compose.yml`); build images from source

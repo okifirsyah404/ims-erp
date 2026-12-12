@@ -118,6 +118,28 @@ Commands and outcomes:
 key in `apps/web-landing/.env`), then commit/PR on Dafrin's go; the
 ERP-0331/0332 UATs are still open.
 
+## 2026-12-12 - `docs/DEPLOYMENT.md`: how the apps are deployed
+
+Docs only, no code change; no ERP ID, `backlog.md` and `features.md` unchanged,
+`docs/database/` reviewed and unchanged. New `docs/DEPLOYMENT.md`: the six apps
+(image, runtime, ports), how CI builds and tags images (`dev` + `sha-*` on merge,
+amd64), build-time values per app, server prerequisites, first deploy and the
+required `.env`, what the backend does on start (migrate + seed), domains and
+reverse proxy, updating/rollback, operations, known gaps. Linked from
+`docs/README.md` and the runbook "Docker" section. `apps/user-guide` has no
+tracked files (local build output only), so it is not listed as an app.
+
+Gaps recorded there, from reading the Dockerfiles, workflows, `.dockerignore`,
+`docker-compose.yml` and `apps/backend/.env.example` (not from a server run):
+
+- the published web-admin/web-employee/web-investor images get no `VITE_API_URL`
+  (no build args, `.env` excluded), so their bundles call `http://localhost:3000`;
+- compose does not pass `PAYMENT_GATEWAY_SECRET_KEY` (gateway credentials cannot be
+  stored without it), the other `PAYMENT_GATEWAY_*`, `GOOGLE_CLIENT_*`,
+  `NOTIFICATION_RETENTION_DAYS` or `SCHEDULER_*_CRON` to the backend;
+- no backup procedure, no backend health endpoint; compose pins
+  `postgis/postgis:18-3.6` while the startup test used `18-3.7-alpine`.
+
 ## 2026-12-12 - `CORS_ORIGINS` accepts `*.` subdomain wildcards (backend + web apps)
 
 No ERP ID (follow-up to the 2026-12-11 CORS change, PR #311); `backlog.md`

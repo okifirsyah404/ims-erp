@@ -1,5 +1,7 @@
 # Documentation
 
+**Deploying the apps:** [`DEPLOYMENT.md`](DEPLOYMENT.md).
+
 Start here. **Current work:** [`adjustment/README.md`](adjustment/README.md)
 (Indonesian step guide). Rules for AI agents: `../AGENTS.md`, "Source of truth".
 
