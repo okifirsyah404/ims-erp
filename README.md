@@ -113,7 +113,10 @@ Browser origins allowed for credentialed CORS are the comma-separated
 CORS_ORIGINS = http://localhost:5173,http://localhost:5174,https://app.example.com
 ```
 
-Each entry is an origin (scheme + host + optional port, no path). Unset or blank
+Each entry is an origin (scheme + host + optional port, no path). A host may
+start with `*.` to allow one subdomain level (`https://*.example.com` allows
+`https://app.example.com`, not `https://example.com` or `https://a.b.example.com`;
+`*.com` is refused); the web apps' `CORS_ORIGINS` below accept the same form. Unset or blank
 falls back to `WEB_ADMIN_URL`/`APP_URL`; a malformed entry fails the boot. Nothing
 else is added: list every web app that calls the API, the investor portal
 included. The old `cors.json` file is no longer read.

@@ -4,7 +4,7 @@
 // must never loosen the allowlist silently.
 import { describe, expect, test } from 'bun:test';
 
-import { parseCorsOrigins } from '../../config/loaders/config.loader';
+import { parseCorsOrigins, toCorsMatchers } from '../../config/loaders/config.loader';
 
 describe('parseCorsOrigins', () => {
 	test('splits a comma-separated list and normalizes entries', () => {
@@ -69,5 +69,69 @@ describe('parseCorsOrigins', () => {
 		expect(() =>
 			parseCorsOrigins('https://ok.com,bad-one,https://a.com/path'),
 		).toThrow(/bad-one, https:\/\/a\.com\/path/);
+	});
+});
+
+describe('parseCorsOrigins wildcards', () => {
+	test('accepts a leading *. subdomain wildcard and normalizes it', () => {
+		expect(
+			parseCorsOrigins('HTTPS://*.Example.com:443/, https://*.example.com,http://*.localhost:5173'),
+		).toEqual(['https://*.example.com', 'http://*.localhost:5173']);
+	});
+
+	test('keeps exact origins next to wildcards', () => {
+		expect(parseCorsOrigins('https://example.com,https://*.example.com')).toEqual([
+			'https://example.com',
+			'https://*.example.com',
+		]);
+	});
+
+	test('refuses a wildcard anywhere but the leading label, or too broad', () => {
+		for (const entry of [
+			'*',
+			'https://*',
+			'https://*.com',
+			'https://a.*.example.com',
+			'https://*example.com',
+			'https://app.*',
+			'https://**.example.com',
+			'*.example.com',
+			'https://*.example.com/path',
+			'https://*.10.0.0.1',
+		]) {
+			expect(() => parseCorsOrigins(entry), entry).toThrow(/Invalid CORS_ORIGINS/);
+		}
+	});
+});
+
+describe('toCorsMatchers', () => {
+	const matches = (pattern: string, origin: string) =>
+		toCorsMatchers(parseCorsOrigins(pattern) ?? []).some((matcher) =>
+			typeof matcher === 'string' ? matcher === origin : matcher.test(origin),
+		);
+
+	test('passes exact origins through as strings', () => {
+		expect(toCorsMatchers(['https://app.example.com'])).toEqual(['https://app.example.com']);
+	});
+
+	test('a wildcard matches exactly one subdomain label', () => {
+		expect(matches('https://*.example.com', 'https://app.example.com')).toBe(true);
+		expect(matches('https://*.example.com', 'https://a-1.example.com')).toBe(true);
+		expect(matches('https://*.example.com', 'https://example.com')).toBe(false);
+		expect(matches('https://*.example.com', 'https://a.b.example.com')).toBe(false);
+	});
+
+	test('a wildcard cannot be tricked by look-alike hosts', () => {
+		expect(matches('https://*.example.com', 'https://evil-example.com')).toBe(false);
+		expect(matches('https://*.example.com', 'https://app.example.com.evil.com')).toBe(false);
+		expect(matches('https://*.example.com', 'https://appxexample.com')).toBe(false);
+		expect(matches('https://*.example.com', 'https://-app.example.com')).toBe(false);
+	});
+
+	test('a wildcard keeps the scheme and port', () => {
+		expect(matches('https://*.example.com', 'http://app.example.com')).toBe(false);
+		expect(matches('https://*.example.com', 'https://app.example.com:8443')).toBe(false);
+		expect(matches('http://*.localhost:5173', 'http://admin.localhost:5173')).toBe(true);
+		expect(matches('http://*.localhost:5173', 'http://admin.localhost:5174')).toBe(false);
 	});
 });

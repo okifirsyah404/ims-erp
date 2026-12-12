@@ -20,11 +20,28 @@ const csv = (value) =>
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 0);
 
+/**
+ * One CORS_ORIGINS entry as a Vite `cors.origin` matcher: an exact origin
+ * stays a string; `https://*.example.com` becomes an anchored RegExp that
+ * matches exactly one subdomain label (same rule as the backend's
+ * `toCorsMatchers`).
+ * @param {string} entry
+ * @returns {string | RegExp}
+ */
+const corsOrigin = (entry) => {
+  const origin = entry.replace(/\/+$/, "").toLowerCase();
+  const wildcard = /^(https?):\/\/\*\.(.+)$/.exec(origin);
+  if (!wildcard) return origin;
+  const rest = wildcard[2].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^${wildcard[1]}:\\/\\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.${rest}$`);
+};
+
 // Config-only keys from .env (Astro does not load .env before reading this file).
 const configEnv = loadEnv(isDevServer ? "development" : "production", fileURLToPath(new URL(".", import.meta.url)), "");
 // Origins allowed to call the dev server cross-origin, e.g.
-// "https://admin.example.test,http://localhost:3001". Empty = Vite's default (localhost only).
-const corsOrigins = csv(configEnv.CORS_ORIGINS);
+// "https://admin.example.test,http://localhost:3001,https://*.example.test"
+// (a leading "*." allows one subdomain level). Empty = Vite's default (localhost only).
+const corsOrigins = csv(configEnv.CORS_ORIGINS).map(corsOrigin);
 // Host names the dev/preview server answers to besides localhost, e.g.
 // "portal.example.test,.ngrok-free.app" (a leading dot allows subdomains).
 const allowedHosts = csv(configEnv.ALLOWED_HOSTS);

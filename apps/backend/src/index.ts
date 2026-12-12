@@ -4,6 +4,7 @@
 // if an import sorter moves this line.
 import './reflect-polyfill';
 
+import { toCorsMatchers } from '@config/loaders/config.loader';
 import { appConfig } from '@config/providers/config';
 import { registerProvider } from '@di/provider';
 import { ensurePostgisExtension } from '@drizzle/datatypes/geo';
@@ -105,11 +106,14 @@ const bootstrap = new Elysia()
 			// Browser cross-origin requests from the web-admin dev server need
 			// credentialed CORS; never use a wildcard alongside credentials.
 			// Origins come only from the comma-separated `CORS_ORIGINS` env
-			// value. When it is unset or blank, only the web app's own origin
-			// is allowed.
-			origin: appConfig.app.corsOrigins ?? [
-				appConfig.app.webUrl ?? appConfig.app.url ?? 'http://localhost:5173',
-			],
+			// value; a `https://*.domain` entry allows one subdomain label
+			// (toCorsMatchers). When it is unset or blank, only the web app's
+			// own origin is allowed.
+			origin: toCorsMatchers(
+				appConfig.app.corsOrigins ?? [
+					appConfig.app.webUrl ?? appConfig.app.url ?? 'http://localhost:5173',
+				],
+			),
 			credentials: true,
 			allowedHeaders: ['Content-Type', 'x-organization-id', 'Accept-Language'],
 			methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
