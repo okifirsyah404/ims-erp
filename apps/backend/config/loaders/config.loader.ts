@@ -16,13 +16,19 @@ function findEnvPath(): string {
 /**
  * Parse a CORS allowlist from a comma-separated env value, e.g.
  *
- *   CORS_ORIGINS = http://localhost:5173, https://app.example.com
+ *   CORS_ORIGINS = http://localhost:5173, https://app.example.com, https://*.example.com
  *
  * Every entry is an origin: scheme + host (+ optional port), no path, query
- * or hash. Whitespace and trailing slashes are trimmed, empty entries and
- * duplicates dropped. An unset or blank value returns null (the caller falls
- * back to the app's own web URL). A malformed entry throws, so a typo fails
- * the boot loudly instead of silently loosening or dropping the allowlist.
+ * or hash. A host may start with `*.` to allow any single subdomain label
+ * (`https://*.example.com` allows `https://a.example.com`, not
+ * `https://example.com` or `https://a.b.example.com`); the wildcard needs at
+ * least two labels after it (or `localhost`), so `https://*.com` is refused.
+ * Whitespace and trailing slashes are trimmed, empty entries and duplicates
+ * dropped. An unset or blank value returns null (the caller falls back to the
+ * app's own web URL). A malformed entry throws, so a typo fails the boot
+ * loudly instead of silently loosening or dropping the allowlist.
+ *
+ * @returns normalized entries (strings; see {@link toCorsMatchers}), or null
  */
 export function parseCorsOrigins(
 	raw: string | null | undefined,
@@ -33,29 +39,66 @@ export function parseCorsOrigins(
 		.filter((entry) => entry.length > 0);
 	if (entries.length === 0) return null;
 
-	const invalid = entries.filter((entry) => {
-		if (!z.url().safeParse(entry).success) return true;
-		const url = new URL(entry);
-		return (
-			!['http:', 'https:'].includes(url.protocol) ||
-			url.pathname !== '/' ||
-			url.search !== '' ||
-			url.hash !== '' ||
-			url.username !== '' ||
-			url.password !== ''
-		);
-	});
+	const normalized = entries.map((entry) => ({ entry, origin: normalizeCorsEntry(entry) }));
+	const invalid = normalized.filter((item) => item.origin === null).map((item) => item.entry);
 	if (invalid.length > 0) {
 		throw new Error(
 			`Invalid CORS_ORIGINS: ${invalid.join(', ')} — every entry must be an ` +
-				'http(s) origin without path/query, comma separated ' +
-				'(e.g. "http://localhost:5173,https://app.example.com").',
+				'http(s) origin without path/query, optionally with a leading "*." ' +
+				'subdomain wildcard, comma separated ' +
+				'(e.g. "http://localhost:5173,https://app.example.com,https://*.example.com").',
 		);
 	}
+	return [...new Set(normalized.map((item) => item.origin as string))];
+}
 
-	// `URL.origin` lowercases the host and drops a default port, matching the
-	// `Origin` header browsers send.
-	return [...new Set(entries.map((entry) => new URL(entry).origin))];
+/** Placeholder label that stands in for `*` while the URL parser validates the rest. */
+const WILDCARD_PLACEHOLDER = 'corswildcard0';
+
+/**
+ * One entry as the `Origin` header would spell it, or null when invalid.
+ * `URL.origin` lowercases the host and drops a default port, matching the
+ * header browsers send.
+ */
+function normalizeCorsEntry(entry: string): string | null {
+	const wildcard = /^(https?:\/\/)\*\.(.+)$/i.exec(entry);
+	const candidate = wildcard ? `${wildcard[1]}${WILDCARD_PLACEHOLDER}.${wildcard[2]}` : entry;
+	if (!z.url().safeParse(candidate).success) return null;
+	const url = new URL(candidate);
+	if (
+		!['http:', 'https:'].includes(url.protocol) ||
+		url.pathname !== '/' ||
+		url.search !== '' ||
+		url.hash !== '' ||
+		url.username !== '' ||
+		url.password !== '' ||
+		url.hostname.includes('*')
+	) {
+		return null;
+	}
+	if (!wildcard) return url.origin;
+
+	// Only a leading `*.` on a DNS name: no IP literals, and no wildcard
+	// directly under a top-level domain (`*.com`).
+	const labels = url.hostname.split('.').slice(1);
+	const isDnsName = labels.every((label) => /^[a-z0-9-]+$/.test(label)) && !/^\d+$/.test(labels[labels.length - 1] ?? '');
+	if (!isDnsName || (labels.length < 2 && labels[0] !== 'localhost')) return null;
+	return url.origin.replace(`//${WILDCARD_PLACEHOLDER}.`, '//*.');
+}
+
+/**
+ * The `origin` option for the CORS plugin: exact entries stay strings, a
+ * `*.` entry becomes an anchored RegExp over the whole `Origin` header that
+ * matches exactly one DNS label in place of `*` (dots escaped, same scheme
+ * and port).
+ */
+export function toCorsMatchers(origins: readonly string[]): Array<string | RegExp> {
+	return origins.map((origin) => {
+		if (!origin.includes('://*.')) return origin;
+		const [scheme, rest] = origin.split('://*.') as [string, string];
+		const escaped = rest.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		return new RegExp(`^${scheme}://[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.${escaped}$`);
+	});
 }
 
 export function loadEnvConfig(

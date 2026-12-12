@@ -118,6 +118,46 @@ Commands and outcomes:
 key in `apps/web-landing/.env`), then commit/PR on Dafrin's go; the
 ERP-0331/0332 UATs are still open.
 
+## 2026-12-12 - `CORS_ORIGINS` accepts `*.` subdomain wildcards (backend + web apps)
+
+No ERP ID (follow-up to the 2026-12-11 CORS change, PR #311); `backlog.md`
+and `features.md` unchanged. `docs/database/` reviewed and unchanged.
+
+- Backend: `parseCorsOrigins` (`config/loaders/config.loader.ts`) accepts
+  `http(s)://*.domain[:port]` next to exact origins, normalises it like an
+  origin, and refuses a wildcard that is not the whole leading label, sits
+  directly under a TLD (`*.com`), is on an IP, or has a path. The new
+  `toCorsMatchers()` turns those entries into anchored RegExps over the whole
+  `Origin` header, one DNS label in place of `*` (dots escaped, same scheme
+  and port); `src/index.ts` passes them to `@elysiajs/cors`. Config stays a
+  `string[]`.
+- Web apps (`web-admin`, `web-employee`, `web-investor` Vite configs;
+  `web-landing`, `web-customer-portal` Astro configs): an inline
+  `corsOrigin()` maps the same form to the same RegExp for the dev/preview
+  server (the configs cannot import a TS workspace package safely).
+- Docs: the six `.env.example` files and `README.md`.
+- Not changed: Better Auth `trustedOrigins` are still built from the
+  `WEB_*_URL` values, so an app on a wildcard-only subdomain passes CORS but
+  Better Auth's origin check still refuses its auth calls.
+
+Commands and outcomes:
+
+- `cd apps/backend && bun test test/unit/cors-config.test.ts` → 16 pass (7 new:
+  wildcard parsing, refusals, one-label matching, look-alike hosts, scheme/port).
+- A preflight through the real `@elysiajs/cors` plugin with
+  `http://localhost:5173,https://*.example.com`: `https://app.example.com` and
+  `http://localhost:5173` allowed; `https://evil-example.com`,
+  `https://a.b.example.com` get no `access-control-allow-origin`.
+- `vite resolveConfig` in the three Vite apps and importing both Astro configs
+  with a wildcard entry: the RegExp matches `app.example.*`, not
+  `evil-example.*` or `a.b.example.*`.
+- `bun run typecheck` (backend) clean; `bun test` 2522 pass, 0 fail;
+  `tsc -p tsconfig.node.json` clean in the three Vite apps; root `bun run lint` 8/8, 0 errors.
+- `astro check`: 0 errors in both Astro apps. A first run of web-landing showed
+  1 error (`@lucide/astro/icons/link-horizontal` not found) because `node_modules`
+  still had @lucide/astro 1.84.0 after pulling #308 (lock: 1.89.0);
+  `bun install --frozen-lockfile` fixed it, and the backend tests above ran after it.
+
 ## 2026-12-11 - Server start migrates and seeds reference data (compiled binary included)
 
 No ERP ID (deployment fix from a design review with the owner); `backlog.md`
