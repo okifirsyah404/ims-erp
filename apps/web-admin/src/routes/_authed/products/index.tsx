@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
-import { AdminOnly } from '@/components/inventory/admin-only';
+import { ProductAccessGate } from '@/components/inventory/product-access-gate';
 import { ItemKindList } from '@/components/inventory/item-kind-list';
 import { EMPTY_ITEM_FILTERS as EMPTY_FILTERS, validateItemListSearch } from '@/lib/item-list-search';
 
@@ -24,7 +24,7 @@ function ProductsPage() {
 	const { page, ...filters } = Route.useSearch();
 	const navigate = Route.useNavigate();
 	return (
-		<AdminOnly>
+		<ProductAccessGate>
 			<ItemKindList
 				kind='product'
 				title={t('product:products.title')}
@@ -39,6 +39,6 @@ function ProductsPage() {
 					})
 				}
 			/>
-		</AdminOnly>
+		</ProductAccessGate>
 	);
 }

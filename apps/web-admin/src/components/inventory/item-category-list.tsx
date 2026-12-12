@@ -1,5 +1,6 @@
+import { WEBSITE_CATEGORY_ICONS, type WebsiteCategoryIcon } from '@ims-erp/common';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
@@ -29,6 +30,9 @@ import { FormErrorSummary, type TSummaryItem } from '@/components/form/form-erro
 import { focusControl } from '@/lib/form-validation';
 import { SLUG_PATTERN, toSlug } from '@/lib/slug';
 import { Input } from '@ims-erp/ui/components/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ims-erp/ui/components/select';
+import { WebsiteFieldBadge } from '@/components/inventory/website-field-badge';
+import { DOCUMENT_IMAGE_ACCEPT } from '@/lib/document-image-api';
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { Plus } from 'lucide-react';
 import { DataTable } from '@/components/data-table/data-table';
@@ -43,11 +47,13 @@ import {
 	itemCategoriesQueryOptions,
 	type TItemCategory,
 	type TItemCategoryInput,
+	removeItemCategoryImage,
 	updateItemCategory,
+	uploadItemCategoryImage,
 } from '@/lib/item-category-api';
 import { usePermission } from '@/lib/use-permission';
 import { EmptyState, ErrorState } from '@/components/empty-state';
-import { Archive, Pencil, Tags } from 'lucide-react';
+import { Archive, ImageUp, Pencil, Tags, Trash2 } from 'lucide-react';
 
 /**
  * Item categories (ADR-0011): one level, company-wide. Lists every live
@@ -216,6 +222,22 @@ export function ItemCategoryList() {
 						setFormMessage(null);
 					}}
 					onSave={(input) => void handleSave(input)}
+					onImage={async (file) => {
+						if (editing === 'new' || editing === null) return;
+						setSubmitting(true);
+						try {
+							const saved = file
+								? await uploadItemCategoryImage(editing.id, file)
+								: await removeItemCategoryImage(editing.id);
+							setEditing(saved);
+							await refresh();
+							toast.success(file ? t('product:categories.imageSaved') : t('product:categories.imageRemoved'));
+						} catch (cause) {
+							toast.error(cause instanceof Error ? cause.message : t('common:error.failed'));
+						} finally {
+							setSubmitting(false);
+						}
+					}}
 				/>
 			)}
 
@@ -246,6 +268,7 @@ function CategoryDialog({
 	formMessage,
 	onClose,
 	onSave,
+	onImage,
 }: {
 	category: TItemCategory | null;
 	submitting: boolean;
@@ -253,6 +276,8 @@ function CategoryDialog({
 	formMessage: string | null;
 	onClose: () => void;
 	onSave: (input: TItemCategoryInput) => void;
+	/** ERP-0333: uploads (`File`) or removes (`null`) the website image right away; edit only. */
+	onImage: (file: File | null) => Promise<void>;
 }) {
 	const { t } = useTranslation(['inventory', 'common', 'product']);
 	const [slug, setSlug] = useState(category?.slug ?? '');
@@ -261,6 +286,8 @@ function CategoryDialog({
 	const [sortOrder, setSortOrder] = useState(String(category?.sortOrder ?? 0));
 	const [description, setDescription] = useState(category?.description ?? '');
 	const [isActive, setIsActive] = useState(category?.isActive ?? true);
+	const [icon, setIcon] = useState<WebsiteCategoryIcon | null>(category?.icon ?? null);
+	const imageInput = useRef<HTMLInputElement>(null);
 	// U-7 (F66): on create the link code follows the name until it is typed.
 	const [slugTouched, setSlugTouched] = useState(category !== null);
 	const [errors, setErrors] = useState<Partial<Record<'category-name' | 'category-slug', string>>>({});
@@ -295,6 +322,7 @@ function CategoryDialog({
 							sortOrder: Number(sortOrder) || 0,
 							description: description.trim() || null,
 							isActive,
+							icon,
 						});
 					}}
 				>
@@ -310,6 +338,7 @@ function CategoryDialog({
 							<Field data-invalid={errors['category-name'] ? true : undefined}>
 								<FieldLabel htmlFor='category-name' required>
 									{t('product:categories.name')}
+									<WebsiteFieldBadge where='categoryCard' />
 								</FieldLabel>
 								<Input
 									id='category-name'
@@ -359,7 +388,10 @@ function CategoryDialog({
 							)}
 						</Field>
 						<Field>
-							<FieldLabel htmlFor='category-short' optional>{t('product:categories.shortName')}</FieldLabel>
+							<FieldLabel htmlFor='category-short' optional>
+								{t('product:categories.shortName')}
+								<WebsiteFieldBadge where='categoryCard' />
+							</FieldLabel>
 							<Input
 								id='category-short'
 								maxLength={60}
@@ -378,6 +410,82 @@ function CategoryDialog({
 								value={description}
 								onChange={(event) => setDescription(event.target.value)}
 							/>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor='category-icon' optional>
+								{t('product:categories.icon')}
+								<WebsiteFieldBadge where='categoryCard' />
+							</FieldLabel>
+							<Select
+								value={icon ?? 'none'}
+								onValueChange={(value: string | null) =>
+									setIcon(value == null || value === 'none' ? null : (value as WebsiteCategoryIcon))
+								}
+							>
+								<SelectTrigger id='category-icon' className='w-full'>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value='none'>{t('product:categories.iconNone')}</SelectItem>
+									{WEBSITE_CATEGORY_ICONS.map((name) => (
+										<SelectItem key={name} value={name}>
+											<span className='font-mono text-xs'>{name}</span>
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+							<FieldDescription>{t('product:categories.iconHint')}</FieldDescription>
+						</Field>
+						<Field>
+							<FieldLabel optional>
+								{t('product:categories.image')}
+								<WebsiteFieldBadge where='categoryCard' />
+							</FieldLabel>
+							{category === null ? (
+								<FieldDescription>{t('product:categories.imageAfterCreate')}</FieldDescription>
+							) : (
+								<div className='flex flex-wrap items-center gap-3'>
+									{category.imageUrl ? (
+										<img src={category.imageUrl} alt='' className='h-16 w-24 rounded border object-cover' />
+									) : (
+										<span className='text-sm text-muted-foreground'>—</span>
+									)}
+									<input
+										ref={imageInput}
+										type='file'
+										accept={DOCUMENT_IMAGE_ACCEPT}
+										className='sr-only'
+										aria-label={t('product:categories.imageUpload')}
+										onChange={(event) => {
+											const file = event.target.files?.[0];
+											event.target.value = '';
+											if (file) void onImage(file);
+										}}
+									/>
+									<Button
+										type='button'
+										size='sm'
+										variant='outline'
+										disabled={submitting}
+										onClick={() => imageInput.current?.click()}
+									>
+										<ImageUp aria-hidden='true' />
+										{t('product:categories.imageUpload')}
+									</Button>
+									{category.imageUrl && (
+										<Button
+											type='button'
+											size='sm'
+											variant='ghost'
+											disabled={submitting}
+											onClick={() => void onImage(null)}
+										>
+											<Trash2 aria-hidden='true' />
+											{t('product:categories.imageRemove')}
+										</Button>
+									)}
+								</div>
+							)}
 						</Field>
 						<Field orientation='horizontal'>
 							<Checkbox

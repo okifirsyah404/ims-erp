@@ -11,7 +11,7 @@ type TMovementsSearch = {
  * `/inventory/stock/movements` — the append-only movement ledger.
  *
  * @remarks
- * Rides `stock:read` like the balance list, so no `AdminOnly` wrapper. The
+ * Rides `stock:read` like the balance list, so no `ProductAccessGate` wrapper. The
  * Reverse action it offers is separately gated server-side on
  * `stock_adjustment:post`; a caller without that grant sees the button and gets
  * a 403, which the component surfaces.

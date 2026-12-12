@@ -10,6 +10,9 @@ import Industries from "../components/home/Industries.astro";
 import FeaturedProjects from "../components/home/FeaturedProjects.astro";
 import AboutIntro from "../components/home/AboutIntro.astro";
 import ContactCta from "../components/home/ContactCta.astro";
+
+/** ERP-0333 (WP-3, WP-6): on demand, so featured products and categories come from the ERP live. */
+export const prerender = false;
 ---
 
 <PublicLayout title="Entragate — Smart Access, Seamless Automation, Better Business">

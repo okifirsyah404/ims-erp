@@ -8,21 +8,18 @@ import type { ProductDetail } from "../../types/catalog";
  * specification card. Tabs without designed content are shown disabled.
  */
 interface Props {
-  detail: Pick<ProductDetail, "overviewTitle" | "overview" | "mobileOverview" | "features" | "specs" | "datasheetUrl" | "reviewCount">;
+  detail: Pick<ProductDetail, "overviewTitle" | "overview" | "mobileOverview" | "features" | "specs" | "datasheetUrl">;
 }
 
 const { detail } = Astro.props;
 const desktopTabs = [
   { label: "Overview", href: "#overview", active: true },
   { label: "Specifications", href: "#specifications" },
-  { label: "Downloads (4)" },
-  { label: `Reviews (${detail.reviewCount})` },
-  { label: "Installation" },
+  ...(detail.datasheetUrl ? [{ label: "Datasheet", href: detail.datasheetUrl }] : []),
 ];
 const mobileTabs = [
   { label: "Overview", href: "#overview", active: true },
   { label: "Specs", href: "#specifications" },
-  { label: "Reviews" },
 ];
 const mobileSpecs = detail.specs.filter((s) => s.mobile);
 ---

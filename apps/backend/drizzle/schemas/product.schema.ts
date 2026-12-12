@@ -18,6 +18,7 @@ import {
 	unixTimestampNullable,
 } from '@drizzle/datatypes/unix-timestamp';
 import { createCodeNumberingTable } from '@shared/numbering/table';
+import type { TWebsiteSpecRow } from '@ims-erp/common';
 import { sql } from 'drizzle-orm';
 import {
 	bigint,
@@ -247,6 +248,22 @@ export const productModels = productSchema.table(
 			.notNull()
 			.default([]),
 		popularity: integer('popularity').notNull().default(0),
+		/** ERP-0333 (WP-1): introduction on the website product page. */
+		websiteSummary: text('website_summary'),
+		/** ERP-0333 (WP-1): feature bullets on the website product page. */
+		websiteFeatures: jsonb('website_features')
+			.$type<string[]>()
+			.notNull()
+			.default([]),
+		/** ERP-0333 (WP-1): specification table on the website product page. */
+		websiteSpecs: jsonb('website_specs')
+			.$type<TWebsiteSpecRow[]>()
+			.notNull()
+			.default([]),
+		/** ERP-0333 (WP-1): object-storage key of the datasheet PDF; never a public URL. */
+		websiteDatasheetObjectKey: text('website_datasheet_object_key'),
+		/** ERP-0333 (WP-3): featured on the website home page (published listings only). */
+		isFeatured: boolean('is_featured').notNull().default(false),
 		/** Logical reference to auth.users.id — cross-module FK omitted. */
 		createdBy: text('created_by'),
 		...softDeleteTimestamps,
@@ -438,6 +455,10 @@ export const productCategories = productSchema.table(
 		shortName: varchar('short_name', { length: 60 }),
 		sortOrder: integer('sort_order').notNull().default(0),
 		description: text('description'),
+		/** ERP-0333 (WP-3): icon of the website category card (fixed list, service-validated). */
+		icon: varchar('icon', { length: 40 }),
+		/** ERP-0333 (WP-3): object-storage key of the website category card image (WebP). */
+		imageObjectKey: text('image_object_key'),
 		isActive: boolean('is_active').notNull().default(true),
 		createdAt: unixTimestamp('created_at').notNull(),
 		updatedAt: unixTimestamp('updated_at')

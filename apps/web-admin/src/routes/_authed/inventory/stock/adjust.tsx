@@ -15,7 +15,7 @@ const uuid = (value: unknown) => (typeof value === 'string' && UUID.test(value) 
  * `/inventory/stock/adjust` - raise a stock adjustment.
  *
  * @remarks
- * Gated server-side on `stock_adjustment:create`; no `AdminOnly` wrapper, for
+ * Gated server-side on `stock_adjustment:create`; no `ProductAccessGate` wrapper, for
  * the same reason as the balance list. Creating a document moves no stock - it
  * lands in `draft` and must clear the approval chain first.
  */

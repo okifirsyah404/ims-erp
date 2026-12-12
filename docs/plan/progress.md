@@ -12,6 +12,85 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-12 - ERP-0333 dynamic website products (WP-1..WP-8)
+
+Dafrin's decisions 2026-12-12 (`docs/adjustment/3-rancangan/rancangan-produk-website.md`,
+`lembar-keputusan-rapat.md` 8j). Branch `feat/erp-0333-website-products`.
+Gate 1: `docs.dbml` product module read; manual grill recorded in the design doc
+(ownership `product`, company-wide, no cross-module link, jsonb arrays with
+defaults, booleans not null, object keys as text).
+
+- Schema (`docs.dbml` first, then Drizzle): `product.product_models` +
+  `website_summary`, `website_features` jsonb `[]`, `website_specs` jsonb `[]`,
+  `website_datasheet_object_key`, `is_featured` bool false;
+  `product.product_categories` + `icon` varchar(40), `image_object_key`.
+  Migration `20261211190143_erp0333_website_product_detail` (7 `ADD COLUMN`,
+  inspected), manifest regenerated (106).
+- `@ims-erp/common` `catalog/website-listing.ts`: `WEBSITE_CATEGORY_ICONS`,
+  `TWebsiteSpecRow`, `WEBSITE_LISTING_LIMITS`.
+- Backend: listing body takes `summary`, `features`, `specTable`, `featured`;
+  `PUT|DELETE /product-listings/:id/datasheet` (PDF magic bytes, ≤ 10 MB,
+  `catalog.listing.datasheetInvalid`); `PUT|DELETE /product-categories/:id/image`;
+  category `icon`. Public catalog: `GET /products/:slug/detail` (summary,
+  features, spec table, gallery, datasheet link, up to 4 same-category related),
+  redirects `/products/:slug/images/:imageId`, `/products/:slug/datasheet`,
+  `/categories/:slug/image`; `featured` query filter; categories carry
+  `shortName`, `icon`, `image`; `rating` removed from the product card (WP-2).
+- Web-admin: Website Listing card edits the new fields and the datasheet;
+  category dialog edits icon and image; `WebsiteFieldBadge` ("Tampil di
+  website" + where) on the product form (name, category, selling price,
+  specification, photos; products only) and the category form (WP-8). en + id
+  keys in `integrations`, `product`, `api`.
+- Landing: `CatalogSource.getProductDetail`; product page, related products,
+  home featured products and categories, catalog chips/filters/toolbar, cart,
+  checkout and RFQ snapshot/validation read the configured source (ERP in live
+  mode, WP-6); rating and reviews removed; compare page "coming soon" in live
+  mode, volume-discount tiers empty with "Coming soon" (WP-4); category filter
+  accepts any well-formed slug (ERP-only categories were dropped); every catalog
+  operation is zod-validated. Home page is now on demand (`prerender = false`).
+  Known gap: the header mega menu and mobile menu stay static (they are part of
+  prerendered pages); project/solution pages keep curated sample products.
+- `bun docs/architecture/gen-role-permission.ts` → 1006 routes written.
+
+Commands and outcomes:
+
+- `bun docs/database/gen-logical-references.ts`; `bun docs/database/validate-dbml.ts` → OK (0/0/0/0).
+- `bun run lint` (root) → 8/8 tasks, exit 0. `bun run typecheck` → exit 0.
+- `bun run test` (root) → 9/9 tasks: backend 2515 pass, web-admin 391,
+  locales 114, web-landing 28, web-customer-portal 70, web-employee 22,
+  web-investor 18, react-email 6; 0 fail.
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` → exit 0.
+- `cd apps/web-landing && bunx astro check` → 0 errors, 0 warnings, 6 hints
+  (`await expect().rejects` in `erp-source.test.ts`, existing pattern).
+- Throwaway database `ims_erp_0333_tmp` + separate Redis (:16380):
+  `bunx --bun drizzle-kit migrate` → applied; `bun run database/seeders/index.ts`
+  twice → both exit 0, no error/warn; run 2 inserts 0 except the known 2 rows of
+  "Work report demo"; the 7 new columns exist. Database and Redis removed after.
+- `docs/database/` updated (`docs.dbml` product module). UAT
+  `docs/adjustment/5-pengerjaan/uat/ERP-0333.md` written, not run yet.
+
+- Demo data (same day, Dafrin's request): `database/seeders/seed/website-catalog-demo.seeder.ts`
+  (dev only, called after `seedProductUnits`): icons of the 9 website
+  categories, ERP-only category `smart-door-lock`, 9 published products
+  (`WEB-0001`..`WEB-0009`, 4 featured, one RFQ-priced, one without detail
+  fields), 11 units in stock, and a listing for the seeded door controller.
+  Listing columns and icons are written only while empty. Throwaway DB: run 1
+  `inserted: 21` (9 products, 10 listings, 11 units, 9 icons), run 2 `inserted: 0`;
+  no error lines. Then the dev database: `drizzle-kit migrate` applied,
+  `drizzle:seed` exit 0 with the same run-1 counts (Redis flushed: re-login).
+  The landing `.env` website key was refused by the dev backend (401 "Invalid
+  API key"); a new website key is needed to view the ERP data. Website keys
+  cannot be created in the web-admin dialog (personal/licensing only);
+  `scripts/create-website-api-key.ts` failed with "tsyringe requires a reflect
+  polyfill" (same cause as PR #309) and now imports `reflect-metadata` first;
+  it then said "No owner member" because it compared `role = 'owner'` while
+  members hold comma-separated roles (`member,owner`); it now matches `owner`
+  inside the list (oldest owner member first).
+
+**Next task:** Dafrin runs the ERP-0333 UAT on the seeded dev data (new website
+key in `apps/web-landing/.env`), then commit/PR on Dafrin's go; the
+ERP-0331/0332 UATs are still open.
+
 ## 2026-12-11 - Server start migrates and seeds reference data (compiled binary included)
 
 No ERP ID (deployment fix from a design review with the owner); `backlog.md`
@@ -200,6 +279,102 @@ no ERP task, so `backlog.md` and `features.md` are unchanged.
   `bun run typecheck` clean; `bun test` 2502 pass; locales 114 pass;
   `validate-dbml.ts` OK.
 - `docs/database/` reviewed and unchanged.
+
+## 2026-12-09 - ERP-0332 seeder: per-person accounts only, Jamil added, Agus MD dropped
+
+Dafrin's decision: UAT uses the per-person accounts only. Same working tree
+as ERP-0331 (not committed yet).
+
+- `organization-members.seeder.ts`: `MEMBER_SEED_CONFIG`, `seedIdentity`
+  and `seedRolePassword` removed, so no `<role>.seed@entragate.local`
+  account is seeded any more; `agus_md` removed (he is an investor);
+  `jamil` added with `project_manager` + `operations_manager`. Nine accounts:
+  aqim, bella, bilal, agus, dafrin, oki, fahri, ade, jamil.
+- Dependents moved off the role accounts: `warehouse-managers.seeder.ts` PIC
+  = `bilal.seed@example.com` (holds `warehouse`); `audit-demo.seeder.ts`
+  demo email = Bilal (placeholder text only); `hr.seeder.ts` creates base
+  employees for Aqim and Jamil by email instead of matching `<role>.` email
+  prefixes (Bella, Bilal, Ade, Fahri get theirs from the demo seeders, which
+  reuse an existing row).
+- `test/unit/member-seed-config.test.ts` rewritten for `PERSON_SEED_CONFIG`
+  (unique slugs, only Aqim is app admin, no Agus MD, Jamil's roles).
+- **Checks:** `cd apps/backend && bun test test/unit/member-seed-config.test.ts`
+  5 pass; `bun run typecheck` 0 errors. Throwaway database
+  `ims_erp_erp0332_scratch` + scratch Redis :16380 (dev Redis untouched):
+  `drizzle-kit migrate` OK, `drizzle:seed` run 1 exit 0 (9 accounts, 2 PIC
+  rows, 2 HR employees), run 2 exit 0 (accounts/PIC/HR 0; 8 employment
+  agreements, 8 employee tasks, 2 work reports), run 3 all 0. The run-2
+  rows are pre-existing: the HEAD seeders on a fresh database give the same
+  8 / 8 / 2 on run 2 (documents and tasks run before the demo seeders add
+  employees). Throwaway database dropped.
+- `docs/database/` reviewed and unchanged (no schema change);
+  `role-permission.md` unchanged (no route or grant change).
+- **Open:** `apps/backend/scripts/smoke-*`
+  and `apps/web-admin/e2e` still sign in with the removed role accounts
+  (`hr_seed`, `purchasing_seed`, `warehouse_seed`, …). The dev database
+  still has the old role accounts and Agus MD; Jamil appears there after the
+  next `drizzle:seed` (which flushes the dev Redis sessions).
+- **UAT** `docs/adjustment/5-pengerjaan/uat/ERP-0332.md`: pending.
+- 2026-12-11: Jamil added to the dev database by running only
+  `seedOrganizationMembers()` (no other seeder, no Redis flush); manual test
+  scenario for Bilal written at `docs/adjustment/1-validasi/uat-modul/per-akun/bilal.md`
+  (menu, grants and routes computed from code; docs only).
+- 2026-12-11: inventory part of the Bilal scenario detailed with full form
+  input at `docs/adjustment/1-validasi/uat-modul/per-akun/bilal-inventori.md`
+  (part A: Aqim adds a product category, material, component, product with composition and serial units, with full form input; part B: Bilal uses them in stock, receipts, adjustments, borrowing; moved out of `5-pengerjaan/uat/`, which is for task UATs; docs only).
+- 2026-12-11: K2c revised (Dafrin): Bilal also holds `purchasing`, so someone
+  besides Aqim can add items, suppliers, PRs and POs (PO approval stays with
+  owner/operations manager). `PERSON_SEED_CONFIG` updated; `upsertSeedMember`
+  now syncs `members.role` of an existing person account to the configured
+  mix (written directly, like the ERP-0264 `appRole`). Checks: `bun test
+  test/unit/member-seed-config.test.ts` 6 pass; `bun run typecheck` 0 errors;
+  members-only seeder on the dev DB: run 1 updated Bilal only, run 2 0
+  updates. Bilal menu now 29 items. Decision recorded in
+  `docs/adjustment/2-keputusan/lembar-keputusan-rapat.md` (K2c) and
+  `catatan-progres.md` 2026-12-11.
+- 2026-12-11: ERP-0332 UI follow-up. The item master pages (`/products`,
+  `/inventory/components`, `/inventory/materials`, item detail and edit) were
+  still wrapped in `AdminOnly` (platform `admin` role) although the backend
+  rides `erpGuard` on `product:*`, so Bilal (purchasing) saw "only for
+  application administrators". Replaced by `ProductAccessGate`
+  (`product.read`; edit page `product.update`); locale key `inventory:adminOnly`
+  replaced by `inventory:productNoAccess` (en + id). The Warehouses menu is not
+  role-based (ADR-0017, person in charge): the dev DB still had the old
+  `warehouse.seed` account as PIC, so Bilal was added as PIC of both live
+  warehouses (same rows `warehouse-managers.seeder` writes). Checks:
+  `bunx tsc -p tsconfig.app.json --noEmit` 0 errors; `packages/locales`
+  `bun test` 114 pass. `docs/database/` reviewed, unchanged.
+
+## 2026-12-09 - ERP-0331 stock page: quantities and units out of a warehouse (WA-8-7, WA-8-11, WA-7-2)
+
+Branch `fix/erp-0331-stock-units-and-quantities` from `origin/main` 14028fd3
+(after #306). Findings from Dafrin's manual inventory walk-through:
+
+- **ERP-0331-F1:** material quantities came from the API as 3-decimal
+  strings (`"100.000"`) and were printed raw, which reads as one hundred
+  thousand in Indonesian. The material balance table (Stock page and
+  warehouse detail), the movement list and the minimum stock on the item
+  detail now use `formatNumber`.
+- **ERP-0331-F2:** issuing, selling, returning, losing or installing a unit
+  clears its storage warehouse (`serial-unit.service.ts`), so the unit list
+  with a warehouse filter set showed nothing under `issued`. Only
+  `in_stock` and `damaged` keep a warehouse (`STORED_SERIAL_STATUSES` in
+  `inventory-api.ts`); other statuses disable the warehouse and bin filters
+  with a hint (`stockUnits.notInWarehouseHint`, en/id), and the warehouse
+  detail offers only those two statuses. A warehouse PIC still sees only
+  units in their warehouses (server scope unchanged).
+- Not a bug: the cable ending at 45 matches the dev DB movements (receipt
+  100, issue 60, receipt 5).
+- **Checks:** web-admin `bunx tsc -p tsconfig.app.json --noEmit` 0 errors,
+  `bun test` 391 pass; locales `bun test` 114 pass; web-admin `bun run
+  lint` exit 0 (warnings existing). Web-admin only: no backend, route or
+  schema change, so `docs/database/` was reviewed and is unchanged and
+  `role-permission.md` is unchanged.
+- **UAT** `docs/adjustment/5-pengerjaan/uat/ERP-0331.md`: 5 steps, pending
+  (Dafrin tests in the browser).
+
+**Next task:** finish the ERP-0331 UAT and the manual inventory walk-through;
+then the next item Dafrin picks.
 
 ## 2026-12-08 - ERP-0330 project detail: sites, radius, installation period, warranty and licence cards, task module (DB-3-3..3-5, DB-6-1, BE-3-3..3-5, BE-7-1, WA-3-1)
 

@@ -60,7 +60,7 @@ const backendProduct = {
   stock: "ready",
   priceCaption: "per unit",
   price: 12_500_000,
-  rating: 0,
+  featured: false,
   applications: ["office"],
   popularity: 10,
   listedAt: "2026-11-01T03:00:00.000Z",
@@ -81,7 +81,7 @@ const query: CatalogListQuery = {
 
 describe("route maps", () => {
   test("every catalog operation is mapped under /products/public/v1/catalog", () => {
-    const ops = ["listProducts", "getProduct", "listCategories", "getFacets", "getStock", "getPricing", "listSolutions", "search", "priceCart"] as const;
+    const ops = ["listProducts", "getProduct", "getProductDetail", "listCategories", "getFacets", "getStock", "getPricing", "listSolutions", "search", "priceCart"] as const;
     for (const op of ops) expect(catalogRoutes[op]).toStartWith("/products/public/v1/catalog/");
   });
 
@@ -132,6 +132,38 @@ describe("ERP catalog source", () => {
     expect(calls[0]!.url.pathname).toBe("/products/public/v1/catalog/products/turnstile%20pro");
   });
 
+  test("getProductDetail reads the ERP Website Listing fields (ERP-0333)", async () => {
+    const detail = {
+      product: { ...backendProduct, featured: true },
+      summary: "Bi-directional turnstile for lobbies.",
+      features: ["Anti-tailgating", "Fire alarm release"],
+      specTable: [{ label: "Power", value: "12 V DC" }],
+      gallery: [{ url: "https://erp.example.com/products/public/v1/catalog/products/turnstile-pro/images/1", caption: null }],
+      datasheetUrl: "https://erp.example.com/products/public/v1/catalog/products/turnstile-pro/datasheet",
+      related: [{ ...backendProduct, slug: "turnstile-lite" }],
+    };
+    const { calls, fetcher } = mockFetch(() => envelope(detail));
+    const result = await catalogWith(fetcher).getProductDetail("turnstile-pro");
+    expect(calls[0]!.url.pathname).toBe("/products/public/v1/catalog/products/turnstile-pro/detail");
+    expect(result?.product.featured).toBe(true);
+    expect(result?.specTable).toEqual([{ label: "Power", value: "12 V DC" }]);
+    expect(result?.related.map((p) => p.slug)).toEqual(["turnstile-lite"]);
+  });
+
+  test("getProductDetail rejects a hostile datasheet URL and maps 404 to null", async () => {
+    const hostile = { product: backendProduct, summary: null, features: [], specTable: [], gallery: [], datasheetUrl: "javascript:alert(1)", related: [] };
+    await expect(catalogWith(mockFetch(() => envelope(hostile)).fetcher).getProductDetail("x")).rejects.toBeInstanceOf(ErpContractError);
+    expect(await catalogWith(mockFetch(() => errorEnvelope(404, "Product not found")).fetcher).getProductDetail("x")).toBeNull();
+  });
+
+  test("listProducts sends featured=true only when asked (home page)", async () => {
+    const { calls, fetcher } = mockFetch(() => paginated([]));
+    await catalogWith(fetcher).listProducts({ ...query, featured: true });
+    await catalogWith(fetcher).listProducts(query);
+    expect(calls[0]!.url.searchParams.get("featured")).toBe("true");
+    expect(calls[1]!.url.searchParams.has("featured")).toBe(false);
+  });
+
   test("getProduct returns null on the backend's 404 envelope", async () => {
     const { fetcher } = mockFetch(() => errorEnvelope(404, "Product not found"));
     expect(await catalogWith(fetcher).getProduct("missing")).toBeNull();
@@ -149,7 +181,9 @@ describe("ERP catalog source", () => {
 
   test("categories, facets, stock, pricing, solutions pass backend shapes through", async () => {
     const bodies: Record<string, unknown> = {
-      "/products/public/v1/catalog/categories": [{ slug: "turnstile", name: "Turnstile", productCount: 3 }],
+      "/products/public/v1/catalog/categories": [
+        { slug: "turnstile", name: "Turnstile", shortName: "Turnstiles", icon: "rotate-3d", image: null, productCount: 3 },
+      ],
       "/products/public/v1/catalog/facets": { total: 3, categories: { turnstile: 3 }, availability: { ready: 2, request: 1 } },
       "/products/public/v1/catalog/stock": [{ slug: "turnstile-pro", status: "preorder", leadTimeLabel: "2 weeks" }],
       "/products/public/v1/catalog/pricing": [{ slug: "turnstile-pro", price: null, currency: "IDR" }],

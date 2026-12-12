@@ -20,18 +20,17 @@ import { indicativeQuote } from "../data/pricing";
 import { authRoutes, customerPortal, routes } from "../data/site";
 import { platforms } from "../data/solutions";
 import { getCustomer } from "../lib/server/auth";
-import { products } from "../data/catalog";
-import { getProduct } from "../lib/catalog";
+import { getClientCatalog, getProductsBySlugs } from "../lib/catalog";
 import { formatRupiah } from "../lib/format";
 
 /** 03.02 RFQ & Pricing — on demand so it can prefill from ?product= and handle the action result. */
 export const prerender = false;
 
 const params = Astro.url.searchParams;
-const initial = params.get("product") ? await getProduct(params.get("product")!) : null;
+const [initialProduct] = params.get("product") ? await getProductsBySlugs([params.get("product")!]) : [];
 const initialQty = Math.min(999, Math.max(1, Number.parseInt(params.get("qty") ?? "1", 10) || 1));
 const initialOptions = Object.fromEntries([...params.entries()].filter(([key]) => key.startsWith("opt_")));
-const initialItems = initial ? [{ product: initial.summary, quantity: initialQty }] : [];
+const initialItems = initialProduct ? [{ product: initialProduct, quantity: initialQty }] : [];
 const quote = indicativeQuote(initialItems.map((i) => ({ unitPrice: i.product.price, quantity: i.quantity })));
 
 const result = Astro.getActionResult(actions.rfq.submit);
@@ -39,8 +38,8 @@ const sent = result?.data as { reference: string; linkedToAccount?: boolean; dem
 const customer = await getCustomer(Astro.session);
 const preselectedSolutions = params.getAll("solution");
 
-/** Minimal catalog snapshot for the client-side item list. */
-const clientProducts = products.map(({ slug, name, category, specs, price, image }) => ({ slug, name, category, specs, price, image }));
+/** Minimal catalog snapshot for the client-side item list (ERP in live mode, WP-6). */
+const clientProducts = (await getClientCatalog()).map(({ slug, name, category, specs, price, image }) => ({ slug, name, category, specs, price, image }));
 // Escape "<" so the JSON can never close the surrounding <script> tag.
 const productsJson = JSON.stringify(clientProducts).replaceAll("<", "\\u003c");
 

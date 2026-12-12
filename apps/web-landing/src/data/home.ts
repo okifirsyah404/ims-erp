@@ -69,12 +69,6 @@ export const mobileCategories: CategorySummary[] = [
 
 export const productTabs = ["Best Sellers", "New Arrivals", "Parking", "Biometrics"];
 
-/** Featured products on the home page, resolved from the catalog (01.01 · Featured Products). */
-export const featuredProductSlugs = ["eg-swing-s200-glass", "eg-flap-f150-slim", "eg-face-pro-2", "eg-park-b6-boom"];
-
-/** Mobile scroller order from the 390 frame. */
-export const mobileFeaturedSlugs = ["eg-swing-s200-glass", "eg-face-pro-2", "eg-flap-f150-slim", "eg-park-b6-boom"];
-
 export const solutions = [
   {
     slug: "visitor-management",

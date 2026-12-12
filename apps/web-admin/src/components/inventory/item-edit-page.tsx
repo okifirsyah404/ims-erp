@@ -7,7 +7,7 @@ import { SearchX } from 'lucide-react';
 import { PageSkeleton } from '@/components/page-skeleton';
 import { toast } from '@/components/toast';
 
-import { AdminOnly } from '@/components/inventory/admin-only';
+import { ProductAccessGate } from '@/components/inventory/product-access-gate';
 import { ItemForm } from '@/components/inventory/item-form';
 import {
 	catalogPath,
@@ -87,9 +87,9 @@ export function ItemEditPage({ kind, itemId }: { kind: TProductKind; itemId: str
 
 	if (!item) {
 		return (
-			<AdminOnly>
+			<ProductAccessGate permission='product.update'>
 				<EmptyState icon={SearchX} title={t('product:detail.notFound')} bordered />
-			</AdminOnly>
+			</ProductAccessGate>
 		);
 	}
 
@@ -98,7 +98,7 @@ export function ItemEditPage({ kind, itemId }: { kind: TProductKind; itemId: str
 	}
 
 	return (
-		<AdminOnly>
+		<ProductAccessGate permission='product.update'>
 			<ItemForm
 				item={item}
 				submitting={submitting}
@@ -106,6 +106,6 @@ export function ItemEditPage({ kind, itemId }: { kind: TProductKind; itemId: str
 				onSubmit={(input, imageFiles, composition) => void handleSubmit(input, imageFiles, composition)}
 				onCancel={() => void navigate(itemDetailLink(kind, itemId))}
 			/>
-		</AdminOnly>
+		</ProductAccessGate>
 	);
 }

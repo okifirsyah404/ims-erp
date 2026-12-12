@@ -2572,3 +2572,33 @@ Laporkan hanya: file yang diubah dan hasil test.
 - [x] UAT [`uat/B-50.md`](uat/B-50.md) Valid semua
 - [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
 - [ ] PR di-merge ke `main`: #…
+
+### ERP-0333 Produk website dinamis: detail, Unggulan, ikon/gambar kategori, landing dari ERP (Tinggi, WP-1–WP-8)
+
+- **Seharusnya:** isi halaman produk website (pengantar, fitur, tabel spesifikasi, datasheet), tanda Unggulan, ikon dan gambar kategori diisi di ERP; landing membaca semuanya dari ERP; rating hilang; Bandingkan dan harga bertingkat "Segera hadir"; form web-admin menandai isian yang tampil di website.
+- **Rancangan:** [`3-rancangan/rancangan-produk-website.md`](../3-rancangan/rancangan-produk-website.md).
+- **File yang diubah:**
+
+| Lapisan | Path | Perubahan |
+|---|---|---|
+| database | `docs/database/docs.dbml`, `apps/backend/drizzle/schemas/product.schema.ts`, migrasi `20261211190143_erp0333_website_product_detail` | 5 kolom `product_models`, 2 kolom `product_categories` |
+| common | `packages/common/src/catalog/website-listing.ts` | Daftar ikon, tipe baris spesifikasi, batas isian |
+| backend | `apps/backend/src/app/product/{contracts,controllers,services,repositories,utils,errors}/…` | Isian listing baru, datasheet, gambar/ikon kategori, detail publik + redirect, filter `featured`, rating dihapus |
+| web-admin | `components/inventory/{product-website-listing,item-form,item-category-list,website-field-badge}.tsx`, `lib/{catalog-api,item-category-api}.ts` | Isian baru + lencana "Tampil di website" |
+| locale | `packages/locales/src/{en,id}/{integrations,product,api}.ts` | Kunci baru |
+| landing | `apps/web-landing/src/{api/catalog.ts,lib/catalog.ts,lib/server/catalog/*,components/{product,catalog,home,rfq}/…,pages/{index,quote}.astro,pages/products/*}` | Semua data produk dari sumber katalog, rating hilang, "Coming soon", zod |
+
+- **Skema/migrasi:** ya (tambah kolom saja).
+- **UAT:** [`uat/ERP-0333.md`](uat/ERP-0333.md).
+- **Bergantung pada:** ERP-0071.
+
+**Progres:** 🟡 Kode selesai, UAT belum (branch `feat/erp-0333-website-products`).
+
+- [x] Gate 1/2: `docs.dbml` modul product dibaca; grill manual dicatat di rancangan
+- [x] Kode sesuai "File yang diubah"
+- [x] Locale `en`/`id` + teks bantuan
+- [x] Seeder: tidak perlu (kolom baru punya nilai bawaan); seed 2× di DB sementara OK
+- [x] Cek otomatis hijau (typecheck, lint, test, astro check, validate-dbml)
+- [ ] UAT [`uat/ERP-0333.md`](uat/ERP-0333.md) Valid semua
+- [x] `progress.md`, `backlog.md`, `features.md`, `catatan-progres.md` diperbarui
+- [ ] PR di-merge ke `main`: #…

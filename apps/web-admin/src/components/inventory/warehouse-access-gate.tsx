@@ -14,7 +14,7 @@ import { PageSkeleton } from '@/components/page-skeleton';
  * UX only — never a security boundary. The backend answers 403/404 per route;
  * this just avoids rendering a screen that can only fail. A person in charge
  * gets here through `inventory.warehouse_managers`, which is neither an
- * organization role nor a permission, so the plain `<AdminOnly>` gate is too
+ * organization role nor a permission, so the plain app-admin check is too
  * narrow for these routes.
  */
 export function WarehouseAccessGate({ children }: { children: ReactNode }) {

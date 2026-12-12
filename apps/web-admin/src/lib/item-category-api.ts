@@ -1,7 +1,8 @@
-import type { TApiResponse } from '@ims-erp/common';
+import type { TApiResponse, WebsiteCategoryIcon } from '@ims-erp/common';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { currentLanguage } from '@/i18n';
 import type { TProductKind } from '@/lib/inventory-api';
+import { removeDocumentImage, uploadDocumentImage } from '@/lib/document-image-api';
 import { fetchOrNetworkError } from '@/lib/network-error';
 
 /**
@@ -26,6 +27,10 @@ export type TItemCategory = {
 	sortOrder: number;
 	description: string | null;
 	isActive: boolean;
+	/** ERP-0333 (WP-3): icon of the website category card; null = default icon. */
+	icon?: WebsiteCategoryIcon | null;
+	/** Short-lived URL of the website category image; null = none. */
+	imageUrl?: string | null;
 };
 
 export type TItemCategoryInput = {
@@ -35,6 +40,7 @@ export type TItemCategoryInput = {
 	sortOrder: number;
 	description: string | null;
 	isActive: boolean;
+	icon: WebsiteCategoryIcon | null;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -103,6 +109,12 @@ export function updateItemCategory(id: string, input: Omit<TItemCategoryInput, '
 		body: JSON.stringify(input),
 	});
 }
+
+/** ERP-0333 (WP-3): replaces the image of the website category card. */
+export const uploadItemCategoryImage = (id: string, file: File) =>
+	uploadDocumentImage<TItemCategory>(`/product-categories/${id}/image`, file);
+export const removeItemCategoryImage = (id: string) =>
+	removeDocumentImage<TItemCategory>(`/product-categories/${id}/image`);
 
 export function archiveItemCategory(id: string) {
 	return request<TItemCategory>(`/product-categories/${id}`, { method: 'DELETE' });

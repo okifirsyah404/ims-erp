@@ -503,7 +503,7 @@ disetujui**.
 
 ### 4.11 Pengadaan (10 form)
 
-Role Pembelian tidak dipakai (K2c), jadi pembelian dikerjakan Aqim.
+Role Pembelian dipegang Bilal sejak 11/12/2026 (K2c diubah ke (b)): Bilal membuat data barang, pemasok, PR, dan PO; Aqim atau Jamil (Manajer Operasional) menyetujui PO. Sebelumnya pembelian dikerjakan Aqim.
 **[ubah] (B1):** tombol **"Tandai terkirim" dihapus**. Alur PO: buat → ajukan →
 setujui (Aqim boleh menyetujui PO-nya sendiri, K1) → langsung bisa diterima
 Gudang di Penerimaan Barang. Kode pemasok otomatis dipersingkat supaya nomor

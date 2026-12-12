@@ -55,6 +55,9 @@ const jsonRequest = (
 	});
 
 /** Minimal product row so the list endpoint has something to return. */
+/** Object storage the listing and category services need (ERP-0333); stores nothing. */
+const storage = { put: async () => {}, presignGet: (key: string) => `https://storage.local/${key}` };
+
 function seedRow(organizationId: string): TProductSelect {
 	return {
 		id: '01920000-0000-7000-8000-000000000001',
@@ -85,6 +88,11 @@ function seedRow(organizationId: string): TProductSelect {
 		leadTimeLabel: null,
 		applications: [],
 		popularity: 0,
+		websiteSummary: null,
+		websiteFeatures: [],
+		websiteSpecs: [],
+		websiteDatasheetObjectKey: null,
+		isFeatured: false,
 		createdAt: new Date(0),
 		updatedAt: null,
 		deletedAt: null,
@@ -337,7 +345,7 @@ beforeAll(async () => {
 	);
 	container.registerInstance(
 		PRODUCT_CATEGORY_SERVICE_TOKEN,
-		new ProductCategoryService(categoryRepository, exported) as never,
+		new ProductCategoryService(categoryRepository, exported, storage as never) as never,
 	);
 	container.registerInstance(
 		PRODUCT_LISTING_SERVICE_TOKEN,
@@ -345,8 +353,9 @@ beforeAll(async () => {
 			productRepository,
 			categoryRepository,
 			{ countInStock: async () => new Map<string, number>() },
-			{ urlFor: () => null },
+			{ urlFor: () => null, list: async () => [] },
 			{ listApplications: async () => [] },
+			storage as never,
 		) as never,
 	);
 

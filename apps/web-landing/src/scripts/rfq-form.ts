@@ -106,7 +106,7 @@ export function initRfqForm() {
       "discount-label",
       quote.discountRate > 0 ? `Volume discount (est. ${Math.round(quote.discountRate * 100)}%)` : "Volume discount",
     );
-    setAll("discount", quote.discount > 0 ? `– ${formatRupiah(quote.discount)}` : "From 10 units");
+    setAll("discount", quote.discount > 0 ? `– ${formatRupiah(quote.discount)}` : "Coming soon");
     document.querySelectorAll<HTMLElement>('[data-quote="unpriced"]').forEach((el) => (el.hidden = quote.unpricedLines === 0));
   }
 

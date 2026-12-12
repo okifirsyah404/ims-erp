@@ -16,7 +16,7 @@ const logger = pino({
 
 /** Target of the demo member rows: a placeholder id, never a real member. */
 const DEMO_MEMBER_ID = 'seed-demo-member-p71';
-const DEMO_MEMBER_EMAIL = 'sales.seed@entragate.local';
+const DEMO_MEMBER_EMAIL = 'bilal.seed@example.com';
 
 /**
  * Demo audit rows for P7-1, one per shape the audit page renders.

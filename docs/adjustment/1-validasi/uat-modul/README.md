@@ -10,6 +10,7 @@ ketidaksesuaian di bawahnya.
 |---|---|---|---|
 | [`modul-dafrin/`](modul-dafrin/README.md) | Programmer B (Dafrin) | M05 Inventaris & Pembelian, M02 CRM & Penjualan, M07 Proyek & Purna Jual, M03 Langganan & Lisensi, M08 Karyawan & Kehadiran (menu: Sumber Daya Manusia), M04 Integrasi | 241 |
 | [`modul-oki/`](modul-oki/README.md) | Programmer kedua (Oki) | M01 Dasbor, M06 Aset & Peralatan, M09 Keuangan, M10 Pajak, M11 Bonus & Investor, M12 Laporan & Hak Akses, portal karyawan | 347 |
+| [`per-akun/`](per-akun/bilal-inventori.md) | - | Skenario uji per akun orang: [Bilal inventori](per-akun/bilal-inventori.md) (isian form lengkap), [Bilal penjualan dan lainnya](per-akun/bilal.md) (garis besar) | 18 + 31 |
 
 ## Bacaan pendukung
 

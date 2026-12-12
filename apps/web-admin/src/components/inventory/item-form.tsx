@@ -28,6 +28,7 @@ import {
 import { Textarea } from '@ims-erp/ui/components/textarea';
 import { minorToRupiah, rupiahToMinor } from '@/lib/format';
 import { ImageGalleryField } from '@/components/image-gallery-field';
+import { WebsiteFieldBadge } from '@/components/inventory/website-field-badge';
 import { ProductCompositionEditor } from '@/components/inventory/product-composition';
 import { toCompositionDrafts, toCompositionLines, type TCompositionDraft } from '@/lib/product-composition';
 import { catalogCategoriesQueryOptions } from '@/lib/item-category-api';
@@ -169,6 +170,9 @@ export function ItemForm({
 		);
 	}
 
+	// ERP-0333 (WP-8): products feed the public website and customer portal; components do not.
+	const onWebsite = productKind === 'product';
+
 	const actions = (
 		<>
 			<Button type='button' variant='outline' onClick={onCancel}>
@@ -216,7 +220,10 @@ export function ItemForm({
 				</Field>
 
 				<Field className='sm:col-span-2' data-invalid={errors.name ? true : undefined}>
-					<FieldLabel htmlFor='name' required>{t('product:items.name')}</FieldLabel>
+					<FieldLabel htmlFor='name' required>
+						{t('product:items.name')}
+						{onWebsite && <WebsiteFieldBadge where='name' />}
+					</FieldLabel>
 					<Input id='name' value={name} aria-invalid={errors.name ? true : undefined} onChange={(event) => setName(event.target.value)} />
 					{errors.name && <FieldError>{errors.name}</FieldError>}
 				</Field>
@@ -236,7 +243,10 @@ export function ItemForm({
 				</Field>
 
 				<Field>
-					<FieldLabel htmlFor='category' optional>{t('product:items.category')}</FieldLabel>
+					<FieldLabel htmlFor='category' optional>
+						{t('product:items.category')}
+						{onWebsite && <WebsiteFieldBadge where='category' />}
+					</FieldLabel>
 					<Select
 						value={categoryId === '' ? 'none' : categoryId}
 						onValueChange={(value: string | null) =>
@@ -286,6 +296,11 @@ export function ItemForm({
 			title={t('product:form.section.media')}
 			description={t('product:form.section.mediaDescription')}
 		>
+			{onWebsite && (
+				<p className='flex items-center text-sm text-muted-foreground'>
+					<WebsiteFieldBadge where='photos' />
+				</p>
+			)}
 			<ImageGalleryField
 				label={t('product:items.documentPhoto')}
 				entityPath={item ? `${catalogPath(item.productKind)}/${item.id}` : undefined}
@@ -304,7 +319,10 @@ export function ItemForm({
 		>
 			<FieldGroup className='grid gap-4 sm:grid-cols-2'>
 				<Field>
-					<FieldLabel htmlFor='sellingPrice' optional>{t('product:items.sellingPrice')}</FieldLabel>
+					<FieldLabel htmlFor='sellingPrice' optional>
+						{t('product:items.sellingPrice')}
+						{onWebsite && <WebsiteFieldBadge where='price' />}
+					</FieldLabel>
 					<MoneyInput id='sellingPrice' value={sellingPrice} onValueChange={setSellingPrice} />
 				</Field>
 				<Field>
@@ -399,7 +417,10 @@ export function ItemForm({
 			description={t('product:form.section.specificationDescription')}
 		>
 			<Field>
-				<FieldLabel htmlFor='specification' optional>{t('product:items.specification')}</FieldLabel>
+				<FieldLabel htmlFor='specification' optional>
+					{t('product:items.specification')}
+					{onWebsite && <WebsiteFieldBadge where='specification' />}
+				</FieldLabel>
 				<Textarea
 					id='specification'
 					rows={4}

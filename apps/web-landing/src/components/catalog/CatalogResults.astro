@@ -9,6 +9,7 @@ import HelpCard from "./HelpCard.astro";
 import ProductCard from "../product/ProductCard.astro";
 import ProductCardCompact from "../product/ProductCardCompact.astro";
 import type { CatalogQuery, CatalogResult } from "../../lib/catalog";
+import type { CatalogCategory } from "../../types/catalog";
 
 /**
  * Results column of the 02.01 catalog: toolbar, product grid (or empty/error state) and
@@ -20,15 +21,16 @@ interface Props {
   result: CatalogResult | null;
   catalogTotal: number;
   sample: boolean;
+  categories: CatalogCategory[];
 }
 
-const { query, result, catalogTotal, sample } = Astro.props;
+const { query, result, catalogTotal, sample, categories } = Astro.props;
 ---
 
 {
   result ? (
     <>
-      <CatalogToolbar query={query} resultCount={result.pagination.total} catalogTotal={catalogTotal} sample={sample} />
+      <CatalogToolbar query={query} resultCount={result.pagination.total} catalogTotal={catalogTotal} sample={sample} categories={categories} />
       {result.items.length === 0 ? (
         <EmptyState
           icon={SearchX}

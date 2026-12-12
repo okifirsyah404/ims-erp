@@ -1,0 +1,252 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "283fdcc9-f02d-4b2a-8834-c6f58f121ad1",
+  "prevIds": [
+    "e08c92e4-e23e-4471-822d-ec1df41afc3d",
+    "9fc99ffd-9694-4781-8037-12dce850fe1a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "product",
+        "product_categories",
+        "icon"
+      ],
+      "writes": [
+        "s|col|product.product_categories.icon",
+        "n|col|product.product_categories.icon",
+        "e|col|product.product_categories.icon"
+      ],
+      "reads": [
+        "n|tbl|product.product_categories",
+        "n|sch|product"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "product",
+        "product_categories",
+        "image_object_key"
+      ],
+      "writes": [
+        "s|col|product.product_categories.image_object_key",
+        "n|col|product.product_categories.image_object_key",
+        "e|col|product.product_categories.image_object_key"
+      ],
+      "reads": [
+        "n|tbl|product.product_categories",
+        "n|sch|product"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "product",
+        "product_models",
+        "website_summary"
+      ],
+      "writes": [
+        "s|col|product.product_models.website_summary",
+        "n|col|product.product_models.website_summary",
+        "e|col|product.product_models.website_summary"
+      ],
+      "reads": [
+        "n|tbl|product.product_models",
+        "n|sch|product"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "product",
+        "product_models",
+        "website_features"
+      ],
+      "writes": [
+        "s|col|product.product_models.website_features",
+        "n|col|product.product_models.website_features",
+        "e|col|product.product_models.website_features"
+      ],
+      "reads": [
+        "n|tbl|product.product_models",
+        "n|sch|product"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "product",
+        "product_models",
+        "website_specs"
+      ],
+      "writes": [
+        "s|col|product.product_models.website_specs",
+        "n|col|product.product_models.website_specs",
+        "e|col|product.product_models.website_specs"
+      ],
+      "reads": [
+        "n|tbl|product.product_models",
+        "n|sch|product"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "product",
+        "product_models",
+        "website_datasheet_object_key"
+      ],
+      "writes": [
+        "s|col|product.product_models.website_datasheet_object_key",
+        "n|col|product.product_models.website_datasheet_object_key",
+        "e|col|product.product_models.website_datasheet_object_key"
+      ],
+      "reads": [
+        "n|tbl|product.product_models",
+        "n|sch|product"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "product",
+        "product_models",
+        "is_featured"
+      ],
+      "writes": [
+        "s|col|product.product_models.is_featured",
+        "n|col|product.product_models.is_featured",
+        "e|col|product.product_models.is_featured"
+      ],
+      "reads": [
+        "n|tbl|product.product_models",
+        "n|sch|product"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "product",
+        "table": "product_categories",
+        "name": "icon",
+        "type": "varchar(40)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "product",
+        "table": "product_categories",
+        "name": "image_object_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "product",
+        "table": "product_models",
+        "name": "website_summary",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "product",
+        "table": "product_models",
+        "name": "website_features",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "product",
+        "table": "product_models",
+        "name": "website_specs",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "product",
+        "table": "product_models",
+        "name": "website_datasheet_object_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "product",
+        "table": "product_models",
+        "name": "is_featured",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
