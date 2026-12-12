@@ -1,6 +1,6 @@
 ---
 import Search from "@lucide/astro/icons/search";
-import Link2 from "@lucide/astro/icons/link-2";
+import LinkHorizontal from "@lucide/astro/icons/link-horizontal";
 import RefreshCw from "@lucide/astro/icons/refresh-cw";
 import BadgeCheck from "@lucide/astro/icons/badge-check";
 import LayoutGrid from "@lucide/astro/icons/layout-grid";
@@ -117,7 +117,7 @@ const filterGroups = [
             </button>
           </div>
           <ul class="hidden gap-4 text-[13px] font-semibold text-fg-secondary xl:flex">
-            <li class="flex items-center gap-1.5"><Link2 size={14} class="text-blue-600" aria-hidden="true" />{documents.length} documents</li>
+            <li class="flex items-center gap-1.5"><LinkHorizontal size={14} class="text-blue-600" aria-hidden="true" />{documents.length} documents</li>
             <li class="flex items-center gap-1.5"><RefreshCw size={14} class="text-blue-600" aria-hidden="true" />Updated weekly</li>
             <li class="flex items-center gap-1.5"><BadgeCheck size={14} class="text-blue-600" aria-hidden="true" />SNI · CE · ISO 9001</li>
           </ul>
