@@ -12,6 +12,33 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-12 - PR #308 checks: Dependabot workspace-minor-patch bump
+
+Two checks failed on the Dependabot group bump (36 updates); no feature or
+schema change.
+
+- **Typecheck and Test Web Landing:** `@lucide/astro` 1.89 renamed the
+  `link-2` icon to `link-horizontal` (the old name survives only as a
+  deprecated alias export, not as an `icons/*` path).
+  `apps/web-landing/src/pages/help/documents.astro` now imports
+  `@lucide/astro/icons/link-horizontal`. Every other `@lucide/astro/icons/*`
+  path used in `apps/` and `packages/` still resolves (checked one by one).
+- **Docker Build Web Customer Portal:** `astro build` failed prerendering
+  `/offline` ("Cannot find the built path for
+  `PwaStatus.astro?astro&type=script…`"). Bisected locally: `main`'s lockfile
+  builds; pinning astro back to 7.4.13 or vite to 8.4.0 does not help; the
+  transitive `@astrojs/vite-plugin-astro` 0.1.5 is the regression (0.1.3,
+  0.1.4 and 0.1.6 all build). `bun update @astrojs/vite-plugin-astro` moved
+  only that lockfile entry to 0.1.6; no `package.json` change, no override.
+- Commands (PR worktree): `bun install --frozen-lockfile` → no changes;
+  `apps/web-customer-portal`: `bun --bun run build` → Complete,
+  `bun run typecheck` → 0 errors, `bun test` → 70 pass 0 fail;
+  `apps/web-landing`: `bun --bun run typecheck` → 0 errors, `bun test` →
+  28 pass 0 fail, `bun --bun run build` → Complete. Docker images were not
+  built locally; CI on the push is the proof for those.
+- `docs/database/` reviewed and unchanged; no `backlog.md` item (dependency
+  maintenance).
+
 ## 2026-12-12 - ERP-0333 dynamic website products (WP-1..WP-8)
 
 Dafrin's decisions 2026-12-12 (`docs/adjustment/3-rancangan/rancangan-produk-website.md`,
