@@ -10,6 +10,7 @@ import { seedLocations } from './seed/location.seeder';
 import { seedAuth } from './seed/auth.seeder';
 import { seedProduct, seedProductUnits } from './seed/product.seeder';
 import { seedWarehouse } from './seed/warehouse.seeder';
+import { seedWebsiteCatalogDemo } from './seed/website-catalog-demo.seeder';
 import { seedInventory, seedUnitOpenings } from './seed/inventory.seeder';
 import { seedWarehouseManagers } from './seed/warehouse-managers.seeder';
 import { seedBorrowingDemo } from './seed/borrowing-demo.seeder';
@@ -104,6 +105,8 @@ export async function runSeeders(): Promise<void> {
 	// ERP-0315: product units and installs need the warehouse and the component
 	// units that `seedInventory` created.
 	if (estate) await seedProductUnits(estate.globalWarehouse);
+	// ERP-0333: published website products (detail fields, featured) and their units.
+	await seedWebsiteCatalogDemo(estate?.globalWarehouse ?? null);
 	// ERP-0320: every seeded unit on hand gets its opening receipt in the ledger.
 	if (estate) await seedUnitOpenings();
 	// Needs the live warehouse rows above and the seeded `warehouse` role

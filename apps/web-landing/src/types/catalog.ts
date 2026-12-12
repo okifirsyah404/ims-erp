@@ -26,6 +26,10 @@ export type CatalogCategory = {
   /** Label used by the mobile chips (falls back to chipLabel). */
   mobileChipLabel?: string;
   icon: IconName;
+  /** ERP-0333 (WP-3): category image set in the ERP (live mode). */
+  image?: string;
+  /** Published products; live mode only. */
+  productCount?: number;
 };
 
 export type ProductOption = {
@@ -50,7 +54,6 @@ export type ProductDetail = {
   shortName?: string;
   eyebrow: string;
   model: string;
-  reviewCount: number;
   summary: string;
   stockLabel: string;
   bestSeller?: boolean;

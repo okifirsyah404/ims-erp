@@ -520,7 +520,7 @@ App roles live on `user.role` and grant **no** organization permission; they onl
 
 ## Endpoints
 
-998 routes across 24 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
+1006 routes across 24 modules, read from `apps/backend/src/app/*/controllers` and the shared code-numbering controller. 0 route(s) could not be resolved statically.
 
 Columns: **Guard** is the check the route opts into; **Requirement** is every `resource:action` it needs (ALL must pass);
 **Who** lists the organization roles whose grants satisfy it (`owner` holds every ERP statement except `warehouse:*`, which is app-admin-only).
@@ -1280,9 +1280,13 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | POST | `/product-categories` | org member + permission | `product:create` | `owner`, `purchasing` |
 | DELETE | `/product-categories/:id` | org member + permission | `product:archive` | `owner` |
 | PATCH | `/product-categories/:id` | org member + permission | `product:update` | `owner`, `purchasing` |
+| DELETE | `/product-categories/:id/image` | org member + permission | `product:update` | `owner`, `purchasing` |
+| PUT | `/product-categories/:id/image` | org member + permission | `product:update` | `owner`, `purchasing` |
 | GET | `/product-listings` | org member + permission | `catalog:read` | `owner`, `sales`, `marketing` |
 | DELETE | `/product-listings/:id` | org member + permission | `catalog:archive` | `owner`, `sales`, `marketing` |
 | PUT | `/product-listings/:id` | org member + permission | `catalog:update` | `owner`, `sales`, `marketing` |
+| DELETE | `/product-listings/:id/datasheet` | org member + permission | `catalog:update` | `owner`, `sales`, `marketing` |
+| PUT | `/product-listings/:id/datasheet` | org member + permission | `catalog:update` | `owner`, `sales`, `marketing` |
 | POST | `/product-listings/:id/publish` | org member + permission | `catalog:publish` | `owner`, `sales`, `marketing` |
 | GET | `/products` | org member + permission | `product:read` | `owner`, `sales`, `purchasing`, `warehouse`, `finance`, `marketing` |
 | POST | `/products` | org member + permission | `product:create` | `owner`, `purchasing` |
@@ -1315,11 +1319,15 @@ Columns: **Guard** is the check the route opts into; **Requirement** is every `r
 | GET | `/products/import/template` | org member + permission | `product:import` | `owner` |
 | POST | `/products/public/v1/catalog/cart/price` | public API key | - | - |
 | GET | `/products/public/v1/catalog/categories` | public API key | - | - |
+| GET | `/products/public/v1/catalog/categories/:slug/image` | no guard macro | - | - |
 | GET | `/products/public/v1/catalog/facets` | public API key | - | - |
 | GET | `/products/public/v1/catalog/pricing` | public API key | - | - |
 | GET | `/products/public/v1/catalog/products` | public API key | - | - |
 | GET | `/products/public/v1/catalog/products/:slug` | public API key | - | - |
+| GET | `/products/public/v1/catalog/products/:slug/datasheet` | no guard macro | - | - |
+| GET | `/products/public/v1/catalog/products/:slug/detail` | public API key | - | - |
 | GET | `/products/public/v1/catalog/products/:slug/image` | no guard macro | - | - |
+| GET | `/products/public/v1/catalog/products/:slug/images/:imageId` | no guard macro | - | - |
 | GET | `/products/public/v1/catalog/search` | public API key | - | - |
 | GET | `/products/public/v1/catalog/solutions` | public API key | - | - |
 | GET | `/products/public/v1/catalog/stock` | public API key | - | - |

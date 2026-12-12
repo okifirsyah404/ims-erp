@@ -40,14 +40,20 @@ dev ikut terhapus. Jalankan seeder uji dengan Redis terpisah.
 
 Kata sandi uji diatur lewat konfigurasi lokal, tidak ditulis di repo.
 
+**Keputusan Dafrin 2026-12-09 (ERP-0332):** seeder hanya membuat **akun per
+orang** (tabel di bawah). Akun per role (`<role>.seed@entragate.local`)
+dihapus dari seeder. Agus MD dihapus karena ia investor, bukan anggota tim.
+Jamil ditambahkan sebagai Manajer Proyek dan Manajer Operasional. Yang sudah
+ada di seeder: Aqim, Bella, Bilal, Agus, Jamil, Fahri, Ade, Dafrin, Oki.
+Role **Pembelian** dipegang Bilal (K2c diubah 11/12/2026), sehingga selain Aqim ada yang bisa menambah barang, pemasok, PR, dan PO. Seeder juga menyamakan role akun per orang yang sudah ada di database pada run berikutnya.
+
 | Akun (nama tampilan) | Role | Penempatan / jenis | Untuk menguji |
 |---|---|---|---|
 | Aqim (uji) | Pemilik, SDM, admin aplikasi | Kantor | Persetujuan K1, menu harian, investor, pengaturan |
 | Bella (uji) | Keuangan (gabungan) | Kantor | Faktur, kas/bank, pajak, gaji, upah freelance |
-| Agus MD (uji) | Penjualan | Kantor | Prospek, SPH, menyetujui SPH Bilal |
-| Bilal (uji) | Penjualan, Gudang, Layanan Pelanggan, Pemasaran | Kantor (sering ditugaskan ke lapangan) | Pesanan online, surat jalan, tiket, WA, katalog, KL-7 |
+| Bilal (uji) | Penjualan, Gudang, Layanan Pelanggan, Pemasaran, Pembelian (K2c diubah 11/12) | Kantor (sering ditugaskan ke lapangan) | Pesanan online, surat jalan, tiket, WA, katalog, KL-7 |
 | Agus (uji) | Manajer Proyek, Teknisi, Gudang | Lapangan | Proyek, menyetujui peminjaman, BPB |
-| Jamil (uji) | Manajer Proyek, Teknisi | Lapangan | Proyek, tiket |
+| Jamil (uji) | Manajer Proyek, Manajer Operasional | Kantor | Proyek, operasional (ERP-0332) |
 | Hatta (uji) | Manajer Proyek | Lapangan | Proyek tanpa role Teknisi |
 | Fahri, Alex, Ade (uji) | Teknisi | Lapangan | Tugas, check-in lokasi, laporan harian, kasbon |
 | Teknisi freelance (uji, 2 orang) | Pekerja Lepas, jenis Freelance | Lapangan | Upah harian dan borongan (KL-4) |

@@ -4734,3 +4734,48 @@ baris harga 0 dicetak kosong.
 - UAT browser `5-pengerjaan/uat/ERP-0329.md`: 8 langkah Valid. Temuan
   ERP-0329-F1 (pratinjau cetak lebih sempit dari A4, kolom bertumpuk) dan
   ERP-0329-F2 (judul bagian terpotong di form) sudah diperbaiki.
+
+## 2026-12-11 - ERP-0332 akun uji per orang, Jamil, dan K2c diubah: Pembelian ke Bilal
+
+- Seeder hanya membuat **akun per orang**; akun per peran (`<role>.seed@entragate.local`)
+  dihapus dari seeder; **Agus MD** dihapus (investor, bukan anggota tim); **Jamil**
+  ditambah sebagai Manajer Proyek + Manajer Operasional (keputusan Dafrin 09/12).
+- **K2c diubah dari (a) ke (b) (keputusan Dafrin 11/12):** role **Pembelian** diberikan
+  ke **Bilal**. Alasan: saat Aqim tidak memegang operasional aplikasi, harus ada orang
+  lain yang bisa menambah data barang (produk, komponen, material), pemasok, PR, dan PO.
+  Hak menambah barang memang milik Pembelian (B3), bukan Gudang; Gudang tetap hanya
+  melihat barang dan menggerakkan stok. Persetujuan PO tetap Aqim atau Jamil.
+  Risiko yang diterima: Bilal melihat harga beli, dan Bilal bisa memesan sekaligus
+  menerima barang (ditahan oleh persetujuan PO dan mutasi/log audit).
+- Menu Bilal menjadi 29: tambah Nilai Persediaan, Pemasok, Permintaan Pembelian,
+  Templat Syarat.
+- Seeder sekarang menyamakan role akun per orang yang sudah ada pada run berikutnya;
+  database dev sudah disamakan (hanya Bilal yang berubah).
+- Dokumen diperbarui: `lembar-keputusan-rapat.md` (K2c, susunan role Bilal, baris
+  Pembelian), `menu-dan-form-per-role.md` 4.11, `rancangan-menu-dasbor-dan-form.md`,
+  `diagram-alur/sekarang-vs-sesudah.md` (catatan K2c), `rancangan-data-seeder.md`.
+- Skenario uji per akun dipindah ke `1-validasi/uat-modul/per-akun/`
+  (`bilal-inventori.md` dengan isian form lengkap, `bilal.md` garis besar).
+
+## 2026-12-12 - ERP-0333 produk website dinamis: keputusan WP-1–WP-8
+
+- Pemetaan kode: katalog publik ERP sudah ada, tetapi landing baru memakainya
+  untuk daftar produk dan pencarian; detail produk, beranda, menu kategori,
+  keranjang/checkout, bandingkan, dan harga bertingkat masih dari data statis.
+  Portal pelanggan tidak punya katalog (pesanan online tetap B-38).
+- Keputusan Dafrin 12/12: isi detail website di kartu Website Listing, galeri
+  dari foto produk (WP-1); rating disembunyikan (WP-2); tanda Unggulan + ikon dan
+  gambar kategori di ERP (WP-3); bandingkan dan harga bertingkat "Segera hadir"
+  (WP-4); produk terkait otomatis (WP-5); semua data produk landing dari ERP (WP-6).
+- Tambahan 12/12: produk saja, komponen/material tidak tampil di website (WP-7);
+  form produk web-admin menandai isian yang tampil di website/portal (WP-8).
+- Dokumen: `3-rancangan/rancangan-produk-website.md` (baru),
+  `2-keputusan/lembar-keputusan-rapat.md` 8j, `README.md`.
+- Kode 12/12 (setelah "go"): kolom baru di `product_models` dan
+  `product_categories`, endpoint detail publik + redirect galeri/datasheet/gambar
+  kategori, kartu Website Listing dan form kategori di web-admin dengan lencana
+  "Tampil di website", landing membaca ERP (detail, terkait, beranda, chip/filter,
+  keranjang, RFQ), rating hilang, Bandingkan dan harga bertingkat "Coming soon".
+  Cek otomatis hijau; migrasi + seed 2× di DB sementara OK. Sisa: menu header
+  masih statis (lihat rancangan bagian 4). UAT `5-pengerjaan/uat/ERP-0333.md`
+  belum diuji.

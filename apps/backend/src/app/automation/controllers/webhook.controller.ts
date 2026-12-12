@@ -81,7 +81,7 @@ export class WebhookController {
 						body: createWebhookSchema,
 						response: webhookWithSecretSchema,
 						status: 201,
-						errors: { 422: URL_OR_TOPIC, 503: '`WEBHOOK_SECRET_KEY` is not set (`automation.webhookSecretKeyMissing`)' },
+						errors: { 422: URL_OR_TOPIC, 503: '`APP_KEY` is not set (`automation.webhookSecretKeyMissing`)' },
 					}),
 				},
 			)
@@ -123,7 +123,7 @@ export class WebhookController {
 					permission: [...PERMISSION],
 					params: webhookIdParamSchema,
 					response: webhookWithSecretSchema,
-					errors: { ...NOT_FOUND, 503: '`WEBHOOK_SECRET_KEY` is not set (`automation.webhookSecretKeyMissing`)' },
+					errors: { ...NOT_FOUND, 503: '`APP_KEY` is not set (`automation.webhookSecretKeyMissing`)' },
 				}),
 			})
 			.post('/:id/test', async ({ params, erp }) => ok(await service.test({ userId: erp.session.user.id }, webhookIdParamSchema.parse(params).id)), {

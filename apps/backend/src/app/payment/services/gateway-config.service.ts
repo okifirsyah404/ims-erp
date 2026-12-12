@@ -46,7 +46,7 @@ export type TGatewayInput = {
 	mode: 'sandbox' | 'live';
 	config?: Record<string, unknown> | null;
 	isActive?: boolean;
-	/** Write-only: encrypted with `PAYMENT_SECRET_KEY` before it is stored. */
+	/** Write-only: encrypted with `PAYMENT_GATEWAY_SECRET_KEY` before it is stored. */
 	secret?: string | null;
 	/** Write-only: the provider's webhook verification token. */
 	webhookToken?: string | null;
@@ -57,7 +57,7 @@ export type TGatewayInput = {
  *
  * @remarks
  * Secrets are **write-only**: they enter here in clear text, are sealed with
- * AES-256-GCM under `PAYMENT_SECRET_KEY` and never leave again - the view
+ * AES-256-GCM under `PAYMENT_GATEWAY_SECRET_KEY` and never leave again - the view
  * exposes `hasSecret` and `secretLast4` only. Adapters are built per row, so a
  * second gateway of the same provider (sandbox beside live) has its own
  * credentials. Nothing is read from the environment except the key itself.
@@ -67,7 +67,7 @@ export class GatewayConfigService {
 	constructor(@inject(GATEWAY_REPOSITORY_TOKEN) private readonly gateways: IGatewayRepository) {}
 
 	private key(): Buffer {
-		const raw = process.env.PAYMENT_SECRET_KEY;
+		const raw = process.env.PAYMENT_GATEWAY_SECRET_KEY;
 		if (!raw) throw new GatewaySecretKeyMissingError();
 		return paymentSecretKey(raw);
 	}
@@ -150,7 +150,7 @@ export class GatewayConfigService {
 	/**
 	 * Builds the live adapter of a gateway row.
 	 *
-	 * @throws {GatewaySecretKeyMissingError} When `PAYMENT_SECRET_KEY` is absent
+	 * @throws {GatewaySecretKeyMissingError} When `PAYMENT_GATEWAY_SECRET_KEY` is absent
 	 */
 	adapterOf(row: TGatewaySelect): IPaymentGateway {
 		if (!row.secretCiphertext || !row.secretIv || !row.secretTag) throw new GatewaySecretKeyMissingError();

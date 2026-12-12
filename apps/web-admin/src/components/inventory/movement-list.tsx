@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import type { CellData, ColumnDef } from '@tanstack/react-table';
 
 import { Badge } from '@ims-erp/ui/components/badge';
@@ -148,7 +148,7 @@ export function MovementList({
 				cell: ({ row }) => (
 					<>
 						{OUTBOUND_MOVEMENT_TYPES.has(row.original.movementType) ? '−' : '+'}
-						{row.original.quantity}
+						{formatNumber(row.original.quantity, i18n.language)}
 					</>
 				),
 			},

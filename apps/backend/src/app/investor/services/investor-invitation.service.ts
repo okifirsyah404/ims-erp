@@ -14,7 +14,7 @@ import { InvestorInvitationError, InvestorNotFoundError, InvestorStateError } fr
  * invitation pipeline (type `investor`, no organization).
  *
  * @remarks
- * The link opens `${INVESTOR_WEB_URL}/invite/<token>`; the claim grants the
+ * The link opens `${WEB_INVESTOR_URL}/invite/<token>`; the claim grants the
  * app role `investor` and links `investors.user_id` through the
  * `INVESTOR_CLAIM_PORT_TOKEN` facade. Sending again while an invitation is
  * pending renews its token (the old link dies).

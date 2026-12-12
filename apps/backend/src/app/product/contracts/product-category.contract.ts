@@ -1,3 +1,4 @@
+import { WEBSITE_CATEGORY_ICONS } from '@ims-erp/common';
 import { z } from 'zod';
 
 /**
@@ -38,6 +39,11 @@ export const createProductCategorySchema = z
 		shortName: optionalText(60).describe('Short name for narrow screens; empty becomes `null`'),
 		sortOrder: z.coerce.number().int().min(0).max(9999).default(0).describe('Position in pickers (ascending)'),
 		description: optionalText(2000).describe('Free-text description; empty becomes `null`'),
+		icon: z
+			.enum(WEBSITE_CATEGORY_ICONS)
+			.nullish()
+			.transform((value) => value ?? null)
+			.describe('ERP-0333 (WP-3): icon of the website category card (fixed list); empty becomes `null`'),
 		isActive: z.boolean().default(true).describe('Offered for new products'),
 	})
 	.strict();

@@ -16,7 +16,7 @@ import { EmptyState, ErrorState } from '@/components/empty-state';
 import { ItemThumb } from '@/components/item-thumb';
 import { PaginationControls } from '@/components/pagination/pagination-controls';
 import { formatDate, formatIdr } from '@/lib/format';
-import { SERIAL_STATUSES } from '@/lib/inventory-api';
+import { isStoredSerialStatus, SERIAL_STATUSES } from '@/lib/inventory-api';
 import { catalogCategoriesQueryOptions } from '@/lib/item-category-api';
 import { useListState } from '@/lib/list-state-store';
 import { stockUnitsQueryOptions, type TStockUnit, type TStockUnitKind, type TStockUnitListParams } from '@/lib/stock-api';
@@ -41,7 +41,10 @@ const MODEL_ROUTE = {
  *   column and filter (warehouse detail); without it the list spans the
  *   warehouses the caller may see (the server applies the PIC scope).
  * - Status defaults to `in_stock`; filters for category, bin (once a warehouse
- *   is known), search; server sorting and pagination. List state lives under
+ *   is known), search; server sorting and pagination. Only `in_stock` and
+ *   `damaged` units keep a warehouse, so other statuses drop the warehouse
+ *   and bin filters (the list says why), and a pinned warehouse offers only
+ *   those two statuses (ERP-0331). List state lives under
  *   `listKey` (`stock.productUnits`, `warehouse.componentUnits`, ...).
  * - The unit cost column shows only with `product.read_cost` (the server sends
  *   `null` without it anyway).
@@ -62,10 +65,14 @@ export function UnitStockTable({
 	const canSeeCost = usePermission('product.read_cost');
 	const list = useListState(listKey, { sort: 'serialNumber', order: 'asc', filters: { status: 'in_stock' } });
 	const filters = list.filters;
-	const status = typeof filters.status === 'string' ? filters.status : 'in_stock';
-	const pickedWarehouse = warehouseId ?? (typeof filters.warehouseId === 'string' ? filters.warehouseId : undefined);
+	const pickedStatus = typeof filters.status === 'string' ? filters.status : 'in_stock';
+	// A pinned warehouse only holds stored units; a status kept from the Stock page must not empty it.
+	const status = warehouseId && !isStoredSerialStatus(pickedStatus) ? 'in_stock' : pickedStatus;
+	// Units out of every warehouse (issued, sold, ...) have none to filter on.
+	const stored = isStoredSerialStatus(status);
+	const pickedWarehouse = warehouseId ?? (stored && typeof filters.warehouseId === 'string' ? filters.warehouseId : undefined);
 	const categoryId = typeof filters.categoryId === 'string' ? filters.categoryId : undefined;
-	const binId = typeof filters.binId === 'string' ? filters.binId : undefined;
+	const binId = stored && typeof filters.binId === 'string' ? filters.binId : undefined;
 	const search = useDeferredValue(list.search.trim());
 	const sort = { key: (list.sort === 'itemName' || list.sort === 'acquiredOn' ? list.sort : 'serialNumber') as TUnitSort, order: list.order };
 
@@ -90,7 +97,9 @@ export function UnitStockTable({
 	const bins = (warehouses.data ?? [])
 		.find((row) => row.id === pickedWarehouse)
 		?.storages.filter((storage) => storage.deletedAt === null) ?? [];
-	const statuses = SERIAL_STATUSES.filter((value) => kind === 'component' || value !== 'installed');
+	const statuses = SERIAL_STATUSES.filter(
+		(value) => (kind === 'component' || value !== 'installed') && (!warehouseId || isStoredSerialStatus(value)),
+	);
 
 	const setFilter = (key: string, value: string | undefined) => {
 		const next = { ...filters, [key]: value };
@@ -207,6 +216,7 @@ export function UnitStockTable({
 				{!warehouseId && (
 					<NativeSelect
 						aria-label={t('inventory:stockUnits.warehouse')}
+						disabled={!stored}
 						value={pickedWarehouse ?? ''}
 						onChange={(event) => setFilter('warehouseId', event.target.value || undefined)}
 					>
@@ -218,7 +228,7 @@ export function UnitStockTable({
 						))}
 					</NativeSelect>
 				)}
-				{bins.length > 0 && (
+				{stored && bins.length > 0 && (
 					<NativeSelect
 						aria-label={t('inventory:stockUnits.bin')}
 						value={binId ?? ''}
@@ -245,6 +255,7 @@ export function UnitStockTable({
 					))}
 				</NativeSelect>
 			</div>
+			{!warehouseId && !stored && <p className='text-xs text-muted-foreground'>{t('inventory:stockUnits.notInWarehouseHint')}</p>}
 			<DataTableCard>
 				{isError ? (
 					<ErrorState error={error} />

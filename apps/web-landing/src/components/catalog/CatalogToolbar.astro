@@ -4,7 +4,8 @@ import ChevronDown from "@lucide/astro/icons/chevron-down";
 import ArrowUpDown from "@lucide/astro/icons/arrow-up-down";
 import LayoutGrid from "@lucide/astro/icons/layout-grid";
 import List from "@lucide/astro/icons/list";
-import { availabilityOptions, catalogCategories, sortOptions } from "../../data/catalog";
+import { availabilityOptions, sortOptions } from "../../data/catalog";
+import type { CatalogCategory } from "../../types/catalog";
 import { catalogHref, type CatalogQuery } from "../../lib/catalog";
 import { formatRupiah } from "../../lib/format";
 
@@ -15,9 +16,11 @@ interface Props {
   catalogTotal: number;
   /** Demo mode: results come from the labelled sample catalog. */
   sample?: boolean;
+  /** From `getCatalogCategories`; names the active category filters. */
+  categories?: CatalogCategory[];
 }
 
-const { query, resultCount, catalogTotal, sample = false } = Astro.props;
+const { query, resultCount, catalogTotal, sample = false, categories = [] } = Astro.props;
 const sortLabel = sortOptions.find((s) => s.value === query.sort)?.label ?? sortOptions[0].label;
 
 const shortCategory: Record<string, string> = {
@@ -26,7 +29,7 @@ const shortCategory: Record<string, string> = {
 };
 const active = [
   ...query.categories.map((slug) => ({
-    label: shortCategory[slug] ?? catalogCategories.find((c) => c.slug === slug)?.name ?? slug,
+    label: shortCategory[slug] ?? categories.find((c) => c.slug === slug)?.name ?? slug,
     href: catalogHref(query, { categories: query.categories.filter((c) => c !== slug) }),
   })),
   ...query.availability.map((value) => ({

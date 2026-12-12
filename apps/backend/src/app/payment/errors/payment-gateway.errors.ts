@@ -39,7 +39,7 @@ export class GatewayNotFoundError extends AppError {
  * The gateway cannot be used because its secret is missing or unreadable.
  *
  * @remarks
- * Also the answer when `PAYMENT_SECRET_KEY` is absent or the key changed after
+ * Also the answer when `PAYMENT_GATEWAY_SECRET_KEY` is absent or the key changed after
  * the secret was sealed: the row is there, the credential is not.
  */
 export class GatewaySecretKeyMissingError extends AppError {

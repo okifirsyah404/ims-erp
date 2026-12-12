@@ -4,11 +4,17 @@ import {
 	regency,
 	village,
 } from '@drizzle/schemas/location.schema';
-import { sql } from 'drizzle-orm';
 import type { BunSQLDatabase } from 'drizzle-orm/bun-sql/postgres';
 import { DateTime, Duration } from 'luxon';
-import path from 'node:path';
 import pino from 'pino';
+// `type: 'file'` embeds each JSON file in the compiled server binary (the
+// runtime image has no seeders folder) and resolves to a path Bun.file reads
+// lazily: the 7.3 MB of location data is only parsed when it is seeded.
+// TypeScript types a .json import as its content; Bun returns the path.
+import districtsFile from '../raw/location/districts.json' with { type: 'file' };
+import provincesFile from '../raw/location/provinces.json' with { type: 'file' };
+import regenciesFile from '../raw/location/regencies.json' with { type: 'file' };
+import villagesFile from '../raw/location/villages.json' with { type: 'file' };
 
 const logger = pino({
 	timestamp: false,
@@ -29,13 +35,15 @@ type LocationRow = {
 	districtId?: string;
 };
 
-function rawLocationPath(fileName: string): string {
-	return path.join(__dirname, '..', 'raw', 'location', fileName);
-}
+const RAW_LOCATION_FILES = {
+	'provinces.json': provincesFile,
+	'regencies.json': regenciesFile,
+	'districts.json': districtsFile,
+	'villages.json': villagesFile,
+} as unknown as Record<string, string>;
 
-async function readRawLocationData(fileName: string): Promise<LocationEntry[]> {
-	const file = Bun.file(rawLocationPath(fileName));
-	return file.json();
+async function readRawLocationData(fileName: keyof typeof RAW_LOCATION_FILES): Promise<LocationEntry[]> {
+	return Bun.file(RAW_LOCATION_FILES[fileName]!).json();
 }
 
 const drizzleName: unique symbol = Symbol.for('drizzle:Name');
@@ -52,26 +60,24 @@ async function insertChunked(
 	table: AnyLocationTable,
 	rows: LocationRow[],
 ): Promise<number> {
-	let processed = 0;
+	let inserted = 0;
 	const tableStart = DateTime.now();
 	const name = tableName(table);
 
 	for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
 		const chunk = rows.slice(i, i + CHUNK_SIZE);
 
-		await db.transaction(async (tx) => {
-			await tx
-				.insert(table)
-				.values(chunk)
-				.onConflictDoUpdate({
-					target: table.code,
-					set: { name: sql.raw('excluded.name') },
-				});
-		});
+		// Insert-missing only: an existing code (even one an admin renamed) is
+		// left as it is, so the startup seed never rewrites location data.
+		const added = await db
+			.insert(table)
+			.values(chunk)
+			.onConflictDoNothing({ target: table.code })
+			.returning({ id: table.id });
 
-		processed += chunk.length;
+		inserted += added.length;
 		logger.debug(
-			{ table: name, processed, total: rows.length },
+			{ table: name, checked: Math.min(i + CHUNK_SIZE, rows.length), total: rows.length },
 			'Insert progress',
 		);
 	}
@@ -82,8 +88,8 @@ async function insertChunked(
 		.shiftTo('seconds', 'milliseconds')
 		.toHuman();
 
-	logger.info({ table: name, rows: processed, duration }, 'Table seeded');
-	return processed;
+	logger.info({ table: name, rows: rows.length, inserted, duration }, 'Table seeded');
+	return inserted;
 }
 
 function requireParentId(
@@ -174,27 +180,37 @@ export async function seedVillages(
 	return insertChunked(db, village, rows);
 }
 
-export async function seedLocations(db: BunSQLDatabase): Promise<void> {
-	await seedProvinces(db);
+/**
+ * Seeds the Indonesian administrative tree (province → village).
+ *
+ * @remarks
+ * Insert-missing only, keyed on the official code: a second run inserts
+ * nothing and never changes an existing row.
+ *
+ * @returns rows inserted across the four tables
+ */
+export async function seedLocations(db: BunSQLDatabase): Promise<number> {
+	let inserted = await seedProvinces(db);
 	const provinceIdByCode = new Map(
 		(
 			await db.select({ code: province.code, id: province.id }).from(province)
 		).map((row) => [row.code, row.id]),
 	);
 
-	await seedRegencies(db, provinceIdByCode);
+	inserted += await seedRegencies(db, provinceIdByCode);
 	const regencyIdByCode = new Map(
 		(await db.select({ code: regency.code, id: regency.id }).from(regency)).map(
 			(row) => [row.code, row.id],
 		),
 	);
 
-	await seedDistricts(db, regencyIdByCode);
+	inserted += await seedDistricts(db, regencyIdByCode);
 	const districtIdByCode = new Map(
 		(
 			await db.select({ code: district.code, id: district.id }).from(district)
 		).map((row) => [row.code, row.id]),
 	);
 
-	await seedVillages(db, districtIdByCode);
+	inserted += await seedVillages(db, districtIdByCode);
+	return inserted;
 }

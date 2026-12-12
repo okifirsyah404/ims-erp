@@ -71,7 +71,7 @@ export class CustomerAccountService {
 		@inject(PORTAL_MAILER_TOKEN) private readonly mailer: Pick<IPortalMailer, 'sendCredentials'>,
 	) {}
 
-	/** Customer portal base URL (`PORTAL_URL`); a field so tests can set it. */
+	/** Customer portal base URL (`WEB_CUSTOMER_PORTAL_URL`); a field so tests can set it. */
 	portalUrl: string | null = appConfig.app.portalUrl ?? null;
 
 	/** Throws when `email` already belongs to any account. */

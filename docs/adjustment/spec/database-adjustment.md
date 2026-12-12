@@ -775,8 +775,8 @@ What is possible blocker:
 
 - **Encryption key.** `secret_ciphertext` needs a server key
   (AES-256-GCM like the payment gateway secrets, which use
-  `PAYMENT_SECRET_KEY`). **Decided 2026-12-07 (Dafrin):** reuse that helper
-  with a new `WEBHOOK_SECRET_KEY`.
+  `PAYMENT_GATEWAY_SECRET_KEY`). **Decided 2026-12-07 (Dafrin):** reuse that helper
+  with its own key (`WEBHOOK_SECRET_KEY` at first, `APP_KEY` since 2026-12-11).
 - **Purge vs soft delete.** The 90-day purge is a hard delete; record it in
   `docs/database/integrity-and-consistency.md` as the named exception.
 
@@ -785,7 +785,7 @@ What is possible blocker:
 | Item | Current state | Status |
 | --- | --- | --- |
 | `automation.events` (renamed, no delivery columns) | migrations `20261206225727_int_events_and_webhooks` (create + copy) and `20261206225738_int_drop_outbox_messages` | implemented (ERP-0301, 2026-12-07, UAT pending) |
-| `automation.webhooks` | rows with an AES-256-GCM secret (`WEBHOOK_SECRET_KEY`), `topics text[]` | implemented (ERP-0301, 2026-12-07, UAT pending) |
+| `automation.webhooks` | rows with an AES-256-GCM secret (`APP_KEY`), `topics text[]` | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | `automation.webhook_deliveries` | one row per event and webhook, unique `(event_id, webhook_id)` | implemented (ERP-0301, 2026-12-07, UAT pending) |
 | 90-day retention job | daily `automation-event-retention` job (scheduler switch); named purge exception in `integrity-and-consistency.md` | implemented (ERP-0301, 2026-12-07, UAT pending) |
 

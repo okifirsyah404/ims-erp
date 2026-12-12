@@ -278,7 +278,6 @@ export function templateDetail(product: ProductSummary, stockLabel: string, rela
     shortName: model.split("-").pop(),
     eyebrow: product.category,
     model,
-    reviewCount: Math.round(product.rating * 9),
     summary: `${t.overviewTitle} ${product.specs}.`,
     stockLabel,
     priceUnit: product.price === null ? "· project pricing" : t.priceUnit,

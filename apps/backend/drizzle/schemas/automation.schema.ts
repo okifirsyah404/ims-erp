@@ -52,7 +52,7 @@ export const webhooks = automationSchema.table(
 		name: varchar('name', { length: 100 }).notNull(),
 		/** https only, checked in the service. */
 		url: text('url').notNull(),
-		/** AES-256-GCM with `WEBHOOK_SECRET_KEY` (`iv.tag.ciphertext`); never returned after create/rotate. */
+		/** AES-256-GCM with `APP_KEY` (`iv.tag.ciphertext`); never returned after create/rotate. */
 		secretCiphertext: text('secret_ciphertext').notNull(),
 		topics: text('topics').array().notNull(),
 		isActive: boolean('is_active').notNull().default(true),

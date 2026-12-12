@@ -453,7 +453,7 @@ const api = {
 	'portal.accountExists': 'This customer already has a portal account',
 	'portal.emailTaken': 'This email already belongs to another account',
 	'portal.accountNotFound': 'Portal account not found',
-	'portal.notConfigured': 'The customer portal address (PORTAL_URL) is not configured',
+	'portal.notConfigured': 'The customer portal address (WEB_CUSTOMER_PORTAL_URL) is not configured',
 	'portal.invalidCredentials': 'Wrong email or password',
 	'portal.locked': 'Too many failed sign-ins. Try again later.',
 	'portal.unauthenticated': 'Please sign in to the customer portal',
@@ -536,7 +536,7 @@ const api = {
 	'automation.webhookUrl.notHttps': 'The webhook URL must start with https://',
 	'automation.webhookUrl.privateTarget': 'The webhook URL may not point at a private network address',
 	'automation.webhookTopicNotAllowed': 'You may only subscribe to topics you can read',
-	'automation.webhookSecretKeyMissing': 'Webhook signing is not configured on the server (WEBHOOK_SECRET_KEY)',
+	'automation.webhookSecretKeyMissing': 'Webhook signing is not configured on the server (APP_KEY)',
 
 	// Borrowing (S4)
 	'assets.borrowingNotFound': 'Borrowing not found',
@@ -923,6 +923,7 @@ const api = {
 	'catalog.listing.item': 'This item already has a listing',
 	'catalog.listing.itemUnavailable': 'The item is archived or inactive',
 	'catalog.listing.noPrice': 'The item has no selling price; use quotation pricing',
+	'catalog.listing.datasheetInvalid': 'Upload a PDF file of at most {{max}} MB',
 
 	'notification.notFound': 'Notification not found',
 	'accounting.terImport.type': 'Upload a .csv file',

@@ -447,7 +447,7 @@ const api: Record<keyof typeof en, string> = {
 	'portal.accountExists': 'Pelanggan ini sudah punya akun portal',
 	'portal.emailTaken': 'Email ini sudah dipakai akun lain',
 	'portal.accountNotFound': 'Akun portal tidak ditemukan',
-	'portal.notConfigured': 'Alamat portal pelanggan (PORTAL_URL) belum diatur',
+	'portal.notConfigured': 'Alamat portal pelanggan (WEB_CUSTOMER_PORTAL_URL) belum diatur',
 	'portal.invalidCredentials': 'Email atau kata sandi salah',
 	'portal.locked': 'Terlalu banyak percobaan masuk yang gagal. Coba lagi nanti.',
 	'portal.unauthenticated': 'Silakan masuk ke portal pelanggan',
@@ -530,7 +530,7 @@ const api: Record<keyof typeof en, string> = {
 	'automation.webhookUrl.notHttps': 'URL webhook harus diawali https://',
 	'automation.webhookUrl.privateTarget': 'URL webhook tidak boleh mengarah ke alamat jaringan privat',
 	'automation.webhookTopicNotAllowed': 'Anda hanya boleh berlangganan topik yang bisa Anda baca',
-	'automation.webhookSecretKeyMissing': 'Penandatanganan webhook belum diatur di server (WEBHOOK_SECRET_KEY)',
+	'automation.webhookSecretKeyMissing': 'Penandatanganan webhook belum diatur di server (APP_KEY)',
 
 	// Borrowing (S4)
 	'assets.borrowingNotFound': 'Peminjaman tidak ditemukan',
@@ -922,6 +922,7 @@ const api: Record<keyof typeof en, string> = {
 	'catalog.listing.item': 'Barang ini sudah punya listing',
 	'catalog.listing.itemUnavailable': 'Barang sudah diarsipkan atau tidak aktif',
 	'catalog.listing.noPrice': 'Barang belum punya harga jual; gunakan harga lewat penawaran',
+	'catalog.listing.datasheetInvalid': 'Unggah berkas PDF maksimal {{max}} MB',
 
 	'notification.notFound': 'Notifikasi tidak ditemukan',
 	'accounting.terImport.type': 'Unggah berkas .csv',

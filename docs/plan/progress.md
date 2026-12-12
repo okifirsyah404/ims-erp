@@ -12,6 +12,370 @@ exact commands and outcomes. `progress.md` lies are worse than missing code.
 > `docs/architecture/`, planning/status docs to `docs/plan/`. Historical
 > entries are left as written; only current/live sections use the new paths.
 
+## 2026-12-12 - ERP-0333 dynamic website products (WP-1..WP-8)
+
+Dafrin's decisions 2026-12-12 (`docs/adjustment/3-rancangan/rancangan-produk-website.md`,
+`lembar-keputusan-rapat.md` 8j). Branch `feat/erp-0333-website-products`.
+Gate 1: `docs.dbml` product module read; manual grill recorded in the design doc
+(ownership `product`, company-wide, no cross-module link, jsonb arrays with
+defaults, booleans not null, object keys as text).
+
+- Schema (`docs.dbml` first, then Drizzle): `product.product_models` +
+  `website_summary`, `website_features` jsonb `[]`, `website_specs` jsonb `[]`,
+  `website_datasheet_object_key`, `is_featured` bool false;
+  `product.product_categories` + `icon` varchar(40), `image_object_key`.
+  Migration `20261211190143_erp0333_website_product_detail` (7 `ADD COLUMN`,
+  inspected), manifest regenerated (106).
+- `@ims-erp/common` `catalog/website-listing.ts`: `WEBSITE_CATEGORY_ICONS`,
+  `TWebsiteSpecRow`, `WEBSITE_LISTING_LIMITS`.
+- Backend: listing body takes `summary`, `features`, `specTable`, `featured`;
+  `PUT|DELETE /product-listings/:id/datasheet` (PDF magic bytes, ≤ 10 MB,
+  `catalog.listing.datasheetInvalid`); `PUT|DELETE /product-categories/:id/image`;
+  category `icon`. Public catalog: `GET /products/:slug/detail` (summary,
+  features, spec table, gallery, datasheet link, up to 4 same-category related),
+  redirects `/products/:slug/images/:imageId`, `/products/:slug/datasheet`,
+  `/categories/:slug/image`; `featured` query filter; categories carry
+  `shortName`, `icon`, `image`; `rating` removed from the product card (WP-2).
+- Web-admin: Website Listing card edits the new fields and the datasheet;
+  category dialog edits icon and image; `WebsiteFieldBadge` ("Tampil di
+  website" + where) on the product form (name, category, selling price,
+  specification, photos; products only) and the category form (WP-8). en + id
+  keys in `integrations`, `product`, `api`.
+- Landing: `CatalogSource.getProductDetail`; product page, related products,
+  home featured products and categories, catalog chips/filters/toolbar, cart,
+  checkout and RFQ snapshot/validation read the configured source (ERP in live
+  mode, WP-6); rating and reviews removed; compare page "coming soon" in live
+  mode, volume-discount tiers empty with "Coming soon" (WP-4); category filter
+  accepts any well-formed slug (ERP-only categories were dropped); every catalog
+  operation is zod-validated. Home page is now on demand (`prerender = false`).
+  Known gap: the header mega menu and mobile menu stay static (they are part of
+  prerendered pages); project/solution pages keep curated sample products.
+- `bun docs/architecture/gen-role-permission.ts` → 1006 routes written.
+
+Commands and outcomes:
+
+- `bun docs/database/gen-logical-references.ts`; `bun docs/database/validate-dbml.ts` → OK (0/0/0/0).
+- `bun run lint` (root) → 8/8 tasks, exit 0. `bun run typecheck` → exit 0.
+- `bun run test` (root) → 9/9 tasks: backend 2515 pass, web-admin 391,
+  locales 114, web-landing 28, web-customer-portal 70, web-employee 22,
+  web-investor 18, react-email 6; 0 fail.
+- `cd apps/web-admin && bunx tsc -p tsconfig.app.json --noEmit` → exit 0.
+- `cd apps/web-landing && bunx astro check` → 0 errors, 0 warnings, 6 hints
+  (`await expect().rejects` in `erp-source.test.ts`, existing pattern).
+- Throwaway database `ims_erp_0333_tmp` + separate Redis (:16380):
+  `bunx --bun drizzle-kit migrate` → applied; `bun run database/seeders/index.ts`
+  twice → both exit 0, no error/warn; run 2 inserts 0 except the known 2 rows of
+  "Work report demo"; the 7 new columns exist. Database and Redis removed after.
+- `docs/database/` updated (`docs.dbml` product module). UAT
+  `docs/adjustment/5-pengerjaan/uat/ERP-0333.md` written, not run yet.
+
+- Demo data (same day, Dafrin's request): `database/seeders/seed/website-catalog-demo.seeder.ts`
+  (dev only, called after `seedProductUnits`): icons of the 9 website
+  categories, ERP-only category `smart-door-lock`, 9 published products
+  (`WEB-0001`..`WEB-0009`, 4 featured, one RFQ-priced, one without detail
+  fields), 11 units in stock, and a listing for the seeded door controller.
+  Listing columns and icons are written only while empty. Throwaway DB: run 1
+  `inserted: 21` (9 products, 10 listings, 11 units, 9 icons), run 2 `inserted: 0`;
+  no error lines. Then the dev database: `drizzle-kit migrate` applied,
+  `drizzle:seed` exit 0 with the same run-1 counts (Redis flushed: re-login).
+  The landing `.env` website key was refused by the dev backend (401 "Invalid
+  API key"); a new website key is needed to view the ERP data. Website keys
+  cannot be created in the web-admin dialog (personal/licensing only);
+  `scripts/create-website-api-key.ts` failed with "tsyringe requires a reflect
+  polyfill" (same cause as PR #309) and now imports `reflect-metadata` first;
+  it then said "No owner member" because it compared `role = 'owner'` while
+  members hold comma-separated roles (`member,owner`); it now matches `owner`
+  inside the list (oldest owner member first).
+
+**Next task:** Dafrin runs the ERP-0333 UAT on the seeded dev data (new website
+key in `apps/web-landing/.env`), then commit/PR on Dafrin's go; the
+ERP-0331/0332 UATs are still open.
+
+## 2026-12-11 - Server start migrates and seeds reference data (compiled binary included)
+
+No ERP ID (deployment fix from a design review with the owner); `backlog.md`
+and `features.md` unchanged. The compiled image (`bun build --compile`, only
+`/app/server`) had no way to migrate or seed: no drizzle-kit, no migrations
+folder, no seeders.
+
+- `database/startup/index.ts` `prepareDatabase()`, called by `src/index.ts`
+  before PostGIS and `.listen()`: under a session advisory lock on one
+  reserved connection, (1) migrations, (2) missing reference data, (3)
+  `redis.flushall()` only when (2) inserted rows. Any failure logs and exits 1.
+  Switches `DB_MIGRATE_ON_START` / `DB_SEED_ON_START` (config
+  `database.migrateOnStart/seedOnStart`, default true; seeding needs migrations).
+- Migrations: `scripts/gen-migration-manifest.ts` writes
+  `database/startup/migrations.generated.ts` (text import of every
+  `migration.sql`, 105 today); `drizzle:generate` runs it;
+  `test/unit/migration-manifest.test.ts` fails when stale.
+  `database/startup/migrate.ts` writes the embedded SQL to a temp folder and
+  calls drizzle's `migrate()`, so hashes match `drizzle-kit migrate`.
+- Seed (`database/startup/initial-seed.ts`): first admin, locations,
+  organization (+ role check), notification templates, chart of accounts,
+  cash/bank accounts, tax types, PPh 21 tables, leave types, purchase term
+  templates, in every environment. Not seeded: company profile, products,
+  warehouses, inventory, demo data (`drizzle:seed` only). Failures name the dataset.
+- First admin only while no user has the `admin` role; `INITIAL_ADMIN_*`
+  defaults (`admin@example.com`, `admin123456`, `change-me-in-shared-envs`)
+  or empty values are refused (`database/startup/admin-credentials.ts`). The
+  loader now treats an empty `INITIAL_ADMIN_*` as unset (`||`), so compose
+  can pass them empty once an admin exists.
+- Seeders: those used at startup return inserted counts. `location.seeder.ts`
+  embeds its JSON (`with { type: 'file' }`) and is insert-missing only
+  (`onConflictDoNothing`; it used to overwrite names). `seedTax` split into
+  `seedTaxTypes` (startup) plus the demo parts; COA/finance/tax resolve the
+  `entragate` organization, else the oldest live one
+  (`resolveSeedOrganization`).
+- Docs: `apps/backend/.env.example` (switches, first-admin note),
+  `docker-compose.yml` (passes both switches and `INITIAL_ADMIN_*`),
+  `docs/architecture/runbook.md` ("On server start").
+- `docs/database/` reviewed and unchanged (no table, column or lifecycle change).
+
+Commands and outcomes:
+
+- `cd apps/backend && bun run typecheck` → clean; `bun test` → 2510 pass, 0 fail.
+- `bun docs/database/validate-dbml.ts` → OK; root `bun run lint` → 8/8 tasks, 0 errors.
+- `docker compose -f docker-compose.yml -f docker-compose.local.yml config --quiet` (required vars set to dummies) → rc 0.
+- Compiled binary (`bun build src/index.ts --compile`) against a throwaway
+  `postgis/postgis:18-3.7-alpine` + `redis:8.4-alpine` (removed afterwards):
+  default admin values → exit 1, 105 migrations applied, nothing seeded;
+  explicit admin → 91 819 rows inserted, Redis flushed, listening; two copies
+  started together → both `inserted: 0`, Redis kept, an edited province name
+  kept; then `bunx --bun drizzle-kit migrate` applied nothing (still 105 rows)
+  and `bun run database/seeders/index.ts` finished with 0 errors.
+- Docker image built locally (`docker build -f apps/backend/Dockerfile -t ims-erp-backend:local .`,
+  rc 0; the image holds only `/app/server`, no migration or location files) and run
+  with `NODE_ENV=production` and the compose env against throwaway PostGIS 18 /
+  Redis 8.4 containers on a private network (all removed afterwards):
+  empty `INITIAL_ADMIN_*` → 105 migrations, then exit 1 naming the variables;
+  admin set → 91 819 rows in ~9 s, Redis flushed, listening, the admin signs in
+  (`POST /api/auth/sign-in/email` 200, role admin); restart plus a second copy at
+  once → both `inserted: 0`, Redis kept; an edited province, leave type and
+  notification template kept after another restart; `DB_MIGRATE_ON_START=false`
+  skips both steps and listens; unreachable database → exit 1. Rerun with
+  `DB_MIGRATE_ON_START=true` set explicitly: same results, plus an upgrade case: a
+  database brought to migration 104 of 105 by drizzle's migrator → the image
+  applied `20261207233410_erp0330_task_module` (`task.tasks` created,
+  `project.tasks` dropped), seeded and listened. The config
+  schema still requires the four `S3_*` values to start (unchanged, set in a real deploy).
+
+## 2026-12-11 - CORS origins from a comma-separated env value (backend + web apps)
+
+Branch `fix/app-configuration`. Configuration change requested by the owner;
+no ERP task, so `backlog.md` and `features.md` are unchanged.
+
+- **Backend:** the credentialed CORS allowlist is read again from
+  `CORS_ORIGINS` in `apps/backend/.env`, a comma-separated list of origins
+  (`parseCorsOrigins` in `config/loaders/config.loader.ts`: trims, drops
+  empty entries and duplicates, normalises to `URL.origin`, throws on a bare
+  host, path/query/hash, credentials or a non-http scheme). Unset or blank
+  falls back to `APP_WEB_URL`/`APP_URL`. Nothing else is merged in: the
+  investor portal origins (`investorPortalOrigins`) no longer reach CORS and
+  stay only in Better Auth's trusted origins and the investor-only session
+  check, so `CORS_ORIGINS` must list the investor portal too. `cors.json`, `cors.example.json`, `CORS_CONFIG_PATH`, the
+  blacklist and the compose bind-mount are gone (`cors.json` stays ignored by
+  git and Docker so a leftover local file is never committed or baked in).
+  `docker-compose.yml` passes `CORS_ORIGINS`.
+- **Web apps:** `web-admin`, `web-employee`, `web-investor`
+  (`vite.config.ts`) and `web-landing`, `web-customer-portal`
+  (`astro.config.mjs`) read optional, config-only `CORS_ORIGINS` (dev
+  server `cors.origin`) and `ALLOWED_HOSTS` (dev/preview `allowedHosts`),
+  both comma separated, via Vite `loadEnv`; unset keeps the framework
+  defaults. Documented in each `.env.example` and `README.md`.
+- **Verification:** `bun test test/unit/cors-config.test.ts` → 9 pass;
+  `apps/backend` `bun test` → 2501 pass, 0 fail; `bun run typecheck`
+  (backend) clean; `bunx tsc -p tsconfig.node.json --noEmit` in the three
+  Vite apps clean; `bun run typecheck` (`astro check`) in both Astro apps
+  0 errors; root `bun run lint` 0 errors. Vite `resolveConfig` on
+  web-employee with the env set gave the expected `cors.origin` and
+  `allowedHosts` (server and preview), and the defaults without it; both
+  Astro configs imported with the env set gave `server.allowedHosts` and
+  `vite.server.cors`. Not verified: a live cross-origin request against a
+  running backend.
+- **Payment gateway env names:** every gateway variable now carries the
+  `PAYMENT_GATEWAY_*` prefix: `XENDIT_{SECRET_KEY,CALLBACK_TOKEN,BASE_URL}` →
+  `PAYMENT_GATEWAY_XENDIT_*`, `SINGAPAY_{BASE_URL,PARTNER_ID,CLIENT_ID,CLIENT_SECRET,ACCOUNT_ID,WEBHOOK_PATH}`
+  → `PAYMENT_GATEWAY_SINGAPAY_*` (`config.loader.ts`, `.env.example`, the
+  gateway section of `docs/adjustment/3-rancangan/lintas-modul/notifikasi-otomasi-dan-integrasi.md`).
+  No old-name fallback: a deployment that sets the old names loses its
+  provider block until it renames them. `SINGAPAY_WEBHOOK_TOLERANCE_MS` is a
+  code constant, not env, and keeps its name. Not passed by
+  `docker-compose.yml` or CI, so nothing else changed.
+- **Web app URLs in the backend env:** grouped under one `WEB APPS`
+  section with the `WEB_*` prefix, named after the app folders:
+  `APP_WEB_URL` → `WEB_ADMIN_URL`, `PORTAL_URL` → `WEB_CUSTOMER_PORTAL_URL`,
+  `INVESTOR_WEB_URL` → `WEB_INVESTOR_URL` (loader, `.env.example`,
+  `docker-compose.yml`, code comments, tests, the `portal.notConfigured`
+  message in `packages/locales` en+id, README, runbook, the two portal
+  READMEs, the customer portal `.env.example`, and the live spec/design docs
+  in `docs/adjustment/spec` and `3-rancangan`). No old-name fallback.
+  New `WEB_EMPLOYEE_URL` (config `app.employeeWebUrl`): its origin joins
+  Better Auth's trusted origins next to the dev `http://localhost:5174`,
+  which was the only employee portal origin before (a deployed portal would
+  have failed sign-in with "Invalid origin"). web-landing has no backend URL:
+  the backend never links to or trusts it.
+  `docker-compose.yml` now also passes `WEB_CUSTOMER_PORTAL_URL`,
+  `WEB_EMPLOYEE_URL` and `WEB_INVESTOR_URL` (before, only the admin URL reached the container).
+  Config keys (`app.webUrl`, `app.portalUrl`, `app.investorWebUrl`) are
+  unchanged. Historical entries (this log, UAT files, ADRs, plans) keep the
+  old names as written.
+- **Entrypoint tidy-up:** the BullMQ workers, repeatable-job schedules,
+  inventory sweeps, notification retention and the SIGTERM shutdown moved
+  from `src/index.ts` to `src/app/background-jobs.ts`
+  (`startBackgroundJobs` / `stopBackgroundJobs`); each reminder is one
+  `{ label, worker, register }` entry, so a new queue is one line. Schedule
+  log lines now read "<label> registered" / "<label> not registered"; the lead
+  and quotation follow-up schedules register separately (same switch, so no
+  behaviour change). `src/index.ts` is down from 382 to 180 lines, then to
+  116: the module `register*` calls (and `registerAuthorization`) moved, order
+  and comments unchanged, into `registerModules(container)` in the new
+  `src/app/index.ts`; `src/index.ts` keeps `registerProvider` then
+  `registerModules`. AGENTS.md's registration paragraph follows; the
+  `elysia-tsyringe`/`elysia-module` skills still describe register calls in
+  `src/index.ts` (skill files change only through the skill manager).
+  After that move the compiled binary stopped at startup again with
+  "tsyringe requires a reflect polyfill" although `import 'reflect-metadata'`
+  was still the first line: `bun build` emits imported ES module bodies in
+  import order but evaluates the entry's own CommonJS side-effect imports
+  after all of them, so it had only worked by bundle-layout luck. The
+  polyfill now lives in its own ES module `src/reflect-polyfill.ts`, imported
+  first by `src/index.ts`; `entrypoint-order.test.ts` checks both files.
+  Verified: `bun build src/index.ts --compile` + 20 s run → "Elysia is running
+  at localhost:3001", no reflect error; typecheck clean; `bun test` 2503 pass.
+  The source test cannot catch a bundler-order change by itself; the compiled
+  start is the real check (the GHCR image build).
+  The working copy had `import 'reflect-metadata'` moved below the module
+  imports again (the startup crash #309 fixed); it is first again, and the
+  new `test/unit/entrypoint-order.test.ts` fails if it moves.
+  Verified: `bun run typecheck` clean, `bun test` 2502 pass, 0 fail;
+  `bun build src/index.ts --compile` then running the binary for 20 s logged
+  "mail worker started" and "Elysia is running at localhost:3001" with no
+  reflect error (Redis-backed scheduler off locally, so schedule registration
+  was not exercised).
+- **Undocumented env variables:** every variable the code reads is now in its
+  app's `.env.example` (checked by comparing `process.env.*`,
+  `import.meta.env.*`, Vite/Astro config reads and Astro `envField` keys with
+  each template; only Vite built-ins `MODE`/`PROD` are left out). The five
+  web apps were already complete. Backend additions: `REDIS_USER`,
+  `REDIS_URL`, `REDIS_CACHE_TTL`, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`,
+  `SCHEDULER_LATE_SWEEP_CRON`, `SCHEDULER_RETENTION_SWEEP_CRON`,
+  `GUEST_PII_RETENTION_MONTHS`, and the gateway secret key, renamed from
+  `PAYMENT_SECRET_KEY` to `PAYMENT_GATEWAY_SECRET_KEY` with the rest of the
+  gateway prefix (`gateway-config.service.ts`, `secret-cipher.ts`, comments,
+  the gateway test, `payment.schema.ts` and `docs.dbml` notes,
+  `module-ownership.md`, `data-model.md`, the payment design/spec docs; the
+  history in `implementation-phases.md` keeps the old name). Only the name
+  changed, so secrets sealed with the same key value still open.
+  `validate-dbml.ts` OK; `bun run typecheck` clean; `bun test` 2502 pass.
+- **`WEBHOOK_SECRET_KEY` → `APP_KEY`:** the key that encrypts the webhook
+  signing secrets is now the app-wide `APP_KEY` (config `app.key`;
+  `webhooks.secretKey` removed, `WEBHOOK_ALLOW_PRIVATE_TARGETS` unchanged).
+  The automation container and the service default pass `app.key`; the
+  `.env.example` entry moved to the APPLICATION section, compose passes
+  `APP_KEY`, and comments, the `automation.webhookSecretKeyMissing` message
+  (en+id), the `automation.schema.ts` and `docs.dbml` notes and the spec
+  reference say `APP_KEY`. Historical UAT/progress/task-map entries keep the
+  old name. Same value = existing webhook secrets still open.
+  `bun run typecheck` clean; `bun test` 2502 pass; locales 114 pass;
+  `validate-dbml.ts` OK.
+- `docs/database/` reviewed and unchanged.
+
+## 2026-12-09 - ERP-0332 seeder: per-person accounts only, Jamil added, Agus MD dropped
+
+Dafrin's decision: UAT uses the per-person accounts only. Same working tree
+as ERP-0331 (not committed yet).
+
+- `organization-members.seeder.ts`: `MEMBER_SEED_CONFIG`, `seedIdentity`
+  and `seedRolePassword` removed, so no `<role>.seed@entragate.local`
+  account is seeded any more; `agus_md` removed (he is an investor);
+  `jamil` added with `project_manager` + `operations_manager`. Nine accounts:
+  aqim, bella, bilal, agus, dafrin, oki, fahri, ade, jamil.
+- Dependents moved off the role accounts: `warehouse-managers.seeder.ts` PIC
+  = `bilal.seed@example.com` (holds `warehouse`); `audit-demo.seeder.ts`
+  demo email = Bilal (placeholder text only); `hr.seeder.ts` creates base
+  employees for Aqim and Jamil by email instead of matching `<role>.` email
+  prefixes (Bella, Bilal, Ade, Fahri get theirs from the demo seeders, which
+  reuse an existing row).
+- `test/unit/member-seed-config.test.ts` rewritten for `PERSON_SEED_CONFIG`
+  (unique slugs, only Aqim is app admin, no Agus MD, Jamil's roles).
+- **Checks:** `cd apps/backend && bun test test/unit/member-seed-config.test.ts`
+  5 pass; `bun run typecheck` 0 errors. Throwaway database
+  `ims_erp_erp0332_scratch` + scratch Redis :16380 (dev Redis untouched):
+  `drizzle-kit migrate` OK, `drizzle:seed` run 1 exit 0 (9 accounts, 2 PIC
+  rows, 2 HR employees), run 2 exit 0 (accounts/PIC/HR 0; 8 employment
+  agreements, 8 employee tasks, 2 work reports), run 3 all 0. The run-2
+  rows are pre-existing: the HEAD seeders on a fresh database give the same
+  8 / 8 / 2 on run 2 (documents and tasks run before the demo seeders add
+  employees). Throwaway database dropped.
+- `docs/database/` reviewed and unchanged (no schema change);
+  `role-permission.md` unchanged (no route or grant change).
+- **Open:** `apps/backend/scripts/smoke-*`
+  and `apps/web-admin/e2e` still sign in with the removed role accounts
+  (`hr_seed`, `purchasing_seed`, `warehouse_seed`, …). The dev database
+  still has the old role accounts and Agus MD; Jamil appears there after the
+  next `drizzle:seed` (which flushes the dev Redis sessions).
+- **UAT** `docs/adjustment/5-pengerjaan/uat/ERP-0332.md`: pending.
+- 2026-12-11: Jamil added to the dev database by running only
+  `seedOrganizationMembers()` (no other seeder, no Redis flush); manual test
+  scenario for Bilal written at `docs/adjustment/1-validasi/uat-modul/per-akun/bilal.md`
+  (menu, grants and routes computed from code; docs only).
+- 2026-12-11: inventory part of the Bilal scenario detailed with full form
+  input at `docs/adjustment/1-validasi/uat-modul/per-akun/bilal-inventori.md`
+  (part A: Aqim adds a product category, material, component, product with composition and serial units, with full form input; part B: Bilal uses them in stock, receipts, adjustments, borrowing; moved out of `5-pengerjaan/uat/`, which is for task UATs; docs only).
+- 2026-12-11: K2c revised (Dafrin): Bilal also holds `purchasing`, so someone
+  besides Aqim can add items, suppliers, PRs and POs (PO approval stays with
+  owner/operations manager). `PERSON_SEED_CONFIG` updated; `upsertSeedMember`
+  now syncs `members.role` of an existing person account to the configured
+  mix (written directly, like the ERP-0264 `appRole`). Checks: `bun test
+  test/unit/member-seed-config.test.ts` 6 pass; `bun run typecheck` 0 errors;
+  members-only seeder on the dev DB: run 1 updated Bilal only, run 2 0
+  updates. Bilal menu now 29 items. Decision recorded in
+  `docs/adjustment/2-keputusan/lembar-keputusan-rapat.md` (K2c) and
+  `catatan-progres.md` 2026-12-11.
+- 2026-12-11: ERP-0332 UI follow-up. The item master pages (`/products`,
+  `/inventory/components`, `/inventory/materials`, item detail and edit) were
+  still wrapped in `AdminOnly` (platform `admin` role) although the backend
+  rides `erpGuard` on `product:*`, so Bilal (purchasing) saw "only for
+  application administrators". Replaced by `ProductAccessGate`
+  (`product.read`; edit page `product.update`); locale key `inventory:adminOnly`
+  replaced by `inventory:productNoAccess` (en + id). The Warehouses menu is not
+  role-based (ADR-0017, person in charge): the dev DB still had the old
+  `warehouse.seed` account as PIC, so Bilal was added as PIC of both live
+  warehouses (same rows `warehouse-managers.seeder` writes). Checks:
+  `bunx tsc -p tsconfig.app.json --noEmit` 0 errors; `packages/locales`
+  `bun test` 114 pass. `docs/database/` reviewed, unchanged.
+
+## 2026-12-09 - ERP-0331 stock page: quantities and units out of a warehouse (WA-8-7, WA-8-11, WA-7-2)
+
+Branch `fix/erp-0331-stock-units-and-quantities` from `origin/main` 14028fd3
+(after #306). Findings from Dafrin's manual inventory walk-through:
+
+- **ERP-0331-F1:** material quantities came from the API as 3-decimal
+  strings (`"100.000"`) and were printed raw, which reads as one hundred
+  thousand in Indonesian. The material balance table (Stock page and
+  warehouse detail), the movement list and the minimum stock on the item
+  detail now use `formatNumber`.
+- **ERP-0331-F2:** issuing, selling, returning, losing or installing a unit
+  clears its storage warehouse (`serial-unit.service.ts`), so the unit list
+  with a warehouse filter set showed nothing under `issued`. Only
+  `in_stock` and `damaged` keep a warehouse (`STORED_SERIAL_STATUSES` in
+  `inventory-api.ts`); other statuses disable the warehouse and bin filters
+  with a hint (`stockUnits.notInWarehouseHint`, en/id), and the warehouse
+  detail offers only those two statuses. A warehouse PIC still sees only
+  units in their warehouses (server scope unchanged).
+- Not a bug: the cable ending at 45 matches the dev DB movements (receipt
+  100, issue 60, receipt 5).
+- **Checks:** web-admin `bunx tsc -p tsconfig.app.json --noEmit` 0 errors,
+  `bun test` 391 pass; locales `bun test` 114 pass; web-admin `bun run
+  lint` exit 0 (warnings existing). Web-admin only: no backend, route or
+  schema change, so `docs/database/` was reviewed and is unchanged and
+  `role-permission.md` is unchanged.
+- **UAT** `docs/adjustment/5-pengerjaan/uat/ERP-0331.md`: 5 steps, pending
+  (Dafrin tests in the browser).
+
+**Next task:** finish the ERP-0331 UAT and the manual inventory walk-through;
+then the next item Dafrin picks.
+
 ## 2026-12-08 - ERP-0330 project detail: sites, radius, installation period, warranty and licence cards, task module (DB-3-3..3-5, DB-6-1, BE-3-3..3-5, BE-7-1, WA-3-1)
 
 Branch `feat/erp-0330-project-detail` from `origin/main` 8598635b (after #303).

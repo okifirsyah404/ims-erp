@@ -1084,7 +1084,7 @@ What should you do:
   not a fake percentage.
 - **Invitation sent.** Replace the `CustomerCredentialsDialog` after create
   with an "invitation sent" confirmation; show the backend configuration
-  error when `PORTAL_URL` is missing.
+  error when `WEB_CUSTOMER_PORTAL_URL` is missing.
 - **Actions.** Row actions: open detail, edit, copy invitation/resend invite,
   archive/deactivate (permissions permitting). Icon buttons with tooltips and
   `aria-label`; destructive actions tinted.

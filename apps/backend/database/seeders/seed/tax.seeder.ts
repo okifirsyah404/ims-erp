@@ -18,7 +18,7 @@ import { TaxRepository } from '../../../src/app/tax/repositories/tax.repository'
 import { ExportedTaxService } from '../../../src/app/tax/services/exported-tax.service';
 import { TaxNumberingService } from '../../../src/app/tax/services/tax-numbering.service';
 import { baseFromTaxMinor, computeTaxAmountMinor } from '../../../src/app/tax/utils/tax-math';
-import { SEED_ORGANIZATION_SLUG } from './organization.seeder';
+import { resolveSeedOrganization, SEED_ORGANIZATION_SLUG } from './organization.seeder';
 
 const logger = pino({
 	timestamp: false,
@@ -77,12 +77,32 @@ const SEED_EFFECTIVE_FROM = '2026-01-01';
  * Idempotent: existing live rows for the same code and start date are left
  * untouched, so running `drizzle:seed` twice changes nothing.
  */
+/**
+ * Full tax seed for local development: the reference data
+ * ({@link seedTaxTypes}, {@link seedPph21Statutory}) plus the demo working
+ * paper and withholding samples. The startup seed runs only the reference
+ * part (`database/startup/initial-seed.ts`).
+ */
 export async function seedTax(): Promise<void> {
-	const [org] = await drizzleDB
-		.select({ id: organizations.id })
-		.from(organizations)
-		.where(eq(organizations.slug, SEED_ORGANIZATION_SLUG))
-		.limit(1);
+	const org = await resolveSeedOrganization();
+	if (!org) {
+		throw new Error('Seed organization missing; run organization seeder first');
+	}
+	await seedTaxTypes();
+	await seedDraftTaxRecordDemo(org.id, new Date());
+	await seedPph21Statutory();
+	await seedWithholdingSamples(org.id);
+}
+
+/**
+ * Tax types and rates of the seed organization (reference data, every
+ * environment). Idempotent on (organization, code, effective date); an
+ * existing row is never changed.
+ *
+ * @returns rows inserted
+ */
+export async function seedTaxTypes(): Promise<number> {
+	const org = await resolveSeedOrganization();
 	if (!org) {
 		throw new Error('Seed organization missing; run organization seeder first');
 	}
@@ -121,10 +141,8 @@ export async function seedTax(): Promise<void> {
 		inserted += 1;
 	}
 
-	logger.info({ inserted }, 'Tax seeding complete');
-	await seedDraftTaxRecordDemo(org.id, now);
-	await seedPph21Statutory();
-	await seedWithholdingSamples(org.id);
+	logger.info({ inserted }, 'Tax types seeded');
+	return inserted;
 }
 
 /** Demo draft working paper for M10-2 (OC2): PPN, November 2026. */
@@ -501,7 +519,7 @@ const BRACKETS_2022 = [
  * PP 58/2023 table (`POST /taxes/pph21/ter-rates/import`). Global reference
  * data, keyed on the natural key, so a second run inserts nothing.
  */
-export async function seedPph21Statutory(): Promise<void> {
+export async function seedPph21Statutory(): Promise<number> {
 	const now = new Date();
 	let ptkp = 0;
 	for (const row of PTKP_2024) {
@@ -526,4 +544,5 @@ export async function seedPph21Statutory(): Promise<void> {
 		brackets += 1;
 	}
 	logger.info({ ptkp, brackets }, 'PPh 21 statutory tables seeded (TER rows are imported, not seeded)');
+	return ptkp + brackets;
 }

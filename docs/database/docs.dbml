@@ -1014,6 +1014,11 @@ Table product.product_models {
   lead_time_label varchar(60)
   applications jsonb [not null, default: `'[]'`, note: "Use-case tags (string array)."]
   popularity integer [not null, default: 0, note: "Manual weight for the popular sort."]
+  website_summary text [note: "ERP-0333 (WP-1): introduction on the website product page; NULL hides the section."]
+  website_features jsonb [not null, default: `'[]'`, note: "ERP-0333 (WP-1): feature bullets on the website product page (string array, at most 20)."]
+  website_specs jsonb [not null, default: `'[]'`, note: "ERP-0333 (WP-1): technical specification table on the website product page (array of {label, value}, at most 40 rows)."]
+  website_datasheet_object_key text [note: "ERP-0333 (WP-1): object-storage key of the datasheet PDF; never a public URL. NULL = no datasheet."]
+  is_featured boolean [not null, default: false, note: "ERP-0333 (WP-3): shown among the featured products of the website home page (published listings only)."]
   created_by text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted."]
   created_at bigint [not null]
   updated_at bigint
@@ -1113,6 +1118,8 @@ Table product.product_categories {
   short_name varchar(60)
   sort_order integer [not null, default: 0]
   description text
+  icon varchar(40) [note: "ERP-0333 (WP-3): icon name of the website category card, from a fixed list validated by the service. NULL = default icon."]
+  image_object_key text [note: "ERP-0333 (WP-3): object-storage key of the website category card image (WebP); never a public URL."]
   is_active boolean [not null, default: true]
   created_at bigint [not null]
   updated_at bigint [not null]
@@ -4786,7 +4793,7 @@ Table payment.gateways {
   name text [not null]
   mode text [not null, default: 'sandbox']
   config jsonb [note: "Non-secret provider configuration."]
-  secret_ciphertext text [note: "AES-256-GCM ciphertext of the provider secret. The key lives in the PAYMENT_SECRET_KEY environment variable, never in the database."]
+  secret_ciphertext text [note: "AES-256-GCM ciphertext of the provider secret. The key lives in the PAYMENT_GATEWAY_SECRET_KEY environment variable, never in the database."]
   secret_iv text
   secret_tag text
   secret_last4 varchar(4) [note: "Last four characters, so staff can recognise which secret is loaded."]
@@ -7166,7 +7173,7 @@ Table automation.webhooks {
   id uuid [pk, default: `uuidv7()`]
   name varchar(100) [not null]
   url text [not null, note: "https only, checked in the service; private, loopback and link-local targets are refused (SSRF)."]
-  secret_ciphertext text [not null, note: "HMAC signing secret, AES-256-GCM encrypted with WEBHOOK_SECRET_KEY (iv.tag.ciphertext, base64). Never hashed: signing needs the plain secret. Shown once on create and rotate."]
+  secret_ciphertext text [not null, note: "HMAC signing secret, AES-256-GCM encrypted with APP_KEY (iv.tag.ciphertext, base64). Never hashed: signing needs the plain secret. Shown once on create and rotate."]
   topics "text[]" [not null, note: "Subscribed topics, non-empty; only topics the creator may read."]
   is_active boolean [not null, default: true]
   created_by text [note: "Logical reference to auth.users.id. Cross-module FK intentionally omitted. Deliveries stop and the webhook is deactivated when the creator is deactivated or loses a topic's read permission."]

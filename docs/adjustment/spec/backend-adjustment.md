@@ -867,7 +867,7 @@ What should you do:
   fails.
 - **Invitation.** Stop emailing username/password on customer create. Issue
   the portal invite token and send the existing invitation email, whose link
-  is `${PORTAL_URL}/reset-password?token=...`. Require `PORTAL_URL`; surface a
+  is `${WEB_CUSTOMER_PORTAL_URL}/reset-password?token=...`. Require `WEB_CUSTOMER_PORTAL_URL`; surface a
   configuration error when missing. Add a resend-invite action. Keep
   credentials only for an explicit password reset.
 - **Routes.** Keep `/customers/people` and `/customers/companies`; the company
@@ -898,7 +898,7 @@ What is possible blocker:
   extending it and adding addresses needs a transaction or composite service.
   Invite-mail failure must not fail the create, as today.
 - **Invitation vs credentials.** Switching to portal invitations changes the
-  create response, mail templates and tests; `PORTAL_URL` becomes required.
+  create response, mail templates and tests; `WEB_CUSTOMER_PORTAL_URL` becomes required.
 - **DiceBear reachability.** The compose network exposes DiceBear only to the
   backend (`http://dicebear:3000`). Either the web uses a public
   `VITE_AVATAR_API_URL` or the backend proxies avatar rendering.

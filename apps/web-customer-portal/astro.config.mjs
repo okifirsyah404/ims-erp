@@ -1,4 +1,6 @@
 import { defineConfig, envField } from "astro/config";
+import { fileURLToPath } from "node:url";
+import { loadEnv } from "vite";
 import node from "@astrojs/node";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
@@ -7,6 +9,25 @@ import { AstroPWAIntegration as AstroPWA } from "@vite-pwa/astro";
 
 // `astro dev` (even when launched with NODE_ENV=production) serves plain http on localhost.
 const isDevServer = process.argv.includes("dev");
+
+/**
+ * Split a comma-separated env value into trimmed, non-empty entries.
+ * @param {string | undefined} value
+ */
+const csv = (value) =>
+  (value ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+
+// Config-only keys from .env (Astro does not load .env before reading this file).
+const configEnv = loadEnv(isDevServer ? "development" : "production", fileURLToPath(new URL(".", import.meta.url)), "");
+// Origins allowed to call the dev server cross-origin, e.g.
+// "https://admin.example.test,http://localhost:3001". Empty = Vite's default (localhost only).
+const corsOrigins = csv(configEnv.CORS_ORIGINS);
+// Host names the dev/preview server answers to besides localhost, e.g.
+// "portal.example.test,.ngrok-free.app" (a leading dot allows subdomains).
+const allowedHosts = csv(configEnv.ALLOWED_HOSTS);
 
 export default defineConfig({
   site: "https://customer.entragate.com",
@@ -136,9 +157,11 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    ...(corsOrigins.length > 0 ? { server: { cors: { origin: corsOrigins } } } : {}),
   },
 
   server: {
     port: 4322,
+    ...(allowedHosts.length > 0 ? { allowedHosts } : {}),
   },
 });

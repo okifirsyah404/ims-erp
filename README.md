@@ -106,26 +106,24 @@ At minimum, set in `apps/backend/.env`:
 | `S3_*`                                | Object storage for avatars/file uploads (optional locally)                     |
 | `SMTP_*`                              | Email sending (optional locally)                                               |
 
-Browser origins allowed for credentialed CORS live in the gitignored
-`apps/backend/cors.json` (not in env) — copy the template and edit:
+Browser origins allowed for credentialed CORS are the comma-separated
+`CORS_ORIGINS` in `apps/backend/.env` (docker-compose passes the same name):
 
 ```sh
-cp apps/backend/cors.example.json apps/backend/cors.json
+CORS_ORIGINS = http://localhost:5173,http://localhost:5174,https://app.example.com
 ```
 
-It is a JSON object with `allow` and `blacklist` origin arrays (both optional,
-blacklist wins over allow):
+Each entry is an origin (scheme + host + optional port, no path). Unset or blank
+falls back to `WEB_ADMIN_URL`/`APP_URL`; a malformed entry fails the boot. Nothing
+else is added: list every web app that calls the API, the investor portal
+included. The old `cors.json` file is no longer read.
 
-```json
-{
-	"allow": ["https://app.example.com", "http://localhost:5173"],
-	"blacklist": []
-}
-```
-
-A missing file falls back to `APP_WEB_URL`/`APP_URL`; a malformed one fails the
-boot. Override its location with `CORS_CONFIG_PATH` (docker-compose mounts
-`apps/backend/cors.json` read-only into the container).
+The web apps (`web-admin`, `web-employee`, `web-investor`, `web-landing`,
+`web-customer-portal`) read two optional, config-only keys from their own
+`.env` for the dev/preview server, both comma separated: `CORS_ORIGINS`
+(origins allowed to call the dev server cross-origin; unset = localhost only)
+and `ALLOWED_HOSTS` (extra host names it answers to; a leading dot allows
+subdomains).
 
 In `apps/web-admin/.env`, set `VITE_API_URL` to the backend URL (must match the backend's `APP_PORT`).
 

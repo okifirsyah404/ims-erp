@@ -29,7 +29,7 @@ export type TInvestorDecisionMailer = (input: {
 
 /**
  * Default mailer (registered as `INVESTOR_DECISION_MAILER_TOKEN`): renders the
- * decision email with a link to the investor portal (`INVESTOR_WEB_URL`) and
+ * decision email with a link to the investor portal (`WEB_INVESTOR_URL`) and
  * puts it on the mail queue.
  */
 export const queueInvestorDecisionMail: TInvestorDecisionMailer = async (input) => {

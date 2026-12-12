@@ -86,17 +86,25 @@ services:
       APP_NAME: ${APP_NAME:?APP_NAME is required}
       APP_ID: ${APP_ID:?APP_ID is required}
       APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
+      # Encrypts stored secrets (webhook signing secrets). Empty = webhooks
+      # cannot be created or signed.
+      APP_KEY: ${APP_KEY:-}
       APP_HOST: 0.0.0.0
       APP_PORT: 3000
       APP_URL: ${APP_URL:-}
       # Public admin URL: links in emails (invitations, password reset) and,
       # unless PDF_RENDER_BASE_URL is set, the page Chromium prints to PDF.
-      APP_WEB_URL: ${APP_WEB_URL:-}
+      WEB_ADMIN_URL: ${WEB_ADMIN_URL:-}
+      # Customer, employee and investor portals: invitation and password-reset
+      # links, Better Auth trusted origins.
+      WEB_CUSTOMER_PORTAL_URL: ${WEB_CUSTOMER_PORTAL_URL:-}
+      WEB_EMPLOYEE_URL: ${WEB_EMPLOYEE_URL:-}
+      WEB_INVESTOR_URL: ${WEB_INVESTOR_URL:-}
       APP_LOG_LEVEL: ${APP_LOG_LEVEL:-}
-      # CORS allowlist file (JSON array of origins). The gitignored
-      # apps/backend/cors.json is mounted read-only below — create it from
-      # cors.example.json first, or the API runs with the web-URL fallback.
-      CORS_CONFIG_PATH: ${CORS_CONFIG_PATH:-cors.json}
+      # Credentialed CORS origins, comma separated (e.g.
+      # "https://erp.example.com,https://employee.example.com"). Empty = only
+      # WEB_ADMIN_URL/APP_URL.
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
       # Avatar rendering goes through the internal DiceBear service; override
       # with https://api.dicebear.com to use the public API instead.
       AVATAR_API_URL: http://dicebear:3000
@@ -105,6 +113,15 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-ims_erp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${POSTGRES_DB:-ims_erp}
+      # Each start migrates, then inserts missing reference data, before it
+      # listens; a failure exits and the restart policy retries visibly.
+      DB_MIGRATE_ON_START: ${DB_MIGRATE_ON_START:-true}
+      DB_SEED_ON_START: ${DB_SEED_ON_START:-true}
+      # First admin, read only while the database has no admin. Required on
+      # the first start (defaults are refused); empty afterwards is fine.
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+      INITIAL_ADMIN_USERNAME: ${INITIAL_ADMIN_USERNAME:-}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
       # The Drizzle client connects via POSTGRES_URL only.
       # ponytail: assumes a URL-safe password; add percent-encoding when the
       # password contains @ / : # or other URL delimiters.
@@ -135,7 +152,7 @@ services:
       MAIL_SMTP_SECURE: ${MAIL_SMTP_SECURE:-false}
       MAIL_RESEND_API_KEY: ${MAIL_RESEND_API_KEY:-}
       # Server-side PDFs: the image ships Chromium at PDF_CHROMIUM_PATH (set
-      # in apps/backend/Dockerfile). Empty render base URL = APP_WEB_URL.
+      # in apps/backend/Dockerfile). Empty render base URL = WEB_ADMIN_URL.
       PDF_RENDER_BASE_URL: ${PDF_RENDER_BASE_URL:-}
       # Repeatable jobs (bill and license due dates, follow-ups, payroll
       # draft, daily report reminder, retention sweeps). Run them on exactly
@@ -146,11 +163,6 @@ services:
       # Host 3001 by default: host port 3000 is commonly taken by a local dev
       # server. Override with APP_PORT in .env.
       - "${APP_PORT:-3001}:3000"
-    volumes:
-      # Host-specific CORS allowlist lives outside the image. If the file is
-      # missing, Compose creates a directory at this path — the loader treats
-      # that as "unset" and falls back to APP_WEB_URL/APP_URL.
-      - ./apps/backend/cors.json:/app/apps/backend/cors.json:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -168,7 +180,9 @@ services:
       - "${WEB_ADMIN_PORT:-8080}:80"
 
   # Employee self-service portal (apps/web-employee). Same static
-  # bundle as web-admin; 8081 keeps both running side by side.
+  # bundle as web-admin; 8081 keeps both running side by side. The backend's
+  # WEB_EMPLOYEE_URL must point at this app (Better Auth trusted origins); add
+  # its origin to CORS_ORIGINS too.
   web-employee:
     image: ghcr.io/okifirsyah404/ims-erp-web-employee:${IMAGE_TAG:-dev}
     restart: unless-stopped
@@ -177,7 +191,8 @@ services:
 
   # Investor portal (apps/web-investor, ERP-0254). Same static bundle as
   # web-employee; 8082 keeps the three SPAs running side by side. The backend's
-  # INVESTOR_WEB_URL must point at this app (invitation links, CORS).
+  # WEB_INVESTOR_URL must point at this app (invitation links, Better Auth
+  # trusted origins); add its origin to CORS_ORIGINS too.
   web-investor:
     image: ghcr.io/okifirsyah404/ims-erp-web-investor:${IMAGE_TAG:-dev}
     restart: unless-stopped

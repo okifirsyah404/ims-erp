@@ -2,7 +2,8 @@
 import SlidersHorizontal from "@lucide/astro/icons/sliders-horizontal";
 import ChevronUp from "@lucide/astro/icons/chevron-up";
 import Check from "@lucide/astro/icons/check";
-import { applications, availabilityOptions, catalogCategories, priceBounds } from "../../data/catalog";
+import { applications, availabilityOptions, priceBounds } from "../../data/catalog";
+import type { CatalogCategory } from "../../types/catalog";
 import type { CatalogFacets, CatalogQuery } from "../../lib/catalog";
 import { formatRupiah } from "../../lib/format";
 
@@ -14,13 +15,15 @@ import { formatRupiah } from "../../lib/format";
 interface Props {
   query: CatalogQuery;
   facets: CatalogFacets;
+  /** From `getCatalogCategories` (ERP in live mode). */
+  categories: CatalogCategory[];
   idPrefix: string;
   /** Submit on every change (sidebar) or only via an explicit button (mobile sheet). */
   autoSubmit?: boolean;
   class?: string;
 }
 
-const { query, facets, idPrefix, autoSubmit = true, class: className } = Astro.props;
+const { query, facets, categories, idPrefix, autoSubmit = true, class: className } = Astro.props;
 const min = query.minPrice ?? priceBounds.min;
 const max = query.maxPrice ?? priceBounds.max;
 // Price inputs are only submitted once the user moves them, keeping URLs clean.
@@ -62,7 +65,7 @@ const groupTitle = (id: string) => groups.find((g) => g.id === id)!.title;
     <fieldset class="mt-3.5 flex flex-col gap-3.5">
       <legend class="sr-only">{groupTitle("category")}</legend>
       {
-        catalogCategories.map((category) => (
+        categories.map((category) => (
           <label class="flex cursor-pointer items-center gap-2.5">
             <input
               type="checkbox"

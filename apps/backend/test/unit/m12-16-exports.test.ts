@@ -192,7 +192,7 @@ describe('receivables export (M12-16)', () => {
 });
 
 describe('financial report PDF with the letterhead (M12-16, KF-R6)', () => {
-	// CI has no PDF_RENDER_BASE_URL / APP_WEB_URL while a developer's .env
+	// CI has no PDF_RENDER_BASE_URL / WEB_ADMIN_URL while a developer's .env
 	// usually does: pin one so the printed URL is absolute in both.
 	const savedRenderBaseUrl = appConfig.pdf.renderBaseUrl;
 	beforeAll(() => {

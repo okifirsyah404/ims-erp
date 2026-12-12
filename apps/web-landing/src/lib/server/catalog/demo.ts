@@ -11,6 +11,7 @@ import { platforms } from "../../../data/solutions";
 const terms = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean);
 
 function matches(product: CatalogProduct, query: CatalogListQuery): boolean {
+  if (query.featured && !product.featured) return false;
   if (query.q) {
     const haystack = `${product.name} ${product.specs} ${product.category}`.toLowerCase();
     if (!terms(query.q).every((term) => haystack.includes(term))) return false;
@@ -53,9 +54,26 @@ export const demoCatalogSource: CatalogSource = {
   async getProduct(slug) {
     return products.find((p) => p.slug === slug) ?? null;
   },
+  async getProductDetail(slug) {
+    const product = products.find((p) => p.slug === slug);
+    if (!product) return null;
+    // Same rule as the ERP (WP-5): same category, most popular first.
+    const related = products
+      .filter((p) => p.slug !== slug && p.categorySlug === product.categorySlug)
+      .sort((a, b) => a.popularity - b.popularity)
+      .slice(0, 4);
+    return { product, summary: null, features: [], specTable: [], gallery: [], datasheetUrl: null, related };
+  },
   async listCategories() {
     const counts = categoryCounts();
-    return catalogCategories.map((c) => ({ slug: c.slug, name: c.name, productCount: counts[c.slug] ?? 0 }));
+    return catalogCategories.map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      shortName: c.chipLabel,
+      icon: c.icon,
+      image: null,
+      productCount: counts[c.slug] ?? 0,
+    }));
   },
   async getFacets() {
     const availability: Record<string, number> = {};

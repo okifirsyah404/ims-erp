@@ -9,12 +9,14 @@ import {
 	cartSchema,
 	productQuerySchema,
 	searchQuerySchema,
+	slugImageParamSchema,
 	slugParamSchema,
 	slugsQuerySchema,
 	webCartPriceSchema,
 	webCategorySchema,
 	webFacetsSchema,
 	webPricingSchema,
+	webProductDetailSchema,
 	webProductSchema,
 	webSearchSchema,
 	webSolutionSchema,
@@ -28,6 +30,7 @@ type TReturn<K extends keyof ProductListingService> = ProductListingService[K] e
 /** `/docs` must match what the service returns (L-18). */
 export type TPublicCatalogDocs = [
 	AssertDoc<DocFits<TWebProduct, typeof webProductSchema>>,
+	AssertDoc<DocFits<TReturn<'getProductDetail'>, typeof webProductDetailSchema>>,
 	AssertDoc<DocFits<TReturn<'listCategories'>[number], typeof webCategorySchema>>,
 	AssertDoc<DocFits<TReturn<'getFacets'>, typeof webFacetsSchema>>,
 	AssertDoc<DocFits<TReturn<'getStock'>, typeof webStockSchema>>,
@@ -94,6 +97,16 @@ export class PublicCatalogController {
 					[404],
 				),
 			})
+			.get('/products/:slug/detail', async ({ params }) => ok(await service.getProductDetail(slug(params))), {
+				publicApi: true,
+				detail: keyed(
+					'Get the product page of a published product',
+					'getProductDetail (ERP-0333): the product card plus the summary, feature bullets, specification table, photo gallery (cover first), datasheet link and up to four other published products of the same category. 404 when the slug is unknown or the product is hidden, inactive or archived. Gallery and datasheet links are absolute https redirect URLs and are left out on http deployments.',
+					webProductDetailSchema,
+					{},
+					[404],
+				),
+			})
 			.get(
 				'/products/:slug/image',
 				async ({ params, redirect }) => redirect(await service.imageUrl(slug(params)), 302),
@@ -103,6 +116,45 @@ export class PublicCatalogController {
 						description:
 							'Product photo: redirects (302) to a short-lived URL of a published product’s photo. Needs no key, because the visitor’s browser loads it; 404 when the product is not published or has no photo.',
 						...rawResponseDoc({ status: 302, description: 'Redirect to the photo' }, [404]),
+					},
+				},
+			)
+			.get(
+				'/products/:slug/images/:imageId',
+				async ({ params, redirect }) => {
+					const parsed = slugImageParamSchema.parse(params);
+					return redirect(await service.galleryImageUrl(parsed.slug, parsed.imageId), 302);
+				},
+				{
+					detail: {
+						summary: 'Redirect to a gallery photo',
+						description:
+							'ERP-0333: redirects (302) to a short-lived URL of one gallery photo of a published product. Needs no key (the visitor’s browser loads it); 404 when the product is not published or the photo is not in its gallery.',
+						...rawResponseDoc({ status: 302, description: 'Redirect to the photo' }, [404]),
+					},
+				},
+			)
+			.get(
+				'/products/:slug/datasheet',
+				async ({ params, redirect }) => redirect(await service.datasheetUrl(slug(params)), 302),
+				{
+					detail: {
+						summary: 'Redirect to the product datasheet',
+						description:
+							'ERP-0333: redirects (302) to a short-lived download URL of a published product’s datasheet PDF. Needs no key; 404 when the product is not published or has no datasheet.',
+						...rawResponseDoc({ status: 302, description: 'Redirect to the PDF' }, [404]),
+					},
+				},
+			)
+			.get(
+				'/categories/:slug/image',
+				async ({ params, redirect }) => redirect(await service.categoryImageUrl(slug(params)), 302),
+				{
+					detail: {
+						summary: 'Redirect to a category image',
+						description:
+							'ERP-0333: redirects (302) to a short-lived URL of an active category’s website image. Needs no key; 404 when the category is unknown, inactive or has no image.',
+						...rawResponseDoc({ status: 302, description: 'Redirect to the image' }, [404]),
 					},
 				},
 			)

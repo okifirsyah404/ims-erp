@@ -62,3 +62,4 @@ apps/web-admin/e2e/.state/
 # Website + customer portal design source (designs/*.pen, ~14 MB) and exports stay out of git.
 apps/web-landing/designs/
 apps/web-customer-portal/designs/
+.termul/

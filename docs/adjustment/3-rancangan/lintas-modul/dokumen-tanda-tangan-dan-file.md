@@ -35,7 +35,7 @@ Penyimpanan file (S3) dan galeri foto juga lapisan bersama.
   `[data-render-ready="true"]`, lalu mencetak A4 (locale `id-ID`, zona
   Asia/Jakarta). Browser tidak dibundel.
 - Konfigurasi (nama env saja): `PDF_CHROMIUM_PATH` (path Chrome/Chromium),
-  `PDF_RENDER_BASE_URL` (fallback `APP_WEB_URL`), `PDF_LINK_DAYS` (bawaan 30).
+  `PDF_RENDER_BASE_URL` (fallback `WEB_ADMIN_URL`), `PDF_LINK_DAYS` (bawaan 30).
   Bila Chromium atau URL tidak diatur, `configured = false` dan PDF dilewati
   tanpa error.
 - Halaman cetak dibuka tanpa sesi memakai token render pendek (HMAC, 2 menit;

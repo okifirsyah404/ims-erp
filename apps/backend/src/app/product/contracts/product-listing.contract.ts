@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WEBSITE_LISTING_LIMITS as LIMITS } from '@ims-erp/common';
 import { OUT_OF_STOCK_MODES, PRICE_MODES } from '@drizzle/schemas/product.schema';
 
 /**
@@ -30,11 +31,29 @@ export const listingBodySchema = z.object({
 	leadTimeLabel: optionalText(60).describe('Lead time text shown for preorder or request; empty becomes `null`'),
 	applications: z.array(z.string().trim().min(1).max(80)).max(20).default([]).describe('Use-case tags (at most 20)'),
 	popularity: z.number().int().min(0).max(1_000_000).default(0).describe('Sort weight for the popular order (higher first)'),
+	summary: optionalText(LIMITS.summary).describe('ERP-0333 (WP-1): introduction on the website product page; empty becomes `null`'),
+	features: z
+		.array(z.string().trim().min(1).max(LIMITS.featureLength))
+		.max(LIMITS.features)
+		.default([])
+		.describe('ERP-0333 (WP-1): feature bullets on the website product page'),
+	specTable: z
+		.array(
+			z.object({
+				label: z.string().trim().min(1).max(LIMITS.specLabelLength),
+				value: z.string().trim().min(1).max(LIMITS.specValueLength),
+			}),
+		)
+		.max(LIMITS.specs)
+		.default([])
+		.describe('ERP-0333 (WP-1): technical specification table (label, value) on the website product page'),
+	featured: z.boolean().default(false).describe('ERP-0333 (WP-3): shown among the featured products of the website home page'),
 });
 
 export const publishSchema = z.object({ published: z.boolean().describe('`true` shows the listing on the website, `false` hides it') });
 export const idParamSchema = z.object({ id: z.uuid() });
 export const slugParamSchema = z.object({ slug: z.string().trim().min(1).max(120) });
+export const slugImageParamSchema = slugParamSchema.extend({ imageId: z.uuid() });
 
 const many = (inner: z.ZodType<string>) =>
 	z
@@ -54,6 +73,11 @@ export const productQuerySchema = z.object({
 	min: z.coerce.number().min(0).optional(),
 	max: z.coerce.number().min(0).optional(),
 	sort: z.enum(SORTS).default('popular'),
+	featured: z
+		.enum(['true', 'false'])
+		.optional()
+		.transform((value) => (value === undefined ? undefined : value === 'true'))
+		.describe('ERP-0333 (WP-3): `true` keeps only the featured products (home page)'),
 	page: z.coerce.number().int().min(1).default(1),
 	limit: z.coerce.number().int().min(1).max(60).default(12),
 });
@@ -86,14 +110,34 @@ export const webProductSchema = z.object({
 	stock: z.enum(STOCK_STATUSES),
 	priceCaption: z.string(),
 	price: z.number().nullable().describe('Whole rupiah; null = price on quotation'),
-	rating: z.number(),
 	applications: z.array(z.string()).describe('Use-case tags'),
 	popularity: z.number(),
+	featured: z.boolean().describe('ERP-0333 (WP-3): shown among the featured products of the home page'),
 	listedAt: z.string().describe('ISO date-time the listing was published'),
 	image: z.string().optional().describe('Absolute URL of the photo redirect (https deployments only)'),
 });
 
-export const webCategorySchema = z.object({ slug: z.string(), name: z.string(), productCount: z.number() });
+/** ERP-0333 (WP-1, WP-5): everything the website product page shows. */
+export const webProductDetailSchema = z.object({
+	product: webProductSchema,
+	summary: z.string().nullable().describe('Introduction; null hides the section'),
+	features: z.array(z.string()).describe('Feature bullets'),
+	specTable: z.array(z.object({ label: z.string(), value: z.string() })).describe('Technical specification table'),
+	gallery: z
+		.array(z.object({ url: z.string(), caption: z.string().nullable() }))
+		.describe('Absolute URLs of the photo redirects, cover first (https deployments only)'),
+	datasheetUrl: z.string().nullable().describe('Absolute URL of the datasheet redirect; null = no datasheet'),
+	related: z.array(webProductSchema).describe('Other published products of the same category (at most 4)'),
+});
+
+export const webCategorySchema = z.object({
+	slug: z.string(),
+	name: z.string(),
+	shortName: z.string().nullable().describe('Short name for chips and narrow screens'),
+	icon: z.string().nullable().describe('ERP-0333 (WP-3): Lucide icon name; null = default icon'),
+	image: z.string().nullable().describe('ERP-0333 (WP-3): absolute URL of the category image redirect'),
+	productCount: z.number(),
+});
 
 export const webFacetsSchema = z.object({
 	total: z.number(),

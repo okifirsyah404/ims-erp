@@ -10,7 +10,7 @@
  * gone because `payment_allocations` carries every payable through a polymorph
  * `payable_type` / `payable_id` pair.
  *
- * Secrets are AES-256-GCM ciphertext with the key from `PAYMENT_SECRET_KEY`;
+ * Secrets are AES-256-GCM ciphertext with the key from `PAYMENT_GATEWAY_SECRET_KEY`;
  * no read endpoint ever returns ciphertext or plaintext.
  */
 import {

@@ -35,7 +35,7 @@ lead qualification for a dormant account).
 Adjustment:
 
 - A customer created in web-admin, or qualified from a lead, receives an
-  invitation link `${PORTAL_URL}/reset-password?token=...` instead of a
+  invitation link `${WEB_CUSTOMER_PORTAL_URL}/reset-password?token=...` instead of a
   username/password. The portal is where the customer sets the first password.
 
 What should you do:
@@ -60,7 +60,7 @@ What is possible blocker:
 - **Token type.** Confirm whether the backend invitation token and the
   password-reset token are the same Better Auth token type; if not, the page
   needs to tell them apart (or the backend issues a reset token for invites).
-- **`PORTAL_URL`.** The link only works when the backend has `PORTAL_URL`
+- **`WEB_CUSTOMER_PORTAL_URL`.** The link only works when the backend has `WEB_CUSTOMER_PORTAL_URL`
   configured (BE-4-1 requires it).
 - **Dormant accounts.** A lead-created customer has a dormant account until
   staff qualification; the portal must reject sign-in for a dormant account

@@ -82,10 +82,11 @@ banyak modul.
 
 ### Gateway pembayaran (modul `payment`, ADR-0021, ADR-0023)
 
-- Penyedia netral: Xendit (`XENDIT_SECRET_KEY`, `XENDIT_CALLBACK_TOKEN`,
-  `XENDIT_BASE_URL`) dan SingaPay (`SINGAPAY_PARTNER_ID`,
-  `SINGAPAY_CLIENT_ID`, `SINGAPAY_CLIENT_SECRET`, `SINGAPAY_ACCOUNT_ID`,
-  `SINGAPAY_BASE_URL`, `SINGAPAY_WEBHOOK_TOLERANCE_MS`). Pilihan aktif:
+- Penyedia netral: Xendit (`PAYMENT_GATEWAY_XENDIT_SECRET_KEY`, `PAYMENT_GATEWAY_XENDIT_CALLBACK_TOKEN`,
+  `PAYMENT_GATEWAY_XENDIT_BASE_URL`) dan SingaPay (`PAYMENT_GATEWAY_SINGAPAY_PARTNER_ID`,
+  `PAYMENT_GATEWAY_SINGAPAY_CLIENT_ID`, `PAYMENT_GATEWAY_SINGAPAY_CLIENT_SECRET`, `PAYMENT_GATEWAY_SINGAPAY_ACCOUNT_ID`,
+  `PAYMENT_GATEWAY_SINGAPAY_BASE_URL`; toleransi webhook = konstanta kode
+  `SINGAPAY_WEBHOOK_TOLERANCE_MS`). Pilihan aktif:
   `PAYMENT_GATEWAY_PROVIDER`; pengaturan di `/admin/payments/gateways`.
 - Checkout dibuat dari invoice (`payment/services/gateway-checkout.service.ts`),
   pembayaran sah dialokasikan ke invoice di `sale`, dan diposting ke `finance`

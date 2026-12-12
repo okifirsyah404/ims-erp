@@ -383,7 +383,7 @@ describe('portal accounts (staff invitations, D2)', () => {
 		await expect(invite({ companyId: INACTIVE_COMPANY, name: 'X', email: 'x@y.id', role: 'owner' })).rejects.toBeInstanceOf(PortalCustomerUnavailableError);
 	});
 
-	test('without PORTAL_URL nothing is created', async () => {
+	test('without WEB_CUSTOMER_PORTAL_URL nothing is created', async () => {
 		accounts.portalUrl = null;
 		await expect(invite({ companyId: COMPANY_A, name: 'Budi', email: 'budi@alfa.co.id', role: 'owner' })).rejects.toBeInstanceOf(PortalNotConfiguredError);
 		expect(people).toHaveLength(0);

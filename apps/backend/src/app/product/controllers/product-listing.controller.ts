@@ -1,8 +1,10 @@
 import { type AssertDoc, type DocFits, routeDoc } from '@http/openapi';
 import { domainPlugin } from '@http/plugin';
 import { noContent, ok } from '@http/response';
+import { WEBSITE_LISTING_LIMITS } from '@ims-erp/common';
 import { container } from 'tsyringe';
 import { z } from 'zod';
+import { DatasheetInvalidError } from '../errors/listing.errors';
 import { PRODUCT_LISTING_SERVICE_TOKEN } from '../constants/di';
 import { listingBodySchema, publishSchema } from '../contracts/product-listing.contract';
 import { productListingSchema } from '../contracts/product-response.contract';
@@ -13,6 +15,16 @@ import type { TListingView } from '../services/product-listing.service';
 export type TProductListingDocs = [AssertDoc<DocFits<TListingView, typeof productListingSchema>>];
 
 const NO_LISTING = 'The product has no listing (`catalog.notFound.listing`)';
+const BAD_DATASHEET = 'The `file` field is missing, empty, over 10 MB or not a PDF (`catalog.listing.datasheetInvalid`)';
+
+/** The uploaded datasheet file, size-checked; the PDF check is the service's. */
+function datasheetFrom(body: unknown): File {
+	const file = body && typeof body === 'object' ? (body as Record<string, unknown>).file : undefined;
+	if (!(file instanceof File) || file.size === 0 || file.size > WEBSITE_LISTING_LIMITS.datasheetMb * 1024 * 1024) {
+		throw new DatasheetInvalidError(WEBSITE_LISTING_LIMITS.datasheetMb);
+	}
+	return file;
+}
 const UNLISTABLE =
 	'The product is archived or inactive (`catalog.listing.itemUnavailable`), or a list price is chosen but the product has no selling price (`catalog.listing.noPrice`)';
 
@@ -61,6 +73,38 @@ export class ProductListingController {
 							409: 'Another product already uses this slug (`catalog.listing.slug`)',
 							422: UNLISTABLE,
 						},
+					}),
+				},
+			)
+			.put(
+				'/:id/datasheet',
+				async ({ params, body }) => ok(await service.setDatasheet(id(params), datasheetFrom(body))),
+				{
+					erp: { permission: ['catalog:update'] },
+					detail: routeDoc({
+						summary: 'Replace the datasheet PDF of a listing',
+						description:
+							'ERP-0333 (WP-1): uploads the datasheet shown as "Download datasheet" on the website product page. The file must be a real PDF (checked by its first bytes) of at most 10 MB; it is stored under a fresh key.',
+						permission: ['catalog:update'],
+						params: idParamSchema,
+						upload: { field: 'file', description: 'The datasheet PDF, at most 10 MB' },
+						response: productListingSchema,
+						errors: { 404: NO_LISTING, 422: BAD_DATASHEET },
+					}),
+				},
+			)
+			.delete(
+				'/:id/datasheet',
+				async ({ params }) => ok(await service.setDatasheet(id(params), null)),
+				{
+					erp: { permission: ['catalog:update'] },
+					detail: routeDoc({
+						summary: 'Remove the datasheet of a listing',
+						description: 'ERP-0333 (WP-1): clears the datasheet; the website hides its download button.',
+						permission: ['catalog:update'],
+						params: idParamSchema,
+						response: productListingSchema,
+						errors: { 404: NO_LISTING },
 					}),
 				},
 			)

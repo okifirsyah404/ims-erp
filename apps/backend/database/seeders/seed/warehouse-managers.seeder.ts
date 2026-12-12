@@ -19,18 +19,18 @@ const logger = pino({
  * Deterministic anchor for the seeded person in charge.
  *
  * @remarks
- * This is the `warehouse` role account created by `organization-members.seeder`
- * (`warehouse.seed@entragate.local`, dev password `warehouse123456`). The email
+ * This is Bilal, who holds the `warehouse` role, created by `organization-members.seeder`
+ * (`bilal.seed@example.com`, dev password `bilal123456`; ERP-0332). The email
  * is an identity anchor, never faker-generated, so re-runs resolve the same row.
  */
-const SEED_PIC_EMAIL = 'warehouse.seed@entragate.local';
+const SEED_PIC_EMAIL = 'bilal.seed@example.com';
 
 /**
  * Seeds one person in charge per live warehouse (ADR-0017).
  *
  * @remarks
  * Dev-only: the account it attaches has a guessable password, so production is
- * skipped the same way `organization-members.seeder` skips its role accounts.
+ * skipped the same way `organization-members.seeder` skips its seed accounts.
  *
  * Idempotent on `(warehouse_id, user_id) WHERE deleted_at IS NULL` — the same
  * key the table's partial unique index enforces, so a second run is a no-op and
@@ -54,7 +54,7 @@ export async function seedWarehouseManagers(): Promise<void> {
 	if (!pic) {
 		logger.info(
 			{ email: SEED_PIC_EMAIL },
-			'Seed PIC account not found (role account seeding skipped); skipping warehouse PIC assignments',
+			'Seed PIC account not found (seed account seeding skipped); skipping warehouse PIC assignments',
 		);
 		return;
 	}

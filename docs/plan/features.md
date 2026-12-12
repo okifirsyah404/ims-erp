@@ -633,6 +633,14 @@ Decision: ADR-0019 (`accepted` 2026-11-14).
 
 ## M05 Inventory and Purchasing
 
+### in progress
+- ERP-0331 Stock page quantities and units out of a warehouse (2026-12-09,
+  **implemented, UAT pending**, branch `fix/erp-0331-stock-units-and-quantities`):
+  material quantities, movement quantities and minimum stock in the UI number
+  format ("100", not "100.000"); unit statuses other than ready/damaged drop the
+  warehouse and bin filters with a hint; the warehouse detail offers only those
+  two statuses.
+
 ### planned
 - Inventory movement boundaries / valuation + GL reconciliation — ERP-0014
   (re-scoped into S1–S4; valuation deferred, OPEN-3).
@@ -1326,6 +1334,23 @@ outes/_authed/warranties/, src/app/project/controllers/warranty.controller.ts,
   costs, owner-only document settings and API keys, no SO/PO menu for the
   warehouse); technicians and employed freelancers are sent to the employee
   portal. PR #282; manual browser UAT Valid.
+
+- ERP-0333 dynamic website products (2026-12-12, **implemented, UAT
+  pending**, branch `feat/erp-0333-website-products`): the ERP's Website
+  Listing card holds the product page content (introduction, features,
+  specification table, datasheet PDF) and the "Unggulan" flag; product
+  categories get an icon and an image; the landing product page, related
+  products, home featured products and categories, catalog chips/filters,
+  cart, checkout and RFQ read the ERP. Ratings are gone; compare and tiered
+  pricing say "coming soon". Web-admin marks every field shown on the website.
+
+- ERP-0332 seeder with per-person accounts only (2026-12-09, **implemented,
+  UAT pending**, branch `fix/erp-0331-stock-units-and-quantities`): the
+  per-role `<role>.seed@entragate.local` accounts are gone; Agus MD is dropped
+  (an investor, not a member); Jamil is added as project and operations
+  manager; Bilal also holds purchasing (K2c revised 2026-12-11). The
+  warehouse PIC demo and the audit demo point at Bilal; base HR
+  employees are Aqim and Jamil.
 
 - ERP-0264 Aqim as application admin in the seeder (2026-12-04, **done**,
   branch `chore/erp-0264-aqim-app-admin`): the seeded owner account

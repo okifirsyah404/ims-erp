@@ -110,6 +110,33 @@ bun run drizzle:studio     # inspect
 bun run drizzle:seed       # seed runners (database/seeders) — verified idempotent (run twice)
 ```
 
+**On server start (2026-12-11).** `src/index.ts` calls `prepareDatabase()`
+(`database/startup/`) before it listens, in `bun run dev` and in the compiled
+image alike:
+
+1. Under a Postgres advisory lock (one instance at a time), apply pending
+   migrations. The SQL is embedded in the binary through
+   `database/startup/migrations.generated.ts` and run by drizzle's own
+   migrator, so `drizzle-kit migrate` and the server agree on what is applied.
+   `drizzle:generate` regenerates the manifest; `test/unit/migration-manifest.test.ts`
+   fails when it is stale (`bun scripts/gen-migration-manifest.ts`).
+2. Insert the missing reference rows: first admin, locations (JSON embedded),
+   organization, notification templates, chart of accounts, cash/bank
+   accounts, tax types, PPh 21 tables, leave types, purchase term templates.
+   Existing rows are never changed. The company profile, products,
+   warehouses, inventory and demo data are not seeded here (`drizzle:seed` only).
+3. Flush Redis only when step 2 inserted rows.
+
+Any failure logs and exits 1. The first admin comes from `INITIAL_ADMIN_*`
+and only while no admin exists; the defaults are refused. Switches:
+`DB_MIGRATE_ON_START`, `DB_SEED_ON_START` (default `true`; seeding needs
+migrations). Verified 2026-12-11 with the compiled binary against a throwaway
+PostGIS 18 container: defaults refused (exit 1, 105 migrations applied, 0
+rows seeded); explicit admin → 91 819 rows, Redis flushed, listening; two
+copies restarted together → both `inserted: 0`, Redis kept, an edited
+province name kept; `drizzle-kit migrate` afterwards applied nothing; the
+full `drizzle:seed` still ran clean on top.
+
 `auth:generate` is intentionally not listed: the `@better-auth/cli` 1.4.x
 generator regresses `drizzle/schemas/auth.schema.ts` and its script path is
 stale — hand-write auth-schema deltas instead (root `AGENTS.md` hard rule).
@@ -212,11 +239,12 @@ Rules:
   (default **100 m** when absent), snapshotted onto each `project.site_attendances`
   row at check-in.
 - **The employee portal's dev origin must be allowed twice** (verified
-  2026-11-26 by browser walk-through): `cors.json` `allow` needs
+  2026-11-26 by browser walk-through): `CORS_ORIGINS` in
+  `apps/backend/.env` (comma separated; `cors.json` before 2026-12-11) needs
   `http://localhost:5174` for credentialed XHR, **and**
-  `betterAuthTrustedOrigins` needs it too — without the second entry every
+  `betterAuthTrustedOrigins` needs it too (dev 5174 is built in; a deployed portal sets `WEB_EMPLOYEE_URL` in `apps/backend/.env`) — without the second entry every
   portal sign-in answers "Invalid origin" even though CORS passes. The
-  committed template `cors.example.json` already carries both origins.
+  committed `.env.example` already carries the three dev origins.
 - Never run `drizzle-kit push` or migrations against a database you cannot
   recreate. Push only ever runs against such a database.
 - Before a `generate` run, confirm `drizzle-kit check` is clean; if the chain
@@ -269,7 +297,7 @@ the server's `.env`; only the names are listed here.
 
 | Part | Variables | Notes |
 |---|---|---|
-| PDF (SPH, payslip, agreement) | `PDF_CHROMIUM_PATH` (set by the image: `/usr/bin/chromium-browser`), `PDF_RENDER_BASE_URL` (empty = `APP_WEB_URL`) | The backend image installs Alpine `chromium` and fonts. Chromium opens the admin print page, so the render URL must be reachable **from the backend container**. |
+| PDF (SPH, payslip, agreement) | `PDF_CHROMIUM_PATH` (set by the image: `/usr/bin/chromium-browser`), `PDF_RENDER_BASE_URL` (empty = `WEB_ADMIN_URL`) | The backend image installs Alpine `chromium` and fonts. Chromium opens the admin print page, so the render URL must be reachable **from the backend container**. |
 | File storage | `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_REGION`, `S3_BUCKET`, `S3_ENDPOINT` (empty = AWS), `S3_USE_PATH_STYLE` (compose default `true`) | The bucket must exist; the backend never creates it. |
 | Email | `MAIL_PROVIDER`, `MAIL_FROM`, `MAIL_SMTP_HOST`, `MAIL_SMTP_PORT` (compose default 587), `MAIL_SMTP_USER`, `MAIL_SMTP_PASSWORD`, `MAIL_SMTP_SECURE`, or `MAIL_RESEND_API_KEY` | Before P7-7 the compose file passed `SMTP_*`, which the config loader never read, so no email left a Docker deploy. |
 | Scheduled reminders | `SCHEDULER_ENABLED` (compose default `true`), `SCHEDULER_*_CRON` | Exactly one backend instance should run the scheduler. |

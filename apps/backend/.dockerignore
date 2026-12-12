@@ -13,7 +13,6 @@ test
 .env
 .env.*
 !.env.example
-# host-specific CORS allowlist never bakes into image layers
+# legacy CORS allowlist file (no longer read) never bakes into image layers
 cors.json
-cors.example.json
 *.log
